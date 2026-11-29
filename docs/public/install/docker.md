@@ -92,6 +92,35 @@ stays in the image). **Rendering needs no network**:
 only the licence check calls out, and, if you added the Remotion engine,
 Remotion's usage event to `www.remotion.pro`.
 
+## Verify the image
+
+Every released image is signed by the repository's release workflow
+(`.github/workflows/ci.yml`, run for a version tag) with
+[cosign](https://docs.sigstore.dev/cosign/system_config/installation/) keyless
+signing, GitHub being the identity issuer. Check an image before you run it:
+
+```bash
+# Check that the image is the official, signed RenderWeld build
+cosign verify ghcr.io/buildbase-app/reelforge-studio:0.1.0 \
+  --certificate-identity-regexp '^https://github\.com/buildbase-app/reelforge-studio/\.github/workflows/ci\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# Optional: check the software bill of materials attached to it
+cosign verify-attestation --type cyclonedx \
+  --certificate-identity-regexp '^https://github\.com/buildbase-app/reelforge-studio/\.github/workflows/ci\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/buildbase-app/reelforge-studio:0.1.0
+```
+
+Use the version you run in place of `0.1.0`. The check accepts only a signature
+made by the release workflow for a version tag: images built from a branch or by
+anyone else fail it. Run the image by the digest the check prints
+(`ghcr.io/buildbase-app/reelforge-studio@sha256:...`), not by the tag. An image
+that fails this check is not an official RenderWeld build.
+
+An image you build yourself (`docker build .`) is not signed, and one built
+against another licence server is marked custom (above).
+
 ## Hardened by default
 
 `docker-compose.yml` runs the container with a read-only root filesystem, `/tmp`
