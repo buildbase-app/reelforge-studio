@@ -546,14 +546,20 @@ not run yet.)
    git clone <your copy of the repo> renderweld && cd renderweld
    cat > .env <<EOF
    RENDERWELD_BOOTSTRAP_KEY=rf_$(openssl rand -hex 24)
+   RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)
    RENDERWELD_DOMAIN=studio.example.com
    RENDERWELD_PUBLIC_URL=https://studio.example.com
+   RENDERWELD_TRUST_PROXY=true
    EOF
    docker compose --profile tls up -d --build
    ```
 
    Caddy (`deployment/Caddyfile`) obtains a Let's Encrypt certificate and
-   proxies to the studio, which stays bound to the Docker network.
+   proxies to the studio, which stays bound to the Docker network. Keep a
+   copy of `RENDERWELD_SECRET_KEY`: it decrypts stored provider keys.
+   `RENDERWELD_TRUST_PROXY=true` makes the studio count each client by the
+   address Caddy saw; without it every agent shares Caddy's address, so one
+   caller sending wrong keys would lock all of them out.
 3. Agents connect to `https://studio.example.com/mcp` (docs/CONNECT_AGENTS.md).
 
 Back up the `reelforge-data` volume (projects, keys, renders). VERIFY: tested

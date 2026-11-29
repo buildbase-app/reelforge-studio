@@ -62,6 +62,10 @@ services:
       RENDERWELD_CONFIG: ${RENDERWELD_CONFIG:-}
       RENDERWELD_PUBLIC_URL: ${RENDERWELD_PUBLIC_URL:-}
       RENDERWELD_ALLOWED_HOSTS: ${RENDERWELD_ALLOWED_HOSTS:-}
+      # true behind the Caddy proxy (--profile tls): count each client by the address Caddy saw,
+      # not Caddy's own, for rate limits, failed-key lockouts, IP allowlists and the audit log.
+      # Leave false when the port is reached directly: the header could then be forged.
+      RENDERWELD_TRUST_PROXY: ${RENDERWELD_TRUST_PROXY:-false}
       RENDERWELD_RENDER_CONCURRENCY: ${RENDERWELD_RENDER_CONCURRENCY:-1}
       # Chromium's own sandbox (needs the seccomp profile above). Remotion always runs without it.
       RENDERWELD_CHROMIUM_NO_SANDBOX: ${RENDERWELD_CHROMIUM_NO_SANDBOX:-0}

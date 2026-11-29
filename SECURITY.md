@@ -29,6 +29,13 @@ Out of scope: findings that need a compromised machine or stolen credentials,
 missing security headers on pages without sensitive actions, rate limits on
 public pages, and reports from automated scanners without a demonstrated impact.
 
+The licence check is in scope against outside attackers, for example a
+forged licence server answer reaching an unmodified install. It is not a
+protection against the operator of the machine: someone who controls the
+host, its clock, its network, the image or `RENDERWELD_SECRET_KEY` can run
+the software outside the licence terms, and reports that only show this are
+out of scope. The licence terms, not the code, are what bind them.
+
 ## Hardening defaults
 
 What the server does by default to isolate agent-supplied scenes, protect its
