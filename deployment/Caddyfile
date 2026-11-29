@@ -3,6 +3,8 @@
 # so /mcp accepts this host name and output links use it.
 {$RENDERWELD_DOMAIN} {
 	encode zstd gzip
+	# Browsers use HTTPS only for this host for a year.
+	header Strict-Transport-Security "max-age=31536000"
 	# Large uploads and long SSE streams.
 	request_body {
 		max_size 250MB
