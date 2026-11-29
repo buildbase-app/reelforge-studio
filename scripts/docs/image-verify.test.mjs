@@ -1,5 +1,5 @@
 // Guards the "Verify the image" instructions (Milestone 1 Pricing I4 #592,
-// Security LH2 #539): every cosign command the docs give
+// Security LH2 #539, Licensing L17 #778): every cosign command the docs give
 // a buyer accepts only the release workflow on a version tag, with GitHub as
 // the issuer, so a branch build or anyone else's signature fails the check.
 // Run: pnpm test:docs (node --test, no dependencies).
@@ -66,7 +66,7 @@ describe('image verify instructions', () => {
     assert.match(section, /digest/, 'tells the reader to run the image by digest');
   });
 
-  for (const file of markdown('docs/public')) {
+  for (const file of ['docs/DEPLOY.md', ...markdown('docs/public')]) {
     const commands = cosignCommands(read(file));
     if (commands.length === 0) continue;
     it(`${file}: every cosign command pins the release workflow on a version tag`, () => {

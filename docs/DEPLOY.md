@@ -504,10 +504,20 @@ the SBOM as an attestation. Branches build and test but never push or sign.
 
 ```bash
 cosign verify ghcr.io/buildbase-app/reelforge-studio:<version> \
-  --certificate-identity-regexp '^https://github.com/buildbase-app/reelforge-studio/' \
+  --certificate-identity-regexp '^https://github\.com/buildbase-app/reelforge-studio/\.github/workflows/ci\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-cosign verify-attestation --type cyclonedx ...same flags... ghcr.io/buildbase-app/reelforge-studio:<version>
+cosign verify-attestation --type cyclonedx \
+  --certificate-identity-regexp '^https://github\.com/buildbase-app/reelforge-studio/\.github/workflows/ci\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/buildbase-app/reelforge-studio:<version>
 ```
+
+The pattern accepts only `ci.yml` run for a `vX.Y.Z` tag. Images pushed from
+`main` (`edge`, `sha-<commit>`) are signed by the same workflow on
+`refs/heads/main` and fail this check on purpose: they are not releases. The
+check is only as strong as the rule on who may push a `v*` tag, which is a
+repository setting (a tag ruleset limited to maintainers). Buyer-facing copy of
+this check: [Verify the image](public/install/docker.md#verify-the-image).
 
 ### Reproducible image
 
