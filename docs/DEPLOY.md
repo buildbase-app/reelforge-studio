@@ -142,7 +142,8 @@ the limit; the key is shown as its first group only.
   call it and claim no render job while the stored state disallows renders.
   Give every instance the same `RENDERWELD_SECRET_KEY`. Separate databases
   (other regions, staging) are separate deployments and take separate
-  activations. Details: docs/providers/queue-and-scaling.md#licence-across-instances.
+  activations, as the licence counts them (COMMERCIAL-LICENSE.md, section 2.1).
+  Details: docs/providers/queue-and-scaling.md#licence-across-instances.
 - **Moving to another server.** The activation belongs to the database (the
   instance id is stored there), so moving the data volume / database moves the
   activation. For a new installation, free the old one first:

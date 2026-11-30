@@ -881,7 +881,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_licence',
     title: 'Get the licence status',
     description:
-      'Returns the licence status of this server: status "valid" (full use), "grace" (the licence server is unreachable; renders keep working until graceUntil), "invalid" (renders and previews are refused; reason, message and fix say why and what to do), "unlicensed" (no key) or "checking". Also: renderAllowed, last check and last success, item, activations used/limit, the key masked (first group only). Reading, listing and downloading always work. If renders are refused, tell the user the message and fix; activating needs the owner scope.',
+      'Returns the licence status of this deployment (this database and every server that uses it): status "valid" (full use), "grace" (the licence server is unreachable; renders keep working until graceUntil), "invalid" (renders and previews are refused; reason, message and fix say why and what to do), "unlicensed" (no key) or "checking". Also: renderAllowed, last check and last success, item, activations used/limit, the key masked (first group only). Reading, listing and downloading always work. If renders are refused, tell the user the message and fix; activating needs the owner scope.',
     scope: 'read',
     input: {},
     annotations: { readOnlyHint: true },
@@ -891,7 +891,7 @@ export const TOOLS: ToolDef[] = [
     name: 'activate_licence',
     title: 'Set and activate the licence key (owner)',
     description:
-      'Stores the licence key (encrypted; needs RENDERWELD_SECRET_KEY on the server) and activates it for this server with the licence server, then returns the status (see get_licence). Without key, the configured key is activated or checked again (e.g. after a network outage or deactivate_licence). Only the key and a random instance id are sent. Only do this with a key the user gave you. Needs the owner scope (instance-level, #304).',
+      'Stores the licence key (encrypted; needs RENDERWELD_SECRET_KEY on the server) and activates it for this deployment (this database and every server that uses it; one activation however many instances run) with the licence server, then returns the status (see get_licence). Without key, the configured key is activated or checked again (e.g. after a network outage or deactivate_licence). Only the key and a random instance id are sent. Only do this with a key the user gave you. Needs the owner scope (instance-level, #304).',
     scope: 'owner',
     input: { key: z.string().optional().describe('The licence key from the RenderWeld purchase, e.g. "ABCDE-FGHJK-LMNPQ-RSTUV-WXYZ2". Omit to re-check the configured key.') },
     annotations: { openWorldHint: true, idempotentHint: true },
@@ -901,7 +901,7 @@ export const TOOLS: ToolDef[] = [
     name: 'deactivate_licence',
     title: 'Give the licence activation back (owner)',
     description:
-      'Frees this server\'s activation of the licence key at the licence server, so the key can be activated on another server. Afterwards renders and previews are refused here until activate_licence is called again. Only do this when the user asks (e.g. moving to a new server). Needs the owner scope (instance-level, #304).',
+      'Frees this deployment\'s activation of the licence key at the licence server (one activation covers the database and every server that uses it), so the key can be activated on another deployment. Afterwards renders and previews are refused here until activate_licence is called again. Only do this when the user asks (e.g. moving to a new server). Needs the owner scope (instance-level, #304).',
     scope: 'owner',
     input: {},
     annotations: { destructiveHint: true, openWorldHint: true },
