@@ -24,8 +24,9 @@ do with it depends on how you use it. The summary at
 ## The Commercial licence in short
 
 - **Unit.** A Commercial licence key covers a number of deployments. A
-  deployment is one RenderWeld database and every server, machine or container
-  that uses it. A second database (for example another region or a staging
+  deployment, as section 2.1 of `COMMERCIAL-LICENSE.md` defines it, is one
+  RenderWeld database and every server, machine or container that uses it,
+  however many API and worker containers it runs. A second database (for example another region or a staging
   copy) is a second deployment. The tiers differ only by how many deployments
   the key allows, and every tier runs the same code
   (<https://renderweld.com/pricing>).

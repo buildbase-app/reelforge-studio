@@ -746,7 +746,7 @@ Renders need an activated licence key. Everything else works without one.
 
 **Get the licence status**. Scope: `read`, read-only. REST: `GET /v1/licence`.
 
-Returns the licence status of this server: status "valid" (full use), "grace" (the licence server is unreachable; renders keep working until graceUntil), "invalid" (renders and previews are refused; reason, message and fix say why and what to do), "unlicensed" (no key) or "checking". Also: renderAllowed, last check and last success, item, activations used/limit, the key masked (first group only). Reading, listing and downloading always work. If renders are refused, tell the user the message and fix; activating needs the owner scope.
+Returns the licence status of this deployment (this database and every server that uses it): status "valid" (full use), "grace" (the licence server is unreachable; renders keep working until graceUntil), "invalid" (renders and previews are refused; reason, message and fix say why and what to do), "unlicensed" (no key) or "checking". Also: renderAllowed, last check and last success, item, activations used/limit, the key masked (first group only). Reading, listing and downloading always work. If renders are refused, tell the user the message and fix; activating needs the owner scope.
 
 No arguments.
 
@@ -754,7 +754,7 @@ No arguments.
 
 **Set and activate the licence key (owner)**. Scope: `owner`, idempotent. REST: `POST /v1/licence`.
 
-Stores the licence key (encrypted; needs RENDERWELD_SECRET_KEY on the server) and activates it for this server with the licence server, then returns the status (see get_licence). Without key, the configured key is activated or checked again (e.g. after a network outage or deactivate_licence). Only the key and a random instance id are sent. Only do this with a key the user gave you. Needs the owner scope (instance-level, #304).
+Stores the licence key (encrypted; needs RENDERWELD_SECRET_KEY on the server) and activates it for this deployment (this database and every server that uses it; one activation however many instances run) with the licence server, then returns the status (see get_licence). Without key, the configured key is activated or checked again (e.g. after a network outage or deactivate_licence). Only the key and a random instance id are sent. Only do this with a key the user gave you. Needs the owner scope (instance-level, #304).
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -764,7 +764,7 @@ Stores the licence key (encrypted; needs RENDERWELD_SECRET_KEY on the server) an
 
 **Give the licence activation back (owner)**. Scope: `owner`, destructive. REST: `DELETE /v1/licence`.
 
-Frees this server's activation of the licence key at the licence server, so the key can be activated on another server. Afterwards renders and previews are refused here until activate_licence is called again. Only do this when the user asks (e.g. moving to a new server). Needs the owner scope (instance-level, #304).
+Frees this deployment's activation of the licence key at the licence server (one activation covers the database and every server that uses it), so the key can be activated on another deployment. Afterwards renders and previews are refused here until activate_licence is called again. Only do this when the user asks (e.g. moving to a new server). Needs the owner scope (instance-level, #304).
 
 No arguments.
 

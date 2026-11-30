@@ -28,8 +28,12 @@ licence, which you get from Remotion ([Add the Remotion engine](/docs/install/re
 ## What a Commercial licence covers
 
 - **Per deployment.** A deployment is one RenderWeld database and every
-  server, machine or container that uses it. The tiers differ only by how many
-  deployments the key allows.
+  server, machine or container that uses it, however many API and worker
+  containers it runs; a second database (another region, a staging copy) is a
+  second deployment. This is the definition in section 2.1 of the RenderWeld
+  Commercial License, and the licence check counts the same way: one
+  activation per database. The tiers differ only by how many deployments the
+  key allows.
 - **Updates.** Every release of the major version you bought (every 1.x
   release for RenderWeld 1). A new major version is a new purchase, discounted
   for existing buyers.
