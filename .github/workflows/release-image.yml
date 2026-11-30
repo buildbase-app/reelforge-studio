@@ -223,7 +223,7 @@ jobs:
           docker buildx imagetools create -t "$MIRROR:$CANDIDATE" "$IMAGE@$DIGEST"
           got=$(docker buildx imagetools inspect "$MIRROR:$CANDIDATE" --format '{{json .Manifest}}' | jq -r .digest)
           [ "$got" = "$DIGEST" ] || { echo "::error::the copy in $MIRROR has digest $got, not $DIGEST"; exit 1; }
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign (keyless) the image and each architecture, attach each SBOM, in both registries (#855, #857)
         run: |
           for r in "$IMAGE" "$MIRROR"; do
