@@ -91,8 +91,3 @@ moves it. For a new installation, free the old one first with
 `deactivate_licence`, `DELETE /v1/licence` or `renderweld licence deactivate`,
 then activate on the new server. A key over its activation limit answers
 `limit_reached`.
-
-## Builds from source
-
-A build from source needs a licence key, like the image. Commercial use always
-needs a Commercial key.

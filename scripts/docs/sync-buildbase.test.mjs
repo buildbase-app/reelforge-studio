@@ -174,6 +174,26 @@ describe('front matter and Markdown', () => {
   });
 });
 
+describe('repoLinks: false', () => {
+  it('drops links to unpublished files but keeps their text, site links and images', () => {
+    const published = new Map([['docs/public/api/overview.md', 'api/overview']]);
+    const opts = { sourceFile: 'docs/public/start/quick-start.md', published, sitePrefix: '/docs', repoUrl: 'https://gh/r/blob/main', repoLinks: false };
+    const md = ['[api](../api/overview.md) and [cfg](../../CONFIG.md#x) ![img](../../img/a.png)', '[ref]: ../../LICENSE.md', 'after'].join('\n');
+    assert.equal(
+      rewriteLinks(md, opts),
+      ['[api](/docs/api/overview) and cfg ![img](https://gh/r/blob/main/docs/img/a.png?raw=true)', '', 'after'].join('\n')
+    );
+  });
+
+  it('publishes pages with no repository footer and no repository links', () => {
+    const { docs } = desiredFrom({ ...MANIFEST, repoLinks: false });
+    const qs = docs[0];
+    assert.ok(qs.content.includes('[the API](/docs/api/overview#errors)'));
+    assert.ok(!qs.content.includes('github.com'), qs.content);
+    assert.ok(!qs.content.includes('RenderWeld repository'));
+  });
+});
+
 describe('allowlist to desired pages', () => {
   it('maps front matter and manifest fields, strips the H1, rewrites links, orders by folder and order', () => {
     const { docs, folders } = desiredFrom();
