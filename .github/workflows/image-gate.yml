@@ -1,0 +1,219 @@
+name: Image release gate
+
+# The checks every release image must pass (milestone "Docker image release v1.0.0",
+# #852-#861), per architecture, on the image itself:
+#
+#   contents of the image and of every layer, secrets (history, config, files,
+#   layers, Trivy's secret scanner), vulnerabilities (Trivy, fixable HIGH and
+#   CRITICAL fail), SBOM, runtime hardening (non-root, read-only, no capabilities,
+#   no setuid files), licence and entitlement abuse tests, and the hardened Docker
+#   end-to-end that renders and downloads a video.
+#
+# Called by release-image.yml with push: true. Then each architecture is pushed by
+# digest only (no tag), pulled back, and the checks run on exactly those bits; the
+# release workflow moves tags only after this passes. On pull requests that touch
+# the image (and by hand) it builds locally and pushes nothing.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to build
+        required: true
+        type: string
+      version:
+        description: Image version (X.Y.Z, no leading v)
+        required: true
+        type: string
+      image:
+        description: Registry repository to push by digest to (for example ghcr.io/buildbase-app/renderweld)
+        required: false
+        type: string
+        default: ''
+      push:
+        description: Push each architecture by digest and check the pushed image
+        required: false
+        type: boolean
+        default: false
+      item-ids:
+        description: LICENCE_ITEM_IDS for the release build
+        required: false
+        type: string
+        default: ''
+  pull_request:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - pnpm-lock.yaml
+      - deployment/customer/**
+      - deployment/seccomp/**
+      - scripts/image/**
+      - e2e/docker/**
+      - e2e/mock-licence/**
+      - .github/workflows/image-gate.yml
+      - .github/workflows/release-image.yml
+  workflow_dispatch:
+
+concurrency:
+  group: image-gate-${{ github.event_name }}-${{ inputs.version || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+env:
+  # Pinned by digest (#839); the same image as aquasec/trivy:0.76.2 on Docker Hub, served from ghcr.io to avoid
+  # Docker Hub's anonymous pull limits.
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+
+jobs:
+  gate:
+    name: gate (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    env:
+      REF: ${{ inputs.ref || github.sha }}
+      VERSION: ${{ inputs.version || '0.1.0' }}
+      PUSH: ${{ inputs.push && 'true' || 'false' }}
+      IMAGE: ${{ inputs.image }}
+      ITEM_IDS: ${{ inputs.item-ids || vars.LICENCE_ITEM_IDS }}
+      RELEASE_NAME: ${{ inputs.image || format('ghcr.io/{0}/renderweld', github.repository_owner) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+      - name: Settings
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::version must be X.Y.Z, not $VERSION"; exit 1; }
+          if [ "$PUSH" = true ]; then
+            [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9._-]+/[a-z0-9._/-]+$ ]] || { echo "::error::image must be a ghcr.io repository, not \"$IMAGE\""; exit 1; }
+          fi
+          # The image name the compose file from `renderweld init` points at (the Dockerfile adds the version).
+          echo "RELEASE_NAME=${RELEASE_NAME,,}" >> "$GITHUB_ENV"
+          mkdir -p reports
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: env.PUSH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # ---- the release image: pushed by digest (release) or loaded (pull request) ----
+      - name: Build and push the release image by digest (no tag)
+        if: env.PUSH == 'true'
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          build-args: |
+            RENDERWELD_VERSION=${{ env.VERSION }}
+            VCS_REF=${{ env.REF }}
+            RENDERWELD_IMAGE_NAME=${{ env.RELEASE_NAME }}
+            LICENCE_ITEM_IDS=${{ env.ITEM_IDS }}
+          provenance: mode=max
+          sbom: true
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=release-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=release-${{ matrix.arch }}
+      - name: Pull the pushed image back (the checks run on exactly these bits)
+        if: env.PUSH == 'true'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          docker pull "$IMAGE@$DIGEST"
+          docker tag "$IMAGE@$DIGEST" gate:release
+          mkdir -p digests && touch "digests/${DIGEST#sha256:}"
+          echo "$IMAGE@$DIGEST" > reports/digest-${{ matrix.arch }}.txt
+          echo "Checked digest: \`$IMAGE@$DIGEST\` (${{ matrix.arch }})" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build the release image (not pushed)
+        if: env.PUSH != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: gate:release
+          build-args: |
+            RENDERWELD_VERSION=${{ env.VERSION }}
+            VCS_REF=${{ env.REF }}
+            RENDERWELD_IMAGE_NAME=${{ env.RELEASE_NAME }}
+            LICENCE_ITEM_IDS=${{ env.ITEM_IDS }}
+          cache-from: type=gha,scope=release-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=release-${{ matrix.arch }}
+      - name: Build the release edition with the mock licence server baked in (licence tests only, never pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: gate:e2e
+          build-args: |
+            RENDERWELD_VERSION=${{ env.VERSION }}
+            VCS_REF=${{ env.REF }}
+            RENDERWELD_IMAGE_NAME=${{ env.RELEASE_NAME }}
+            LICENCE_SERVER_URL=http://licence:8080
+            LICENCE_ORG_ID=6b01478bb42d2c444e99fcd8-mocklice
+            LICENCE_ITEM_IDS=itm_mock_reelforge
+          cache-from: type=gha,scope=release-${{ matrix.arch }}
+
+      # ---- #852 contents and layers ----
+      - name: Image contents, config and size budget (#852)
+        run: scripts/image/check-contents.sh gate:release 2>&1 | tee reports/contents.txt
+      - name: Every layer on its own (#852, #853)
+        run: REPORT=reports/layers.txt scripts/image/check-layers.sh gate:release
+      # ---- #853 secrets ----
+      - name: No secrets in history, config or files (#853)
+        run: scripts/image/check-secrets.sh gate:release 2>&1 | tee reports/secrets.txt
+      - name: Cache the Trivy database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ runner.arch }}-${{ github.run_id }}
+          restore-keys: trivy-db-${{ runner.arch }}-
+      - name: Trivy secret scanner (#853)
+        run: |
+          mkdir -p ~/.cache/trivy
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ~/.cache/trivy:/root/.cache/trivy "$TRIVY_IMAGE" \
+            image --scanners secret --exit-code 1 --no-progress gate:release 2>&1 | tee reports/trivy-secrets.txt
+      # ---- #854 vulnerabilities ----
+      - name: Trivy vulnerabilities (fixable HIGH and CRITICAL fail) (#854)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ~/.cache/trivy:/root/.cache/trivy -v "$PWD/reports:/out" "$TRIVY_IMAGE" \
+            image --scanners vuln --format json --output /out/trivy-vulns-all.json --no-progress gate:release
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ~/.cache/trivy:/root/.cache/trivy "$TRIVY_IMAGE" \
+            image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-db-update --no-progress gate:release 2>&1 | tee reports/trivy-vulns.txt
+      # ---- #855 SBOM ----
+      - name: CycloneDX SBOM (#855)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ~/.cache/trivy:/root/.cache/trivy -v "$PWD/reports:/out" "$TRIVY_IMAGE" \
+            image --format cyclonedx --output /out/sbom-${{ matrix.arch }}.cdx.json --skip-db-update --no-progress gate:release
+          jq -e '.bomFormat == "CycloneDX" and (.components | length) > 100' reports/sbom-${{ matrix.arch }}.cdx.json > /dev/null
+      # ---- #858 runtime hardening ----
+      - name: Non-root, read-only, no capabilities, no setuid files (#858)
+        run: scripts/image/check-runtime.sh gate:release 2>&1 | tee reports/runtime.txt
+      # ---- #859 licence and entitlement abuse ----
+      - name: Licence and entitlement abuse tests (#859)
+        run: IMG_E2E=gate:e2e IMG_REL=gate:release OUT=reports/licence-attack.txt e2e/docker/licence-attack.sh
+      # ---- #860 render a video, hardened, and compare with the release image ----
+      - name: Hardened Docker end-to-end that renders a video (#858, #860)
+        run: env DB=sqlite IMAGE=gate:e2e RELEASE_IMAGE=gate:release SKIP_BUILD=1 PORT=4322 e2e/docker/run.sh 2>&1 | tee reports/e2e.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gate-reports-${{ matrix.arch }}
+          path: reports/
+          retention-days: 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.PUSH == 'true'
+        with:
+          name: gate-digest-${{ matrix.arch }}
+          path: digests/*
+          retention-days: 1
