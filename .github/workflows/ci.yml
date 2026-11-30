@@ -336,7 +336,7 @@ jobs:
             extra=(); [ "$db" = sqlite ] && extra=(RELEASE_IMAGE=reelforge-studio:release)
             env DB=$db IMAGE=reelforge-studio:e2e SKIP_BUILD=1 PORT=4322 "${extra[@]}" e2e/docker/run.sh
           done
-      - name: Log in to ghcr.io (main and v* tags)
+      - name: Log in to ghcr.io (main)
         if: env.PUBLISH == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:

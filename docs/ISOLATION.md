@@ -44,7 +44,7 @@ connection list, with what each request carries, is
 | Your OTLP collector (`observability.otlp.endpoint`, `audit.otlpEndpoint`) | only if set | traces, metrics, redacted logs, audit entries | unset: nothing; Prometheus pulls `/metrics` |
 | A URL an agent passes to `add_asset_from_url` | only on that call | an HTTPS GET of that file (private addresses refused) | do not grant `write` |
 
-The release image is pulled from Docker Hub and already contains everything it
+The release image is pulled from GitHub Container Registry and already contains everything it
 runs; a running installation downloads nothing to install or update itself.
 Inside a render, scene code has no network at all (PRIVACY.md, "Inside renders").
 

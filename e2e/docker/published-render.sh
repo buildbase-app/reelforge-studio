@@ -35,11 +35,13 @@ docker run -d --name $SRV --network $NET --shm-size=1g \
   --security-opt "seccomp=$PWD/deployment/seccomp/chrome.json" \
   -e RENDERWELD_SECRET_KEY="$SECRET" -e RENDERWELD_BOOTSTRAP_KEY="$BOOT" -e RENDERWELD_ALLOWED_HOSTS=$SRV,$SRV:4321 \
   "$IMAGE" >/dev/null
+healthy=0
 for _ in $(seq 1 90); do
-  docker exec $SRV node -e "fetch('http://127.0.0.1:4321/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null && break
+  docker exec $SRV node -e "fetch('http://127.0.0.1:4321/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null && { healthy=1; break; }
   [ "$(docker inspect -f '{{.State.Running}}' $SRV)" = true ] || { docker logs $SRV 2>&1 | tail -20; echo "✘ the server stopped"; exit 1; }
   sleep 1
 done
+[ "$healthy" = 1 ] || { docker logs $SRV 2>&1 | tail -20; echo "✘ the server did not answer /healthz"; exit 1; }
 echo "== activate, render, download, deactivate (second container of the same image)"
 docker run --rm --network $NET -e URL=http://$SRV:4321/mcp -e KEY="$BOOT" -e LICENCE_KEY="$LICENCE_KEY" \
   -v "$W/client.mjs:/app/apps/server/published-render.mjs:ro" -v "$OUT:/out" \
