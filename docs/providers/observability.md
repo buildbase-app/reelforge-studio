@@ -2,13 +2,13 @@
 
 RenderWeld writes structured logs, serves or pushes metrics, and sends
 traces, each through a provider you select by configuration. Every setting can be set in the config file
-(`RENDERWELD_CONFIG`), by environment variable, or at runtime by an admin agent
-with `update_config` / `PATCH /v1/config` (except `observability.serviceName`,
+(`RENDERWELD_CONFIG`), by environment variable, or at runtime with an owner key
+(`update_config` / `PATCH /v1/config`; except `observability.serviceName`,
 which is read at start). Runtime changes take effect at once, without a
-restart. The full list of settings is in [CONFIG.md](../CONFIG.md#observability).
+restart. The full list of settings is in the [Configuration reference](../CONFIG.md#observability).
 
 Nothing leaves the server unless you configure an OTLP endpoint
-([PRIVACY.md](../PRIVACY.md)).
+([Privacy and network egress](../PRIVACY.md)).
 
 ## Provider matrix
 
@@ -65,7 +65,7 @@ Change providers at runtime from an agent (MCP):
 } } }
 ```
 
-or over REST: `curl -X PATCH -H "Authorization: Bearer $ADMIN_KEY" -H 'content-type: application/json' -d '{"settings":{"observability.tracing.exporter":"off"}}' http://studio:4321/v1/config`.
+or over REST: `curl -X PATCH -H "Authorization: Bearer $OWNER_KEY" -H 'content-type: application/json' -d '{"settings":{"observability.tracing.exporter":"off"}}' http://studio:4321/v1/config`.
 `null` clears a runtime value (back to the file / env / default).
 
 ## What is emitted
@@ -230,7 +230,7 @@ scraper on a private network: the counts show who uses the studio how much).
 `GET /readyz` answers anonymous callers (probes) with `ok`, `checks` (`ok` /
 `error`) and each dependency's `status` and `required`; the details below
 (paths, versions, free space, export errors, the Chromium sandbox per engine)
-need an admin API key (`Authorization: Bearer rf_...`).
+need an owner API key (`Authorization: Bearer rf_...`).
 
 ### Grafana
 
@@ -315,7 +315,7 @@ the hardened run flags, an OpenTelemetry Collector container
 | OBS-12 | Timeouts and backoff: 503 retried after ~1 s backoff within the timeout; a hanging receiver cut off at the timeout without slowing requests; recovery logged and shown | server test | pass, 2026-11-21 |
 | OBS-13 | Graceful shutdown flushes batched spans and logs and pushes metrics once more | server test (OBS-07..09 read only what `close()` flushed) | pass, 2026-11-21 |
 | OBS-14 | No secret (API keys, provider key, secret key, OTLP headers) in metrics, `/readyz`, logs or OTLP payloads; OTLP headers reach the receiver | server test | pass, 2026-11-21 |
-| OBS-15 | `/readyz` dependencies (admin key): database, storage (free bytes), ffmpeg (version), browser, telemetry with status, required, latency; probes not logged at info | server test | pass, 2026-11-21 |
+| OBS-15 | `/readyz` dependencies (owner key): database, storage (free bytes), ffmpeg (version), browser, telemetry with status, required, latency; probes not logged at info | server test | pass, 2026-11-21 |
 | OBS-16 | Settings: defaults, env names, `OTEL_*` aliases, computed defaults; invalid values refused naming the variable, without secrets | server test | pass, 2026-11-21 |
 | OBS-17 | OTLP selected without an endpoint: server starts and serves, warning says why, `/readyz` says `not_configured` | server test | pass, 2026-11-21 |
 | OBS-E2E-01 | `docker logs` of the release container are JSON access lines with request id, key id, route, status, duration; no API key | Docker | pass, 2026-11-21 (SQLite and PostgreSQL 17) |
@@ -337,7 +337,7 @@ the hardened run flags, an OpenTelemetry Collector container
 | Backend needs gRPC (port 4317) | Not shipped. Run an OpenTelemetry Collector with an OTLP/HTTP receiver and an OTLP/gRPC exporter. |
 | `/metrics` answers 404 | `observability.metrics.exporter` is `otlp` or `off` (the message says which). |
 | `/metrics` answers 401 | Send `observability.metrics.bearerToken` (Prometheus `authorization.credentials_file`). With no token configured, set one, or `observability.metrics.allowAnonymous: true` on a private network. |
-| `/readyz` shows no paths, versions or error text | Anonymous callers get the status only; send an admin API key for the full report. |
+| `/readyz` shows no paths, versions or error text | Anonymous callers and keys without the `owner` scope get the status only; send an owner API key for the full report. |
 | Prometheus queries for `..._seconds_bucket` find nothing | A series appears after its first event: render once, or wait for traffic. |
 | Logs are not JSON | `observability.logs.exporter` is `pretty` or `logging.format: text` is set. |
 | `update_config` refuses an OTLP header or the metrics token | Secrets are stored encrypted: set `RENDERWELD_SECRET_KEY`, or pass them by env / `_FILE`. |

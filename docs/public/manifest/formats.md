@@ -22,8 +22,9 @@ the same scenes work at 16:9, 1:1, 4:5, 9:16, 21:9 and 4K.
 | Portrait feed posts | 1080x1350 (4:5) |
 | Cinema-style banners | 2560x1080 (21:9) |
 
-Width and height must be even (H.264 and ProRes 4:2:2 need it), and a server can
-set lower limits (`limits.maxRenderDimension`, see `get_capabilities`). The
+Width and height must be even (H.264 and ProRes 4:2:2 need it), and a server
+renders at most `limits.maxRenderDimension` pixels on a side (default 3840, see
+`get_capabilities`). The
 frame rate is any of 23.976, 24, 25, 29.97, 30, 48, 50, 59.94 and 60
 ([Frame rates](#frame-rates)).
 
@@ -99,7 +100,7 @@ whole hundredths of a second, so players show 29.97 as close to it). A PNG
 sequence is one file per timeline frame; `get_render_output` gives the rate as
 `frameRate`.
 
-**Posters.** An MP4's poster is its first frame, as before. Other formats take the middle frame (540 px wide, transparent where the render keeps alpha), because a first frame is often still empty and the dashboard shows MOV and PNG sequences as that still: browsers do not play ProRes.
+**Posters.** An MP4's poster is its first frame. Other formats take the middle frame (540 px wide, transparent where the render keeps alpha), because a first frame is often still empty and the dashboard shows MOV and PNG sequences as that still: browsers do not play ProRes.
 
 **Contact sheets.** Every render and preview in a format with pictures also stores `contact-sheet.jpg`: labelled stills of the first frame, every scene's middle, both frames of every cut and the last frame (`render.contactSheet.*`). For a GIF or a PNG sequence it is taken from the master, so its frame numbers are the timeline's, not the GIF's. The render manifest lists its tiles under `contactSheet`; see [the stored contact sheet](../mcp/mcp-server.md#the-stored-contact-sheet).
 
@@ -164,8 +165,8 @@ against every engine the project uses, for `output` and for each variant:
 A render outside them is refused with `422 unsupported_output`, naming the
 engine, the variant and the reason, and nothing is queued;
 `validate_project` reports the same problems as errors. The manifest itself
-already requires even sizes from 16 to 4096 pixels, and a server can set lower
-limits (`limits.maxRenderDimension`).
+already requires even sizes from 16 to 4096 pixels, and a server renders at
+most `limits.maxRenderDimension` on a side (default 3840).
 
 ## The layout unit
 
@@ -478,7 +479,7 @@ fails. A flash is a pair of opposing changes of at least 0.1 in relative
 luminance, with the darker side below 0.80. For saturated red (R/(R+G+B) ≥ 0.8),
 it's a change of more than 20 in (R − G − B) × 320, WCAG 2.0's working
 definition. WCAG 2.1 and 2.2 replaced it with a CIE 1976 u′v′ change above 0.2,
-which the studio doesn't measure yet.
+which RenderWeld doesn't measure yet.
 ITU-R BT.1702-3 and Ofcom use the same SDR numbers (20 cd/m² below 160 cd/m²
 at a 200 cd/m² white). Only flashing that covers a quarter of the picture or
 more counts. Each frame is measured as an 8 × 8
@@ -575,9 +576,8 @@ The server tests cover these cases:
   the real size, proportional) and passes the **overflow check**: at the
   settled frame, every pixel that is not background lies inside the content
   safe area (with a tolerance of 1.5 units), nothing touches the frame edge,
-  and the text block is not shrunk to nothing. The check fails on the layout
-  before this change (10 of 17 renders), and a test makes sure it fails on a
-  scene whose text runs off the frame;
+  and the text block is not shrunk to nothing. A test makes sure the check
+  fails on a scene whose text runs off the frame;
 - `html-title` and `hyperframes-title` are measured in the browser at the real
   sizes (and 21:9 and 4K), with the longest props the schema allows and with a
   single long word: every text box is inside the safe area and none overflows;

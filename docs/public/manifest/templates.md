@@ -31,4 +31,4 @@ them `available: false` and names the templates to use instead. [Add the Remotio
 | `hyperframes-title` | `hyperframes` | 1-12 s | Headline and subline as a HyperFrames composition (CSS keyframes seeked by the HyperFrames runtime; no GSAP), rendered locally by the HyperFrames renderer. 1-12 s. Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area). |
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and
-may hold up to 256 KB of HTML and CSS. They run with no network access: inline every image and font as a `data:` URL.
+may hold up to 256 KB of HTML and CSS. They run with no network access: point images at `asset:<id>` and fonts at their family name ([Fonts](fonts.md)), or inline them as `data:` URLs.

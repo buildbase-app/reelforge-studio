@@ -24,16 +24,18 @@ credentials, runtime changes over REST and MCP and test status:
 | Render backend: Remotion Lambda | Checks its configuration only and refuses to render (`not_implemented`) | Skeleton |
 | Storage | Local disk, S3 and S3-compatible, Azure Blob, Google Cloud Storage | See [Storage providers](/docs/providers/storage) |
 | Observability | Structured logs, Prometheus metrics, OpenTelemetry traces, logs and metrics | See [Observability providers](/docs/providers/observability) |
-| Audit sinks | Database (always), stdout, OpenTelemetry | See [Audit log, API key lifecycle and idempotency keys](/docs/providers/audit-and-keys) |
+| Audit sinks | Database (always), stdout, OpenTelemetry, webhooks (`audit.entry` events) | See [Audit log, API key lifecycle and idempotency keys](/docs/providers/audit-and-keys) |
 
 ## Media providers cost money, so they ask first
 
 A provider runs with the operator's own key. Nothing is configured by default,
 so nothing calls out by default.
 
-- An admin sets the key with `configure_provider` (or
-  `PUT /v1/providers/elevenlabs/config`), or the operator sets
-  `ELEVENLABS_API_KEY` in the environment. Keys set over the API are stored
+- An owner key sets the key with `configure_provider` (or
+  `PUT /v1/providers/elevenlabs/config` with
+  `{"values": {"ELEVENLABS_API_KEY": "..."}}`), or the operator sets
+  `RENDERWELD_ELEVENLABS_API_KEY` in the environment. An admin key can set a
+  workspace's own key with `configure_workspace_provider`. Keys set over the API are stored
   encrypted with `RENDERWELD_SECRET_KEY` and are never returned.
 - `list_providers` shows whether each provider is configured and where its
   settings come from, never the values, plus a cost note for the agent.

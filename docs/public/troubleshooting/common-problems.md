@@ -9,7 +9,7 @@ tags: [troubleshooting]
 
 # Common problems
 
-Start with these two commands; most answers are in their output:
+Start with these commands; most answers are in their output:
 
 ```bash
 docker compose ps                                  # is the service (healthy)?
@@ -26,7 +26,7 @@ listed on the [REST API overview](/docs/api/rest-api#errors).
 | --- | --- |
 | `401 unauthorized` | The `Authorization: Bearer rf_...` header is missing or the key is wrong. Keys are shown once; create a new one with `renderweld keys create` |
 | `401 key_expired` / `key_revoked` | The key's expiry passed or it was revoked. `get_key` shows its status; extend it with `update_key { expiresAt }` or create a new key |
-| `403 forbidden` ... `lacks the "admin" scope` (or `"owner"`) | The key does not have the scope the call needs. Use an admin key for keys and configuration, and an owner key for licence calls (activate, deactivate) |
+| `403 forbidden` ... `lacks the "admin" scope` (or `"owner"`) | The key does not have the scope the call needs. Use an admin key for keys, webhooks and the audit log, and an owner key for configuration, licence, provider settings, storage and workspaces |
 | `403 forbidden_host` on `/mcp` | You reach the server by a host name it does not know. Set `RENDERWELD_PUBLIC_URL` (or add the name to `RENDERWELD_ALLOWED_HOSTS`) |
 | `403 ip_not_allowed` | The key has an IP allowlist and the request came from elsewhere. Behind a reverse proxy, set `server.trustProxy: true` so the real client address is used |
 | `429 rate_limited` | Too many requests for this key: wait the `Retry-After` seconds, or raise `limits.rateLimitPerMinute` |
@@ -46,7 +46,7 @@ listed on the [REST API overview](/docs/api/rest-api#errors).
 
 | Symptom | Cause and fix |
 | --- | --- |
-| The client cannot connect to `http://127.0.0.1:4321/mcp` | Is the agent on the same machine? The port is published on loopback only. For another machine, use the TLS profile and `RENDERWELD_PUBLIC_URL` ([Connect an agent](/docs/start/connect-an-agent)) |
+| The client cannot connect to `http://127.0.0.1:4321/mcp` | Is the agent on the same machine? The port is published on loopback only. For another machine, put a TLS proxy in front and set `RENDERWELD_PUBLIC_URL` ([Connect an agent](/docs/start/connect-an-agent)) |
 | The client connects but lists no tools | It probably sends no key. Check the header in the client's MCP configuration; `curl -s http://127.0.0.1:4321/.well-known/mcp.json` works without one and lists the tools |
 | A stdio-only client | RenderWeld speaks Streamable HTTP. Use a client that supports remote MCP servers, or a stdio-to-HTTP bridge (none is bundled) |
 
@@ -73,7 +73,7 @@ listed on the [REST API overview](/docs/api/rest-api#errors).
 | Symptom | Cause and fix |
 | --- | --- |
 | The disk fills up | Renders accumulate. Delete old projects (`delete_project`), or set a retention policy and run `run_storage_cleanup` ([Storage providers](/docs/providers/storage)) |
-| `/readyz` answers 503 | A required dependency (database, storage, FFmpeg) is unhealthy. Anonymous probes see only the status per dependency; call `/readyz` with an admin key (`Authorization: Bearer rf_...`) for the reason (credentials, endpoint, bucket) |
+| `/readyz` answers 503 | A required dependency (database, storage, FFmpeg) is unhealthy. Anonymous probes see only the status per dependency; call `/readyz` with an owner key (`Authorization: Bearer rf_...`) for the reason (credentials, endpoint, bucket) |
 | Stored provider keys stopped working after a restart | The server started with a different `RENDERWELD_SECRET_KEY`. Start it with the original one |
 
 Still stuck? Email [contact@renderweld.com](mailto:contact@renderweld.com) with

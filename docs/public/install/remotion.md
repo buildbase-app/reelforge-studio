@@ -46,14 +46,17 @@ container never runs a bundler and keeps its read-only root filesystem.
 
 ```bash
 mkdir remotion
-docker run --rm docker.io/renderweld/renderweld:1.0.0 renderweld init remotion | tar -x -C remotion
+docker run --rm docker.io/renderweld/renderweld:0.9.0 renderweld init remotion | tar -x -C remotion
 docker build -t renderweld-remotion remotion
 ```
 
-Use the version you run in place of `1.0.0`.
+Use the version you run in place of `0.9.0`.
 
-Building needs network access to `registry.npmjs.org`. Behind a proxy that
-intercepts TLS, pass its CA as a build secret:
+Building needs network access to `registry.npmjs.org` (the Remotion packages)
+and to Docker Hub (the `node:22-bookworm-slim` base image and the
+`docker/dockerfile:1.7` build syntax, both pinned in the Dockerfile). Behind a
+proxy that intercepts TLS, pass its CA as a build secret (it is used for the
+npm download):
 `--secret id=extra_ca,src=/path/to/ca.crt`. Rebuild the add-on image every time
 you move to another RenderWeld version: the pre-built bundle is made from that
 version's compositions.

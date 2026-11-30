@@ -75,7 +75,8 @@ docker compose exec renderweld renderweld licence activate ABCDE-FGHJK-LMNPQ-RST
 ```
 
 `GET /v1/licence`, `get_licence` and `renderweld licence status` show the status
-(`valid`, `grace`, `invalid`, `unlicensed`), the reason, the last check, how long
+(`valid`, `grace`, `invalid`, `unlicensed`, or `checking` while the first check
+runs), the reason, the last check, how long
 the server keeps working offline and the activations used. The key itself is only
 ever shown as its first group.
 

@@ -13,8 +13,8 @@ Each RenderWeld installation belongs to one customer and holds that
 customer's projects, media, keys and provider credentials. This page states what
 the software guarantees about that, how the guarantees follow from the code, how
 to check them yourself, and what is not covered yet. The full
-connection list, with what each request carries, is
-[PRIVACY.md](PRIVACY.md); this page does not repeat its details.
+connection list, with what each request carries, is on
+[Privacy and network egress](PRIVACY.md); this page does not repeat its details.
 
 ## The guarantees
 
@@ -24,8 +24,10 @@ connection list, with what each request carries, is
    installation itself; nothing is proxied through a
    RenderWeld or BuildBase service.
 2. **No telemetry.** No analytics, crash reports, update checks or usage
-   reports, from the server or from the bundled tools (HyperFrames, Remotion,
-   Prisma), which are run with their telemetry off.
+   reports, from the server or from the bundled tools (HyperFrames, Prisma),
+   which are run with their telemetry off. The official image ships no
+   Remotion; the optional Remotion add-on you build yourself sends Remotion's
+   licence usage events ([Privacy and network egress](PRIVACY.md)).
 3. **Installations never talk to each other.** There is no peer discovery, no
    shared cache or CDN, no relay and no shared state between customers.
    Instances of one deployment (api and workers) share only the database,
@@ -44,9 +46,9 @@ connection list, with what each request carries, is
 | Your OTLP collector (`observability.otlp.endpoint`, `audit.otlpEndpoint`) | only if set | traces, metrics, redacted logs, audit entries | unset: nothing; Prometheus pulls `/metrics` |
 | A URL an agent passes to `add_asset_from_url` | only on that call | an HTTPS GET of that file (private addresses refused) | do not grant `write` |
 
-The release image is pulled from GitHub Container Registry and already contains everything it
+The release image is pulled from Docker Hub (or the same image from GitHub Container Registry) and already contains everything it
 runs; a running installation downloads nothing to install or update itself.
-Inside a render, scene code has no network at all (PRIVACY.md, "Inside renders").
+Inside a render, scene code has no network at all ([Privacy and network egress](PRIVACY.md), "Inside renders").
 
 **How this follows from the code.** The runtime source has exactly two kinds of
 built-in hosts: the licence server, and the default base URLs of providers you
@@ -61,7 +63,7 @@ and `google.github.io`), example values in setting descriptions
 (`hooks.slack.com`, `sqs.eu-west-1.amazonaws.com`) and the Adaptive Card schema
 identifier in Teams messages (`adaptivecards.io`). `prisma.io`, `pris.ly` and
 `github.com` appear only in generated comments and documentation links. A new
-outbound connection must be listed in PRIVACY.md before it is released.
+outbound connection must be listed on [Privacy and network egress](PRIVACY.md) before it is released.
 
 ## Why installations cannot reach each other
 
@@ -85,13 +87,13 @@ outbound connection must be listed in PRIVACY.md before it is released.
   On one Redis server use different `queue.redis.stream` keys; on one bucket
   different prefixes; for SQS one queue per deployment.
 
-**What is verified, and what is not yet.** PRIVACY.md was checked against the
+**What is verified, and what is not yet.** The privacy page was checked against the
 code and dependencies on 2026-11-21. Automated tests prove the render engines
 stay offline: a HyperFrames render under `strace` makes no connection outside
 loopback, and the font guard refuses Google Fonts before any DNS lookup;
 html, Remotion
 and Motion Canvas renders with a missing web font made 0 connections outside
-loopback under `strace` (2026-11-23). A dev-edition container with
+loopback under `strace` (2026-11-23). A test container with
 `--network none` rendered a four-engine project.
 
 **The whole server, end to end.** An end-to-end test starts the built server
@@ -140,8 +142,10 @@ The licence rules:
 (`docker save` / `docker load`, or your private registry); rendering needs no
 network. Give only the `api` instances a path to `api.console.buildbase.app`
 on 443 at least once every 14 days, for example an HTTPS proxy that allows that
-one host (`HTTPS_PROXY=http://proxy:3128` **and** `NODE_USE_ENV_PROXY=1`;
-`NODE_EXTRA_CA_CERTS` for a TLS-inspecting proxy). A fully air-gapped release
+one host (`HTTPS_PROXY=http://proxy:3128` **and** `NODE_USE_ENV_PROXY=1`).
+The licence check trusts only the root certificates built into Node.js, so a
+TLS-inspecting proxy must pass `api.console.buildbase.app` through untouched (a
+CONNECT tunnel without re-signing); `NODE_EXTRA_CA_CERTS` does not help it. A fully air-gapped release
 installation that never reaches the licence server is not supported today:
 there is no offline activation file yet (BuildBase's answers are not signed).
 
@@ -152,7 +156,8 @@ does not limit features, API calls, users, keys, projects, storage, engines or
 providers, and it does not report usage. Every other limit is the operator's
 own setting with a default (`limits.*`, `storage.retention.*`, per-key quotas),
 changeable over the API. Exception today: the render limits have upper bounds
-in the schema (180 s, 10 800 frames, 50 scenes, 4096 px, 60 fps).
+in the schema (14 400 s, 864 000 frames, 2 000 scenes, 4096 px, 60 fps; the
+defaults are 180 s, 5 400 frames, 50 scenes, 3840 px and 60 fps).
 
 ## Verify it with network policies
 
@@ -183,7 +188,7 @@ docker run -d --name renderweld --network rf-internal \
 # render a project, then: every CONNECT in the proxy log names api.console.buildbase.app or a host you configured
 ```
 
-This recipe is a pattern, not a tested script (VERIFY with your proxy). Node's
+This recipe is a pattern, not a tested script: check it with your proxy. Node's
 `fetch` uses the proxy only with `NODE_USE_ENV_PROXY=1`; connections that do not
 honour the proxy (database, Redis, SMTP) fail on the internal network, which is
 what you want to see if you did not configure them. To watch the process
