@@ -3263,7 +3263,7 @@ $4.56 at $5. *Rejected:* $49 / $149 / $399 and $149 / $349 / $899 (above what bu
 credits will add); $5 for Solo (needs about twice the buyers for the same income). *Open:* whether a BuildBase
 key can carry unlimited activations or Unlimited needs a high count (#127); which countries fall in each discount
 band. **Amended by D-142:** "lifetime" means every release of the major version bought (a 1.x key works on every
-1.x release).
+1.x release). **Amended by D-144:** the tiers count deployments, not servers (1, 3, 10, no limit).
 
 ### D-142 --- A licence key covers one major version: a 1.x key works on every 1.x release, and 2.0 is a new purchase
 
@@ -3308,3 +3308,29 @@ not taken, because Chrome for Testing has no linux/arm64 build and the image is 
 for business use.
 *Open:* with a key set, Remotion reports a usage event to www.remotion.pro after each render, which the install
 guide (#783 part C) has to say.
+
+### D-144 --- Licence files: the unit is the deployment, a key covers the major version bought and never expires, upgrades refund the lower tier, a key survives account deletion
+
+**Status:** DECIDED (owner, 2026-11-30, #561, #562, #766, #770, #722; reversible for new buyers). The final licence
+text waits for legal review: `COMMERCIAL-LICENSE.md` stays a draft and is not offered until a lawyer signs it off.
+Number assigned at merge.\
+**Decision:** the licence files (`COMMERCIAL-LICENSE.md`, `LICENSING.md`, `NOTICE`, `TRADEMARK.md`) and the install
+page `docs/public/install/licence.md` say what the licence page at renderweld.com/licence says, in the same words,
+with Jagodana LLC as the licensor and trademark owner. **Unit:** the licence counts **deployments**. A deployment is
+one RenderWeld database and every server, machine or container that uses it; a second database (another region, a
+staging copy) is a second deployment. The Commercial tiers of D-141 allow 1, 3, 10 or unlimited deployments. This
+matches what the licence check already counts (D-098: one activation per database), so a buyer who scales workers
+stays within the licence on paper too. **Updates:** a key covers every release of the major version bought (every
+1.x release for RenderWeld 1), as D-142 says; there is no "12 months of updates" rule, and a new major version is a
+new purchase, discounted for existing buyers. **Expiry:** Commercial keys never expire, so the BuildBase items for
+them carry no expiry date; the releases a buyer has keep working. **Upgrades:** to cover more deployments, a buyer
+buys the higher tier within 12 months of buying the lower one and emails the order number; the lower tier is
+refunded in full and its key stops working. **Account deletion:** deleting a RenderWeld account does not end a paid
+licence; its keys keep working where they are activated, but the buyer can no longer see them or free an
+activation. *Why:* the cards, the licence, the product and the decisions named the unit four ways (servers,
+instances, deployments, installs), and a fixed updates window would have switched off paid servers, since a
+BuildBase key's only date, its expiry, refuses every render once it passes (D-142). *Rejected:* counting servers or
+containers (a buyer who scales workers would breach the licence while the product counts one activation); an updates
+period with a renewal (the expiry problem above). *Open:* the lawyer's final text, including the clauses taken from
+the owner's draft that the site summary does not show (buying missing licences at list price after notice, a yearly
+deployment count on request).

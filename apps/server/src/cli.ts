@@ -2,6 +2,9 @@
 /**
  * renderweld CLI (operator tasks that need no running server).
  *
+ *   renderweld init [remotion]          the install files for this image as a tar on stdout (docker-compose.yml
+ *                                       pinned to it, chrome.json, .env.example; or the Remotion add-on build folder):
+ *                                       docker run --rm IMAGE renderweld init | tar -x
  *   renderweld migrate [--status]       apply database migrations (and import v0.1 data once)
  *   renderweld import-v01 [--data-dir DIR]  import a v0.1 filesystem data directory again (existing rows are kept)
  *   renderweld backup <file>            SQLite: consistent copy of the live database
@@ -40,6 +43,7 @@
  */
 import { createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 import { userInfo } from 'node:os';
 import {
   AuditLog,
@@ -514,6 +518,40 @@ async function worker(args: string[]): Promise<void> {
   process.exit(await runWorkerOnce(env, opts));
 }
 
+/**
+ * The install files `renderweld init` hands out, as they are in the image's /app/customer
+ * (the image keeps no dot files; env.example becomes .env.example in the archive).
+ */
+export const INIT_FILES = {
+  compose: { dir: '', files: ['docker-compose.yml', 'chrome.json', 'env.example'] },
+  remotion: { dir: 'remotion', files: ['Dockerfile', 'remotion-install.json', 'remotion-install.lock.json'] },
+} as const;
+
+/**
+ * `renderweld init [remotion]`: the files a buyer needs, written as a tar archive to
+ * stdout, so installing needs only the image. No database, config or key is read.
+ *   docker run --rm IMAGE renderweld init | tar -x
+ *     docker-compose.yml pinned to this image and version, chrome.json, .env.example
+ *   docker run --rm IMAGE renderweld init remotion | tar -x
+ *     the build folder for the Remotion add-on (Dockerfile starting from this image)
+ */
+async function init(what: string | undefined): Promise<void> {
+  const set = INIT_FILES[(what ?? 'compose') as keyof typeof INIT_FILES];
+  if (!set || what === 'compose') throw new Error(`renderweld init: unknown "${what}" (use renderweld init, or renderweld init remotion)`);
+  const dir = join(process.env.RENDERWELD_INIT_DIR ?? '/app/customer', set.dir);
+  const missing = set.files.filter((f) => !existsSync(join(dir, f)));
+  if (missing.length) throw new Error(`renderweld init: ${missing.join(', ')} not found in ${dir} (it works in the RenderWeld image)`);
+  if (process.stdout.isTTY) throw new Error('renderweld init writes a tar archive: pipe it into tar, for example docker run --rm IMAGE renderweld init | tar -x');
+  const tar = spawn('tar', ['-c', '-C', dir, '--owner=0', '--group=0', '--numeric-owner', '--mode=u+rw,go+r', '--transform=s,^env\\.example$,.env.example,', ...set.files], {
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  const code = await new Promise<number | null>((resolve, reject) => {
+    tar.on('error', reject);
+    tar.on('close', resolve);
+  });
+  if (code !== 0) throw new Error(`renderweld init: tar exited with ${code}`);
+}
+
 /** The `renderweld` CLI. */
 export async function runCli(argv: string[]): Promise<void> {
   return main(argv);
@@ -521,6 +559,10 @@ export async function runCli(argv: string[]): Promise<void> {
 
 async function main(argv: string[]) {
   const [group, cmd, ...rest] = argv;
+  if (group === 'init') {
+    if (rest.length) throw new Error(`renderweld init: unexpected "${rest.join(' ')}" (use renderweld init, or renderweld init remotion)`);
+    return init(cmd);
+  }
   if (group === 'worker') return worker(argv.slice(1));
   if (group === 'config' && cmd === 'check') return configCheck(rest);
   const config = loadConfig();

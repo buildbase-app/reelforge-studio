@@ -95,14 +95,15 @@ leftover placeholder text.
 `get_job` → `get_job_logs` → `update_scene` or `update_project` →
 `validate_project` → `render_project` (or `retry_job` when nothing needed to
 change). A `licence_required` or `licence_invalid` error is not a manifest
-problem: the agent should show the user the message and fix it returns.
+problem: the agent should show you the error's message and the fix it names.
 
 ## Several versions
 
 > Render the same reel at 1080x1920 and 1080x1080.
 
-`get_project` → `create_project` with a new `projectId` and the other `output`
-size → `render_project` for each → `get_render_output` for each.
+`update_project` with `variants` (one `{ id, width, height }` per size) →
+`render_project` (one render per variant) → `get_job` for each →
+`get_render_output` for each.
 
 ## Housekeeping (admin key)
 

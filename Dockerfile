@@ -32,7 +32,7 @@ ARG BASE_DIGEST=sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba
 # same BASE_DIGEST and DEBIAN_SNAPSHOT always install the same package versions. Security fixes
 # arrive by moving the date: bump it weekly (docs/DEPLOY.md, "Reproducible image"). The archive
 # is signed: apt checks every index against the base image's Debian keyring, over plain HTTP too.
-ARG DEBIAN_SNAPSHOT=20261128T060000Z
+ARG DEBIAN_SNAPSHOT=20261130T000000Z
 ARG DEBIAN_SNAPSHOT_URL=http://snapshot.debian.org/archive
 
 # ---- os: what the runtime needs from Debian ------------------------------------------
@@ -173,7 +173,10 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack 
  && groupadd --system --gid 10001 reelforge \
  && useradd --system --uid 10001 --gid reelforge --no-create-home --home-dir /tmp --shell /usr/sbin/nologin reelforge \
  && mkdir -p /data && chown 10001:10001 /data && chmod 700 /data \
- && fc-cache -f >/dev/null
+ && fc-cache -f >/dev/null \
+ # No setuid or setgid programs (su, passwd, mount, ...): the server never needs them, and they
+ # matter if a buyer runs without no-new-privileges (#858; scripts/image/check-runtime.sh).
+ && find / -xdev \( -path /proc -o -path /sys -o -path /dev \) -prune -o -type f -perm /6000 -exec chmod ug-s {} +
 COPY --from=chrome /opt/chrome-headless-shell /opt/chrome-headless-shell
 COPY --from=prod-deps /prod /app
 COPY --from=build /out /app
@@ -181,6 +184,13 @@ COPY --from=build /out /app
 # policy and the plain-language guide to both ship next to the code (#779).
 COPY LICENSE.md NOTICE COMMERCIAL-LICENSE.md TRADEMARK.md LICENSING.md /app/
 COPY LICENSES /app/LICENSES
+# The install files `renderweld init` hands out (docker run --rm IMAGE renderweld init | tar -x),
+# so buyers install from the image alone: docker-compose.yml (pinned to this image below),
+# the seccomp profile and the settings template (env.example is renamed .env.example in the
+# archive); `renderweld init remotion` hands out the Remotion add-on build folder, whose
+# Dockerfile starts from this image.
+COPY deployment/customer/docker-compose.yml deployment/customer/env.example deployment/seccomp/chrome.json /app/customer/
+COPY deployment/remotion/Dockerfile deployment/remotion/remotion-install.json deployment/remotion/remotion-install.lock.json /app/customer/remotion/
 # `docker exec <container> renderweld keys create --name agent`, `renderweld migrate`, `renderweld licence status`.
 RUN ln -s /opt/chrome-headless-shell/chrome-headless-shell /usr/local/bin/chrome-headless-shell \
  && printf '#!/bin/sh\nexec /app/apps/server/node_modules/.bin/tsx /app/apps/server/src/cli.ts "$@"\n' > /usr/local/bin/renderweld \
@@ -206,7 +216,16 @@ ARG LICENCE_ORG_ID=6b01478bb42d2c444e99fcd8
 ARG LICENCE_ITEM_IDS=
 ARG RENDERWELD_VERSION=0.1.0
 ARG VCS_REF=unknown
+# The public image name the docker-compose.yml from `renderweld init` points at, with this
+# image's version (a leading "v" from a tag name is dropped).
+ARG RENDERWELD_IMAGE_NAME=docker.io/renderweld/renderweld
 RUN set -e; \
+    IMAGE_REF="${RENDERWELD_IMAGE_NAME}:${RENDERWELD_VERSION#v}"; \
+    echo "$IMAGE_REF" | grep -Eq '^[a-z0-9][a-z0-9._/-]*[a-z0-9]:[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' \
+      || { echo "RENDERWELD_IMAGE_NAME:RENDERWELD_VERSION is not an image name and version: $IMAGE_REF" >&2; exit 1; }; \
+    sed -i "s#@@IMAGE@@#${IMAGE_REF}#" /app/customer/docker-compose.yml; \
+    sed -i "s#^ARG RENDERWELD_IMAGE=.*#ARG RENDERWELD_IMAGE=${IMAGE_REF}#" /app/customer/remotion/Dockerfile; \
+    if grep -q '@@IMAGE@@' /app/customer/docker-compose.yml; then echo "the compose template is not stamped" >&2; exit 1; fi; \
     case "$RENDERWELD_EDITION" in release|dev) ;; *) echo "RENDERWELD_EDITION must be release or dev" >&2; exit 1 ;; esac; \
     if [ "$RENDERWELD_EDITION" = release ]; then \
       OFFICIAL_LICENCE_SERVER_URL=https://api.console.buildbase.app OFFICIAL_LICENCE_ORG_ID=6b01478bb42d2c444e99fcd8 \

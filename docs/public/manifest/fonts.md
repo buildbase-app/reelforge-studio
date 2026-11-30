@@ -12,7 +12,7 @@ tags: [manifest, reference, fonts, assets]
 Every engine (Remotion, Motion Canvas, html and HyperFrames) renders text in
 the fonts your theme names, from your project's font files or from the fonts
 bundled with RenderWeld. Fonts never come from the network: the Google Fonts
-fetches some tools make are blocked (#318, D-111).
+fetches some tools make are blocked.
 
 ## Use your own font
 
@@ -65,7 +65,7 @@ every machine, whatever is installed:
 
 Each covers Latin, Latin Extended, Cyrillic, Greek and Vietnamese (the
 packages' subsets; only the subsets a text needs are loaded). The built-in
-`default` theme names Inter first, so it now renders with the bundled Inter.
+`default` theme names Inter first, so it renders with the bundled Inter.
 The `midnight` theme names "Avenir Next", which cannot be bundled, so it falls
 back as described below.
 

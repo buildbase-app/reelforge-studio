@@ -38,21 +38,25 @@ what RenderWeld does, falls under Remotion's "Automators" plan. Prices:
 
 ## 2. Build RenderWeld with Remotion added
 
-Build the add-on image from the same RenderWeld checkout and version as the
-image you run. It starts from your RenderWeld image, installs Remotion 4.0.545
-from npm (the exact versions in `deployment/remotion/remotion-install.json` and
-its lock file) into `/opt/remotion`, and pre-builds the Remotion bundle, so the
+The RenderWeld image you run hands out the add-on's build folder: a Dockerfile
+that starts from that same image and version, and the exact Remotion versions
+(`remotion-install.json` and its lock file). The build installs Remotion 4.0.545
+from npm into `/opt/remotion` and pre-builds the Remotion bundle, so the
 container never runs a bundler and keeps its read-only root filesystem.
 
 ```bash
-docker build -t reelforge-studio .            # the official image, if you have not built it yet
-docker build -f deployment/remotion/Dockerfile \
-  --build-arg RENDERWELD_IMAGE=reelforge-studio \
-  -t renderweld-remotion deployment/remotion
+mkdir remotion
+docker run --rm docker.io/renderweld/renderweld:0.9.0 renderweld init remotion | tar -x -C remotion
+docker build -t renderweld-remotion remotion
 ```
 
-Building needs network access to `registry.npmjs.org`. Behind a proxy that
-intercepts TLS, pass its CA as a build secret:
+Use the version you run in place of `0.9.0`.
+
+Building needs network access to `registry.npmjs.org` (the Remotion packages)
+and to Docker Hub (the `node:22-bookworm-slim` base image and the
+`docker/dockerfile:1.7` build syntax, both pinned in the Dockerfile). Behind a
+proxy that intercepts TLS, pass its CA as a build secret (it is used for the
+npm download):
 `--secret id=extra_ca,src=/path/to/ca.crt`. Rebuild the add-on image every time
 you move to another RenderWeld version: the pre-built bundle is made from that
 version's compositions.
@@ -74,13 +78,8 @@ secret: pass it from a file with `RENDERWELD_REMOTION_LICENSE_KEY_FILE` rather
 than on the command line, and never put it in a Dockerfile or the compose file.
 `get_config` and the dashboard only show whether it is set.
 
-With docker compose, point the `renderweld` service at the add-on image and
-start it without rebuilding, so compose does not build the official image over
-it:
-
-```bash
-RENDERWELD_IMAGE=renderweld-remotion docker compose up -d --no-build
-```
+With docker compose, change the `image:` line of the `renderweld` service in
+`docker-compose.yml` to `renderweld-remotion` and run `docker compose up -d`.
 
 All the settings are in the [Configuration reference](/docs/install/configuration)
 under `engines.remotion`.
@@ -103,20 +102,3 @@ render, with your key, your server's IP address and whether the render was a
 preview (previews are reported as not production). If your network restricts
 outbound traffic, allow `www.remotion.pro`. Nothing else in the add-on calls
 out; the official image without Remotion sends nothing to Remotion.
-
-## Without Docker
-
-In a source checkout (the [from-source guide](https://github.com/buildbase-app/reelforge-studio/blob/main/docs/public/install/from-source.md)),
-install Remotion into a folder of its own with the same pinned versions, point
-RenderWeld at it and pre-build the bundle:
-
-```bash
-mkdir -p /opt/remotion
-cp deployment/remotion/remotion-install.json /opt/remotion/package.json
-cp deployment/remotion/remotion-install.lock.json /opt/remotion/package-lock.json
-(cd /opt/remotion && npm ci --omit=dev --ignore-scripts)
-export RENDERWELD_REMOTION_HOME=/opt/remotion
-pnpm prebuild:remotion
-```
-
-Then set the three settings from step 3.

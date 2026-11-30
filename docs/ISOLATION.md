@@ -12,20 +12,22 @@ tags: [privacy, security, deploy]
 Each RenderWeld installation belongs to one customer and holds that
 customer's projects, media, keys and provider credentials. This page states what
 the software guarantees about that, how the guarantees follow from the code, how
-to check them yourself, and what is not covered yet (issue #291). The full
-connection list, with what each request carries, is
-[PRIVACY.md](PRIVACY.md); this page does not repeat its details.
+to check them yourself, and what is not covered yet. The full
+connection list, with what each request carries, is on
+[Privacy and network egress](PRIVACY.md); this page does not repeat its details.
 
 ## The guarantees
 
 1. **One outside service is required: the BuildBase licence server.** Every
    other connection goes to a service the operator configured. All of the
    studio's APIs (REST `/v1`, MCP `/mcp`, the CLI) are served by the
-   installation itself from this repository; nothing is proxied through a
+   installation itself; nothing is proxied through a
    RenderWeld or BuildBase service.
 2. **No telemetry.** No analytics, crash reports, update checks or usage
-   reports, from the server or from the bundled tools (HyperFrames, Remotion,
-   Prisma), which are run with their telemetry off.
+   reports, from the server or from the bundled tools (HyperFrames, Prisma),
+   which are run with their telemetry off. The official image ships no
+   Remotion; the optional Remotion add-on you build yourself sends Remotion's
+   licence usage events ([Privacy and network egress](PRIVACY.md)).
 3. **Installations never talk to each other.** There is no peer discovery, no
    shared cache or CDN, no relay and no shared state between customers.
    Instances of one deployment (api and workers) share only the database,
@@ -44,22 +46,15 @@ connection list, with what each request carries, is
 | Your OTLP collector (`observability.otlp.endpoint`, `audit.otlpEndpoint`) | only if set | traces, metrics, redacted logs, audit entries | unset: nothing; Prometheus pulls `/metrics` |
 | A URL an agent passes to `add_asset_from_url` | only on that call | an HTTPS GET of that file (private addresses refused) | do not grant `write` |
 
-At build and install time the image build fetches from Docker Hub, the Debian
-snapshot archive, `registry.npmjs.org` and `remotion.media`; a pulled release
-image needs none of them. Inside a render, scene code has no network at all
-(PRIVACY.md, "Inside renders").
+The release image is pulled from Docker Hub (or the same image from GitHub Container Registry) and already contains everything it
+runs; a running installation downloads nothing to install or update itself.
+Inside a render, scene code has no network at all ([Privacy and network egress](PRIVACY.md), "Inside renders").
 
 **How this follows from the code.** The runtime source has exactly two kinds of
 built-in hosts: the licence server, and the default base URLs of providers you
 have to configure first (ElevenLabs, Resend, Postmark, SendGrid, the AWS and
-Google endpoints). Reproduce the list:
-
-```bash
-grep -rhoE --include=*.ts "https?://[a-zA-Z0-9.-]+\.[a-z]{2,}" apps/server/src packages/*/src \
-  | grep -v -e example -e localhost -e prisma.io -e pris.ly -e github.com | sort | uniq -c
-```
-
-Run on `main` on 2026-11-24, it prints the licence server, the provider base
+Google endpoints). A search of the server's source code for every `http://` and
+`https://` address, on 2026-11-24, found the licence server, the provider base
 URLs (`api.elevenlabs.io`, `api.resend.com`, `api.postmarkapp.com`,
 `api.sendgrid.com`, `api.eu.sendgrid.com`, `storage.googleapis.com`) and names
 that are never connected to: documentation links in comments (`elevenlabs.io`,
@@ -67,9 +62,8 @@ that are never connected to: documentation links in comments (`elevenlabs.io`,
 and `google.github.io`), example values in setting descriptions
 (`hooks.slack.com`, `sqs.eu-west-1.amazonaws.com`) and the Adaptive Card schema
 identifier in Teams messages (`adaptivecards.io`). `prisma.io`, `pris.ly` and
-`github.com` are filtered out above because they appear only in generated
-comments and documentation links. A new outbound connection must be listed in PRIVACY.md
-before it is merged (AGENTS.md, "Conventions").
+`github.com` appear only in generated comments and documentation links. A new
+outbound connection must be listed on [Privacy and network egress](PRIVACY.md) before it is released.
 
 ## Why installations cannot reach each other
 
@@ -89,21 +83,21 @@ before it is merged (AGENTS.md, "Conventions").
 - **Deployments that share infrastructure.** Two deployments on one PostgreSQL
   server are separated by database or by schema (`?schema=`), and every query,
   raw SQL included, names its schema; give each deployment its own database user
-  for a real boundary ([HARDENING.md](security/HARDENING.md#deployments-sharing-a-postgresql-database)).
+  for a real boundary.
   On one Redis server use different `queue.redis.stream` keys; on one bucket
   different prefixes; for SQS one queue per deployment.
 
-**What is verified, and what is not yet.** PRIVACY.md was checked against the
+**What is verified, and what is not yet.** The privacy page was checked against the
 code and dependencies on 2026-11-21. Automated tests prove the render engines
 stay offline: a HyperFrames render under `strace` makes no connection outside
-loopback, and the font guard refuses Google Fonts before any DNS lookup
-(SECT-41..43, `packages/engine-hyperframes/test/egress.test.ts`); html, Remotion
+loopback, and the font guard refuses Google Fonts before any DNS lookup;
+html, Remotion
 and Motion Canvas renders with a missing web font made 0 connections outside
-loopback under `strace` (2026-11-23). A dev-edition container with
-`--network none` rendered a four-engine project (DEPLOY.md).
+loopback under `strace` (2026-11-23). A test container with
+`--network none` rendered a four-engine project.
 
-**The whole server, end to end** (`apps/server/test/egress.e2e.test.ts`, #291).
-The test starts the server as `pnpm start` does, under `strace -f`, so it covers
+**The whole server, end to end.** An end-to-end test starts the built server
+under `strace -f`, as it runs in production, so it covers
 the server and every process it starts (FFmpeg, Chromium, the engine CLIs). It
 drives a full journey over REST and MCP: a project across the four engines with
 uploaded music and burned captions, a preview, a render, the download, the
@@ -119,14 +113,13 @@ It also checks two things about the licence calls:
 A control run of a process that connects to `192.0.2.1` proves the recorder
 catches a leak.
 
-It needs `strace` and a browser, and skips without them; its header says how to
-make a missing one fail the run instead. The network-level checks
-below are how you verify the same on your own installation.
+The network-level checks below are how you verify the same on your own
+installation.
 
 ## Offline
 
 What needs the network: only the licence check (and the providers you chose).
-The licence rules (D-028, DEPLOY.md "Licence"):
+The licence rules:
 
 - The server never waits for the licence server at start. Activation needs one
   successful request; after that, an `api` or `all` instance checks once a day
@@ -149,8 +142,10 @@ The licence rules (D-028, DEPLOY.md "Licence"):
 (`docker save` / `docker load`, or your private registry); rendering needs no
 network. Give only the `api` instances a path to `api.console.buildbase.app`
 on 443 at least once every 14 days, for example an HTTPS proxy that allows that
-one host (`HTTPS_PROXY=http://proxy:3128` **and** `NODE_USE_ENV_PROXY=1`;
-`NODE_EXTRA_CA_CERTS` for a TLS-inspecting proxy). A fully air-gapped release
+one host (`HTTPS_PROXY=http://proxy:3128` **and** `NODE_USE_ENV_PROXY=1`).
+The licence check trusts only the root certificates built into Node.js, so a
+TLS-inspecting proxy must pass `api.console.buildbase.app` through untouched (a
+CONNECT tunnel without re-signing); `NODE_EXTRA_CA_CERTS` does not help it. A fully air-gapped release
 installation that never reaches the licence server is not supported today:
 there is no offline activation file yet (BuildBase's answers are not signed).
 
@@ -161,22 +156,22 @@ does not limit features, API calls, users, keys, projects, storage, engines or
 providers, and it does not report usage. Every other limit is the operator's
 own setting with a default (`limits.*`, `storage.retention.*`, per-key quotas),
 changeable over the API. Exception today: the render limits have upper bounds
-in the schema (180 s, 10 800 frames, 50 scenes, 4096 px, 60 fps); turning them
-into configurable bounds is issue #302.
+in the schema (14 400 s, 864 000 frames, 2 000 scenes, 4096 px, 60 fps; the
+defaults are 180 s, 5 400 frames, 50 scenes, 3840 px and 60 fps).
 
 ## Verify it with network policies
 
-**Kubernetes.** `deployment/kubernetes/base/networkpolicy.yaml` denies all
-ingress and egress in the namespace and then allows DNS, the database, Redis,
-and HTTPS to public addresses (DEPLOY.md, "Network policy"). To prove the
+**Kubernetes.** Start from a NetworkPolicy that denies all ingress and egress
+in the namespace and then allows DNS, the database, Redis, and HTTPS to public
+addresses. To prove the
 "licence server plus your providers" claim, narrow the HTTPS rules: route the
 api's egress through an egress gateway or proxy that allows only
 `api.console.buildbase.app` and the hosts you configured, or use FQDN policies
 (Cilium `toFQDNs`, Calico DNS policy). Workers need only the database, storage
 and the broker (and your webhook / email / OTLP endpoints, since workers deliver
 events too); they never call the licence server. NetworkPolicy matches
-addresses, needs a CNI that enforces it, and blocks link-local addresses in the
-shipped file (cloud identity endpoints: see the cloud guides).
+addresses and needs a CNI that enforces it. Allowing HTTPS to public addresses
+only also blocks the link-local addresses that cloud identity endpoints use.
 
 **Docker.** Put the studio on an internal network with a proxy as its only way
 out, and read the proxy's log:
@@ -186,14 +181,14 @@ docker network create --internal rf-internal
 docker network create rf-egress
 docker run -d --name egress --network rf-egress <an HTTP proxy image allowing only api.console.buildbase.app:443>
 docker network connect rf-internal egress
-docker run -d --name reelforge --network rf-internal \
+docker run -d --name renderweld --network rf-internal \
   -e HTTPS_PROXY=http://egress:3128 -e NODE_USE_ENV_PROXY=1 \
   -e RENDERWELD_SECRET_KEY_FILE=/run/secrets/secret_key -v $PWD/secret_key:/run/secrets/secret_key:ro \
-  -v reelforge-data:/data reelforge-studio
+  -v renderweld-data:/data docker.io/renderweld/renderweld:1.0.0
 # render a project, then: every CONNECT in the proxy log names api.console.buildbase.app or a host you configured
 ```
 
-This recipe is a pattern, not a tested script (VERIFY with your proxy). Node's
+This recipe is a pattern, not a tested script: check it with your proxy. Node's
 `fetch` uses the proxy only with `NODE_USE_ENV_PROXY=1`; connections that do not
 honour the proxy (database, Redis, SMTP) fail on the internal network, which is
 what you want to see if you did not configure them. To watch the process
