@@ -46,7 +46,7 @@ container never runs a bundler and keeps its read-only root filesystem.
 
 ```bash
 mkdir remotion
-docker run --rm ghcr.io/buildbase-app/renderweld:1.0.0 renderweld init remotion | tar -x -C remotion
+docker run --rm docker.io/renderweld/renderweld:1.0.0 renderweld init remotion | tar -x -C remotion
 docker build -t renderweld-remotion remotion
 ```
 

@@ -21,7 +21,8 @@ downloaded at install time or when the server starts.
 
 | Destination | When | Why | Avoid by |
 | --- | --- | --- | --- |
-| GitHub Container Registry (`ghcr.io` and `pkg-containers.githubusercontent.com`, where it sends downloads) | `docker pull`, or `docker compose up` / `docker run` when the image is not on the machine yet | The `ghcr.io/buildbase-app/renderweld` image | Pull it once through a registry mirror or proxy you run, or `docker save` / `docker load` it onto machines without access |
+| Docker Hub (`registry-1.docker.io`, `auth.docker.io` and `production.cloudflare.docker.com`, where it sends downloads) | `docker pull`, or `docker compose up` / `docker run` when the image is not on the machine yet | The `docker.io/renderweld/renderweld` image | Pull it once through a registry mirror or proxy you run, or `docker save` / `docker load` it onto machines without access |
+| GitHub Container Registry (`ghcr.io` and `pkg-containers.githubusercontent.com`, where it sends downloads) | Only if you pull the same image from there instead, as `ghcr.io/buildbase-app/renderweld` | The same image | As above |
 | `registry.npmjs.org` | Only when you build the optional Remotion add-on image ([Add the Remotion engine](/docs/install/remotion)) | Remotion's packages | A private npm mirror |
 
 ## At run time

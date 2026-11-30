@@ -128,7 +128,7 @@ jobs:
         if: matrix.suite == 'unit'
         run: |
           pnpm test:release
-          node scripts/release/customer-bundle.mjs --image ghcr.io/buildbase-app/renderweld --version 0.0.0 --out "$RUNNER_TEMP/bundle"
+          node scripts/release/customer-bundle.mjs --image docker.io/renderweld/renderweld --version 0.0.0 --out "$RUNNER_TEMP/bundle"
           mkdir -p "$RUNNER_TEMP/bundle/check" && cd "$RUNNER_TEMP/bundle/check" && unzip -q ../renderweld.zip
           RENDERWELD_SECRET_KEY=check docker compose -f docker-compose.yml config -q
       - name: Server tests + MCP and REST end-to-end on SQLite (real server process, all engines)

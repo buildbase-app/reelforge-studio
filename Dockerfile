@@ -218,7 +218,7 @@ ARG RENDERWELD_VERSION=0.1.0
 ARG VCS_REF=unknown
 # The public image name the docker-compose.yml from `renderweld init` points at, with this
 # image's version (a leading "v" from a tag name is dropped).
-ARG RENDERWELD_IMAGE_NAME=ghcr.io/buildbase-app/renderweld
+ARG RENDERWELD_IMAGE_NAME=docker.io/renderweld/renderweld
 RUN set -e; \
     IMAGE_REF="${RENDERWELD_IMAGE_NAME}:${RENDERWELD_VERSION#v}"; \
     echo "$IMAGE_REF" | grep -Eq '^[a-z0-9][a-z0-9._/-]*[a-z0-9]:[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' \

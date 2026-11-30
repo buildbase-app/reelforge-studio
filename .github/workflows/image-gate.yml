@@ -25,7 +25,7 @@ on:
         required: true
         type: string
       image:
-        description: Registry repository to push by digest to (for example ghcr.io/buildbase-app/renderweld)
+        description: Docker Hub repository to push by digest to (for example docker.io/renderweld/renderweld)
         required: false
         type: string
         default: ''
@@ -39,6 +39,10 @@ on:
         required: false
         type: string
         default: ''
+    secrets:
+      DOCKERHUB_TOKEN:
+        description: Docker Hub access token with Read & Write access to the image repository (push only)
+        required: false
   pull_request:
     branches: [main]
     paths:
@@ -77,7 +81,6 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -90,7 +93,7 @@ jobs:
       PUSH: ${{ inputs.push && 'true' || 'false' }}
       IMAGE: ${{ inputs.image }}
       ITEM_IDS: ${{ inputs.item-ids || vars.LICENCE_ITEM_IDS }}
-      RELEASE_NAME: ${{ inputs.image || format('ghcr.io/{0}/renderweld', github.repository_owner) }}
+      RELEASE_NAME: ${{ inputs.image || vars.RELEASE_IMAGE || 'docker.io/renderweld/renderweld' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,7 +103,7 @@ jobs:
         run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::version must be X.Y.Z, not $VERSION"; exit 1; }
           if [ "$PUSH" = true ]; then
-            [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9._-]+/[a-z0-9._/-]+$ ]] || { echo "::error::image must be a ghcr.io repository, not \"$IMAGE\""; exit 1; }
+            [[ "$IMAGE" =~ ^docker\.io/[a-z0-9._-]+/[a-z0-9._-]+$ ]] || { echo "::error::image must be a Docker Hub repository (docker.io/<namespace>/<name>), not \"$IMAGE\""; exit 1; }
           fi
           # The image name the compose file from `renderweld init` points at (the Dockerfile adds the version).
           echo "RELEASE_NAME=${RELEASE_NAME,,}" >> "$GITHUB_ENV"
@@ -109,9 +112,9 @@ jobs:
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: env.PUSH == 'true'
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: docker.io
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # ---- the release image: pushed by digest (release) or loaded (pull request) ----
       - name: Build and push the release image by digest (no tag)
