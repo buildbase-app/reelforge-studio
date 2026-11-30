@@ -9,8 +9,8 @@ tags: [start, architecture]
 
 # How a video is made
 
-What happens between `render_project` and a playable MP4 (issue #288). Each step
-names the code that does it and the settings that change it; every setting is in
+What happens between `render_project` and a playable MP4. Each step names the
+settings that change it; every setting is in
 [CONFIG.md](CONFIG.md), every driver in [PROVIDERS.md](PROVIDERS.md).
 
 ```mermaid
@@ -48,9 +48,9 @@ scene). Before anything is looked up, the request passes the per-address limits
 `limits.authLockoutSeconds` doubling to `limits.authLockoutMaxSeconds`), then the
 API key is checked (scope `render`, expiry, IP allowlist), then the per-key
 `limits.rateLimitPerMinute` (`limits.rateLimitStore`). Bodies are capped by
-`limits.maxJsonBytes` (REST; the MCP transport's own 4 MiB cap is issue #321).
+`limits.maxJsonBytes` (REST; the MCP transport has its own 4 MiB cap).
 `/mcp` checks Host and Origin against `server.publicUrl` and
-`server.allowedHosts`. Code: `apps/server/src/app.ts`, `authGuard.ts`, `mcp.ts`.
+`server.allowedHosts`.
 
 ## 2. The manifest
 
@@ -60,13 +60,11 @@ manifest (schema v0.2; v0.1 is migrated) with Zod and answers
 `422 invalid_manifest` with every problem at once (`details.issues`, `path` +
 `message`). Each accepted write is a new project version. Assets are referenced
 as `asset://<id>`: uploaded, or imported from a URL with `add_asset_from_url`
-(https only, private addresses refused, `limits.maxUploadBytes`). Code:
-`packages/project-schema`, `packages/core/src/service.ts`.
+(https only, private addresses refused, `limits.maxUploadBytes`).
 
 ## 3. Render checks, in order
 
-`RenderWeldService.renderProject` / `enqueueRender`
-(`packages/core/src/service.ts`), all before a job exists:
+The server runs these checks, in this order, before a job exists:
 
 1. **Priority:** the requested class may not exceed the key's `maxPriority`
    (`403 priority_not_allowed`).
@@ -76,8 +74,7 @@ as `asset://<id>`: uploaded, or imported from a URL with `add_asset_from_url`
 3. **Render limits:** `limits.maxRenderSeconds`, `limits.maxRenderFrames`,
    `limits.maxScenes`, `limits.maxRenderDimension`, `limits.maxRenderFps`
    (`422` with the limit and the value). These have upper bounds in the schema
-   today (180 s, 10 800 frames, 50 scenes, 4096 px, 60 fps); raising them is
-   issue #302.
+   today (180 s, 10 800 frames, 50 scenes, 4096 px, 60 fps).
 4. **Validation:** `validate_project` errors block the render
    (`422 validation_failed`); warnings do not.
 5. **Backend:** the manifest's `render.backend` (or the call's `backend`) must
@@ -108,8 +105,7 @@ unreachable or the stored licence state disallows renders. The claim is a lease
 queued again, up to `queue.maxAttempts`. On SIGTERM a worker stops claiming and
 gives running jobs `queue.shutdownGraceSeconds` before handing them back. Each
 worker runs `server.workerConcurrency` jobs at once. The job turns `running`
-and emits `job.started`. Code: `packages/core/src/jobs.ts`,
-`dispatch*.ts`; details: [providers/queue-and-scaling.md](providers/queue-and-scaling.md).
+and emits `job.started`.
 
 Job states: `queued` → `running` → `succeeded`, `failed` or `cancelled`
 (`cancel_job`; `retry_job` starts a new job with the same parameters and project version). A job
@@ -125,13 +121,13 @@ scene of at least `render.chunkMinSceneSeconds` whose engine renders frame
 ranges (Remotion). Any worker takes a unit, renders it, normalises the clip to
 the final encoding and uploads it with a small manifest to
 `projects/<id>/renders/.tmp-<runId>/units/`. The last unit queues the join
-(`render_join`). Code: `packages/core/src/fanout.ts`, `render-fanout.ts`.
+(`render_join`).
 
 ## 6. Engine render per scene
 
 The worker resolves the theme and the project's assets (asset files are read
 from storage and cached in `storage.cacheDir`), then renders each scene with its
-engine (`renderSceneClip` in `packages/core/src/render.ts`):
+engine:
 
 - `remotion` and `motion-canvas`: built-in templates with the scene's props;
 - `html` and `hyperframes`: the agent's HTML and CSS in an offline sandbox
@@ -146,7 +142,7 @@ every 10 %, to `job.progress` subscribers.
 
 ## 7. Assembly and audio
 
-`assemble` (`packages/media-pipeline`) runs FFmpeg once: it normalises the clips
+Assembly runs FFmpeg once: it normalises the clips
 (pixel format, exact frame counts), concatenates them, and mixes the project's
 audio (`audio.music` with volume and fade-out, `audio.voice` at its start frame,
 `audio.sfx` at their frames) into AAC. A preview of a scene subset gets silence
@@ -161,15 +157,14 @@ word timestamps and sets `audio.voice`.
 
 ## 8. Captions
 
-After assembly, `captionPass` (`packages/core/src/captions.ts`, D-107) builds
+After assembly, the caption pass builds
 cues from the manifest's caption cues (written or imported with `import_captions`) or from
 the voice's word timestamps, styles them from the theme's caption tokens inside
 the platform's safe area, writes SRT, WebVTT and ASS sidecars, and with mode
 `burned` or `both` burns them in with libass. The mode comes from the manifest's
 caption mode, the render's `captions` override or the server default
 `captions.defaultMode`; off by default. Caption QA
-(line length, reading speed, gaps) is reported with the render
-([CAPTIONS.md](CAPTIONS.md)).
+(line length, reading speed, gaps) is reported with the render.
 
 ## 9. Checks
 
@@ -184,7 +179,7 @@ rendered.
 
 ## 10. Storage
 
-Nothing is visible until every check passed (D-067):
+Nothing is visible until every check passed:
 
 - `storage.driver: local`: the render is built in `renders/.tmp-<runId>` and
   renamed to `renders/<runId>`;

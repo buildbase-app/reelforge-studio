@@ -12,7 +12,7 @@ tags: [manifest, reference, fonts, assets]
 Every engine (Remotion, Motion Canvas, html and HyperFrames) renders text in
 the fonts your theme names, from your project's font files or from the fonts
 bundled with RenderWeld. Fonts never come from the network: the Google Fonts
-fetches some tools make are blocked (#318, D-111).
+fetches some tools make are blocked.
 
 ## Use your own font
 

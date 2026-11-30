@@ -17,8 +17,8 @@ MySQL/MariaDB. Asset and render files stay on the data volume, or in an S3,
 Azure Blob or Google Cloud Storage bucket ([Storage](/docs/providers/storage)).
 Run **one instance per data directory**. To spread renders over several
 machines, run the same image as one or more `api` instances and `worker`
-instances on PostgreSQL or MySQL with bucket storage: see the
-[queue and scaling guide](../../providers/queue-and-scaling.md).
+instances on PostgreSQL or MySQL with bucket storage (`server.role`, `queue.*`
+and `storage.*` in the [configuration reference](/docs/install/configuration)).
 
 **Tested:** the image run on Linux x64, `docker compose up`, a
 1080x1920 render with the `motion-canvas`, `html` and `hyperframes` engines through REST and MCP, and the Docker end-to-end
