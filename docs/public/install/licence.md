@@ -41,6 +41,8 @@ licence, which you get from Remotion ([Add the Remotion engine](/docs/install/re
 - **Deleting your account** does not end a licence you paid for. Your keys keep
   working where they are activated, but you can no longer see them or free an
   activation. Save your key and order number first.
+- **Refunds.** You can ask for a full refund within 14 days of purchase
+  (<https://renderweld.com/refund>). A refunded key stops working.
 
 ## What the key unlocks
 

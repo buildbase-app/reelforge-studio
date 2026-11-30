@@ -40,7 +40,8 @@ do with it depends on how you use it. The summary at
 - **Your account.** Deleting your RenderWeld account does not end a licence you
   paid for. Your keys keep working where they are activated, but you can no
   longer see them or free an activation. Save your key and order number first.
-- **Refunds** follow the refund policy at <https://renderweld.com/refund>.
+- **Refunds.** You can ask for a full refund within 14 days of purchase
+  (<https://renderweld.com/refund>). A refunded key stops working.
 
 ## The pieces
 
@@ -48,7 +49,7 @@ do with it depends on how you use it. The summary at
    for everyone. Noncommercial use only. Patent licence, 32-day cure period
    for violations, no warranty. Its text is unmodified, so anyone can rely on
    the standard wording.
-2. **RenderWeld Commercial License (`COMMERCIAL-LICENSE.md`, draft).** Between
+2. **RenderWeld Commercial License 1.0 (`COMMERCIAL-LICENSE.md`, draft).** Between
    Jagodana LLC and the buyer, sold at <https://renderweld.com/pricing>. It
    grants commercial use on the number of deployments your licence key allows,
    and forbids redistribution, resale, offering a competing product or hosted
