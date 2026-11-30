@@ -88,8 +88,7 @@ bundled or tested.
 ## Reaching the server from another machine
 
 The server binds to `127.0.0.1` by default. For an agent on another machine, put
-a TLS proxy in front (the compose file has a Caddy profile:
-`RENDERWELD_DOMAIN=studio.example.com docker compose --profile tls up -d --build`)
+a TLS proxy in front ([TLS](/docs/install/docker#tls) in the Docker guide)
 and set `RENDERWELD_PUBLIC_URL=https://studio.example.com`.
 
 `/mcp` accepts only the host names `localhost`, `127.0.0.1`, `::1`, the host of

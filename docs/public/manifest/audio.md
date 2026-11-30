@@ -69,8 +69,7 @@ platform's encode.
 
 ### Where the numbers come from
 
-Read and checked on 2026-11-23; details in the repository's
-`research/SOURCES.md` ("Loudness and A/V sync").
+Read and checked on 2026-11-23.
 
 - **EBU R 128 (2023)**: target -23.0 LUFS (±1.0 LU where it cannot be met
   exactly, e.g. live), true peak not above -1 dBTP; Loudness Range "not

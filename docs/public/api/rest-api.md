@@ -98,7 +98,7 @@ the project again and reapply your change.
 ## Lists and pages
 
 `GET /v1/projects`, `GET /v1/jobs` and `GET /v1/assets` return one page, newest
-first, and a `nextCursor` (D-102). A call without parameters returns the newest
+first, and a `nextCursor`. A call without parameters returns the newest
 50; `?limit=` takes 1 to 200 (anything else answers `400 bad_request`). While
 `nextCursor` is not null there is more: send it back as `?cursor=`, with the same
 filters (`projectId`, and `parentId` for jobs), unchanged. A walk from the first page to `nextCursor: null`

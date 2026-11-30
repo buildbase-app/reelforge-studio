@@ -93,8 +93,3 @@ then activate on the new server. A key over its activation limit answers
 `limit_reached`. If the old server is gone and you can't deactivate it there,
 free the activation from your order page on renderweld.com, or email support
 with your order number.
-
-## Builds from source
-
-A build from source needs a licence key, like the image. Commercial use always
-needs a Commercial key.

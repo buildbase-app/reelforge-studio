@@ -418,24 +418,18 @@ Fit modes, the same 4:3 picture as `contain`, `cover` and `blur-fill`:
 
 ![Fit modes contact sheet](../../proofs/layouts/fit.jpg)
 
-Render times and probe results are in `docs/proofs/layouts/report.json`.
-`docs/proofs/layouts/geometry.json` compares the engines: every sample (and the
+Render times and probe results were recorded with the sheets. A geometry
+comparison of the engines was recorded with them too: every sample (and the
 longest-text samples) with flat pane colours, rendered on html, Remotion and
 Motion Canvas at the four sizes, with each pane and the lower third found by
 colour on the frame and its distance from the geometry and from the html
-engine's, in pixels. To make them again:
-
-```bash
-export RENDERWELD_CHROMIUM_PATH=/path/to/chrome-headless-shell
-pnpm formats:prove-layouts
-pnpm formats:prove-layouts --geometry
-```
+engine's, in pixels.
 
 ## Picture checks
 
 Every finished render and preview is decoded once more, frame by frame. The
 pass finds pictures that freeze, go black or barely move, flashes that can
-trigger seizures, and a loop that jumps where it repeats (#294). A check of
+trigger seizures, and a loop that jumps where it repeats. A check of
 single stills can't see any of these. Renders also get a seek check: a few
 frames rendered again on their own and compared with the video. The results are in the render manifest
 and in `get_render_output` / `GET /v1/renders/:id`:
@@ -474,8 +468,7 @@ unchanged pictures count) and `blackdetect` (a pixel is black at 10 % luma or
 below, a picture when 98 % of it is). They run in one pass over the assembled
 picture: the MP4, or the master the other formats are packaged from. The
 settings are runtime settings (`update_config`, `PATCH /v1/config`) and apply to
-the next render. Tests: `packages/core/test/videoqa.test.ts` and
-`packages/media-pipeline/test/flashes.test.ts`, which covers a 5 Hz strobe, a red
+the next render. The tests cover a 5 Hz strobe, a red
 strobe, a small flashing box, a gentle pulse, and exactly three flashes a second. They cover a black
 opening and a frozen stretch measured to the second, a still scene named with
 its times, a preview checked on its own, and `fail` and `off`.
@@ -524,8 +517,7 @@ more than twice the 95th percentile of the video's own frame-to-frame motion,
 viewers see a jump each time it repeats, and the render gets a `video.loop`
 issue at its end. `output.loop` changes nothing else about the render.
 
-Tests: `packages/media-pipeline/test/motion.test.ts` (grain, a sliding shape,
-a seam that joins and one that jumps) and `packages/core/test/videoqa.test.ts`.
+Tests: grain, a sliding shape, a loop seam that joins and one that jumps.
 
 **Seek check.** Render fan-out splits a long scene into chunks, and each chunk's
 engine starts at its first frame without having drawn the frames before it
@@ -546,12 +538,10 @@ Measured with Remotion's `kinetic-title` (FFmpeg 6.1.1, local sandbox,
 most 3 levels at 1920 × 1080 and 1080 × 1920, 7 at 540 × 960 and 10 at
 320 × 568. The frame before it, where the picture moves, differs by 16 to 71.
 Each frame costs one more engine start, 0.8 to 1 s at 1080 × 1920 on that
-machine. Tests: `packages/core/test/videoqa.test.ts` (the frames chosen, a
-frame-pure engine that passes, and one that paints from its own start and
-fails) and `packages/core/test/fanout.chunks.test.ts` (the check on a chunked
-render).
+machine. Tests: the frames chosen, a frame-pure engine that passes, one that
+paints from its own start and fails, and the check on a chunked render.
 
-Not yet measured (#294): text overflow in the final file.
+Not yet measured: text overflow in the final file.
 
 ## Proof: contact sheets
 
@@ -575,16 +565,11 @@ content safe area.
 ![4K contact sheet](../../proofs/formats/4k.png)
 
 The measurements behind them, including render times on the machine that made
-them, are in `docs/proofs/formats/report.json`. To make them again:
-
-```bash
-export RENDERWELD_CHROMIUM_PATH=/path/to/chrome-headless-shell
-pnpm formats:prove
-```
+them, were recorded with the sheets.
 
 ## Tests
 
-`apps/server/test/formats.test.ts` runs with the server tests:
+The server tests cover these cases:
 
 - every built-in template renders at 16:9, 1:1, 4:5 and 9:16 (at a fifth of
   the real size, proportional) and passes the **overflow check**: at the
@@ -609,7 +594,7 @@ pnpm formats:prove
   picture, the gap between panes shows the background, and a video pane plays
   frame by frame from `startSeconds` and holds its last frame.
 
-`apps/server/test/layouts-engines.test.ts` compares Remotion and Motion Canvas
+A cross-engine test compares Remotion and Motion Canvas
 with the html engine on rendered pixels, at full size at 16:9, 1:1, 9:16 and
 4K, for every layout sample and the longest-text samples, with flat pane
 colours: each pane, found by its colour, is within 1 layout unit of the
@@ -619,12 +604,9 @@ that pane's text box (so inside the safe area, never clipped). It also renders a
 clip that shows its own frame number in two panes with different in-points and
 checks the number at each frame, on a whole render and on a frame range.
 
-`apps/server/test/fps.test.ts` renders each engine at 23.976, 29.97, 48, 50
+A frame-rate test renders each engine at 23.976, 29.97, 48, 50
 and 59.94 fps (exact frame counts, and the exact rate and one-frame timestamp
 steps after normalisation) and a four-engine project at 29.97 end to end
 (`r_frame_rate` 30000/1001, frames and duration). The fan-out test renders a
 29.97 project on three workers and on one: the stream-copy join and the
 single render have the same exact rate, frames, timestamps and caption times.
-
-`pnpm formats:prove` renders the template matrix at the real sizes, and
-`pnpm formats:prove-layouts` the layout sheets.
