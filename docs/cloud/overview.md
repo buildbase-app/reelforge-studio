@@ -65,7 +65,7 @@ flowchart LR
 
 | Part | Setting | AWS | Google Cloud | Azure | Elsewhere |
 | --- | --- | --- | --- | --- | --- |
-| Container runtime | the image `ghcr.io/buildbase-app/reelforge-studio` | ECS on Fargate or EC2, EKS | Cloud Run, GKE, Compute Engine | Container Apps, AKS, a VM | any Docker host, any Kubernetes, Fly.io, Railway |
+| Container runtime | the image `docker.io/renderweld/renderweld:latest` | ECS on Fargate or EC2, EKS | Cloud Run, GKE, Compute Engine | Container Apps, AKS, a VM | any Docker host, any Kubernetes, Fly.io, Railway |
 | Database (more than one instance) | `database.url` (`DATABASE_URL`) | RDS or Aurora for PostgreSQL, RDS for MySQL | Cloud SQL for PostgreSQL or MySQL | Azure Database for PostgreSQL or MySQL flexible server | any PostgreSQL 13+ or MySQL 8.0+ |
 | Files | `storage.driver` | `s3` | `gcs` (native) or `s3` (HMAC interop) | `azure` | `s3` with an endpoint (MinIO, R2, B2, Wasabi, Spaces, Hetzner, Tigris), or `local` |
 | Cloud identity instead of keys | leave the key settings unset | ECS task role, EKS IRSA or Pod Identity | the attached service account, GKE workload identity | managed identity, AKS workload identity | keys as `_FILE` secrets |

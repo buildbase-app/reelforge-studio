@@ -1108,8 +1108,8 @@ database (not through PgBouncer or RDS Proxy), then start every instance with
 
 ```bash
 docker run --rm -e DATABASE_URL=postgresql://reelforge:...@db:5432/reelforge \
-  ghcr.io/buildbase-app/reelforge-studio apps/server/node_modules/.bin/tsx apps/server/src/main.ts --migrate-only
-# or: renderweld migrate (a Kubernetes Job / init container with the direct URL)
+  docker.io/renderweld/renderweld:latest renderweld migrate
+# the same command works as a Kubernetes Job or init container with the direct URL
 ```
 
 The migrator's PostgreSQL lock is `pg_advisory_xact_lock` (transaction-scoped, one key per

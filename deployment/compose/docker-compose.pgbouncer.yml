@@ -41,7 +41,7 @@ services:
 
   # Migrations on the direct port: PgBouncer is for the app's traffic.
   migrate:
-    image: ${RENDERWELD_IMAGE:-ghcr.io/buildbase-app/reelforge-studio:latest}
+    image: ${RENDERWELD_IMAGE:-docker.io/renderweld/renderweld:latest}
     user: "10001:10001"
     read_only: true
     tmpfs:

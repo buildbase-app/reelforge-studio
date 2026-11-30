@@ -13,7 +13,7 @@
 # The Docker e2e (SCALE=1 e2e/docker/run.sh) runs this topology against MinIO.
 # For production put the secrets in files (*_FILE) instead of the environment.
 x-reelforge: &reelforge
-  image: ${RENDERWELD_IMAGE:-ghcr.io/buildbase-app/reelforge-studio:latest}
+  image: ${RENDERWELD_IMAGE:-docker.io/renderweld/renderweld:latest}
   restart: unless-stopped
   user: "10001:10001"
   read_only: true

@@ -46,11 +46,11 @@ container never runs a bundler and keeps its read-only root filesystem.
 
 ```bash
 mkdir remotion
-docker run --rm docker.io/renderweld/renderweld:0.9.0 renderweld init remotion | tar -x -C remotion
+docker run --rm docker.io/renderweld/renderweld:latest renderweld init remotion | tar -x -C remotion
 docker build -t renderweld-remotion remotion
 ```
 
-Use the version you run in place of `0.9.0`.
+The add-on must match the RenderWeld version you run. `latest` is the newest release; if your `docker-compose.yml` runs an older version, use that version's tag in place of `latest`.
 
 Building needs network access to `registry.npmjs.org` (the Remotion packages)
 and to Docker Hub (the `node:22-bookworm-slim` base image and the

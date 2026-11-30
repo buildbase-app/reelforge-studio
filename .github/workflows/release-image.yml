@@ -18,6 +18,9 @@ name: Release image
 #               attestations and build provenance verified by digest. Only then are X.Y.Z (and X.Y,
 #               X and latest when it is the newest release in that line) tagged in both registries,
 #               and every tag checked to point at the signed digest.
+#               latest is what every install command in the docs and on the store site pulls, so a
+#               stable release moves it by default; move-latest.yml moves it later for a version
+#               published with the box unticked.
 #   4. bundle   renderweld.zip (compose file pinned to the Docker Hub image) on a DRAFT GitHub
 #               release. A maintainer checks it and publishes the release.
 #
@@ -44,7 +47,7 @@ on:
         required: true
         type: string
       latest:
-        description: 'Also move the latest tag (ignored for pre-releases)'
+        description: 'Move latest to this version (stable releases only; untick only for a test release, move it later with move-latest.yml)'
         required: true
         type: boolean
         default: true
@@ -132,6 +135,9 @@ jobs:
             [ "$(newest "v$major.$minor.*")" = "$TAG" ] && tags="$tags $major.$minor"
             [ "$major" -ge 1 ] && [ "$(newest "v$major.*")" = "$TAG" ] && tags="$tags $major"
             [ "$LATEST" = true ] && [ "$(newest "v*")" = "$TAG" ] && tags="$tags latest"
+            if [ "$LATEST" != true ] && [ "$(newest "v*")" = "$TAG" ]; then
+              echo "::warning::latest is not moved to $version, so install commands using :latest keep the older version. Run move-latest.yml with $version when this release is ready for buyers."
+            fi
           fi
           {
             echo "version=$version"

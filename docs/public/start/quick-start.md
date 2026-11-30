@@ -41,7 +41,7 @@ the browser's seccomp profile `chrome.json` and a settings template
 
 ```bash
 mkdir renderweld && cd renderweld
-docker run --rm docker.io/renderweld/renderweld:0.9.0 renderweld init | tar -x
+docker run --rm docker.io/renderweld/renderweld:latest renderweld init | tar -x
 cp .env.example .env
 echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env
 ```
@@ -50,7 +50,7 @@ echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env
 the secrets the server stores in its database (your licence key, provider keys);
 the server does not start without it.
 Keep a copy somewhere safe: stored secrets cannot be read without it.
-`0.9.0` is the current version; the newest is always on [Docker Hub](https://hub.docker.com/r/renderweld/renderweld/tags).
+`latest` is always the newest release; the `docker-compose.yml` it hands out is pinned to that exact version. Every version is listed on [Docker Hub](https://hub.docker.com/r/renderweld/renderweld/tags).
 
 ## 2. Start the server
 

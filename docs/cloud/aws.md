@@ -294,7 +294,7 @@ Two services from one task definition family each (api, worker). The worker:
   "containerDefinitions": [
     {
       "name": "reelforge",
-      "image": "ghcr.io/buildbase-app/reelforge-studio:0.1.0",
+      "image": "docker.io/renderweld/renderweld:latest",
       "essential": true,
       "user": "10001:10001",
       "readonlyRootFilesystem": true,

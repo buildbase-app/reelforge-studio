@@ -81,8 +81,13 @@ and limit who can run Actions workflows by hand.
    ```
 
 3. **Run Release image**: Actions > **Release image** > Run workflow, **Use workflow from: main**,
-   version `v1.0.0`, latest ticked (untick it to publish an older line without moving `latest`).
+   version `v1.0.0`, latest ticked. Every install command in the docs and on the store site pulls
+   `latest`, so leave it ticked for a release buyers should get; untick it only for a test release.
    Or: `gh workflow run release-image.yml --ref main -f version=v1.0.0 -f latest=true`.
+   A version published with it unticked can be made `latest` later without rebuilding: Actions >
+   **Move latest** > Run workflow from main with the version, or
+   `gh workflow run move-latest.yml --ref main -f version=0.9.0`. It refuses a pre-release or a
+   version older than the newest stable tag, and checks the signature first.
 4. **Watch the four jobs.**
    - `check` fails: the message says which setting or rule is missing (not from `main`, tag not on
      `main`, version already published, `LICENCE_ITEM_IDS` or the Docker Hub settings missing).
@@ -123,6 +128,8 @@ Both print the same digest. Run the image by that digest.
 
 ## When something goes wrong
 
+- **`latest` was not moved** (the release ran with the box unticked): run **Move latest** with
+  that version.
 - **A published version has a problem:** never overwrite it. Fix it, tag `X.Y.Z+1` and publish
   that. `X.Y`, `X` and `latest` move to the new version.
 - **The Docker Hub token expired or leaked:** revoke it in Docker Hub, generate a new one (step 2)

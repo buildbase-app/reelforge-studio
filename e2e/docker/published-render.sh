@@ -4,7 +4,7 @@
 # seccomp profile, UID 10001. Activates the key, renders, downloads, checks the file with ffprobe and
 # deactivates again, so the key's activation slot is free afterwards. The key is never printed.
 #
-#   IMAGE=docker.io/renderweld/renderweld:1.0.0 LICENCE_KEY=... e2e/docker/published-render.sh
+#   IMAGE=docker.io/renderweld/renderweld:latest LICENCE_KEY=... e2e/docker/published-render.sh
 #
 #   OUT       directory for published-render.mp4 (default: a temporary directory)
 #   MOCK=1    self-test against the mock licence server (alias "licence") instead of BuildBase:
