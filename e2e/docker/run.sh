@@ -95,7 +95,9 @@ compose() { RENDERWELD_SECRET_KEY="${RENDERWELD_SECRET_KEY:-e2e-compose-interpol
 logs_have() { local c=$1; shift; docker logs "$c" > "$WORK/container.log" 2>&1 || true; grep -q -- "$@" "$WORK/container.log"; }
 
 if [ "$EDITION" = release ]; then
-  EDITION_ARGS=(--build-arg RENDERWELD_EDITION=release --build-arg LICENCE_SERVER_URL=http://licence:8080 --build-arg LICENCE_ORG_ID=$LIC_ORG)
+  # The mock licence server sells one item (e2e/mock-licence/server.mjs); a release image from
+  # 1.0.0 accepts only keys for the items it was built for (#835).
+  EDITION_ARGS=(--build-arg RENDERWELD_EDITION=release --build-arg LICENCE_SERVER_URL=http://licence:8080 --build-arg LICENCE_ORG_ID=$LIC_ORG --build-arg LICENCE_ITEM_IDS=itm_mock_reelforge)
 else
   EDITION_ARGS=(--build-arg RENDERWELD_EDITION=dev)
 fi
