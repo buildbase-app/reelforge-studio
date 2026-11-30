@@ -31,13 +31,14 @@ How many renders one container does at 1, 2 and 4 vCPU, and the
 
 ## docker compose (recommended)
 
-The image is `renderweld/renderweld` on Docker Hub, tagged with each version
+The image is `ghcr.io/buildbase-app/renderweld` on GitHub Container Registry, public
+(no sign-in needed to pull), tagged with each version
 (`1.0.0`), its minor and major versions (`1.0`, `1`) and `latest`. It hands out
 its own install files, so you need nothing else:
 
 ```bash
 mkdir renderweld && cd renderweld
-docker run --rm renderweld/renderweld:1.0.0 renderweld init | tar -x   # docker-compose.yml, chrome.json, .env.example
+docker run --rm ghcr.io/buildbase-app/renderweld:1.0.0 renderweld init | tar -x   # docker-compose.yml, chrome.json, .env.example
 cp .env.example .env
 echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env        # keep a copy
 docker compose up -d
@@ -46,7 +47,7 @@ docker compose exec renderweld renderweld keys create --name owner --scopes owne
 ```
 
 `docker-compose.yml` runs the version you took it from (`image:
-renderweld/renderweld:1.0.0`). Instead of the CLI you can set the first owner key
+ghcr.io/buildbase-app/renderweld:1.0.0`). Instead of the CLI you can set the first owner key
 before the first start:
 `echo "RENDERWELD_BOOTSTRAP_KEY=rf_$(openssl rand -hex 24)" >> .env`. It is stored
 hashed when no key exists yet.
@@ -67,7 +68,7 @@ docker run -d --name renderweld -p 127.0.0.1:4321:4321 --shm-size=1g \
   --security-opt seccomp=chrome.json -e RENDERWELD_CHROMIUM_NO_SANDBOX=0 \
   -e RENDERWELD_SECRET_KEY="$(openssl rand -base64 32)" \
   -v renderweld-data:/data \
-  renderweld/renderweld:1.0.0
+  ghcr.io/buildbase-app/renderweld:1.0.0
 docker exec renderweld renderweld keys create --name owner --scopes owner
 ```
 
@@ -99,24 +100,24 @@ Remotion's usage event to `www.remotion.pro`.
 
 ## Verify the image
 
-Every image on Docker Hub is signed by RenderWeld's release workflow with
+Every published image is signed by RenderWeld's release workflow with
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) keyless
 signing, GitHub being the identity issuer, and carries its build provenance and
 software bill of materials. Check an image before you run it:
 
 ```bash
 # Check that the image is the official, signed RenderWeld build
-cosign verify renderweld/renderweld:1.0.0 \
-  --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/docker-hub.yml@refs/heads/main' \
+cosign verify ghcr.io/buildbase-app/renderweld:1.0.0 \
+  --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/release-image.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
 # Optional: the software bill of materials (SPDX) attached to it
-docker buildx imagetools inspect renderweld/renderweld:1.0.0 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/buildbase-app/renderweld:1.0.0 --format '{{ json .SBOM }}'
 ```
 
 Use the version you run in place of `1.0.0`. The check accepts only a signature
 made by the release workflow: an image pushed by anyone else fails it. Run the
-image by the digest the check prints (`renderweld/renderweld@sha256:...`), not by
+image by the digest the check prints (`ghcr.io/buildbase-app/renderweld@sha256:...`), not by
 the tag. An image that fails this check is not an official RenderWeld build.
 
 ## Hardened by default
@@ -202,7 +203,7 @@ Take the new version's `docker-compose.yml` from its image (your `.env` stays as
 it is) and start it:
 
 ```bash
-docker run --rm renderweld/renderweld:1.1.0 renderweld init | tar -x docker-compose.yml
+docker run --rm ghcr.io/buildbase-app/renderweld:1.1.0 renderweld init | tar -x docker-compose.yml
 docker compose up -d
 ```
 
