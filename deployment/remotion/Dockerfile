@@ -8,9 +8,11 @@
 #   engines.remotion.enabled=true, engines.remotion.licenceAccepted=remotion,
 #   engines.remotion.licenseKey=<your key> (secret; set it at runtime, never in this file).
 #
-#   docker build -f deployment/remotion/Dockerfile \
-#     --build-arg RENDERWELD_IMAGE=ghcr.io/buildbase-app/reelforge-studio:<the version you run> \
-#     -t renderweld-remotion deployment/remotion
+#   mkdir remotion
+#   docker run --rm renderweld/renderweld:<the version you run> renderweld init remotion | tar -x -C remotion
+#   docker build -t renderweld-remotion remotion
+#
+# (`renderweld init remotion` sets RENDERWELD_IMAGE below to the image it came from.)
 #
 # Then run renderweld-remotion exactly as the official image (same flags, same volume).
 # Rebuild it whenever you move to another RenderWeld version: the pre-built Remotion bundle
@@ -22,7 +24,7 @@
 # Behind a TLS-intercepting proxy, pass its CA as an optional build secret (never stored
 # in a layer):  --secret id=extra_ca,src=/path/to/ca.crt
 
-ARG RENDERWELD_IMAGE=ghcr.io/buildbase-app/reelforge-studio:latest
+ARG RENDERWELD_IMAGE=renderweld/renderweld:latest
 ARG NODE_IMAGE=node:22-bookworm-slim
 ARG NODE_DIGEST=sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
 

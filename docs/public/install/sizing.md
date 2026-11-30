@@ -12,7 +12,7 @@ tags: [install, docker, performance]
 How many videos one RenderWeld container renders depends on its CPU, not on the
 cloud it runs on. This page gives measured numbers for one container with a fixed
 CPU and memory allowance (`docker run --cpus --memory`), the setting each size
-should use, and the command that measures your own machine the same way.
+should use, and how to measure your own machine the same way.
 
 ## Measured
 
@@ -65,7 +65,7 @@ should use, and the command that measures your own machine the same way.
 about 37 vCPU, for example ten workers of 4 vCPU and 8 GiB with
 `limits.renderConcurrency` 4. 1,000 renders *running at the same moment* need about
 1,000 vCPU: for example 250 workers of 4 vCPU. The queue is not the limit at that size:
-the [load test results](../../PERFORMANCE.md) measured 219 to 330 job claims a
+a load test measured 219 to 330 job claims a
 second on PostgreSQL with 10 to 200 workers, every job exactly once (also a shared
 sandbox, so a lower bound).
 
@@ -76,11 +76,11 @@ sandbox, so a lower bound).
 - **Renders an hour** is finished videos an hour with that many at once, from
   submit to downloadable file. A 60 s 1920x1080 video took about twice the CPU of
   a 30 s vertical one (both are about 2 million pixels a frame). Other sizes scale
-  with pixels times seconds; measure them with `BENCH_WORKLOAD` (`uhd-15s` is 4K).
+  with pixels times seconds; measure them on your own machine.
 - **Peak memory** is the container's highest memory use (cgroup), with Chrome,
   FFmpeg and the server together. Leave headroom: give the container about 1.5
   times the peak.
-- **Peak disk** (in `summary.md`) is `/data` plus `/tmp` during the run: the
+- **Peak disk** is `/data` plus `/tmp` during the run: the
   finished files and the render's temporary files. Plan storage from your retention
   (`storage.retention.*`), not from this number.
 - **API reads a second** is authenticated `GET /v1/projects` from 32 clients on an
@@ -93,8 +93,7 @@ sandbox, so a lower bound).
 ## More than one container
 
 Renders are independent, so throughput adds up across workers: run more `worker`
-containers on PostgreSQL or MySQL with bucket storage
-([queue and scaling guide](../../providers/queue-and-scaling.md)), each sized as above.
+containers on PostgreSQL or MySQL with bucket storage, each sized as above.
 
 Measured on the same host (2026-11-25): one `api` container (0.5 vCPU) and `worker`
 containers of 1 vCPU and 2 GiB each, on PostgreSQL 17 and bucket storage (a Google
@@ -109,27 +108,23 @@ Every render succeeded and ran once. The queue spread them evenly, and the `api`
 container rendered nothing. The host's 4 vCPU also ran the database, the storage
 emulator and the `api`, which explains most of the 8 % below three times one
 worker; separate machines should come closer. The queue itself is not the limit
-at fleet size: the [load test results](../../PERFORMANCE.md) measured 219 to 330
+at fleet size: a load test measured 219 to 330
 job claims a second with 10 to 200 workers.
 
 ## Measure your own machine
 
 The numbers above come from one machine. Your CPU model changes them, so measure
-before you size a fleet. The benchmark runs from a source checkout of the
-repository (`pnpm bench:docker`, about an hour for 1, 2 and 4 vCPU); the
-repository's docs/DEVELOPMENT.md#benchmarks has the commands.
+before you size a fleet: run the image with the CPU and memory you plan to give
+it (`--cpus` and `--memory`), render your own videos with 1, 2, 3 ... at once,
+and stop where renders fail or throughput stops rising.
 
-It starts one container per step with `--cpus` and `--memory` (no swap), Chrome's
-sandbox under `deployment/seccomp/chrome.json` as in the Docker guide, renders real
+RenderWeld's own benchmark, which made the tables above, starts one container per step with `--cpus` and `--memory` (no swap), Chrome's
+sandbox under `chrome.json` as in the Docker guide, renders real
 videos with 1, 2, 3 ... at once until a render fails, the container runs out of
-memory or throughput stops rising by 5 %, then measures the API. Results go to
-`out/bench/<date>-docker/` (`summary.md` is the table above). Where the host blocks
-the user namespaces Chrome's sandbox needs, add
-`BENCH_ENV=RENDERWELD_CHROMIUM_NO_SANDBOX=1`. `BENCH_NOTE="..."` adds a line about
-your host under the table (shared or dedicated, what else ran). If a container
+memory or throughput stops rising by 5 %, then measures the API. If a container
 dies during a step (an out-of-memory kill of the server, for example), that step
 is recorded with its renders failed and the reason, and the run goes on with the
-next size. The script is `scripts/load/docker-bench.ts`.
+next size.
 
 The benchmark image is the `dev` edition, the same image with the licence settings
 not fixed; the licence check is one call to the licence server at start-up and

@@ -22,9 +22,9 @@ What it shows today:
 | **Jobs** | The newest 50 jobs: status, progress with the current scene and frame, project, age and run time; counts of running, queued, failed and succeeded | Open a job |
 | **Job** | Live progress over the job's event stream, queue position, attempts, worker, the error of a failed job, each fan-out unit with its scene and progress, the log | **Cancel** a queued or running job, **retry** a failed or cancelled one (keys with the `render` scope) |
 | **Library** | Every project with its scene count and length; the renders and previews of a project with their poster and format | Open a render |
-| **Renders** | Every finished render (or, switched, preview) across all projects, newest first: its id (opens the render page), project, variant, when it finished and how long it took (#292) | Open a render; page back |
-| **Assets** | Every stored asset of the workspace, newest first: name and id, type, size, length, licence (assets without one are marked, since a render with them may not be yours to publish), where it came from and when (#292) | Page through them |
-| **Render** | The player, size, frame rate, length, render time, quality checks, scenes with engine, template and time, versions, files, storage driver and path, and, on servers that report it, when the render was first downloaded and when its files are deleted (#487); caption tracks with their first cues, and the loudness results on servers that record them | **Download** the MP4 (signed link), the render manifest and the caption files |
+| **Renders** | Every finished render (or, switched, preview) across all projects, newest first: its id (opens the render page), project, variant, when it finished and how long it took | Open a render; page back |
+| **Assets** | Every stored asset of the workspace, newest first: name and id, type, size, length, licence (assets without one are marked, since a render with them may not be yours to publish), where it came from and when | Page through them |
+| **Render** | The player, size, frame rate, length, render time, quality checks, scenes with engine, template and time, versions, files, storage driver and path, and, on servers that report it, when the render was first downloaded and when its files are deleted; caption tracks with their first cues, and the loudness results on servers that record them | **Download** the MP4 (signed link), the render manifest and the caption files |
 | **Analytics** | Renders per day (or hour) by outcome, success and failure rates, render time and queue wait (p50, p95), scene render time per engine, minutes rendered, storage used, top error codes, webhook deliveries per endpoint | Choose the last 24 hours, 7, 30 or 90 days, or dates; show the numbers behind the chart as a table |
 | **Settings** | Every setting with its value and where it comes from (default, file, environment, set here), grouped; secrets only as set or not set. API keys, webhooks with their delivery log, providers and the licence | Admin keys: change runtime settings (checked against the setting's type first), create, rotate and revoke keys (the secret is shown once), send a test event, resend a delivery, rotate a webhook secret |
 | **Audit log** | Who did what, when, to what, with which result and from which address | Filter by action prefix, result, key and time; page back; export CSV or JSON lines (admin keys) |
@@ -33,9 +33,8 @@ What it shows today:
 
 A read key sees jobs, renders and analytics, and an endpoint's delivery log.
 Key management, webhook actions and the audit log need the `admin` scope; the
-configuration and provider settings need the instance-level `owner` scope
-(D-124 in [DECISIONS.md](../../DECISIONS.md)). The page shows no edit control
-to other keys, and the server refuses the call anyway. Every figure is the
+configuration and provider settings need the instance-level `owner` scope.
+The page shows no edit control to other keys, and the server refuses the call anyway. Every figure is the
 key's own workspace's.
 
 ## Turn it on
@@ -45,7 +44,7 @@ The dashboard is **off by default**. Turn it on with any of these (see the
 
 ```bash
 # environment
-docker run ... -e RENDERWELD_DASHBOARD_ENABLED=true reelforge-studio
+RENDERWELD_DASHBOARD_ENABLED=true      # in .env, then docker compose up -d
 
 # config file (RENDERWELD_CONFIG)
 dashboard:
@@ -146,7 +145,7 @@ client.
 ### Analytics
 
 `GET /v1/analytics/summary?from=&to=&bucket=day|hour` reads the job table, the
-render manifests, storage usage and the webhook outbox (D-126). `from` and `to`
+render manifests, storage usage and the webhook outbox. `from` and `to`
 take an ISO time or a UTC date (a `to` date includes its day); the default is
 the last 30 days. A range is at most 90 days by day and 7 days by hour, and one
 call reads at most 20 000 jobs: past that, `scan.truncated` is true and
@@ -155,22 +154,3 @@ call reads at most 20 000 jobs: past that, `scan.truncated` is true and
 Scene times per engine come from the newest 200 successful renders of the range.
 Storage used is measured at most every 5 minutes. Webhook figures cover every
 delivery still in the delivery log, not only the range.
-
-## Build from source
-
-The Docker image builds the dashboard for you. From a checkout:
-
-```bash
-pnpm --filter @renderweld/dashboard build   # writes apps/dashboard/dist
-RENDERWELD_DASHBOARD_ENABLED=true pnpm dev
-```
-
-The build fails if the JavaScript and CSS together are over 150 KB gzipped.
-
-## Screenshots
-
-Light and dark, desktop (1440 px) and phone (390 px), made with
-`pnpm --filter @renderweld/dashboard screenshots` (jobs and library) and
-`screenshots:admin` (analytics, settings, audit log, captions; the days before
-today in the analytics shots are seeded job rows, today's are real renders):
-[docs/proofs/dashboard](https://github.com/buildbase-app/reelforge-studio/tree/main/docs/proofs/dashboard).
