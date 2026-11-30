@@ -53,6 +53,7 @@ check_present "built dashboard (D-115)" '^app/apps/dashboard/dist/index\.html$'
 check_absent "no dashboard sources or build script (only dist/)" '^app/apps/dashboard/(src|scripts)/|^app/apps/dashboard/build\.ts$'
 check_present "Chrome Headless Shell" '^opt/chrome-headless-shell/chrome-headless-shell$'
 check_present "tini" '^usr/bin/tini$'
+check_present "the install files for renderweld init" '^app/customer/docker-compose\.yml$'
 check_present "ffmpeg and ffprobe" '^usr/bin/ffprobe$'
 
 edition=$(docker image inspect -f '{{ index .Config.Labels "app.renderweld.edition" }}' "$IMAGE")
@@ -64,6 +65,16 @@ if [ "$edition" = release ]; then
 else
   check_absent "dev build: no build-info.json" '^app/packages/core/build-info\.json$'
 fi
+
+# Installing needs only the image (no repository): renderweld init hands out the compose file,
+# pinned to this image's own version, the seccomp profile and the settings template.
+version=$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.version" }}' "$IMAGE")
+files=$(docker run --rm "$IMAGE" renderweld init | tar -t | sort | tr '\n' ' ')
+[ "$files" = ".env.example chrome.json docker-compose.yml " ] && ok "renderweld init: $files" || bad "renderweld init gave \"$files\"" ""
+pin=$(docker run --rm "$IMAGE" renderweld init | tar -xO docker-compose.yml | grep -E '^\s+image:' || true)
+grep -Eq "image: [a-z0-9./_-]+:${version#v}\$" <<< "$pin" && ok "renderweld init: compose pinned to $pin" || bad "renderweld init: compose not pinned to version ${version}" "$pin"
+base=$(docker run --rm "$IMAGE" renderweld init remotion | tar -xO Dockerfile | grep -E '^ARG RENDERWELD_IMAGE=' || true)
+grep -Eq "=[a-z0-9./_-]+:${version#v}\$" <<< "$base" && ok "renderweld init remotion: add-on starts from $base" || bad "renderweld init remotion: add-on not pinned to version ${version}" "$base"
 
 user=$(docker image inspect -f '{{.Config.User}}' "$IMAGE")
 [ "$user" = 10001:10001 ] && ok "runs as UID:GID 10001:10001" || bad "image user is \"$user\", expected 10001:10001" ""
