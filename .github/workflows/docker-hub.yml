@@ -3,7 +3,8 @@ name: Publish to Docker Hub
 # Run by hand (Actions > Publish to Docker Hub > Run workflow, from main) with a
 # version tag that already exists, for example v1.0.0. It builds that tag's code
 # as the release image for linux/amd64 and linux/arm64 on native runners, pushes
-# one multi-arch image to Docker Hub as X.Y.Z, X.Y and X (and latest when asked),
+# one multi-arch image to Docker Hub as X.Y.Z, plus X.Y, X and latest (when asked)
+# if it is the newest release in that line,
 # signs it with cosign (keyless, GitHub OIDC) and attaches build provenance and
 # an SBOM. Nothing here runs on a push or a tag by itself.
 #
@@ -63,6 +64,7 @@ jobs:
           [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.]+)?$ ]] || fail "version must be a tag like v1.0.0 or v1.1.0-rc.1, not \"$TAG\"."
           major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} pre=${BASH_REMATCH[4]}
           git rev-parse -q --verify "refs/tags/$TAG^{commit}" >/dev/null || fail "There is no tag $TAG. Push the tag first."
+          git merge-base --is-ancestor "refs/tags/$TAG^{commit}" origin/main || fail "Tag $TAG is not on main. Tag a commit that is on main."
           [[ "$IMAGE" =~ ^[a-z0-9]+([._-][a-z0-9]+)*/[a-z0-9]+([._-][a-z0-9]+)*$ ]] || fail "Set the repository variable DOCKERHUB_IMAGE (for example renderweld/renderweld)."
           [ "$HAS_USER" = true ] && [ "$HAS_TOKEN" = true ] || fail "Add the repository secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN."
           if [ "$major" -ge 1 ] && [ -z "${ITEM_IDS// /}" ]; then
@@ -71,8 +73,12 @@ jobs:
           version=${TAG#v}
           tags="docker.io/$IMAGE:$version"
           if [ -z "$pre" ]; then
-            tags="$tags docker.io/$IMAGE:$major.$minor docker.io/$IMAGE:$major"
-            [ "$LATEST" = true ] && tags="$tags docker.io/$IMAGE:latest"
+            # Move X.Y, X and latest only when this is the newest release in that
+            # line, so republishing an older patch never moves them backwards.
+            newest() { git tag -l "$1" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1; }
+            [ "$(newest "v$major.$minor.*")" = "$TAG" ] && tags="$tags docker.io/$IMAGE:$major.$minor"
+            [ "$(newest "v$major.*")" = "$TAG" ] && tags="$tags docker.io/$IMAGE:$major"
+            [ "$LATEST" = true ] && [ "$(newest "v*")" = "$TAG" ] && tags="$tags docker.io/$IMAGE:latest"
           fi
           {
             echo "version=$version"

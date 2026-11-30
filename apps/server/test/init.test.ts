@@ -55,6 +55,13 @@ describe('renderweld init', () => {
     expect(r.stderr.toString()).toMatch(/unknown "nope"/);
   }, 60_000);
 
+  it('refuses extra arguments', () => {
+    const r = spawnSync(tsx, [cli, 'init', 'remotion', 'extra'], { env: { ...process.env, RENDERWELD_INIT_DIR: imageDir() } });
+    expect(r.status).toBe(1);
+    expect(r.stdout.length).toBe(0);
+    expect(r.stderr.toString()).toMatch(/unexpected "extra"/);
+  }, 60_000);
+
   it('says where it works when the files are not there', () => {
     const r = spawnSync(tsx, [cli, 'init'], { env: { ...process.env, RENDERWELD_INIT_DIR: tmp() } });
     expect(r.status).toBe(1);

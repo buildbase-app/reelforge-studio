@@ -559,7 +559,10 @@ export async function runCli(argv: string[]): Promise<void> {
 
 async function main(argv: string[]) {
   const [group, cmd, ...rest] = argv;
-  if (group === 'init') return init(cmd);
+  if (group === 'init') {
+    if (rest.length) throw new Error(`renderweld init: unexpected "${rest.join(' ')}" (use renderweld init, or renderweld init remotion)`);
+    return init(cmd);
+  }
   if (group === 'worker') return worker(argv.slice(1));
   if (group === 'config' && cmd === 'check') return configCheck(rest);
   const config = loadConfig();

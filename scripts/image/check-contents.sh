@@ -69,7 +69,7 @@ fi
 # Installing needs only the image (no repository): renderweld init hands out the compose file,
 # pinned to this image's own version, the seccomp profile and the settings template.
 version=$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.version" }}' "$IMAGE")
-files=$(docker run --rm "$IMAGE" renderweld init | tar -t | sort | tr '\n' ' ')
+files=$(docker run --rm "$IMAGE" renderweld init | tar -t | LC_ALL=C sort | tr '\n' ' ')
 [ "$files" = ".env.example chrome.json docker-compose.yml " ] && ok "renderweld init: $files" || bad "renderweld init gave \"$files\"" ""
 pin=$(docker run --rm "$IMAGE" renderweld init | tar -xO docker-compose.yml | grep -E '^\s+image:' || true)
 grep -Eq "image: [a-z0-9./_-]+:${version#v}\$" <<< "$pin" && ok "renderweld init: compose pinned to $pin" || bad "renderweld init: compose not pinned to version ${version}" "$pin"
