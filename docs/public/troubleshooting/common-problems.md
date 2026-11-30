@@ -37,7 +37,7 @@ listed on the [REST API overview](/docs/api/rest-api#errors).
 | Symptom | Cause and fix |
 | --- | --- |
 | `403 licence_required` on a render | No licence key is set. Activate one: [Licence key](/docs/install/licence) |
-| `403 licence_invalid` | The message says why: an unknown or revoked key, `limit_reached` (free an activation with `deactivate_licence` on the old server), or offline for more than 14 days |
+| `403 licence_invalid` | The message says why: an unknown or revoked key, `limit_reached` (free an activation with `deactivate_licence` on the old server; if that server is gone, free it from your order page on renderweld.com or email support with your order number), or offline for more than 14 days |
 | `409 secret_key_required` when activating | `RENDERWELD_SECRET_KEY` is not set, so the key cannot be stored encrypted. Add it to `.env` and `docker compose up -d` again |
 | Status `grace` | The licence server could not be reached; renders keep working for 14 days after the last successful check. Check outbound HTTPS to `api.console.buildbase.app`; behind a proxy set `HTTPS_PROXY` and `NODE_USE_ENV_PROXY=1` |
 | `clock_skew` | The system clock is more than 10 minutes behind a time the server has already seen. Fix the clock |

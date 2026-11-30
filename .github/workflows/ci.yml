@@ -254,6 +254,20 @@ jobs:
       TRIVY_IMAGE: aquasec/trivy:0.76.2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Image name and version (#590)
+        # ghcr.io wants a lowercase name; the image's version carries no leading "v".
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v="${GITHUB_REF_NAME#v}"; else v=0.1.0; fi
+          echo "RENDERWELD_VERSION=$v" >> "$GITHUB_ENV"
+      - name: A 1.0.0 or later tag needs the licence item ids (#835)
+        # A release image from 1.0.0 accepts only keys sold for these BuildBase items, and the
+        # build fails without them: say which setting is missing before the long build.
+        if: startsWith(github.ref, 'refs/tags/v') && !startsWith(github.ref, 'refs/tags/v0.')
+        env:
+          ITEM_IDS: ${{ vars.LICENCE_ITEM_IDS }}
+        run: |
+          [ -n "${ITEM_IDS// /}" ] || { echo "::error::Set the repository variable LICENCE_ITEM_IDS (the BuildBase item ids sold for this major version) before tagging $GITHUB_REF_NAME."; exit 1; }
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the release image (published defaults)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -262,8 +276,9 @@ jobs:
           load: true
           tags: reelforge-studio:release
           build-args: |
-            RENDERWELD_VERSION=${{ github.ref_type == 'tag' && github.ref_name || '0.1.0' }}
+            RENDERWELD_VERSION=${{ env.RENDERWELD_VERSION }}
             VCS_REF=${{ github.sha }}
+            LICENCE_ITEM_IDS=${{ vars.LICENCE_ITEM_IDS }}
           cache-from: type=gha,scope=release-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=release-${{ matrix.arch }}
       - name: Build the release edition with the mock licence server baked in (e2e)
@@ -273,10 +288,11 @@ jobs:
           load: true
           tags: reelforge-studio:e2e
           build-args: |
-            RENDERWELD_VERSION=${{ github.ref_type == 'tag' && github.ref_name || '0.1.0' }}
+            RENDERWELD_VERSION=${{ env.RENDERWELD_VERSION }}
             VCS_REF=${{ github.sha }}
             LICENCE_SERVER_URL=http://licence:8080
             LICENCE_ORG_ID=6b01478bb42d2c444e99fcd8-mocklice
+            LICENCE_ITEM_IDS=itm_mock_reelforge
           cache-from: type=gha,scope=release-${{ matrix.arch }}
       - name: Image contents and size budget
         run: scripts/image/check-contents.sh reelforge-studio:release
@@ -332,9 +348,10 @@ jobs:
           context: .
           platforms: linux/${{ matrix.arch }}
           build-args: |
-            RENDERWELD_VERSION=${{ github.ref_type == 'tag' && github.ref_name || '0.1.0' }}
+            RENDERWELD_VERSION=${{ env.RENDERWELD_VERSION }}
             VCS_REF=${{ github.sha }}
-          outputs: type=image,name=ghcr.io/${{ github.repository }},push-by-digest=true,name-canonical=true,push=true
+            LICENCE_ITEM_IDS=${{ vars.LICENCE_ITEM_IDS }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=release-${{ matrix.arch }}
       - name: Record the digest
         if: env.PUBLISH == 'true'
@@ -376,27 +393,34 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image name (#590)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ env.IMAGE }}
+          # A release tag (vX.Y.Z, not a pre-release) publishes X.Y.Z, X.Y, X
+          # (from 1.0.0 on) and latest; main publishes edge and sha-* (#590).
+          flavor: |
+            latest=auto
           tags: |
             type=edge,branch=main
             type=sha,prefix=sha-
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
       - name: Create the multi-arch manifest
         working-directory: digests
         run: |
           # shellcheck disable=SC2046 # one argument per tag and per digest
           docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf 'ghcr.io/${{ github.repository }}@sha256:%s ' *)
-          docker buildx imagetools inspect "ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.version }}"
+            $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}"
       - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
       - name: Sign (keyless) and attach the SBOM
         run: |
-          DIGEST=$(docker buildx imagetools inspect "ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.version }}" --format '{{json .Manifest}}' | jq -r .digest)
-          REF="ghcr.io/${{ github.repository }}@$DIGEST"
+          DIGEST=$(docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}" --format '{{json .Manifest}}' | jq -r .digest)
+          REF="$IMAGE@$DIGEST"
           cosign sign --yes "$REF"
           cosign attest --yes --type cyclonedx --predicate sbom-amd64.cdx.json "$REF"
           echo "signed $REF" >> "$GITHUB_STEP_SUMMARY"
