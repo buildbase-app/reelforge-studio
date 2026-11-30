@@ -189,7 +189,7 @@ describe('repoLinks: false', () => {
     const { docs } = desiredFrom({ ...MANIFEST, repoLinks: false });
     const qs = docs[0];
     assert.ok(qs.content.includes('[the API](/docs/api/overview#errors)'));
-    assert.ok(!qs.content.includes('github.com'), qs.content);
+    assert.doesNotMatch(qs.content, /github\.com/);
     assert.ok(!qs.content.includes('RenderWeld repository'));
   });
 });
