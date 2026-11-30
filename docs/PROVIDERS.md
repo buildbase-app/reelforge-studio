@@ -5,18 +5,19 @@ folder: providers
 slug: providers-reference
 order: 2
 tags: [providers, reference, configuration]
+excludeSections: ["Add your own provider"]
 ---
 
 # Providers reference
 
 RenderWeld is built from plugins and drivers that you pick by
-configuration (issue #288). This page lists every one that exists on `main`,
+configuration. This page lists every one that exists,
 how it is selected, which settings and credentials it needs, whether it can be
 changed while the server runs, and how it is tested. The detailed pages per
 area are linked from each section. Every setting with its environment variable,
-default and scope is in [CONFIG.md](CONFIG.md) (generated from the schema; CI
-fails when it drifts). `scripts/docs/cloud-docs.test.mjs` fails when a driver
-or option that exists in the configuration is missing from this page.
+default and scope is in [CONFIG.md](CONFIG.md) (generated from the schema). A
+test fails when a driver or option that exists in the configuration is missing
+from this page.
 
 Status words, as on the area pages: **tested** (a passing case against a real
 implementation), **emulator-tested** (the vendor's emulator or a local stand-in),
@@ -87,7 +88,7 @@ telemetry).
 | Queue dispatch | `poll`, `notify`, `sqs`, `redis` | `queue.dispatch` | startup (SQS keys and Redis password runtime) | `poll` tested; `notify` on PostgreSQL 17; `sqs` on LocalStack; `redis` on Redis 8.4. Google Pub/Sub and NATS **not built** |
 | Rate-limit counters | `auto`, `memory`, `database` | `limits.rateLimitStore` | startup | tested |
 | Text-to-speech | `elevenlabs` | `providers.elevenlabs.apiKey` / `configure_provider` | runtime | stub-tested (mocked API) |
-| Speech-to-text | `faster-whisper` (local, optional image layer `deployment/stt`) | `captions.stt.provider`, `captions.stt.*` / `update_config` | runtime | tested with the layer (D-114); not in the release image |
+| Speech-to-text | `faster-whisper` (local, in an optional image layer) | `captions.stt.provider`, `captions.stt.*` / `update_config` | runtime | tested with the layer; not in the release image |
 | LLM, stock media, avatars, music | none | — | — | not built: the agent that calls RenderWeld does the planning; RenderWeld calls no model API |
 | Notification channels | `webhook`, `slack`, `discord`, `teams`, `email` | `create_webhook` `type` | runtime (per endpoint) | signed webhooks emulator-tested; chat stub-tested |
 | Email providers | `smtp`, `resend`, `postmark`, `sendgrid`, `ses` | the email endpoint's `provider`; credentials `notifications.email.*` | runtime (base URLs and SES endpoint startup) | SMTP emulator-tested (Mailpit); the rest stub-tested |
@@ -101,8 +102,7 @@ telemetry).
 
 ## Render engines and backends
 
-Engines are packages registered in `apps/server/src/registry.ts`; a manifest
-picks one per scene. Remotion and Motion Canvas render built-in templates;
+Engines are built into the server; a manifest picks one per scene. Remotion and Motion Canvas render built-in templates;
 `html` and `hyperframes` also take agent HTML, rendered offline in a sandbox.
 All four need Chrome Headless Shell (`render.chromiumPath`, set in the image)
 and FFmpeg (`render.ffmpegPath`, `render.ffprobePath`). Settings that change
@@ -115,8 +115,7 @@ Remotion needs its own company licence for companies of more than three people
 Backends: `local` renders on the worker that claimed the job.
 `remotion-lambda` checks `render.backends.remotionLambda.region`,
 `.functionName` and `.serveUrl` (runtime; also `REMOTION_LAMBDA_*`) and answers
-`501 not_implemented`; it makes no AWS call today. Matrix and plugin interface:
-[providers/backends.md](providers/backends.md).
+`501 not_implemented`; it makes no AWS call today.
 
 ## Storage
 
@@ -124,7 +123,7 @@ Backends: `local` renders on the worker that claimed the job.
 | --- | --- | --- | --- | --- | --- |
 | `local` | `storage.dataDir`, `storage.localShared` | none | the UID 10001 owns `/data` | none | one instance, or one shared volume with `localShared` |
 | `s3` | `s3.bucket`, `s3.region`, `s3.endpoint`, `s3.publicEndpoint`, `s3.forcePathStyle`, `s3.serverSideEncryption`, `s3.kmsKeyId`, `s3.prefix` | `s3.accessKeyId` / `secretAccessKey` / `sessionToken` (runtime secrets), or the AWS default chain (task role, IRSA, Pod Identity, instance profile) | `s3:ListBucket` on the prefix; `s3:GetObject`, `PutObject`, `DeleteObject`, `AbortMultipartUpload` on the prefix's objects; `kms:GenerateDataKey`, `kms:Decrypt` with SSE-KMS | the endpoint (`s3.<region>.amazonaws.com` by default); STS / the metadata endpoints for ambient credentials | AWS S3 and every S3-compatible service; plain http only to internal hosts |
-| `azure` | `azure.container`, `azure.accountUrl`, `azure.managedIdentityClientId`, `azure.prefix`, `azure.encryptionScope` | `azure.connectionString` (runtime secret), or `DefaultAzureCredential` (managed identity, workload identity) | Storage Blob Data Contributor on the container; Storage Blob Delegator on the account for signed links (VERIFY, cloud/azure.md) | `<account>.blob.core.windows.net`, `login.microsoftonline.com` | user delegation SAS for downloads |
+| `azure` | `azure.container`, `azure.accountUrl`, `azure.managedIdentityClientId`, `azure.prefix`, `azure.encryptionScope` | `azure.connectionString` (runtime secret), or `DefaultAzureCredential` (managed identity, workload identity) | Storage Blob Data Contributor on the container; Storage Blob Delegator on the account for signed links (VERIFY) | `<account>.blob.core.windows.net`, `login.microsoftonline.com` | user delegation SAS for downloads |
 | `gcs` | `gcs.bucket`, `gcs.projectId`, `gcs.prefix`, `gcs.kmsKeyName`, `gcs.apiEndpoint` | `gcs.credentialsJson` (runtime secret), or Application Default Credentials (workload identity, attached service account) | `roles/storage.objectUser` on the bucket; `iam.serviceAccounts.signBlob` on itself for signed links | `storage.googleapis.com`, `iamcredentials.googleapis.com`, the metadata server | V4 signed URLs |
 
 Common: `storage.downloads`, `storage.retention.*` (runtime);
@@ -132,8 +131,7 @@ Common: `storage.downloads`, `storage.retention.*` (runtime);
 `storage.maxAttempts`, `storage.cacheDir` (startup). Switching drivers:
 `renderweld storage migrate --to <driver>` until it copies nothing, then change
 `storage.driver` and restart. Details, examples and test cases:
-[providers/storage.md](providers/storage.md); per cloud:
-[cloud/overview.md](cloud/overview.md).
+[providers/storage.md](providers/storage.md).
 
 ## Database
 
@@ -145,7 +143,7 @@ support yet). Related start-up settings: `database.readUrl`, `database.directUrl
 `database.workerConnectionLimit`, `database.migrateOnStart`,
 `database.connectTimeoutSeconds`. Credentials live in the URL (use `_FILE`).
 The database user needs DML on the RenderWeld tables and DDL for migrations.
-Egress: the database host only. Details: [DEPLOY.md](DEPLOY.md#database).
+Egress: the database host only.
 
 ## Queue and dispatch
 
@@ -159,18 +157,17 @@ the record with every driver.
 | `poll` (default) | `queue.pollIntervalMs`, `queue.pollMaxIntervalMs` | — | — | the database |
 | `notify` (PostgreSQL only) | `queue.notifyJitterMs`, `queue.dispatchFallbackSeconds`, `database.directUrl` | the database URL | none extra | the database (a session connection per worker) |
 | `sqs` | `queue.sqs.queueUrl`, `.region`, `.endpoint`, `.visibilityTimeoutSeconds` | `queue.sqs.accessKeyId` / `secretAccessKey` / `sessionToken` (runtime secrets), or the AWS default chain | api: `sqs:SendMessage`; workers: `sqs:SendMessage`, `ReceiveMessage`, `DeleteMessage`, `ChangeMessageVisibility`, `GetQueueAttributes` | `sqs.<region>.amazonaws.com` or the endpoint |
-| `redis` | `queue.redis.url` (secret), `.tlsCaFile`, `.stream`, `.group`, `.claimIdleSeconds`, `.maxLength` | `queue.redis.password` (runtime secret) | a Redis ACL user limited to the stream key (queue-and-scaling.md) | the Redis host |
+| `redis` | `queue.redis.url` (secret), `.tlsCaFile`, `.stream`, `.group`, `.claimIdleSeconds`, `.maxLength` | `queue.redis.password` (runtime secret) | a Redis ACL user limited to the stream key | the Redis host |
 
 Every dispatch setting except the credentials is start-up; set the same value
-on every instance. Messages carry job ids only. Details, KEDA scaling and test
-cases: [providers/queue-and-scaling.md](providers/queue-and-scaling.md).
+on every instance. Messages carry job ids only.
 
 ## Media providers
 
 | Provider | Kind | Settings | Credentials | Egress | Limits |
 | --- | --- | --- | --- | --- | --- |
-| ElevenLabs (`elevenlabs`) | text-to-speech with word timestamps | `providers.elevenlabs.apiKey` (`ELEVENLABS_API_KEY`, runtime secret), or `configure_provider { "ELEVENLABS_API_KEY": "..." }`; a workspace's own with `configure_workspace_provider` ([WORKSPACES.md](WORKSPACES.md#provider-accounts-per-workspace-480)) | your ElevenLabs API key, or each workspace's own | `api.elevenlabs.io`, only on `generate_voice` / `run_provider` with `acknowledgeCost: true` | `limits.providerRunsPerKeyPerDay` (500), `limits.providerRunsPerDay` (`0`: no limit; set one from your plan); identical requests served from the local cache |
-| faster-whisper (`faster-whisper`) | speech-to-text with word timings, run locally (`transcribe_captions`) | `captions.stt.provider`, `captions.stt.command`, `captions.stt.model`, `captions.stt.modelDir`, `captions.stt.language`, `captions.stt.computeType`, `captions.stt.device`, `captions.stt.timeoutSeconds` (all runtime) | none | none: the program runs offline with a pre-downloaded model (Hugging Face offline mode forced); it needs the optional `deployment/stt` image layer | `captions.stt.timeoutSeconds` (600); output capped at 16 MiB |
+| ElevenLabs (`elevenlabs`) | text-to-speech with word timestamps | `providers.elevenlabs.apiKey` (`ELEVENLABS_API_KEY`, runtime secret), or `configure_provider { "ELEVENLABS_API_KEY": "..." }`; a workspace's own with `configure_workspace_provider` | your ElevenLabs API key, or each workspace's own | `api.elevenlabs.io`, only on `generate_voice` / `run_provider` with `acknowledgeCost: true` | `limits.providerRunsPerKeyPerDay` (500), `limits.providerRunsPerDay` (`0`: no limit; set one from your plan); identical requests served from the local cache |
+| faster-whisper (`faster-whisper`) | speech-to-text with word timings, run locally (`transcribe_captions`) | `captions.stt.provider`, `captions.stt.command`, `captions.stt.model`, `captions.stt.modelDir`, `captions.stt.language`, `captions.stt.computeType`, `captions.stt.device`, `captions.stt.timeoutSeconds` (all runtime) | none | none: the program runs offline with a pre-downloaded model (Hugging Face offline mode forced); it needs an optional image layer that is not in the release image | `captions.stt.timeoutSeconds` (600); output capped at 16 MiB |
 
 Providers cost the operator money, so a call without `acknowledgeCost: true`
 answers `402 cost_acknowledgement_required` with the cost note. Overview:
@@ -195,7 +192,6 @@ Delivery settings: `webhooks.timeoutSeconds`, `.maxAttempts`, `.retryBaseSeconds
 `.retryMaxDelaySeconds`, `.secretRotationGraceHours`, `.deliveryRetentionDays`
 (runtime); `webhooks.allowHttp`, `webhooks.allowPrivateNetworks` (startup only,
 never over the API). Deliveries run on every `api`, `worker` and `all` instance.
-Details: [providers/webhooks-and-notifications.md](providers/webhooks-and-notifications.md).
 
 ## Audit and observability
 
@@ -222,8 +218,7 @@ database), the environment variable or `<NAME>_FILE`, the config file. Secrets
 are never returned, logged or put in errors; `get_config` shows `set` /
 `not set` and the source. `security.secretKey` (`RENDERWELD_SECRET_KEY`) is the
 key for stored secrets and must be the same on every instance; the release image
-does not start without it. Per platform:
-[cloud/overview.md](cloud/overview.md#secrets-on-every-platform).
+does not start without it.
 
 ## Licence
 
@@ -233,7 +228,7 @@ then once a day per deployment. Key: `licence.key` (`activate_licence`,
 `POST /v1/licence`, `RENDERWELD_LICENCE_KEY[_FILE]`). `licence.mode`,
 `licence.serverUrl` and `licence.orgId` are fixed in the release image;
 `licence.offlineGraceDays` can only shorten the 14-day grace.
-[ISOLATION.md](ISOLATION.md), [DEPLOY.md](DEPLOY.md#licence).
+[ISOLATION.md](ISOLATION.md).
 
 ## Add your own provider
 

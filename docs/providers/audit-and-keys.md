@@ -1,6 +1,6 @@
 # Audit log, API key lifecycle and idempotency keys
 
-Enterprise E2 (issue #65; decisions D-055..D-059). This page is the operator
+This page is the operator
 reference and the test record: every capability below names the test cases that
 back it, with the latest result. Nothing is called supported without a passing
 case.
@@ -28,9 +28,9 @@ the entry stays in the database.
 | `otlp` | **tested** (OpenTelemetry Collector 0.140.1) | `audit.sinks: [otlp]`, `audit.otlpEndpoint: http://collector:4318/v1/logs`; OTLP/HTTP JSON logs, scope `renderweld.audit`, batched (100 entries or 1 s), 5 s timeout | SNK-03 (unit, Docker with a real collector), SNK-04 |
 | plugin (`AuditSink`) | **tested** (interface) | an object `{ id, write(entry), close?() }` passed in `ServiceConfig.auditSinks`, selected by its id in `audit.sinks` | SNK-05, SNK-04 |
 | signed webhook | **not built** (comes with E3, as an `AuditSink` plugin) | — | — |
-| S3 object export | **not built** (comes with storage #27, as an `AuditSink` plugin) | — | — |
+| S3 object export | **not built** | — | — |
 
-Example configuration (`RENDERWELD_CONFIG` file; environment names in docs/CONFIG.md):
+Example configuration (`RENDERWELD_CONFIG` file; environment names in [CONFIG.md](../CONFIG.md)):
 
 ```yaml
 audit:
@@ -48,7 +48,7 @@ server:
 All of these are runtime settings: `update_config` / `PATCH /v1/config` changes
 them without a restart (and that change is itself audited as `config.update`).
 
-## Workspaces and scopes (#304)
+## Workspaces and scopes
 
 - **Audit log.** Every workspace has its own audit log; `list_audit_events` and `GET /v1/audit` return the key's
   workspace's entries.
@@ -58,7 +58,6 @@ them without a restart (and that change is itself audited as `config.update`).
 - **Admin keys.** An `admin` key manages its own workspace's keys and webhooks.
 - **The owner scope.** The instance-level `owner` scope (configuration, licence, provider credentials, storage,
   workspaces) is needed to create or change an owner key.
-- **Where it is explained.** See [WORKSPACES.md](../WORKSPACES.md).
 
 ## What is logged, what never is
 
@@ -92,7 +91,7 @@ no REST route, MCP tool or CLI command that changes or deletes an entry
 deleting entries older than `audit.retentionDays`, itself recorded as
 `audit.sweep` (AUD-07). Someone with direct database access can still change
 rows; for tamper evidence, ship the entries to a write-once store with the
-`otlp` or `stdout` sink (or the S3 sink once #27 lands).
+`otlp` or `stdout` sink.
 
 **Workspaces.** Entries and keys carry `workspaceId` (one `default` workspace
 today), so teams need no data migration.
@@ -134,10 +133,10 @@ allowed `403 ip_not_allowed`, rate limit `429 rate_limited` (`Retry-After`),
 render quota `429 quota_exceeded` with `details {period, limit, used,
 resetsAt}`. Render quotas count render and preview jobs the key started in the
 current UTC day / calendar month, counted in the database under a lock on the
-key's row, so the limit holds across instances (D-078). The per-key rate limit replaces
+key's row, so the limit holds across instances. The per-key rate limit replaces
 `limits.rateLimitPerMinute` for that key (`0`: no limit); with several api
 instances use `limits.rateLimitStore: database` (default with the database
-queue) so the limit is shared (docs/providers/queue-and-scaling.md). Revoking or deleting
+queue) so the limit is shared. Revoking or deleting
 the key you are using is refused (`409`); rotating it is allowed. One previous
 secret per key: rotating again inside the grace window ends the older one.
 
@@ -164,15 +163,13 @@ result contains a secret, which must never be stored.
 
 ## Test cases
 
-Latest run: **2026-11-21**, branch `claude/enterprise-audit-keys`.
-Where: *unit* `packages/core/test/audit.test.ts`; *contract*
-`packages/db/test/contract.test.ts` on memory, SQLite, PostgreSQL 17 and MySQL
-8.4; *server* `apps/server/test/enterprise.test.ts` (real HTTP, REST and MCP,
-injected clock; also run with `RENDERWELD_TEST_DB=postgres` and `mysql`) and
-`apps/server/test/parity.test.ts`; *Docker* `e2e/docker/run.sh` step
-`audit.mjs` (an agent in a separate container over MCP; release image,
-hardened flags) on SQLite and PostgreSQL, with an OpenTelemetry Collector
-container (SQLite: 137 checks, PostgreSQL: 141, all passed).
+Latest run: **2026-11-21**. Where: *unit* tests; *contract* tests of the
+database layer on memory, SQLite, PostgreSQL 17 and MySQL 8.4; *server* tests
+(real HTTP, REST and MCP, injected clock; also run on PostgreSQL and MySQL) and
+a REST and MCP *parity* test; *Docker*: an agent in a separate container over
+MCP against the release image with the hardened flags, on SQLite and
+PostgreSQL, with an OpenTelemetry Collector container (SQLite: 137 checks,
+PostgreSQL: 141, all passed).
 
 | ID | What it checks | How | Result |
 | --- | --- | --- | --- |
@@ -213,16 +210,6 @@ container (SQLite: 137 checks, PostgreSQL: 141, all passed).
 Not tested here: the Docker e2e on MySQL (the contract and server tests ran on
 MySQL 8.4; CI's heavy tier runs the Docker e2e on all three), the webhook and
 S3 sinks (not built).
-
-Commands:
-
-```bash
-pnpm --filter @renderweld/core exec vitest run test/audit.test.ts
-TEST_POSTGRES_URL=postgresql://... TEST_MYSQL_URL=mysql://... pnpm --filter @renderweld/db test
-pnpm --filter @renderweld/server exec vitest run test/enterprise.test.ts test/parity.test.ts
-RENDERWELD_TEST_DB=postgres TEST_POSTGRES_URL=postgresql://... pnpm --filter @renderweld/server exec vitest run test/enterprise.test.ts
-DB=postgres e2e/docker/run.sh        # OTEL_IMAGE selects a collector mirror
-```
 
 ## Troubleshooting
 
