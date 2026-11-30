@@ -49,8 +49,9 @@ from the file name:
 
 ### Templates: `media` and `logo`
 
-Every built-in template (`kinetic-title`, `animated-explainer`, `html-title`,
-`hyperframes-title`) takes two optional props:
+The four title templates (`kinetic-title`, `animated-explainer`, `html-title`,
+`hyperframes-title`) take two optional props (the layout templates place media
+per pane instead, see [Layouts](/docs/manifest/formats#layouts-split-screen-picture-in-picture-lower-thirds-grids)):
 
 ```json
 "props": {
@@ -93,9 +94,12 @@ These are refused when the manifest is saved or validated:
 - ids that are not in this manifest's `assets`;
 - raw store ids (`asset://ast-...`), paths (`asset:../x`), upper case and query
   strings;
-- audio in markup (sound goes in `audio`);
-- references inside `<iframe>`, `<object>`, `<embed>`, `<a>`, `<link>` and
-  `<script>`, because those elements would open the file as a document.
+- audio in markup (sound goes in `audio`).
+
+References inside `<iframe>`, `<object>`, `<embed>`, `<a>`, `<link>` and
+`<script>` are refused when the scene renders (the render fails and names the
+element), because those elements would open the file as a document. Show
+assets with `<img>`, `<video>`, `<picture>`/`<source>` or CSS `url()`.
 
 ## 3. Sound: the audio bed
 

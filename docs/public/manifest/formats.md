@@ -22,8 +22,9 @@ the same scenes work at 16:9, 1:1, 4:5, 9:16, 21:9 and 4K.
 | Portrait feed posts | 1080x1350 (4:5) |
 | Cinema-style banners | 2560x1080 (21:9) |
 
-Width and height must be even (H.264 and ProRes 4:2:2 need it), and a server can
-set lower limits (`limits.maxRenderDimension`, see `get_capabilities`). The
+Width and height must be even (H.264 and ProRes 4:2:2 need it), and a server
+renders at most `limits.maxRenderDimension` pixels on a side (default 3840, see
+`get_capabilities`). The
 frame rate is any of 23.976, 24, 25, 29.97, 30, 48, 50, 59.94 and 60
 ([Frame rates](#frame-rates)).
 
@@ -99,7 +100,7 @@ whole hundredths of a second, so players show 29.97 as close to it). A PNG
 sequence is one file per timeline frame; `get_render_output` gives the rate as
 `frameRate`.
 
-**Posters.** An MP4's poster is its first frame, as before. Other formats take the middle frame (540 px wide, transparent where the render keeps alpha), because a first frame is often still empty and the dashboard shows MOV and PNG sequences as that still: browsers do not play ProRes.
+**Posters.** An MP4's poster is its first frame. Other formats take the middle frame (540 px wide, transparent where the render keeps alpha), because a first frame is often still empty and the dashboard shows MOV and PNG sequences as that still: browsers do not play ProRes.
 
 **Contact sheets.** Every render and preview in a format with pictures also stores `contact-sheet.jpg`: labelled stills of the first frame, every scene's middle, both frames of every cut and the last frame (`render.contactSheet.*`). For a GIF or a PNG sequence it is taken from the master, so its frame numbers are the timeline's, not the GIF's. The render manifest lists its tiles under `contactSheet`; see [the stored contact sheet](../mcp/mcp-server.md#the-stored-contact-sheet).
 
@@ -164,8 +165,8 @@ against every engine the project uses, for `output` and for each variant:
 A render outside them is refused with `422 unsupported_output`, naming the
 engine, the variant and the reason, and nothing is queued;
 `validate_project` reports the same problems as errors. The manifest itself
-already requires even sizes from 16 to 4096 pixels, and a server can set lower
-limits (`limits.maxRenderDimension`).
+already requires even sizes from 16 to 4096 pixels, and a server renders at
+most `limits.maxRenderDimension` on a side (default 3840).
 
 ## The layout unit
 
@@ -418,24 +419,18 @@ Fit modes, the same 4:3 picture as `contain`, `cover` and `blur-fill`:
 
 ![Fit modes contact sheet](../../proofs/layouts/fit.jpg)
 
-Render times and probe results are in `docs/proofs/layouts/report.json`.
-`docs/proofs/layouts/geometry.json` compares the engines: every sample (and the
+Render times and probe results were recorded with the sheets. A geometry
+comparison of the engines was recorded with them too: every sample (and the
 longest-text samples) with flat pane colours, rendered on html, Remotion and
 Motion Canvas at the four sizes, with each pane and the lower third found by
 colour on the frame and its distance from the geometry and from the html
-engine's, in pixels. To make them again:
-
-```bash
-export RENDERWELD_CHROMIUM_PATH=/path/to/chrome-headless-shell
-pnpm formats:prove-layouts
-pnpm formats:prove-layouts --geometry
-```
+engine's, in pixels.
 
 ## Picture checks
 
 Every finished render and preview is decoded once more, frame by frame. The
 pass finds pictures that freeze, go black or barely move, flashes that can
-trigger seizures, and a loop that jumps where it repeats (#294). A check of
+trigger seizures, and a loop that jumps where it repeats. A check of
 single stills can't see any of these. Renders also get a seek check: a few
 frames rendered again on their own and compared with the video. The results are in the render manifest
 and in `get_render_output` / `GET /v1/renders/:id`:
@@ -474,8 +469,7 @@ unchanged pictures count) and `blackdetect` (a pixel is black at 10 % luma or
 below, a picture when 98 % of it is). They run in one pass over the assembled
 picture: the MP4, or the master the other formats are packaged from. The
 settings are runtime settings (`update_config`, `PATCH /v1/config`) and apply to
-the next render. Tests: `packages/core/test/videoqa.test.ts` and
-`packages/media-pipeline/test/flashes.test.ts`, which covers a 5 Hz strobe, a red
+the next render. The tests cover a 5 Hz strobe, a red
 strobe, a small flashing box, a gentle pulse, and exactly three flashes a second. They cover a black
 opening and a frozen stretch measured to the second, a still scene named with
 its times, a preview checked on its own, and `fail` and `off`.
@@ -485,7 +479,7 @@ fails. A flash is a pair of opposing changes of at least 0.1 in relative
 luminance, with the darker side below 0.80. For saturated red (R/(R+G+B) ≥ 0.8),
 it's a change of more than 20 in (R − G − B) × 320, WCAG 2.0's working
 definition. WCAG 2.1 and 2.2 replaced it with a CIE 1976 u′v′ change above 0.2,
-which the studio doesn't measure yet.
+which RenderWeld doesn't measure yet.
 ITU-R BT.1702-3 and Ofcom use the same SDR numbers (20 cd/m² below 160 cd/m²
 at a 200 cd/m² white). Only flashing that covers a quarter of the picture or
 more counts. Each frame is measured as an 8 × 8
@@ -524,8 +518,7 @@ more than twice the 95th percentile of the video's own frame-to-frame motion,
 viewers see a jump each time it repeats, and the render gets a `video.loop`
 issue at its end. `output.loop` changes nothing else about the render.
 
-Tests: `packages/media-pipeline/test/motion.test.ts` (grain, a sliding shape,
-a seam that joins and one that jumps) and `packages/core/test/videoqa.test.ts`.
+Tests: grain, a sliding shape, a loop seam that joins and one that jumps.
 
 **Seek check.** Render fan-out splits a long scene into chunks, and each chunk's
 engine starts at its first frame without having drawn the frames before it
@@ -546,12 +539,10 @@ Measured with Remotion's `kinetic-title` (FFmpeg 6.1.1, local sandbox,
 most 3 levels at 1920 × 1080 and 1080 × 1920, 7 at 540 × 960 and 10 at
 320 × 568. The frame before it, where the picture moves, differs by 16 to 71.
 Each frame costs one more engine start, 0.8 to 1 s at 1080 × 1920 on that
-machine. Tests: `packages/core/test/videoqa.test.ts` (the frames chosen, a
-frame-pure engine that passes, and one that paints from its own start and
-fails) and `packages/core/test/fanout.chunks.test.ts` (the check on a chunked
-render).
+machine. Tests: the frames chosen, a frame-pure engine that passes, one that
+paints from its own start and fails, and the check on a chunked render.
 
-Not yet measured (#294): text overflow in the final file.
+Not yet measured: text overflow in the final file.
 
 ## Proof: contact sheets
 
@@ -575,24 +566,18 @@ content safe area.
 ![4K contact sheet](../../proofs/formats/4k.png)
 
 The measurements behind them, including render times on the machine that made
-them, are in `docs/proofs/formats/report.json`. To make them again:
-
-```bash
-export RENDERWELD_CHROMIUM_PATH=/path/to/chrome-headless-shell
-pnpm formats:prove
-```
+them, were recorded with the sheets.
 
 ## Tests
 
-`apps/server/test/formats.test.ts` runs with the server tests:
+The server tests cover these cases:
 
 - every built-in template renders at 16:9, 1:1, 4:5 and 9:16 (at a fifth of
   the real size, proportional) and passes the **overflow check**: at the
   settled frame, every pixel that is not background lies inside the content
   safe area (with a tolerance of 1.5 units), nothing touches the frame edge,
-  and the text block is not shrunk to nothing. The check fails on the layout
-  before this change (10 of 17 renders), and a test makes sure it fails on a
-  scene whose text runs off the frame;
+  and the text block is not shrunk to nothing. A test makes sure the check
+  fails on a scene whose text runs off the frame;
 - `html-title` and `hyperframes-title` are measured in the browser at the real
   sizes (and 21:9 and 4K), with the longest props the schema allows and with a
   single long word: every text box is inside the safe area and none overflows;
@@ -609,7 +594,7 @@ pnpm formats:prove
   picture, the gap between panes shows the background, and a video pane plays
   frame by frame from `startSeconds` and holds its last frame.
 
-`apps/server/test/layouts-engines.test.ts` compares Remotion and Motion Canvas
+A cross-engine test compares Remotion and Motion Canvas
 with the html engine on rendered pixels, at full size at 16:9, 1:1, 9:16 and
 4K, for every layout sample and the longest-text samples, with flat pane
 colours: each pane, found by its colour, is within 1 layout unit of the
@@ -619,12 +604,9 @@ that pane's text box (so inside the safe area, never clipped). It also renders a
 clip that shows its own frame number in two panes with different in-points and
 checks the number at each frame, on a whole render and on a frame range.
 
-`apps/server/test/fps.test.ts` renders each engine at 23.976, 29.97, 48, 50
+A frame-rate test renders each engine at 23.976, 29.97, 48, 50
 and 59.94 fps (exact frame counts, and the exact rate and one-frame timestamp
 steps after normalisation) and a four-engine project at 29.97 end to end
 (`r_frame_rate` 30000/1001, frames and duration). The fan-out test renders a
 29.97 project on three workers and on one: the stream-copy join and the
 single render have the same exact rate, frames, timestamps and caption times.
-
-`pnpm formats:prove` renders the template matrix at the real sizes, and
-`pnpm formats:prove-layouts` the layout sheets.

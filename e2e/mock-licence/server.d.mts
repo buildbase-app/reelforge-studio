@@ -6,6 +6,8 @@ export interface MockLicenceKey {
   expiresAt?: string | null;
   /** Instances that already hold an activation. */
   activations?: string[];
+  /** The BuildBase item the key was sold for (default: the mock item). */
+  item?: { id: string; title: string };
 }
 
 export interface MockLicenceRequest {
@@ -33,4 +35,4 @@ export interface MockLicenceServer {
   close(): Promise<void>;
 }
 
-export function startMockLicenceServer(opts?: { port?: number; host?: string; orgId?: string; keys?: MockLicenceKey[] }): Promise<MockLicenceServer>;
+export function startMockLicenceServer(opts?: { port?: number; host?: string; orgId?: string; keys?: MockLicenceKey[]; dateOffsetMs?: number }): Promise<MockLicenceServer>;

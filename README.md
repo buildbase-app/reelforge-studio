@@ -53,6 +53,11 @@ export RENDERWELD_BOOTSTRAP_KEY=rf_$(openssl rand -hex 24)
 docker compose up -d --build      # then use $RENDERWELD_BOOTSTRAP_KEY as the admin key
 ```
 
+Released images: `docker.io/renderweld/renderweld` on Docker Hub, the same image
+as `ghcr.io/buildbase-app/renderweld`, signed with cosign. Install and verify:
+[docs/public/install/docker.md](docs/public/install/docker.md). Publishing a
+release (setup and steps): [docs/runbooks/RELEASE-IMAGE.md](docs/runbooks/RELEASE-IMAGE.md).
+
 Developers: `pnpm typecheck`, `pnpm test` (`RENDERWELD_REQUIRE_BROWSER=1` in
 CI), `pnpm spike` (standalone two-engine render). Local setup, test tiers,
 databases and running the studio next to the store site

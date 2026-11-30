@@ -1,8 +1,7 @@
 # Storage providers
 
-Where RenderWeld keeps asset and render files (issue #27; decisions
-D-065..D-069 in [DECISIONS.md](../DECISIONS.md); every setting in
-[CONFIG.md](../CONFIG.md#storage)). Metadata stays in the database; only the
+Where RenderWeld keeps asset and render files (every setting in
+the [Configuration reference](../CONFIG.md#storage)). Metadata stays in the database; only the
 bytes move.
 
 - `storage.driver: local` (default): the data directory (`/data` in Docker).
@@ -42,7 +41,7 @@ No service is called "supported" without a passing case below.
 ### Example configurations
 
 Config file (`RENDERWELD_CONFIG`); every key also has an environment variable
-(CONFIG.md), and every secret a `_FILE` variant. Prefer `_FILE` secrets or
+(Configuration reference), and every secret a `_FILE` variant. Prefer `_FILE` secrets or
 the ambient identity over keys in the file.
 
 ```yaml
@@ -51,7 +50,7 @@ storage:
   driver: s3
   s3:
     endpoint: http://minio:9000        # plain http only for internal hosts
-    bucket: reelforge
+    bucket: renderweld
     forcePathStyle: true
 # RENDERWELD_S3_ACCESS_KEY_ID_FILE=/run/secrets/s3id  RENDERWELD_S3_SECRET_ACCESS_KEY_FILE=/run/secrets/s3secret
 ```
@@ -61,7 +60,7 @@ storage:
 storage:
   driver: s3
   s3:
-    bucket: acme-reelforge
+    bucket: acme-renderweld
     region: eu-west-1
     prefix: studio
     serverSideEncryption: aws:kms
@@ -72,7 +71,7 @@ storage:
 # Cloudflare R2
 storage:
   driver: s3
-  s3: { endpoint: "https://<account-id>.r2.cloudflarestorage.com", region: auto, bucket: reelforge }
+  s3: { endpoint: "https://<account-id>.r2.cloudflarestorage.com", region: auto, bucket: renderweld }
 # Backblaze B2:  endpoint https://s3.us-west-004.backblazeb2.com, region us-west-004
 # Wasabi:        endpoint https://s3.eu-central-1.wasabisys.com, region eu-central-1
 # DO Spaces:     endpoint https://fra1.digitaloceanspaces.com, region fra1
@@ -84,8 +83,8 @@ storage:
 storage:
   driver: azure
   azure:
-    accountUrl: https://acmereelforge.blob.core.windows.net
-    container: reelforge
+    accountUrl: https://acmerenderweld.blob.core.windows.net
+    container: renderweld
     managedIdentityClientId: 00000000-0000-0000-0000-000000000000   # user-assigned only
 # or: RENDERWELD_AZURE_STORAGE_CONNECTION_STRING_FILE=/run/secrets/azure (with AccountKey for signed URLs)
 ```
@@ -94,7 +93,7 @@ storage:
 # Google Cloud Storage with workload identity (GKE) or the attached service account (Cloud Run, GCE)
 storage:
   driver: gcs
-  gcs: { bucket: acme-reelforge, kmsKeyName: "projects/p/locations/eu/keyRings/r/cryptoKeys/k" }
+  gcs: { bucket: acme-renderweld, kmsKeyName: "projects/p/locations/eu/keyRings/r/cryptoKeys/k" }
 ```
 
 Moving existing files: `renderweld storage migrate --to s3` (run it again until
@@ -108,10 +107,10 @@ it copies nothing), then set `storage.driver` and restart.
 {
   "Version": "2012-10-17",
   "Statement": [
-    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::acme-reelforge",
+    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::acme-renderweld",
       "Condition": { "StringLike": { "s3:prefix": ["studio/*", "studio/"] } } },
     { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"],
-      "Resource": "arn:aws:s3:::acme-reelforge/studio/*" }
+      "Resource": "arn:aws:s3:::acme-renderweld/studio/*" }
   ]
 }
 ```
@@ -135,7 +134,9 @@ on its own account); without it downloads go through the server. With
 `roles/cloudkms.cryptoKeyEncrypterDecrypter` on the key.
 
 **Azure:** `Storage Blob Data Contributor` on the container for the managed
-identity (it includes `generateUserDelegationKey`, used for signed links). A
+identity. Signed links use a user delegation key, which Azure grants only at
+the storage account level: also give the identity `Storage Blob Delegator` (or
+another role with `generateUserDelegationKey`) on the storage account. A
 connection string needs the account key for signed links; a SAS-only
 connection string works with downloads through the server.
 
@@ -144,7 +145,7 @@ connection string works with downloads through the server.
 - Renders for remote storage are produced in `<cacheDir>/render-staging/`,
   then uploaded to `.tmp-<runId>/` keys and copied to `<runId>/` with the
   manifest last; a failure leaves nothing behind and a render is never
-  overwritten (D-067).
+  overwritten.
 - `downloadUrl` is signed by the bucket (`downloadVia: "bucket"`) unless
   `storage.downloads: proxy` or the driver cannot sign; then a server-signed
   link (`downloadVia: "server"`). `GET /v1/renders/:id/output` always streams
@@ -157,7 +158,7 @@ connection string works with downloads through the server.
   demand: `run_storage_cleanup` / `POST /v1/storage/cleanup` (`dryRun`),
   `renderweld storage cleanup [--dry-run]`. Status: `get_storage` /
   `GET /v1/storage` / `renderweld storage status`.
-- One render or preview on request (#312): `delete_render` /
+- One render or preview on request: `delete_render` /
   `DELETE /v1/renders/:id` (write scope). It removes every file of that render
   (manifest first), this instance's cached copies, and on local storage its
   folder. Its signed links stop working, and its job keeps its history.
@@ -168,13 +169,10 @@ connection string works with downloads through the server.
 
 ## Test cases
 
-Commands: `pnpm --filter @renderweld/core test` (local, units), with the
-emulators: `TEST_S3_ENDPOINT=http://127.0.0.1:19000 TEST_S3_ACCESS_KEY_ID=…
-TEST_S3_SECRET_ACCESS_KEY=… TEST_AZURE_CONNECTION_STRING="<Azurite>"
-TEST_GCS_ENDPOINT=http://127.0.0.1:4443 RENDERWELD_REQUIRE_STORAGE=s3,azure,gcs`;
-Docker: `STORAGE=s3 E2E_PREFIX=sto PORT=4332 e2e/docker/run.sh`. Results below
-are from 2026-11-21 (MinIO built from source commit 7aac2a2, Azurite latest,
-fake-gcs-server latest; see "How the emulators ran").
+Results below are from 2026-11-21: the unit tests, the driver contract suite
+and the service tests, locally and against the emulators (MinIO built from
+source commit 7aac2a2, Azurite latest, fake-gcs-server latest; see "How the
+emulators ran"), and the Docker end-to-end suite on MinIO.
 
 | ID | What it checks | How | local | MinIO | Azurite | fake-gcs | Result (2026-11-21) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -199,13 +197,13 @@ fake-gcs-server latest; see "How the emulators ran").
 | STO-19 | retention over the service API: dry run, real run audit-logged, parameters validated | service test (in-memory, MinIO, Azurite, fake-gcs-server) | | ✔ | ✔ | ✔ | pass |
 | STO-20 | deleting a project removes its renders from the bucket | service test (in-memory, MinIO, Azurite, fake-gcs-server) | | ✔ | ✔ | ✔ | pass |
 | STO-21 | a failed commit fails the job and leaves no partial render | service test, injected failure | | | | | pass |
-| STO-22 | `GET /v1/storage`, `POST /v1/storage/cleanup` (admin only, dry run, real, 400 on bad input) | REST test | | | | | pass |
+| STO-22 | `GET /v1/storage`, `POST /v1/storage/cleanup` (owner only, dry run, real, 400 on bad input) | REST test | | | | | pass |
 | STO-23 | `GET /v1/renders/:id/output` from remote storage: 200, Range 206, 416; server-signed link without key in proxy mode | REST test | | | | | pass |
 | STO-24 | no storage secret in logs, `get_storage`, `get_config`, errors | server start-up log, service test, Docker e2e | | ✔ | ✔ | ✔ | pass |
 | STO-25 | `/readyz` 503 with a clear message when the bucket is missing or unreachable | REST test; Docker e2e (missing MinIO bucket) | | ✔ | | | pass |
 | STO-26 | credentials as runtime settings: encrypted in the database, driver rebuilt without restart; endpoint and driver refused at runtime | service test | | | | | pass |
 | STO-27 | scheduled sweep applies the policy, audit-logged as the system, `lastSweep` reported | service test | | | | | pass |
-| STO-30 | release image on MinIO: `get_storage` driver s3, health ok, usage | Docker e2e (`storage.mjs`) | | ✔ | | | pass |
+| STO-30 | release image on MinIO: `get_storage` driver s3, health ok, usage | Docker e2e | | ✔ | | | pass |
 | STO-31 | release image: render → objects in MinIO (S3 API) → MinIO-signed `downloadUrl` → download → ffprobe 1080×1920 H.264 | Docker e2e | | ✔ | | | pass |
 | STO-32 | Range on the signed URL (206) and through `GET /v1/renders/:id/output` (206) | Docker e2e | | ✔ | | | pass |
 | STO-33 | `renderweld storage migrate --to s3` in the container: first run copies, second copies 0; a pre-migration render downloads from MinIO | Docker e2e | | ✔ | | | pass |
@@ -213,9 +211,8 @@ fake-gcs-server latest; see "How the emulators ran").
 | STO-36 | release image on MinIO: an asset uploaded over MCP is stored in the bucket | Docker e2e | | ✔ | | | pass |
 | STO-35 | release image on local storage: the full MCP journey (render, signed download, ffprobe) | Docker e2e (existing journey) | ✔ | | | | pass |
 
-Docker cases: `STORAGE=s3 E2E_PREFIX=sto PORT=4332 e2e/docker/run.sh` on the
-release edition with the hardened flags (read-only root, no capabilities,
-seccomp profile, UID 10001), SQLite, ended with `ALL DOCKER E2E CHECKS PASSED
+Docker cases ran the release edition with the hardened flags (read-only root,
+no capabilities, seccomp profile, UID 10001) on SQLite and ended with `ALL DOCKER E2E CHECKS PASSED
 (DB=sqlite, EDITION=release, HARDENED=1, STORAGE=s3)` on 2026-11-21: migrate
 copied 19 objects then 0; the render in MinIO probed as H.264 1080×1920, 30 fps,
 45 frames + AAC; `/readyz` 503 `bucket "missing-bucket-sto" is not reachable
@@ -225,12 +222,11 @@ copied 19 objects then 0; the render in MinIO probed as H.264 1080×1920, 30 fps
 
 - **MinIO**: no image could be pulled (MinIO stopped publishing images in 2025;
   `mirror.gcr.io/minio/minio` not found, quay.io not reachable). Built from the
-  official source with `e2e/minio/build-image.sh` (vitest: the binary, started
-  with `MINIO_KMS_SECRET_KEY` so SSE-S3 works).
+  official source (the binary, started with `MINIO_KMS_SECRET_KEY` so SSE-S3
+  works).
 - **Azurite**: `mcr.microsoft.com/azure-storage/azurite`, `azurite-blob --loose --skipApiVersionCheck`.
 - **fake-gcs-server**: `mirror.gcr.io/fsouza/fake-gcs-server -scheme http -public-host 127.0.0.1:4443`; a generated service-account key signs URLs.
-- CI does not start these yet: adding them (and `STORAGE=s3` to the Docker e2e
-  job) is a `.github/workflows/` change for a maintainer.
+- CI does not start these emulators yet.
 
 ## Troubleshooting
 
@@ -254,7 +250,7 @@ copied 19 objects then 0; the render in MinIO probed as H.264 1080×1920, 30 fps
   emulators only.
 - `project://` asset folders (v0.1) stay on local disk and are not migrated.
 - Assets are not deleted by retention, and a migration never deletes the source.
-- One server per bucket prefix (as per data directory, D-017); two servers on
+- One server per bucket prefix (as per data directory); two servers on
   one prefix would each sweep it.
 - Usage in `get_storage` lists every object: slow on buckets with millions of
   objects.

@@ -8,10 +8,10 @@ import { stampCompose, writeBundle, FILES } from './customer-bundle.mjs';
 test('writes the three customer files with the image pinned to one version', () => {
   const dir = mkdtempSync(join(tmpdir(), 'bundle-test-'));
   try {
-    const paths = writeBundle(dir, 'ghcr.io/buildbase-app/renderweld', '1.0.0');
+    const paths = writeBundle(dir, 'docker.io/renderweld/renderweld', '1.0.0');
     assert.deepEqual(paths.map((p) => p.slice(dir.length + 1)), FILES);
     const compose = readFileSync(join(dir, 'docker-compose.yml'), 'utf8');
-    assert.match(compose, /^\s+image: ghcr\.io\/buildbase-app\/renderweld:1\.0\.0$/m);
+    assert.match(compose, /^\s+image: docker\.io\/renderweld\/renderweld:1\.0\.0$/m);
     assert.doesNotMatch(compose, /@@|build:|LICEN[CS]E_MODE|EDITION/);
     // Listens on this machine only, with the hardening the docs describe.
     assert.match(compose, /"127\.0\.0\.1:\$\{RENDERWELD_PORT:-4321\}:4321"/);

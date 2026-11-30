@@ -21,7 +21,7 @@ An agent that reads the skill for the step it is on makes fewer of the defaults 
 | --- | --- |
 | MCP | `get_skill` without `name` lists them; `get_skill { name }` returns one as Markdown. Resources `renderweld://skills` (the index) and `renderweld://skills/<name>`. |
 | REST | `GET /v1/skills` (the list) and `GET /v1/skills/:name` (`text/markdown`). Both need the `read` scope. |
-| Agent tools | `renderweld skills export <dir>` writes `<dir>/renderweld-<name>/SKILL.md` for each skill, the folder layout Claude Code (`.claude/skills/`), Codex and other agent tools load. `--prefix` changes the folder prefix; a changed file is kept unless `--force`. `renderweld skills list` prints them. |
+| Agent tools | `renderweld skills export <dir>` writes `<dir>/renderweld-<name>/SKILL.md` for each skill, the folder layout Claude Code (`.claude/skills/`), Codex and other agent tools load. `--prefix acme-` changes the folder prefix (`renderweld-` by default; put the hyphen in yourself); a changed file is kept unless `--force`. `renderweld skills list` prints them. |
 
 The workflow guide (`renderweld://guide/workflow`, the `make_reel` prompt) starts with the brief and points to the skills.
 

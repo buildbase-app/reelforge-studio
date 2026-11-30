@@ -30,7 +30,9 @@ or an admin over `POST /v1/keys`. They are stored as salted hashes and shown onc
 | `read` | Capabilities, templates, themes, projects, jobs, renders, assets, the licence status |
 | `write` | Creating and changing projects, scenes, themes and assets |
 | `render` | Previews, renders, job cancel and retry, running media providers |
-| `admin` | Everything, plus keys, configuration, providers, storage, licence and the audit log |
+| `approve` | Approving render plans (`POST /v1/projects/:id/render-plan/approve`) |
+| `admin` | Every scope but `owner`, plus the workspace's keys, webhooks and audit log |
+| `owner` | Everything, plus configuration, licence, provider settings, storage and workspaces |
 
 Keys can expire, have their own rate limit, render quotas per day or month, and
 an IP allowlist; they can be rotated with a grace period and revoked. See
@@ -54,7 +56,7 @@ Manifest problems are reported all at once, each with its path in the manifest.
 | 403 | `forbidden` (missing scope), `forbidden_host` and `forbidden_origin` (on `/mcp`), `ip_not_allowed`, `licence_required`, `licence_invalid`, `priority_not_allowed`, `workspace_suspended` |
 | 404 | `not_found`, `unknown_provider`, `unknown_stt_provider` |
 | 405 | `method_not_allowed` (`GET /mcp`: the MCP endpoint takes `POST` only, `Allow: POST`) |
-| 409 | `conflict`, `version_conflict`, `idempotency_in_progress`, `job_not_finished`, `builtin_theme`, `provider_not_configured`, `backend_not_configured`, `secret_key_required`, `key_revoked`, `build_locked_setting`, `startup_only_setting` (a setting read only at start; set it in the environment and restart), `licence_read_only`, `captions_conflict`, `no_voice_track`, `stt_unavailable`, `approval_required`, `approval_invalid`, `approval_used`, `plan_changed`, `plan_invalid` (render approval and plans) |
+| 409 | `conflict`, `licence_key_missing` (deactivating with no key set), `version_conflict`, `idempotency_in_progress`, `job_not_finished`, `builtin_theme`, `provider_not_configured`, `backend_not_configured`, `secret_key_required`, `key_revoked`, `build_locked_setting`, `startup_only_setting` (a setting read only at start; set it in the environment and restart), `licence_read_only`, `captions_conflict`, `no_voice_track`, `stt_unavailable`, `approval_required`, `approval_invalid`, `approval_used`, `plan_changed`, `plan_invalid` (render approval and plans) |
 | 413 | `too_large` (`details.limit` names the limit, `details.max` its bytes; the server closes the connection after this answer) |
 | 415 | `unsupported_media_type` |
 | 422 | `invalid_manifest`, `validation_failed`, `invalid_params`, `idempotency_conflict`, `asset_missing`, `asset_not_imported`, `asset_not_in_project`, `asset_outside_project`, `invalid_captions`, `invalid_setting` (an unknown setting or a bad value; nothing was changed), `unsupported_output` (a size, frame rate or format this server or engine cannot render), `render_limit_exceeded` (over the server's render limits; `details` lists each one), `engine_unavailable` (the worker cannot run an engine the render needs; the job fails with it and `details.engines` names each one) |
@@ -92,13 +94,13 @@ curl -s -X POST -H "Authorization: Bearer $KEY" -H "Idempotency-Key: $(uuidgen)"
 
 Every project change creates a new version. To make sure you edit what you last
 read, send the version you read as `If-Match: "<version>"` (or
-`expectedVersion`): a change in between answers `409 version_conflict`. Fetch
+`?expectedVersion=<version>`): a change in between answers `409 version_conflict`. Fetch
 the project again and reapply your change.
 
 ## Lists and pages
 
 `GET /v1/projects`, `GET /v1/jobs` and `GET /v1/assets` return one page, newest
-first, and a `nextCursor` (D-102). A call without parameters returns the newest
+first, and a `nextCursor`. A call without parameters returns the newest
 50; `?limit=` takes 1 to 200 (anything else answers `400 bad_request`). While
 `nextCursor` is not null there is more: send it back as `?cursor=`, with the same
 filters (`projectId`, and `parentId` for jobs), unchanged. A walk from the first page to `nextCursor: null`
@@ -125,7 +127,7 @@ Projects come as summaries (`id`, `title`, `version`, `scenes`, `durationSeconds
 
 ## Rate limits
 
-Each key has a token-bucket rate limit (`limits.rateLimitPerMinute`, or the
+Each key has a rate limit in requests per minute (`limits.rateLimitPerMinute`, or the
 key's own). Over it the server answers `429 rate_limited` with `Retry-After` in
 seconds. Render quotas answer `429 quota_exceeded` with `details.resetsAt`.
 
