@@ -90,7 +90,9 @@ The activation belongs to the database, so moving the data volume or database
 moves it. For a new installation, free the old one first with
 `deactivate_licence`, `DELETE /v1/licence` or `renderweld licence deactivate`,
 then activate on the new server. A key over its activation limit answers
-`limit_reached`.
+`limit_reached`. If the old server is gone and you can't deactivate it there,
+free the activation from your order page on renderweld.com, or email support
+with your order number.
 
 ## Builds from source
 
