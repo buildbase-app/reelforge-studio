@@ -40,7 +40,7 @@ the browser's seccomp profile `chrome.json` and a settings template
 
 ```bash
 mkdir renderweld && cd renderweld
-docker run --rm ghcr.io/buildbase-app/renderweld:1.0.0 renderweld init | tar -x
+docker run --rm docker.io/renderweld/renderweld:1.0.0 renderweld init | tar -x
 cp .env.example .env
 echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env
 ```

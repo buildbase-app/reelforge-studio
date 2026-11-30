@@ -402,7 +402,7 @@ spec:
       localhostProfile: reelforge-chrome.json   # or RuntimeDefault, with the opt-out RENDERWELD_CHROMIUM_NO_SANDBOX=1
   containers:
     - name: reelforge
-      image: ghcr.io/buildbase-app/renderweld:<version>
+      image: docker.io/renderweld/renderweld:<version>
       securityContext:
         allowPrivilegeEscalation: false
         readOnlyRootFilesystem: true
@@ -503,10 +503,12 @@ are not releases. Branches and tags build and test but never push or sign.
 
 **Releases** are published only by `.github/workflows/release-image.yml`, run
 by hand from `main` for a `vX.Y.Z` tag on `main`, to
-`ghcr.io/buildbase-app/renderweld`:
+`docker.io/renderweld/renderweld` on Docker Hub, the name the docs lead with,
+and the same digest to `ghcr.io/buildbase-app/renderweld` on GitHub Container
+Registry. Setup and the release steps: [runbooks/RELEASE-IMAGE.md](runbooks/RELEASE-IMAGE.md).
 
 1. **Gate** (`.github/workflows/image-gate.yml`, also run on pull requests that
-   touch the image): each architecture is built and pushed **by digest only**
+   touch the image): each architecture is built and pushed to Docker Hub **by digest only**
    (no tag), pulled back, and these checks run on exactly those bits: contents
    and size, every layer on its own (`scripts/image/check-layers.sh`: files
    hidden by later layers, forbidden files, secrets per layer), secrets
@@ -518,29 +520,32 @@ by hand from `main` for a `vX.Y.Z` tag on `main`, to
    (`e2e/docker/licence-attack.sh`) and the hardened Docker e2e that renders and
    downloads a video. The reports are kept as run artifacts for 90 days.
 2. **Publish**: one multi-arch image from the two checked digests under a
-   `candidate-*` tag, **signed with cosign** (keyless, GitHub OIDC) together
-   with each architecture, each architecture's SBOM attached as a signed
-   attestation. The workflow verifies the signature, the identity, the
-   attestations and the build provenance (it must name the tagged commit) by
-   digest; only then does it tag `X.Y.Z` (and `X.Y`, `X`, `latest` when it is
-   the newest release in that line) and check that every tag points at the
-   signed digest. A published version is never overwritten.
+   `candidate-*` tag on Docker Hub, copied unchanged (same digest) to GitHub
+   Container Registry. In each registry it is **signed with cosign** (keyless,
+   GitHub OIDC) together with each architecture, each architecture's SBOM
+   attached as a signed attestation, and the workflow verifies the signature,
+   the identity, the attestations and the build provenance (it must name the
+   tagged commit) by digest. Only then does it tag `X.Y.Z` (and `X.Y`, `X`,
+   `latest` when it is the newest release in that line) in both registries and
+   check that every tag points at the signed digest. A published version is
+   never overwritten.
 3. **Bundle**: `renderweld.zip` on a draft GitHub release.
 
 `.github/workflows/verify-published.yml` checks a published version the way a
-buyer gets it: anonymous pull, both architectures, signature and attestations,
+buyer gets it, in both registries: anonymous pull, the same digest in both,
+both architectures, signature and attestations,
 the runtime hardening, and (with the repository secret
 `RENDERWELD_TEST_LICENCE_KEY`) a real licence activation, a render checked
 with ffprobe, and the deactivation (`e2e/docker/published-render.sh`).
 
 ```bash
-cosign verify ghcr.io/buildbase-app/renderweld:<version> \
+cosign verify docker.io/renderweld/renderweld:<version> \
   --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/release-image.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 cosign verify-attestation --type cyclonedx \
   --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/release-image.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/buildbase-app/renderweld@<the linux/amd64 or linux/arm64 digest>
+  docker.io/renderweld/renderweld@<the linux/amd64 or linux/arm64 digest>
 ```
 
 The identity accepts only `release-image.yml` as it is on `main`. Edge images

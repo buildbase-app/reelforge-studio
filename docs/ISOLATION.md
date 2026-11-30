@@ -179,7 +179,7 @@ docker network connect rf-internal egress
 docker run -d --name renderweld --network rf-internal \
   -e HTTPS_PROXY=http://egress:3128 -e NODE_USE_ENV_PROXY=1 \
   -e RENDERWELD_SECRET_KEY_FILE=/run/secrets/secret_key -v $PWD/secret_key:/run/secrets/secret_key:ro \
-  -v renderweld-data:/data ghcr.io/buildbase-app/renderweld:1.0.0
+  -v renderweld-data:/data docker.io/renderweld/renderweld:1.0.0
 # render a project, then: every CONNECT in the proxy log names api.console.buildbase.app or a host you configured
 ```
 
