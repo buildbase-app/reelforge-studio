@@ -33,14 +33,14 @@ one-time Commercial licence for anything that earns money.
 
 ## 1. Get the install files and set a secret key
 
-Everything comes from the RenderWeld image on Docker Hub. The image hands out
+Everything comes from the RenderWeld image on GitHub Container Registry (`ghcr.io`). The image hands out
 its own install files: a `docker-compose.yml` pinned to that image and version,
 the browser's seccomp profile `chrome.json` and a settings template
 `.env.example`.
 
 ```bash
 mkdir renderweld && cd renderweld
-docker run --rm renderweld/renderweld:1.0.0 renderweld init | tar -x
+docker run --rm ghcr.io/buildbase-app/renderweld:1.0.0 renderweld init | tar -x
 cp .env.example .env
 echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env
 ```
