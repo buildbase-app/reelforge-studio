@@ -65,7 +65,7 @@ every machine, whatever is installed:
 
 Each covers Latin, Latin Extended, Cyrillic, Greek and Vietnamese (the
 packages' subsets; only the subsets a text needs are loaded). The built-in
-`default` theme names Inter first, so it now renders with the bundled Inter.
+`default` theme names Inter first, so it renders with the bundled Inter.
 The `midnight` theme names "Avenir Next", which cannot be bundled, so it falls
 back as described below.
 

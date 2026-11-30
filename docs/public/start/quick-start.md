@@ -33,14 +33,15 @@ one-time Commercial licence for anything that earns money.
 
 ## 1. Get the install files and set a secret key
 
-Everything comes from the RenderWeld image on GitHub Container Registry (`ghcr.io`). The image hands out
-its own install files: a `docker-compose.yml` pinned to that image and version,
+Everything comes from the RenderWeld image on Docker Hub (`docker.io`, public, no
+sign-in needed; the same image is also on GitHub Container Registry, see
+[Install with Docker](/docs/install/docker)). The image hands out its own install files: a `docker-compose.yml` pinned to that image and version,
 the browser's seccomp profile `chrome.json` and a settings template
 `.env.example`.
 
 ```bash
 mkdir renderweld && cd renderweld
-docker run --rm docker.io/renderweld/renderweld:1.0.0 renderweld init | tar -x
+docker run --rm docker.io/renderweld/renderweld:0.9.0 renderweld init | tar -x
 cp .env.example .env
 echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env
 ```
@@ -49,6 +50,7 @@ echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env
 the secrets the server stores in its database (your licence key, provider keys);
 the server does not start without it.
 Keep a copy somewhere safe: stored secrets cannot be read without it.
+`0.9.0` is the current version; the newest is always on [Docker Hub](https://hub.docker.com/r/renderweld/renderweld/tags).
 
 ## 2. Start the server
 
@@ -87,7 +89,9 @@ curl -s -X POST http://127.0.0.1:4321/v1/licence \
   -d '{"key":"YOUR-LICENCE-KEY"}'
 ```
 
-The answer shows `"status": "valid"` when the key is active. The server needs
+The answer shows `"status":"valid"` when the key is active. (Instead of this
+call you can put the key on the `RENDERWELD_LICENCE_KEY=` line of `.env` and run
+`docker compose up -d` again.) The server needs
 outbound HTTPS to `api.console.buildbase.app` for this, then checks once a day
 and keeps rendering for 14 days without a connection. It sends only the key and a
 random instance id. See [Licence](/docs/install/licence) for the details.

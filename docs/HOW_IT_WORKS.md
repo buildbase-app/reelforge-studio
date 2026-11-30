@@ -10,8 +10,9 @@ tags: [start, architecture]
 # How a video is made
 
 What happens between `render_project` and a playable MP4. Each step names the
-settings that change it; every setting is in
-[CONFIG.md](CONFIG.md), every driver in [PROVIDERS.md](PROVIDERS.md).
+settings that change it; every setting is in the
+[configuration reference](CONFIG.md), every driver in the
+[providers reference](PROVIDERS.md).
 
 ```mermaid
 flowchart TD
@@ -47,8 +48,8 @@ scene). Before anything is looked up, the request passes the per-address limits
 `limits.preAuthPerMinute` and `limits.authFailuresPerMinute` (lockout
 `limits.authLockoutSeconds` doubling to `limits.authLockoutMaxSeconds`), then the
 API key is checked (scope `render`, expiry, IP allowlist), then the per-key
-`limits.rateLimitPerMinute` (`limits.rateLimitStore`). Bodies are capped by
-`limits.maxJsonBytes` (REST; the MCP transport has its own 4 MiB cap).
+`limits.rateLimitPerMinute` (`limits.rateLimitStore`). JSON bodies are capped by
+`limits.maxJsonBytes` on REST and on `/mcp` alike (`413 too_large`).
 `/mcp` checks Host and Origin against `server.publicUrl` and
 `server.allowedHosts`.
 
@@ -70,15 +71,17 @@ The server runs these checks, in this order, before a job exists:
    (`403 priority_not_allowed`).
 2. **Licence:** renders and previews need a valid licence or the 14-day grace
    (`403 licence_required` / `licence_invalid`); nothing else does
-   ([ISOLATION.md](ISOLATION.md#offline)).
+   ([offline use](ISOLATION.md#offline)).
 3. **Render limits:** `limits.maxRenderSeconds`, `limits.maxRenderFrames`,
    `limits.maxScenes`, `limits.maxRenderDimension`, `limits.maxRenderFps`
-   (`422` with the limit and the value). These have upper bounds in the schema
-   today (180 s, 10 800 frames, 50 scenes, 4096 px, 60 fps).
+   (`422 render_limit_exceeded` with the limit and the value). The defaults are
+   180 s, 5400 frames, 50 scenes, 3840 px and 60 fps; the most they can be
+   raised to is 14 400 s, 864 000 frames, 2000 scenes, 4096 px and 60 fps.
 4. **Validation:** `validate_project` errors block the render
    (`422 validation_failed`); warnings do not.
 5. **Backend:** the manifest's `render.backend` (or the call's `backend`) must
-   be configured and implemented (`local` is; `remotion-lambda` answers `501`).
+   be configured (`409 backend_not_configured`) and implemented (`local` is;
+   `remotion-lambda` is not and answers `501 not_implemented`).
 6. **Quotas and admission**, in the same database transaction as the insert:
    the key's renders per day / month, `limits.maxQueuedJobsPerKey`,
    `limits.maxQueuedJobs`, `limits.maxEstimatedWaitSeconds`

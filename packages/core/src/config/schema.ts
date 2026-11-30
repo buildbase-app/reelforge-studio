@@ -93,7 +93,7 @@ export const ConfigSchema = z.object({
       scope: 'runtime',
       env: 'RENDERWELD_ALLOWED_HOSTS',
       default: [],
-      example: 'reelforge,studio.internal',
+      example: 'renderweld,studio.internal',
       description: 'Extra host names accepted on `/mcp` (DNS-rebinding protection), besides localhost and the public URL host. Comma-separated in the environment.',
     }),
     trustProxy: setting(z.boolean(), {
@@ -200,7 +200,7 @@ export const ConfigSchema = z.object({
         kind: 'url',
         scope: 'startup',
         env: 'RENDERWELD_QUEUE_SQS_QUEUE_URL',
-        example: 'https://sqs.eu-west-1.amazonaws.com/123456789012/reelforge-jobs',
+        example: 'https://sqs.eu-west-1.amazonaws.com/123456789012/renderweld-jobs',
         description: '`queue.dispatch` `sqs`: the URL of an SQS **standard** queue (not FIFO) that only this deployment uses. Required with `sqs`. The api and workers need `sqs:SendMessage`; workers also `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` and `sqs:GetQueueAttributes`.',
       }),
       region: setting(nonEmpty().optional(), {
@@ -241,7 +241,7 @@ export const ConfigSchema = z.object({
         scope: 'startup',
         env: 'RENDERWELD_QUEUE_REDIS_URL',
         secret: true,
-        example: 'rediss://reelforge@redis.internal:6380/0',
+        example: 'rediss://renderweld@redis.internal:6380/0',
         description: '`queue.dispatch` `redis`: the Redis server (6.2 or later; Streams, XAUTOCLAIM). `rediss://` connects with TLS. Required with `redis`. Secret because the URL may hold a password (prefer `queue.redis.password`).',
       }),
       password: setting(nonEmpty().optional(), {
@@ -719,7 +719,7 @@ export const ConfigSchema = z.object({
       secret: true,
       default: (get: Getter) => `file:${join(absolute(String(get('storage.dataDir'))), 'reelforge.db')}`,
       defaultText: '`file:<dataDir>/reelforge.db` (SQLite)',
-      example: 'postgresql://reelforge:<password>@db:5432/reelforge',
+      example: 'postgresql://renderweld:<password>@db:5432/renderweld',
       description: 'Database: `file:` (SQLite), `postgresql://...`, `mysql://...` or `mariadb://...`. Secret because the URL usually holds a password.',
     }),
     readUrl: setting(nonEmpty().optional(), {
@@ -728,7 +728,7 @@ export const ConfigSchema = z.object({
       env: 'RENDERWELD_DATABASE_READ_URL',
       aliases: ['DATABASE_READ_URL'],
       secret: true,
-      example: 'postgresql://reelforge:<password>@db-replica:5432/reelforge',
+      example: 'postgresql://renderweld:<password>@db-replica:5432/renderweld',
       description:
         'A read replica of `database.url` (PostgreSQL or MySQL; refused with SQLite) for the list reads that tolerate lag: list_projects, list_project_versions, list_jobs, list_assets, list_themes, list_audit_events and audit exports. Job state, claims, quotas, rate limits, keys, licence, idempotency and every read-then-write stay on `database.url`. Unset: everything uses `database.url`. Never migrated. See docs/providers/queue-and-scaling.md#read-replica.',
     }),
@@ -747,7 +747,7 @@ export const ConfigSchema = z.object({
       aliases: ['DATABASE_DIRECT_URL'],
       secret: true,
       defaultText: '`database.url`',
-      example: 'postgresql://reelforge:<password>@db:5432/reelforge',
+      example: 'postgresql://renderweld:<password>@db:5432/renderweld',
       description:
         'A direct session connection to the PostgreSQL server, for what a transaction-mode pooler cannot carry. Today: the `LISTEN` connection of `queue.dispatch` `notify` (one per worker). Required when `database.url` goes through PgBouncer in transaction or statement mode (or a similar pooler); the queries keep using `database.url`. Unset: `database.url`. Secret because the URL usually holds a password.',
     }),
@@ -850,7 +850,7 @@ export const ConfigSchema = z.object({
       default: [],
       example: 'stdout,otlp',
       description:
-        'Where audit entries go besides the database (always on): `stdout` (one JSON line per entry, `{"type":"audit",...}`), `otlp` (OTLP/HTTP logs to `audit.otlpEndpoint`), or the id of a sink plugin. Several at once; comma-separated in the environment.',
+        'Where audit entries go besides the database (always on): `stdout` (one JSON line per entry, `{"type":"audit",...}`), `otlp` (OTLP/HTTP logs to `audit.otlpEndpoint`), `webhooks` (an `audit.entry` event to your webhook subscriptions), or the id of a sink plugin. Several at once; comma-separated in the environment.',
     }),
     otlpEndpoint: setting(httpUrl().optional(), {
       kind: 'url',
