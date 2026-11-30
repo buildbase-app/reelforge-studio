@@ -7,9 +7,12 @@
 //   -> 200 { valid, reason, key: { status, activations, activationLimit, expiresAt }, item, instance }
 //
 // Test controls (not part of BuildBase):
-//   POST /_admin/keys                 { key, activationLimit?, status?, expiresAt?, activations?: [instance] }
+//   POST /_admin/keys                 { key, activationLimit?, status?, expiresAt?, activations?: [instance], item?: { id, title } }
+//                                     (item: the BuildBase item the key was sold for; default the mock item)
 //   POST /_admin/keys/:key/revoke     (status "revoked")
 //   POST /_admin/mode                 { mode: "normal" | "rate_limited" | "error" | "drop" }
+//   POST /_admin/clock                { offsetMs }: the HTTP Date header runs this far ahead of (or behind) the real
+//                                     clock, so a client's clock looks wrong next to the licence server's (clock_skew)
 //   GET  /_admin/state                keys, activations, every request seen (field and header names only), and
 //                                     counts per operation (licence at scale, D-098: one activate per deployment)
 //
@@ -20,16 +23,18 @@ import { pathToFileURL } from 'node:url';
 const ITEM = { id: 'itm_mock_reelforge', title: 'RenderWeld (mock)' };
 
 /** Start the mock. Resolves to { url, port, state, close(), addKey(), revoke(), setMode(), counts() }. */
-export function startMockLicenceServer({ port = 0, host = '127.0.0.1', orgId = '6b01478bb42d2c444e99fcd8', keys = [] } = {}) {
+export function startMockLicenceServer({ port = 0, host = '127.0.0.1', orgId = '6b01478bb42d2c444e99fcd8', keys = [], dateOffsetMs = 0 } = {}) {
   const store = new Map();
   const requests = [];
   let mode = 'normal';
+  let clockOffsetMs = dateOffsetMs;
   const addKey = (k) => {
     store.set(k.key, {
       status: k.status ?? 'active',
       activationLimit: k.activationLimit === undefined ? 1 : k.activationLimit,
       expiresAt: k.expiresAt ?? null,
       activations: new Map((k.activations ?? []).map((i) => [i, new Date().toISOString()])),
+      item: k.item ?? ITEM,
     });
   };
   for (const k of keys) addKey(k);
@@ -47,27 +52,28 @@ export function startMockLicenceServer({ port = 0, host = '127.0.0.1', orgId = '
     if (rec.expiresAt && Date.parse(rec.expiresAt) < Date.now() && rec.status === 'active') rec.status = 'expired';
     if (op === 'deactivate') {
       rec.activations.delete(body.instance);
-      return { valid: rec.status === 'active', reason: rec.status === 'active' ? null : rec.status, key: view(rec), item: ITEM, instance: null };
+      return { valid: rec.status === 'active', reason: rec.status === 'active' ? null : rec.status, key: view(rec), item: rec.item, instance: null };
     }
-    if (rec.status !== 'active') return { valid: false, reason: rec.status, key: view(rec), item: ITEM, instance: instanceView(rec, body.instance) };
+    if (rec.status !== 'active') return { valid: false, reason: rec.status, key: view(rec), item: rec.item, instance: instanceView(rec, body.instance) };
     if (op === 'activate') {
       if (!rec.activations.has(body.instance)) {
         if (rec.activationLimit !== null && rec.activations.size >= rec.activationLimit) {
-          return { valid: false, reason: 'limit_reached', key: view(rec), item: ITEM, instance: null };
+          return { valid: false, reason: 'limit_reached', key: view(rec), item: rec.item, instance: null };
         }
         rec.activations.set(body.instance, new Date().toISOString());
       }
-      return { valid: true, reason: null, key: view(rec), item: ITEM, instance: instanceView(rec, body.instance) };
+      return { valid: true, reason: null, key: view(rec), item: rec.item, instance: instanceView(rec, body.instance) };
     }
     // validate
     if (body.instance && rec.activationLimit !== null && !rec.activations.has(body.instance)) {
-      return { valid: false, reason: 'not_activated', key: view(rec), item: ITEM, instance: null };
+      return { valid: false, reason: 'not_activated', key: view(rec), item: rec.item, instance: null };
     }
-    return { valid: true, reason: null, key: view(rec), item: ITEM, instance: instanceView(rec, body.instance) };
+    return { valid: true, reason: null, key: view(rec), item: rec.item, instance: instanceView(rec, body.instance) };
   }
 
   const send = (res, status, obj, headers = {}) => {
-    res.writeHead(status, { 'content-type': 'application/json', ...headers });
+    const date = clockOffsetMs ? { date: new Date(Date.now() + clockOffsetMs).toUTCString() } : {};
+    res.writeHead(status, { 'content-type': 'application/json', ...date, ...headers });
     res.end(JSON.stringify(obj));
   };
 
@@ -101,6 +107,10 @@ export function startMockLicenceServer({ port = 0, host = '127.0.0.1', orgId = '
           if (!rec) return send(res, 404, { code: 'NOT_FOUND' });
           rec.status = 'revoked';
           return send(res, 200, { ok: true });
+        }
+        if (req.method === 'POST' && url.pathname === '/_admin/clock') {
+          clockOffsetMs = Number(body.offsetMs) || 0;
+          return send(res, 200, { ok: true, offsetMs: clockOffsetMs });
         }
         if (req.method === 'POST' && url.pathname === '/_admin/mode') {
           mode = body.mode;
@@ -152,7 +162,7 @@ export function startMockLicenceServer({ port = 0, host = '127.0.0.1', orgId = '
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const keys = process.env.SEED_KEYS ? JSON.parse(process.env.SEED_KEYS) : [];
-  const s = await startMockLicenceServer({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0', orgId: process.env.ORG_ID, keys });
+  const s = await startMockLicenceServer({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0', orgId: process.env.ORG_ID, keys, dateOffsetMs: Number(process.env.DATE_OFFSET_MS ?? 0) });
   console.log(`mock licence server on ${s.url} (org ${s.orgId}, ${keys.length} keys)`);
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => s.close().then(() => process.exit(0)));
 }
