@@ -28,6 +28,11 @@ on:
 
 permissions: {}
 
+# bash with pipefail: a failing check piped into tee still fails its step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   verify:
     runs-on: ubuntu-24.04

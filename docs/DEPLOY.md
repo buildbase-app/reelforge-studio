@@ -402,7 +402,7 @@ spec:
       localhostProfile: reelforge-chrome.json   # or RuntimeDefault, with the opt-out RENDERWELD_CHROMIUM_NO_SANDBOX=1
   containers:
     - name: reelforge
-      image: ghcr.io/buildbase-app/reelforge-studio:<version>
+      image: ghcr.io/buildbase-app/renderweld:<version>
       securityContext:
         allowPrivilegeEscalation: false
         readOnlyRootFilesystem: true
@@ -517,13 +517,14 @@ by hand from `main` for a `vX.Y.Z` tag on `main`, to
    port 4321 only), the licence and entitlement abuse tests
    (`e2e/docker/licence-attack.sh`) and the hardened Docker e2e that renders and
    downloads a video. The reports are kept as run artifacts for 90 days.
-2. **Publish**: one multi-arch image from the two checked digests, tagged
-   `X.Y.Z` (and `X.Y`, `X`, `latest` when it is the newest release in that
-   line), **signed with cosign** (keyless, GitHub OIDC) together with each
-   architecture, each architecture's SBOM attached as a signed attestation. The
-   workflow then verifies the signature, the identity, the attestations, the
-   build provenance (it must name the tagged commit) and that every tag points
-   at the signed digest. A published version is never overwritten.
+2. **Publish**: one multi-arch image from the two checked digests under a
+   `candidate-*` tag, **signed with cosign** (keyless, GitHub OIDC) together
+   with each architecture, each architecture's SBOM attached as a signed
+   attestation. The workflow verifies the signature, the identity, the
+   attestations and the build provenance (it must name the tagged commit) by
+   digest; only then does it tag `X.Y.Z` (and `X.Y`, `X`, `latest` when it is
+   the newest release in that line) and check that every tag points at the
+   signed digest. A published version is never overwritten.
 3. **Bundle**: `renderweld.zip` on a draft GitHub release.
 
 `.github/workflows/verify-published.yml` checks a published version the way a

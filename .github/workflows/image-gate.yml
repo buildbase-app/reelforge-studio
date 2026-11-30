@@ -60,6 +60,11 @@ concurrency:
 
 permissions: {}
 
+# bash with pipefail: a failing check piped into tee still fails its step.
+defaults:
+  run:
+    shell: bash
+
 env:
   # Pinned by digest (#839); the same image as aquasec/trivy:0.76.2 on Docker Hub, served from ghcr.io to avoid
   # Docker Hub's anonymous pull limits.
@@ -90,6 +95,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.REF }}
+          persist-credentials: false
       - name: Settings
         run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::version must be X.Y.Z, not $VERSION"; exit 1; }
