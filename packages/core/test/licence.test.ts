@@ -152,6 +152,10 @@ describe('LicenceManager', () => {
     const r = await m.check('start');
     expect(r).toMatchObject({ status: 'invalid', reason: 'limit_reached', renderAllowed: false, activations: { used: 1, limit: 1 } });
     expect(r.fix).toMatch(/deactivate_licence/);
+    // A guest buyer has no store account: point to the order page and support instead (#583).
+    expect(r.fix).toMatch(/order page on renderweld\.com/);
+    expect(r.fix).toMatch(/order number/);
+    expect(r.fix).not.toMatch(/store account/);
     // The licence counts deployments, not servers (one deployment can run many instances).
     expect(r.message).toBe('The licence key is already active on as many deployments as it allows.');
     await expect(m.assertRenderAllowed()).rejects.toMatchObject({ code: 'licence_invalid', details: { licence: { reason: 'limit_reached' } } });
@@ -389,6 +393,25 @@ describe('a key covers one major version (licence.itemIds, D-142)', () => {
       await open.m.init();
       expect(await open.m.check('start')).toMatchObject({ status: 'valid', item: V2 });
     }
+  });
+
+  it('LICV-3b an answer with no item says so instead of naming another version (#835)', async () => {
+    const strict = setup({ api: new MockApi([{ key: KEY, item: null }]), itemIds: [V1.id], version: '1.0.0' });
+    await strict.m.init();
+    const r = await strict.m.check('start');
+    expect(r).toMatchObject({ status: 'invalid', reason: 'wrong_version' });
+    expect(r.message).toMatch(/did not say which RenderWeld product this key was bought for/);
+    expect(r.message).not.toMatch(/another RenderWeld version/);
+    expect(r.fix).toMatch(/order number/);
+  });
+
+  it('LICV-3c a 0.x image with a fixed item list does not claim to accept keys for "RenderWeld 0" (#835)', async () => {
+    const { m } = setup({ api: new MockApi([{ key: KEY, item: V2 }]), itemIds: [V1.id], version: '0.1.0' });
+    await m.init();
+    const r = await m.check('start');
+    expect(r).toMatchObject({ status: 'invalid', reason: 'wrong_version' });
+    expect(r.message).toMatch(/this image is RenderWeld 0\.1\.0 and accepts keys for the products it was built for only/);
+    expect(r.message).not.toMatch(/RenderWeld 0\b(?!\.)/);
   });
 
   it('LICV-4 upgrading to the next major version: the state a 1.x image stored is not valid on 2.0, also offline (no grace)', async () => {

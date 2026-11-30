@@ -377,7 +377,10 @@ interface Explained {
 
 const ACTIVATE_HOW = 'activate_licence (MCP), POST /v1/licence {"key": "..."} (REST) or `renderweld licence activate <key>`';
 
-function explain(reason: string, ctx: { host: string; graceDays: number; lastSuccessAt?: string; error?: string; item?: string; version?: string }): Explained {
+function explain(
+  reason: string,
+  ctx: { host: string; graceDays: number; lastSuccessAt?: string; error?: string; item?: string; noItem?: boolean; version?: string },
+): Explained {
   switch (reason) {
     case 'no_key':
       return {
@@ -395,14 +398,23 @@ function explain(reason: string, ctx: { host: string; graceDays: number; lastSuc
     case 'limit_reached':
       return {
         message: 'The licence key is already active on as many deployments as it allows.',
-        fix: `Free an activation: run deactivate_licence (DELETE /v1/licence, \`renderweld licence deactivate\`) on the server that holds it, or release it in your store account; then activate again here with ${ACTIVATE_HOW}.`,
+        fix: `Free an activation: run deactivate_licence (DELETE /v1/licence, \`renderweld licence deactivate\`) on the server that holds it, or free it from your order page on renderweld.com (or email RenderWeld support with your order number); then activate again here with ${ACTIVATE_HOW}.`,
       };
     case 'not_activated':
       return { message: 'This server holds no activation of the licence key.', fix: `Activate it with ${ACTIVATE_HOW}.` };
     case 'wrong_version': {
+      if (ctx.noItem) {
+        // The licence answer named no product, so this image cannot tell which version the key was bought for (#835).
+        return {
+          message: `The licence server did not say which RenderWeld product this key was bought for, so this image${ctx.version ? ` (RenderWeld ${ctx.version})` : ''} cannot accept it. A key covers one major version.`,
+          fix: `Contact RenderWeld support with your order number; then activate the key again with ${ACTIVATE_HOW}.`,
+        };
+      }
       const major = majorVersion(ctx.version);
+      // 0.x images name no major version to buy for (#835): they accept the listed products only.
+      const accepts = major === undefined ? '' : major >= 1 ? ` and accepts keys for RenderWeld ${major}` : ' and accepts keys for the products it was built for only';
       return {
-        message: `This licence key was bought for another RenderWeld version${ctx.item ? ` (${ctx.item})` : ''}${major !== undefined ? `; this image is RenderWeld ${ctx.version} and accepts keys for RenderWeld ${major}` : ''}. A key covers one major version.`,
+        message: `This licence key was bought for another RenderWeld version${ctx.item ? ` (${ctx.item})` : ''}${major !== undefined ? `; this image is RenderWeld ${ctx.version}${accepts}` : ''}. A key covers one major version.`,
         fix: `Run the RenderWeld version your key was bought for, or buy a key for this version (existing buyers may get an upgrade discount), then activate it with ${ACTIVATE_HOW}.`,
       };
     }
@@ -1016,7 +1028,7 @@ export class LicenceManager {
     }
 
     const ex = reason
-      ? explain(reason, { host, graceDays: this.opts.graceDays, lastSuccessAt: s.lastSuccessAt, error: lastError?.message, item: answer?.item?.title, version: this.opts.version })
+      ? explain(reason, { host, graceDays: this.opts.graceDays, lastSuccessAt: s.lastSuccessAt, error: lastError?.message, item: answer?.item?.title, noItem: Boolean(answer) && !answer?.item, version: this.opts.version })
       : null;
     const allowed = status === 'valid' || status === 'grace';
     let message = ex?.message ?? (status === 'checking' ? 'The licence is being checked.' : 'The licence is valid.');
