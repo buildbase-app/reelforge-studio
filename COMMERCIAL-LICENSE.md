@@ -1,11 +1,11 @@
-# RenderWeld Commercial License, version 1.0 (draft)
+# RenderWeld Commercial License 1.0
 
-> **Draft, pending legal review. Not yet offered.** A lawyer must review this
-> text before launch. The summary at <https://renderweld.com/licence> follows
-> it. Nothing here is legal advice.
+> **Draft 1, pending legal review. Not yet offered.** A lawyer must review
+> this text before launch. The summary at <https://renderweld.com/licence>
+> follows it. Nothing here is legal advice.
 
-This version takes effect on the effective date shown at
-<https://renderweld.com/licence>.
+**Version:** 1.0. **Effective date:** the date this version is first offered
+for sale, shown next to it at <https://renderweld.com/licence>.
 
 RenderWeld is source-available: anyone may read its code. This licence is
 between **Jagodana LLC**, 1021 E Lincolnway, 7463, Cheyenne, WY 82001, United
@@ -71,9 +71,10 @@ PolyForm Noncommercial License 1.0.0 in `LICENSE.md`.
    licence where Remotion's terms require one.
 10. **Termination and refunds.** If you breach this licence and do not fix
     the breach within 30 days of our written notice, this licence ends and you
-    must stop using RenderWeld commercially. Refunds follow the refund policy
-    at <https://renderweld.com/refund>. When a purchase is refunded, its
-    licence ends and its licence keys stop working.
+    must stop using RenderWeld commercially. You may ask for a full refund
+    within 14 days of your purchase, as the refund policy at
+    <https://renderweld.com/refund> describes. When a purchase is refunded,
+    its licence ends and its licence keys stop working.
 11. **Confirmation.** Once a year, on 30 days' written notice, we may ask you
     to confirm in writing how many deployments you run.
 12. **No warranty; limitation of liability.** RenderWeld is provided as is,
@@ -86,8 +87,8 @@ PolyForm Noncommercial License 1.0.0 in `LICENSE.md`.
     consumer, you also keep the protection of the mandatory laws of the
     country where you live.
 14. **Versions of this licence.** The version of this licence you accepted at
-    purchase applies to your licence. Earlier versions stay available at
-    <https://renderweld.com/licence>.
+    purchase applies to your licence. Every version stays available at its own
+    address, listed at <https://renderweld.com/licence>.
 
 Questions about this licence: <terms@renderweld.com>. Tiers and prices:
 <https://renderweld.com/pricing>.

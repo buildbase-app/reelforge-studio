@@ -1,7 +1,7 @@
 # Storage providers
 
 Where RenderWeld keeps asset and render files (every setting in
-[CONFIG.md](../CONFIG.md#storage)). Metadata stays in the database; only the
+the [Configuration reference](../CONFIG.md#storage)). Metadata stays in the database; only the
 bytes move.
 
 - `storage.driver: local` (default): the data directory (`/data` in Docker).
@@ -41,7 +41,7 @@ No service is called "supported" without a passing case below.
 ### Example configurations
 
 Config file (`RENDERWELD_CONFIG`); every key also has an environment variable
-(CONFIG.md), and every secret a `_FILE` variant. Prefer `_FILE` secrets or
+(Configuration reference), and every secret a `_FILE` variant. Prefer `_FILE` secrets or
 the ambient identity over keys in the file.
 
 ```yaml
@@ -50,7 +50,7 @@ storage:
   driver: s3
   s3:
     endpoint: http://minio:9000        # plain http only for internal hosts
-    bucket: reelforge
+    bucket: renderweld
     forcePathStyle: true
 # RENDERWELD_S3_ACCESS_KEY_ID_FILE=/run/secrets/s3id  RENDERWELD_S3_SECRET_ACCESS_KEY_FILE=/run/secrets/s3secret
 ```
@@ -60,7 +60,7 @@ storage:
 storage:
   driver: s3
   s3:
-    bucket: acme-reelforge
+    bucket: acme-renderweld
     region: eu-west-1
     prefix: studio
     serverSideEncryption: aws:kms
@@ -71,7 +71,7 @@ storage:
 # Cloudflare R2
 storage:
   driver: s3
-  s3: { endpoint: "https://<account-id>.r2.cloudflarestorage.com", region: auto, bucket: reelforge }
+  s3: { endpoint: "https://<account-id>.r2.cloudflarestorage.com", region: auto, bucket: renderweld }
 # Backblaze B2:  endpoint https://s3.us-west-004.backblazeb2.com, region us-west-004
 # Wasabi:        endpoint https://s3.eu-central-1.wasabisys.com, region eu-central-1
 # DO Spaces:     endpoint https://fra1.digitaloceanspaces.com, region fra1
@@ -83,8 +83,8 @@ storage:
 storage:
   driver: azure
   azure:
-    accountUrl: https://acmereelforge.blob.core.windows.net
-    container: reelforge
+    accountUrl: https://acmerenderweld.blob.core.windows.net
+    container: renderweld
     managedIdentityClientId: 00000000-0000-0000-0000-000000000000   # user-assigned only
 # or: RENDERWELD_AZURE_STORAGE_CONNECTION_STRING_FILE=/run/secrets/azure (with AccountKey for signed URLs)
 ```
@@ -93,7 +93,7 @@ storage:
 # Google Cloud Storage with workload identity (GKE) or the attached service account (Cloud Run, GCE)
 storage:
   driver: gcs
-  gcs: { bucket: acme-reelforge, kmsKeyName: "projects/p/locations/eu/keyRings/r/cryptoKeys/k" }
+  gcs: { bucket: acme-renderweld, kmsKeyName: "projects/p/locations/eu/keyRings/r/cryptoKeys/k" }
 ```
 
 Moving existing files: `renderweld storage migrate --to s3` (run it again until
@@ -107,10 +107,10 @@ it copies nothing), then set `storage.driver` and restart.
 {
   "Version": "2012-10-17",
   "Statement": [
-    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::acme-reelforge",
+    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::acme-renderweld",
       "Condition": { "StringLike": { "s3:prefix": ["studio/*", "studio/"] } } },
     { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"],
-      "Resource": "arn:aws:s3:::acme-reelforge/studio/*" }
+      "Resource": "arn:aws:s3:::acme-renderweld/studio/*" }
   ]
 }
 ```
@@ -134,7 +134,9 @@ on its own account); without it downloads go through the server. With
 `roles/cloudkms.cryptoKeyEncrypterDecrypter` on the key.
 
 **Azure:** `Storage Blob Data Contributor` on the container for the managed
-identity (it includes `generateUserDelegationKey`, used for signed links). A
+identity. Signed links use a user delegation key, which Azure grants only at
+the storage account level: also give the identity `Storage Blob Delegator` (or
+another role with `generateUserDelegationKey`) on the storage account. A
 connection string needs the account key for signed links; a SAS-only
 connection string works with downloads through the server.
 
@@ -195,7 +197,7 @@ emulators ran"), and the Docker end-to-end suite on MinIO.
 | STO-19 | retention over the service API: dry run, real run audit-logged, parameters validated | service test (in-memory, MinIO, Azurite, fake-gcs-server) | | ✔ | ✔ | ✔ | pass |
 | STO-20 | deleting a project removes its renders from the bucket | service test (in-memory, MinIO, Azurite, fake-gcs-server) | | ✔ | ✔ | ✔ | pass |
 | STO-21 | a failed commit fails the job and leaves no partial render | service test, injected failure | | | | | pass |
-| STO-22 | `GET /v1/storage`, `POST /v1/storage/cleanup` (admin only, dry run, real, 400 on bad input) | REST test | | | | | pass |
+| STO-22 | `GET /v1/storage`, `POST /v1/storage/cleanup` (owner only, dry run, real, 400 on bad input) | REST test | | | | | pass |
 | STO-23 | `GET /v1/renders/:id/output` from remote storage: 200, Range 206, 416; server-signed link without key in proxy mode | REST test | | | | | pass |
 | STO-24 | no storage secret in logs, `get_storage`, `get_config`, errors | server start-up log, service test, Docker e2e | | ✔ | ✔ | ✔ | pass |
 | STO-25 | `/readyz` 503 with a clear message when the bucket is missing or unreachable | REST test; Docker e2e (missing MinIO bucket) | | ✔ | | | pass |

@@ -112,6 +112,8 @@ the user its message and fix.
 
 ## Retries without duplicates
 
-Create and render tools take an optional `idempotencyKey`. Retrying a call with
-the same key and arguments returns the first result instead of doing it twice
-(kept 24 hours).
+`create_project`, `create_theme`, `add_scene`, `add_asset_from_url`,
+`generate_voice`, `run_provider`, `preview_scene`, `render_project` and
+`retry_job` take an optional `idempotencyKey`. Retrying a call with the same key
+and arguments returns the first result instead of doing it twice (kept 24
+hours); the same key with other arguments fails with `idempotency_conflict`.

@@ -36,12 +36,13 @@ needed to pull). The same image, with the same digest and signature, is also at
 `ghcr.io/buildbase-app/renderweld` on GitHub Container Registry if you would rather pull
 from there or Docker Hub's pull limit for anonymous users (100 pulls per 6 hours per IP
 address) gets in your way; use either name in every command below. Both are tagged with each version
-(`1.0.0`), its minor and major versions (`1.0`, `1`) and `latest`. It hands out
+(`0.9.0`) and its minor version (`0.9`); from 1.0 on, also with the major
+version (`1`) and `latest`. Pin a full version. It hands out
 its own install files, so you need nothing else:
 
 ```bash
 mkdir renderweld && cd renderweld
-docker run --rm docker.io/renderweld/renderweld:1.0.0 renderweld init | tar -x   # docker-compose.yml, chrome.json, .env.example
+docker run --rm docker.io/renderweld/renderweld:0.9.0 renderweld init | tar -x   # docker-compose.yml, chrome.json, .env.example
 cp .env.example .env
 echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env        # keep a copy
 docker compose up -d
@@ -50,7 +51,7 @@ docker compose exec renderweld renderweld keys create --name owner --scopes owne
 ```
 
 `docker-compose.yml` runs the version you took it from (`image:
-docker.io/renderweld/renderweld:1.0.0`). Instead of the CLI you can set the first owner key
+docker.io/renderweld/renderweld:0.9.0`). Instead of the CLI you can set the first owner key
 before the first start:
 `echo "RENDERWELD_BOOTSTRAP_KEY=rf_$(openssl rand -hex 24)" >> .env`. It is stored
 hashed when no key exists yet.
@@ -71,7 +72,7 @@ docker run -d --name renderweld -p 127.0.0.1:4321:4321 --shm-size=1g \
   --security-opt seccomp=chrome.json -e RENDERWELD_CHROMIUM_NO_SANDBOX=0 \
   -e RENDERWELD_SECRET_KEY="$(openssl rand -base64 32)" \
   -v renderweld-data:/data \
-  docker.io/renderweld/renderweld:1.0.0
+  docker.io/renderweld/renderweld:0.9.0
 docker exec renderweld renderweld keys create --name owner --scopes owner
 ```
 
@@ -106,19 +107,20 @@ Remotion's usage event to `www.remotion.pro`.
 Every published image is signed by RenderWeld's release workflow with
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) keyless
 signing, GitHub being the identity issuer, and carries its build provenance and
-software bill of materials. Check an image before you run it:
+software bill of materials. The signature is stored in cosign 3's bundle format,
+so use cosign 3 or later (cosign 2 does not find it). Check an image before you run it:
 
 ```bash
 # Check that the image is the official, signed RenderWeld build
-cosign verify docker.io/renderweld/renderweld:1.0.0 \
+cosign verify docker.io/renderweld/renderweld:0.9.0 \
   --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/release-image.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
 # Optional: the software bill of materials (SPDX) attached to it
-docker buildx imagetools inspect docker.io/renderweld/renderweld:1.0.0 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect docker.io/renderweld/renderweld:0.9.0 --format '{{ json .SBOM }}'
 ```
 
-Use the version you run in place of `1.0.0`. The check accepts only a signature
+Use the version you run in place of `0.9.0`. The check accepts only a signature
 made by the release workflow: an image pushed by anyone else fails it. Run the
 image by the digest the check prints (`docker.io/renderweld/renderweld@sha256:...`), not by
 the tag. An image that fails this check is not an official RenderWeld build.
@@ -176,7 +178,7 @@ One render at a time is the default. Each render needs, at its peak (measured wi
 | 1080x1920 | about 0.8 GB | 1 to 1.5 cores while it runs |
 | 3840x2160 | about 1.7 GB | 1 to 1.5 cores, about 3 times as long |
 
-To render several at once, set `RENDERWELD_RENDER_CONCURRENCY` to about the number of cores divided by 1.5,
+To render several at once, set `RENDERWELD_RENDER_CONCURRENCY` to the number of vCPUs (the measured best),
 and check the memory for 4K. Renders are CPU-bound, so more than that only makes each render slower. The
 H.264 encoder keeps its memory low by default (`RENDERWELD_RENDER_ENCODER_THREADS=2`,
 `RENDERWELD_RENDER_ENCODER_LOOKAHEAD=20`). Sizing for many workers, and the measurements behind these numbers:
@@ -206,7 +208,7 @@ Take the new version's `docker-compose.yml` from its image (your `.env` stays as
 it is) and start it:
 
 ```bash
-docker run --rm docker.io/renderweld/renderweld:1.1.0 renderweld init | tar -x docker-compose.yml
+docker run --rm docker.io/renderweld/renderweld:NEW_VERSION renderweld init | tar -x docker-compose.yml   # for example 0.9.1
 docker compose up -d
 ```
 

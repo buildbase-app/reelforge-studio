@@ -3,7 +3,7 @@ title: "Sizing: what one container does"
 description: "Measured renders an hour, memory and API throughput of one RenderWeld container at 1, 2 and 4 vCPU, how to choose limits.renderConcurrency, and how to measure your own machine."
 folder: install
 slug: sizing
-order: 2
+order: 3
 tags: [install, docker, performance]
 ---
 
@@ -18,7 +18,7 @@ should use, and how to measure your own machine the same way.
 
 > **Lower bound, shared sandbox (not dedicated).** Measured 2026-11-25 on one
 > cloud VM shared with other work: Intel Xeon @ 2.10 GHz, 4 vCPU, 15.7 GiB, Docker
-> 29 on cgroup v1, the image at commit `c70ed01` (dev edition), html engine, H.264,
+> 29 on cgroup v1, a development build at commit `c70ed01`, html engine, H.264,
 > 30 fps, Chrome's sandbox on. The 4 vCPU container had the whole VM, shared with
 > the benchmark script and Docker. Dedicated hardware should do at least this.
 > Each point is two renders per render slot, from submit to a downloadable file.
@@ -80,10 +80,10 @@ sandbox, so a lower bound).
 - **Peak memory** is the container's highest memory use (cgroup), with Chrome,
   FFmpeg and the server together. Leave headroom: give the container about 1.5
   times the peak.
-- **Peak disk** is `/data` plus `/tmp` during the run: the
+- **Disk** (not in the tables) is `/data` plus `/tmp` during the run: the
   finished files and the render's temporary files. Plan storage from your retention
   (`storage.retention.*`), not from this number.
-- **API reads a second** is authenticated `GET /v1/projects` from 32 clients on an
+- **API** is authenticated `GET /v1/projects` from 32 clients on an
   idle container: the REST and MCP layer is not what limits a render server.
 - **Time per render** grows with renders at once: each shares the CPU. A single
   render on an idle 4 vCPU container took 90 s, so one render uses a little more
@@ -126,6 +126,7 @@ dies during a step (an out-of-memory kill of the server, for example), that step
 is recorded with its renders failed and the reason, and the run goes on with the
 next size.
 
-The benchmark image is the `dev` edition, the same image with the licence settings
-not fixed; the licence check is one call to the licence server at start-up and
-then hourly, so render numbers apply to the release image too.
+The benchmark image was a development build of the same code. The release
+image's licence check is one call to the licence server at activation and then
+once a day, and no render waits for it, so the render numbers apply to the release
+image too.

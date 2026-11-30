@@ -19,6 +19,8 @@ const executablePath = process.env.RENDERWELD_CHROMIUM_PATH;
 const hasBrowser = Boolean(executablePath && existsSync(executablePath));
 const requireBrowser = process.env.RENDERWELD_REQUIRE_BROWSER === '1';
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+/** An API key (`rf_…`) at the start of a token, so not inside a base64url signature. */
+const KEY_IN_URL = /(^|[^A-Za-z0-9_-])rf_/;
 
 it.runIf(requireBrowser)('RENDERWELD_REQUIRE_BROWSER=1: a browser must be configured', () => expect(hasBrowser).toBe(true));
 
@@ -111,7 +113,14 @@ describe.runIf(hasBrowser)('dashboard in a browser', () => {
     const foreign = requests.filter((u) => !u.startsWith(studio.url) && !u.startsWith('blob:') && !u.startsWith('data:'));
     expect(foreign).toEqual([]);
     expect(await context.cookies()).toEqual([]);
-    for (const u of requests) expect(u).not.toContain('rf_');
+    // No key in any URL: neither a test key's value nor anything shaped like
+    // one. A signed URL's base64url signature can contain "rf_" mid-token, so
+    // only an `rf_` that starts a token counts.
+    const keys = Object.values(studio.keys);
+    for (const u of requests) {
+      for (const k of keys) expect(u).not.toContain(k);
+      expect(u).not.toMatch(KEY_IN_URL);
+    }
   }
 
   it('the built JS and CSS fit the budget', () => {
@@ -198,7 +207,7 @@ describe.runIf(hasBrowser)('dashboard in a browser', () => {
     expect(await axe(page), 'assets').toEqual([]);
 
     // The key is nowhere but in memory: not in the URL, no cookie, not in sessionStorage (not asked to keep it).
-    expect(page.url()).not.toContain('rf_');
+    expect(page.url()).not.toMatch(KEY_IN_URL);
     expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
     await checkClean(page, context, requests);
 

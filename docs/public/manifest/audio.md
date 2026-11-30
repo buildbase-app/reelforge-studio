@@ -29,12 +29,13 @@ This page covers what you can set and why the defaults are what they are.
    integrated loudness, so the limited mix is measured again and the gain
    corrected until it is within 0.2 LU of the target (a few passes over the
    audio only): `normalisation: "limited"`, with `audio.loudness.limiter`
-   (`ceilingDb`, `passes`). Renders before this change could report
+   (`ceilingDb`, `passes`). Renders made by older versions may report
    `"dynamic"` (loudnorm's own dynamic mode, which could miss the target by
    about 2 LU on such mixes). The true-peak target is 0.5 dB under the ceiling
    to leave room for the AAC encoder's overshoot.
-3. **Encode** to AAC, 192 kb/s, 48 kHz.
-4. **Verify** the delivered `final.mp4` (after the caption burn-in, if any) with
+3. **Encode** to AAC, 192 kb/s, 48 kHz (MP4; the other formats carry their
+   own audio codec, see [Output formats](/docs/manifest/formats#output-formats)).
+4. **Verify** the delivered file, such as `final.mp4` (after the caption burn-in, if any) with
    FFmpeg's `ebur128` meter: integrated loudness, true peak and loudness range
    go into the render manifest (`audio.loudness.measured`) and into
    `get_render_output` (`audio`).
@@ -78,8 +79,9 @@ Read and checked on 2026-11-23.
   listening.
 - **ATSC A/85:2013** (referenced by the US CALM Act rules): -24 LKFS with about
   ±2 dB measurement tolerance, true peak -2 dBTP (from ITU-R BS.2434's summary
-  table; the ATSC PDF itself could not be fetched here, and ATSC published an
-  A/85 revision in July 2026: VERIFY before relying on it for delivery).
+  table; ATSC published an
+  A/85 revision in July 2026: check the current revision before relying on it
+  for delivery).
 - **Apple Podcasts**: about -16 dB LKFS ±1 dB, true peak not above -1 dBFS,
   measured per BS.1770-5, before encoding.
 - **Spotify**: plays back at -14 LUFS by default; masters at most -1 dBTP, -2
@@ -90,7 +92,7 @@ Read and checked on 2026-11-23.
 
 | Where it goes | Preset | Notes |
 | --- | --- | --- |
-| Instagram Reels, TikTok, YouTube Shorts, Facebook, X, LinkedIn | `social` | None of these publishes a loudness target. -14 LUFS is the widely used convention, not an official number. Platforms that normalise are reported to turn loud videos down but not quiet ones up (secondary sources, VERIFY per platform), so a render under the target just sounds quiet |
+| Instagram Reels, TikTok, YouTube Shorts, Facebook, X, LinkedIn | `social` | None of these publishes a loudness target. -14 LUFS is the widely used convention, not an official number. Platforms that normalise are reported to turn loud videos down but not quiet ones up (secondary sources; check each platform), so a render under the target just sounds quiet |
 | Your own website or app player | `social` | Browsers do not normalise |
 | Spotify video podcasts | `social` or `podcast` | Spotify's published default is -14 LUFS |
 | Apple Podcasts, podcast hosts | `podcast` | |
@@ -203,7 +205,7 @@ Captions are switched separately (`captions`).
   project the same shape.
 - `none`: no audio stream. Smaller and honest about having no sound; most
   social platforms accept it, but some ad and broadcast ingest specs require a
-  stream (VERIFY with the destination).
+  stream (check with the destination).
 
 A silent or muted track is not normalised (there is nothing to measure), and the
 loudness QA rule is skipped (`checks.loudness: "skipped"`).

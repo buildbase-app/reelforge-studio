@@ -67,11 +67,11 @@ those, or you get `403 forbidden_host`.
 ## Sign in
 
 Sign in with an API key. Give the dashboard its own key, with only the scopes
-the people using it need:
+the people using it need (the CLI runs inside the container):
 
 ```bash
-renderweld keys create --name dashboard --scopes read          # watch jobs, browse and download
-renderweld keys create --name dashboard-ops --scopes read,render   # also cancel and retry
+docker compose exec renderweld renderweld keys create --name dashboard --scopes read          # watch jobs, browse and download
+docker compose exec renderweld renderweld keys create --name dashboard-ops --scopes read,render   # also cancel and retry
 ```
 
 | Key scopes | Jobs and library | Cancel and retry |
@@ -122,14 +122,16 @@ Everything the dashboard shows comes from these endpoints
 
 | Endpoint | Used for |
 | --- | --- |
-| `GET /v1/me` | Check the key at sign-in; its name and scopes |
+| `GET /v1/me`, `GET /v1/workspace` | Check the key at sign-in; its name, scopes and workspace |
 | `GET /v1/jobs`, `GET /v1/jobs?parentId=` | The jobs list; fan-out units |
+| `GET /v1/jobs?status=succeeded&type=render` (or `preview`) | The renders list |
 | `GET /v1/jobs/:id`, `GET /v1/jobs/:id/events`, `GET /v1/jobs/:id/logs` | One job, live |
 | `POST /v1/jobs/:id/cancel`, `POST /v1/jobs/:id/retry` | Cancel and retry |
 | `GET /v1/projects`, `GET /v1/projects/:id/renders` | The library |
 | `GET /v1/renders/:id`, `GET /v1/renders/:id/output` | A render, its poster, video and manifest |
 | `GET /v1/storage` | The bucket or folder, for owner keys |
 | `GET /v1/renders/:id/captions` | Caption tracks of a render |
+| `GET /v1/assets`, `GET /v1/assets/:id/file` | The assets list and previews |
 | `GET /v1/analytics/summary` | Analytics |
 | `GET /v1/config`, `PATCH /v1/config` | Settings (owner) |
 | `GET /v1/keys`, `POST /v1/keys`, `POST /v1/keys/:id/rotate`, `POST /v1/keys/:id/revoke` | API keys (admin) |
