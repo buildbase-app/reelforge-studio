@@ -1,6 +1,6 @@
 ---
 title: "Licence key"
-description: "How RenderWeld activates with your BuildBase licence key: what is sent, the daily check, 14 days offline, moving servers, and what happens without a key."
+description: "How RenderWeld activates with your licence key: what a deployment is, what is sent, the daily check, 14 days offline, moving servers, and what happens without a key."
 folder: install
 slug: licence
 order: 2
@@ -15,14 +15,32 @@ decides how you may use it.
 | You want to... | You need |
 | --- | --- |
 | Run it for yourself as a hobby, for study, research or evaluation | A free **Personal** key (PolyForm Noncommercial 1.0.0) |
-| Make videos for anything that earns money: a monetised channel, client work, ads, a business | A **Commercial** licence (one-time, per seat or server) |
+| Make videos for anything that earns money: a monetised channel, client work, ads, a business | A **Commercial** licence (one-time, per deployment) |
 | Share copies or forks, changed or not, for noncommercial use | Allowed under PolyForm Noncommercial, with `LICENSE.md` and `NOTICE` in each copy |
 | Sell it, host it as a service for others, or use the RenderWeld name for a fork | Not permitted |
 
 Both keys come from <https://renderweld.com/pricing> and are delivered
-through BuildBase. Remotion is not included in RenderWeld and is not covered by
+through BuildBase, the platform renderweld.com runs on. The licences are
+summarised at <https://renderweld.com/licence>. Remotion is not included in RenderWeld and is not covered by
 either RenderWeld licence: the optional Remotion engine needs your own Remotion
 licence, which you get from Remotion ([Add the Remotion engine](/docs/install/remotion)).
+
+## What a Commercial licence covers
+
+- **Per deployment.** A deployment is one RenderWeld database and every
+  server, machine or container that uses it. The tiers differ only by how many
+  deployments the key allows.
+- **Updates.** Every release of the major version you bought (every 1.x
+  release for RenderWeld 1). A new major version is a new purchase, discounted
+  for existing buyers.
+- **No expiry.** The key does not expire. It keeps working on every release of
+  the major version you bought, and the releases you have keep working.
+- **Upgrades.** To cover more deployments, buy the higher tier within 12 months
+  of buying the lower tier and email us your order number. We refund the lower
+  tier in full, and its key stops working.
+- **Deleting your account** does not end a licence you paid for. Your keys keep
+  working where they are activated, but you can no longer see them or free an
+  activation. Save your key and order number first.
 
 ## What the key unlocks
 
