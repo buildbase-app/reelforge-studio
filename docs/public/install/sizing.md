@@ -115,21 +115,17 @@ job claims a second with 10 to 200 workers.
 ## Measure your own machine
 
 The numbers above come from one machine. Your CPU model changes them, so measure
-before you size a fleet. The benchmark runs from a source checkout of the
-repository (`pnpm bench:docker`, about an hour for 1, 2 and 4 vCPU); the
-repository's docs/DEVELOPMENT.md#benchmarks has the commands.
+before you size a fleet: run the image with the CPU and memory you plan to give
+it (`--cpus` and `--memory`), render your own videos with 1, 2, 3 ... at once,
+and stop where renders fail or throughput stops rising.
 
-It starts one container per step with `--cpus` and `--memory` (no swap), Chrome's
-sandbox under `deployment/seccomp/chrome.json` as in the Docker guide, renders real
+RenderWeld's own benchmark, which made the tables above, starts one container per step with `--cpus` and `--memory` (no swap), Chrome's
+sandbox under `chrome.json` as in the Docker guide, renders real
 videos with 1, 2, 3 ... at once until a render fails, the container runs out of
-memory or throughput stops rising by 5 %, then measures the API. Results go to
-`out/bench/<date>-docker/` (`summary.md` is the table above). Where the host blocks
-the user namespaces Chrome's sandbox needs, add
-`BENCH_ENV=RENDERWELD_CHROMIUM_NO_SANDBOX=1`. `BENCH_NOTE="..."` adds a line about
-your host under the table (shared or dedicated, what else ran). If a container
+memory or throughput stops rising by 5 %, then measures the API. If a container
 dies during a step (an out-of-memory kill of the server, for example), that step
 is recorded with its renders failed and the reason, and the run goes on with the
-next size. The script is `scripts/load/docker-bench.ts`.
+next size.
 
 The benchmark image is the `dev` edition, the same image with the licence settings
 not fixed; the licence check is one call to the licence server at start-up and

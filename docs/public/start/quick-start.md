@@ -22,41 +22,43 @@ Linux arm64).
 
 - **Docker** with the Compose plugin (`docker compose version` works) and about
   3 GB of free disk space for the image.
-- **git** and **openssl** (for random secrets).
+- **openssl** (for random secrets).
 - A **licence key**. A free Personal key (noncommercial use) or a Commercial key
   comes from <https://renderweld.com/pricing>. Without a key everything
   works except rendering.
 - An AI agent that speaks MCP. The examples use Claude Code.
 
-RenderWeld is source-available: you can read every line, and the licence decides
-how you may use it (free for noncommercial use, a one-time Commercial licence for
-anything that earns money).
+The licence decides how you may use RenderWeld: free for noncommercial use, a
+one-time Commercial licence for anything that earns money.
 
-## 1. Get the code and set a secret key
+## 1. Get the install files and set a secret key
+
+Everything comes from the RenderWeld image on Docker Hub. The image hands out
+its own install files: a `docker-compose.yml` pinned to that image and version,
+the browser's seccomp profile `chrome.json` and a settings template
+`.env.example`.
 
 ```bash
-git clone https://github.com/buildbase-app/reelforge-studio.git
-cd reelforge-studio
+mkdir renderweld && cd renderweld
+docker run --rm renderweld/renderweld:1.0.0 renderweld init | tar -x
+cp .env.example .env
 echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env
 ```
 
 `docker compose` reads `.env` from this folder. `RENDERWELD_SECRET_KEY` encrypts
 the secrets the server stores in its database (your licence key, provider keys);
 the server does not start without it.
-Keep a copy somewhere safe: stored secrets cannot be read without it. `.env` is
-ignored by git.
+Keep a copy somewhere safe: stored secrets cannot be read without it.
 
 ## 2. Start the server
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 docker compose ps        # wait until the renderweld service shows (healthy)
 ```
 
-The first build downloads the base image, FFmpeg, fonts and Chrome Headless
-Shell, so it takes a few minutes. The server listens on
-`http://127.0.0.1:4321` (loopback only). Data lives in the `reelforge-data`
-Docker volume: a SQLite database plus your assets and renders.
+The server listens on `http://127.0.0.1:4321` (loopback only). Data lives in the
+`renderweld-data` Docker volume: a SQLite database plus your assets and renders.
 
 Check it answers:
 

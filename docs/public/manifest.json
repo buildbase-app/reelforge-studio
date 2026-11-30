@@ -1,7 +1,8 @@
 {
-  "$comment": "Allowlist of the docs published to BuildBase Docs by scripts/docs/sync-buildbase.mjs (docs/DOCS_PUBLISHING.md, D-080..D-082). Only files listed here are ever published. Front matter in a file sets title, description, folder, slug, tags and order; fields given here override it.",
+  "$comment": "Allowlist of the docs published to BuildBase Docs by scripts/docs/sync-buildbase.mjs (docs/DOCS_PUBLISHING.md, D-080..D-082). Only files listed here are ever published. Front matter in a file sets title, description, folder, slug, tags and order; fields given here override it. repoLinks false: published pages carry no repository footer and no links to unpublished files (buyers install from the image; repoUrl is used for images only).",
   "sitePrefix": "/docs",
   "repoUrl": "https://github.com/buildbase-app/reelforge-studio/blob/main",
+  "repoLinks": false,
   "ownerTag": { "slug": "source-repo", "title": "Source: repository" },
   "archivedTag": { "slug": "source-archived", "title": "Source: archived" },
   "folders": [

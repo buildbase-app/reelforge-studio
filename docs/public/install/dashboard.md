@@ -45,7 +45,7 @@ The dashboard is **off by default**. Turn it on with any of these (see the
 
 ```bash
 # environment
-docker run ... -e RENDERWELD_DASHBOARD_ENABLED=true reelforge-studio
+RENDERWELD_DASHBOARD_ENABLED=true      # in .env, then docker compose up -d
 
 # config file (RENDERWELD_CONFIG)
 dashboard:
@@ -155,22 +155,3 @@ call reads at most 20 000 jobs: past that, `scan.truncated` is true and
 Scene times per engine come from the newest 200 successful renders of the range.
 Storage used is measured at most every 5 minutes. Webhook figures cover every
 delivery still in the delivery log, not only the range.
-
-## Build from source
-
-The Docker image builds the dashboard for you. From a checkout:
-
-```bash
-pnpm --filter @renderweld/dashboard build   # writes apps/dashboard/dist
-RENDERWELD_DASHBOARD_ENABLED=true pnpm dev
-```
-
-The build fails if the JavaScript and CSS together are over 150 KB gzipped.
-
-## Screenshots
-
-Light and dark, desktop (1440 px) and phone (390 px), made with
-`pnpm --filter @renderweld/dashboard screenshots` (jobs and library) and
-`screenshots:admin` (analytics, settings, audit log, captions; the days before
-today in the analytics shots are seeded job rows, today's are real renders):
-[docs/proofs/dashboard](https://github.com/buildbase-app/reelforge-studio/tree/main/docs/proofs/dashboard).

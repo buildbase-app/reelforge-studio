@@ -17,49 +17,58 @@ MySQL/MariaDB. Asset and render files stay on the data volume, or in an S3,
 Azure Blob or Google Cloud Storage bucket ([Storage](/docs/providers/storage)).
 Run **one instance per data directory**. To spread renders over several
 machines, run the same image as one or more `api` instances and `worker`
-instances on PostgreSQL or MySQL with bucket storage: see the repository's
+instances on PostgreSQL or MySQL with bucket storage: see the
 [queue and scaling guide](../../providers/queue-and-scaling.md).
 
-**Tested:** the image built and run on Linux x64, `docker compose up`, a
+**Tested:** the image run on Linux x64, `docker compose up`, a
 1080x1920 render with the `motion-canvas`, `html` and `hyperframes` engines through REST and MCP, and the Docker end-to-end
 suite on SQLite, PostgreSQL and MySQL; the release image is also built and run
 through the Docker end-to-end suite on Linux arm64 (SQLite) in CI. **Not
-tested:** macOS, Windows and the cloud recipes in the repository's deploy guide.
+tested:** macOS and Windows.
 
 How many renders one container does at 1, 2 and 4 vCPU, and the
 `limits.renderConcurrency` each size should use: [Sizing](sizing.md).
 
 ## docker compose (recommended)
 
+The image is `renderweld/renderweld` on Docker Hub, tagged with each version
+(`1.0.0`), its minor and major versions (`1.0`, `1`) and `latest`. It hands out
+its own install files, so you need nothing else:
+
 ```bash
-git clone https://github.com/buildbase-app/reelforge-studio.git
-cd reelforge-studio
-echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env   # keep a copy
-docker compose up -d --build
-docker compose ps                                                 # renderweld ... (healthy)
+mkdir renderweld && cd renderweld
+docker run --rm renderweld/renderweld:1.0.0 renderweld init | tar -x   # docker-compose.yml, chrome.json, .env.example
+cp .env.example .env
+echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env        # keep a copy
+docker compose up -d
+docker compose ps                                                     # renderweld ... (healthy)
 docker compose exec renderweld renderweld keys create --name owner --scopes owner
 ```
 
-Instead of the CLI you can set the first owner key before the first start:
+`docker-compose.yml` runs the version you took it from (`image:
+renderweld/renderweld:1.0.0`). Instead of the CLI you can set the first owner key
+before the first start:
 `echo "RENDERWELD_BOOTSTRAP_KEY=rf_$(openssl rand -hex 24)" >> .env`. It is stored
 hashed when no key exists yet.
 
 The port is published on `127.0.0.1:4321` only. Change it with `RENDERWELD_PORT`.
 
 `docker-compose.yml` reads its settings (`RENDERWELD_SECRET_KEY`, `RENDERWELD_PORT`,
-`RENDERWELD_PUBLIC_URL`, ...) from the shell and `.env`.
+`RENDERWELD_PUBLIC_URL`, ...) from the shell and `.env`; `.env.example` lists the
+common ones.
 
 ## Plain docker run
 
+Take `chrome.json` from the image first (`renderweld init` as above), then:
+
 ```bash
-docker build -t reelforge-studio .
-docker run -d --name reelforge -p 127.0.0.1:4321:4321 --shm-size=1g \
+docker run -d --name renderweld -p 127.0.0.1:4321:4321 --shm-size=1g \
   --read-only --tmpfs /tmp:size=1g --cap-drop ALL --security-opt no-new-privileges \
-  --security-opt seccomp=deployment/seccomp/chrome.json -e RENDERWELD_CHROMIUM_NO_SANDBOX=0 \
+  --security-opt seccomp=chrome.json -e RENDERWELD_CHROMIUM_NO_SANDBOX=0 \
   -e RENDERWELD_SECRET_KEY="$(openssl rand -base64 32)" \
-  -v reelforge-data:/data \
-  reelforge-studio
-docker exec reelforge renderweld keys create --name owner --scopes owner
+  -v renderweld-data:/data \
+  renderweld/renderweld:1.0.0
+docker exec renderweld renderweld keys create --name owner --scopes owner
 ```
 
 The container does not start without `RENDERWELD_SECRET_KEY`. Keep the value you pass: start the container with the
@@ -77,55 +86,44 @@ to use the Remotion engine, add it with your own Remotion licence
 UID:GID 10001:10001 with `tini` as PID 1 and a `HEALTHCHECK` on `/healthz`; data
 goes to the `/data` volume.
 
-`docker build .` builds the **release** edition: the licence check is fixed on
+The published image is the **release** edition: the licence check is fixed on
 (`licence.mode: required`, BuildBase as the licence server). Rendering needs a
-licence key; see [Licence](/docs/install/licence). A build that points the licence
-check at another server or organisation (the `LICENCE_SERVER_URL` and
-`LICENCE_ORG_ID` build arguments, meant for tests) is marked **custom**:
-`get_config` and `get_capabilities` report `customBuild: true` with a warning that it
-is not an official RenderWeld image.
+licence key; see [Licence](/docs/install/licence). An image whose licence check
+points at another server or organisation is marked **custom**: `get_config` and
+`get_capabilities` report `customBuild: true` with a warning that it is not an
+official RenderWeld image.
 
-Building needs network access to Docker Hub (or a mirror through
-`--build-arg BASE_IMAGE=...`), `deb.debian.org`, `registry.npmjs.org` and
-`remotion.media` (where the build downloads Chrome Headless Shell; no Remotion code
-stays in the image). **Rendering needs no network**:
+**Rendering needs no network**:
 only the licence check calls out, and, if you added the Remotion engine,
 Remotion's usage event to `www.remotion.pro`.
 
 ## Verify the image
 
-Every released image is signed by the repository's release workflow
-(`.github/workflows/ci.yml`, run for a version tag) with
+Every image on Docker Hub is signed by RenderWeld's release workflow with
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) keyless
-signing, GitHub being the identity issuer. Check an image before you run it:
+signing, GitHub being the identity issuer, and carries its build provenance and
+software bill of materials. Check an image before you run it:
 
 ```bash
 # Check that the image is the official, signed RenderWeld build
-cosign verify ghcr.io/buildbase-app/reelforge-studio:0.1.0 \
-  --certificate-identity-regexp '^https://github\.com/buildbase-app/reelforge-studio/\.github/workflows/ci\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+cosign verify renderweld/renderweld:1.0.0 \
+  --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/docker-hub.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
-# Optional: check the software bill of materials attached to it
-cosign verify-attestation --type cyclonedx \
-  --certificate-identity-regexp '^https://github\.com/buildbase-app/reelforge-studio/\.github/workflows/ci\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/buildbase-app/reelforge-studio:0.1.0
+# Optional: the software bill of materials (SPDX) attached to it
+docker buildx imagetools inspect renderweld/renderweld:1.0.0 --format '{{ json .SBOM }}'
 ```
 
-Use the version you run in place of `0.1.0`. The check accepts only a signature
-made by the release workflow for a version tag: images built from a branch or by
-anyone else fail it. Run the image by the digest the check prints
-(`ghcr.io/buildbase-app/reelforge-studio@sha256:...`), not by the tag. An image
-that fails this check is not an official RenderWeld build.
-
-An image you build yourself (`docker build .`) is not signed, and one built
-against another licence server is marked custom (above).
+Use the version you run in place of `1.0.0`. The check accepts only a signature
+made by the release workflow: an image pushed by anyone else fails it. Run the
+image by the digest the check prints (`renderweld/renderweld@sha256:...`), not by
+the tag. An image that fails this check is not an official RenderWeld build.
 
 ## Hardened by default
 
 `docker-compose.yml` runs the container with a read-only root filesystem, `/tmp`
 as tmpfs, no Linux capabilities, `no-new-privileges`, a non-root user, and the
-seccomp profile `deployment/seccomp/chrome.json` (Docker's default plus the user
+seccomp profile `chrome.json` (Docker's default plus the user
 namespaces Chromium's sandbox needs), so the `html`, `hyperframes` and
 `motion-canvas` engines render with Chromium's sandbox on.
 
@@ -133,35 +131,37 @@ Hosts whose kernel or AppArmor policy blocks unprivileged user namespaces (Ubunt
 23.10 and later restrict them for unconfined programs) need
 `RENDERWELD_CHROMIUM_NO_SANDBOX=1` in `.env` instead.
 
-## TLS with Caddy
+## TLS
 
-For agents on other machines, the compose file has a Caddy profile with
-automatic HTTPS:
+For agents on other machines, put a reverse proxy with HTTPS in front of the
+server and tell RenderWeld its public address. With [Caddy](https://caddyserver.com)
+on the same host, this `Caddyfile` gets and renews the certificate by itself:
+
+```
+studio.example.com {
+	reverse_proxy 127.0.0.1:4321
+}
+```
 
 ```bash
-echo "RENDERWELD_DOMAIN=studio.example.com" >> .env
 echo "RENDERWELD_PUBLIC_URL=https://studio.example.com" >> .env
-docker compose --profile tls up -d --build
+docker compose up -d
 ```
 
 Point the domain's DNS at the host and open ports 80 and 443.
 
 ## PostgreSQL or MySQL
 
-SQLite needs nothing. To use PostgreSQL in the same compose project:
+SQLite needs nothing. To use your own PostgreSQL or MySQL/MariaDB server, set
+`DATABASE_URL` in `.env` and start again:
 
 ```bash
-echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" >> .env
-. ./.env
-echo "DATABASE_URL=postgresql://reelforge:$POSTGRES_PASSWORD@postgres:5432/reelforge" >> .env
-docker compose --profile postgres up -d --build
+echo "DATABASE_URL=postgresql://renderweld:PASSWORD@db.example.com:5432/renderweld" >> .env
+# MySQL: DATABASE_URL=mysql://renderweld:PASSWORD@db.example.com:3306/renderweld?allowPublicKeyRetrieval=true
+docker compose up -d
 ```
 
-MySQL works the same with `--profile mysql`, `MYSQL_PASSWORD`,
-`MYSQL_ROOT_PASSWORD` and
-`DATABASE_URL="mysql://reelforge:$MYSQL_PASSWORD@mysql:3306/reelforge?allowPublicKeyRetrieval=true"`.
-For a database server elsewhere, set only `DATABASE_URL`. Migrations run at every
-start (or with `renderweld migrate`).
+Migrations run at every start (or with `renderweld migrate`).
 
 ## Sizing
 
@@ -176,7 +176,7 @@ To render several at once, set `RENDERWELD_RENDER_CONCURRENCY` to about the numb
 and check the memory for 4K. Renders are CPU-bound, so more than that only makes each render slower. The
 H.264 encoder keeps its memory low by default (`RENDERWELD_RENDER_ENCODER_THREADS=2`,
 `RENDERWELD_RENDER_ENCODER_LOOKAHEAD=20`). Sizing for many workers, and the measurements behind these numbers:
-[capacity and sizing](https://github.com/buildbase-app/reelforge-studio/blob/main/docs/SCALE.md).
+[Sizing](sizing.md).
 
 ## Backups
 
@@ -187,9 +187,9 @@ secrets in a restored database cannot be read.
 ```bash
 # SQLite, while the server runs (a consistent copy):
 docker compose exec renderweld renderweld backup /data/backups/renderweld-$(date +%F).db
-# PostgreSQL in the compose project:
-docker compose exec -T postgres pg_dump -U reelforge -Fc reelforge > reelforge.dump
-# the data volume (compose names it <project>_reelforge-data; --volumes-from finds it):
+# PostgreSQL: dump it with your database's own tools, for example
+pg_dump -Fc "$DATABASE_URL" > renderweld.dump
+# the data volume (compose names it <folder>_renderweld-data; --volumes-from finds it):
 docker run --rm --volumes-from "$(docker compose ps -q renderweld)" -v "$PWD":/b alpine tar -C /data -czf /b/data.tgz .
 ```
 
@@ -198,9 +198,12 @@ older server refuses a newer database schema.
 
 ## Updating
 
+Take the new version's `docker-compose.yml` from its image (your `.env` stays as
+it is) and start it:
+
 ```bash
-git pull
-docker compose up -d --build
+docker run --rm renderweld/renderweld:1.1.0 renderweld init | tar -x docker-compose.yml
+docker compose up -d
 ```
 
 The new container migrates the database on start. Projects, keys and renders are

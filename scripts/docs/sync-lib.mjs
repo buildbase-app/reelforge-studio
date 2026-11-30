@@ -104,11 +104,13 @@ const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 /**
  * Rewrites repo-relative links: to the doc's site path when the target is
- * published too, otherwise to the file in the repository on GitHub. Absolute
- * URLs, site paths (`/...`) and anchors are kept. Code blocks and code spans
- * are left alone.
+ * published too, otherwise to the file in the repository on GitHub. With
+ * `repoLinks: false` a link to an unpublished file keeps its text and loses the
+ * link, so buyers are never sent to the repository (images still load from it).
+ * Absolute URLs, site paths (`/...`) and anchors are kept. Code blocks and code
+ * spans are left alone.
  */
-export function rewriteLinks(body, { sourceFile, published, sitePrefix, repoUrl }) {
+export function rewriteLinks(body, { sourceFile, published, sitePrefix, repoUrl, repoLinks = true }) {
   const dir = posix.dirname(sourceFile);
   const map = (target, image) => {
     if (!target || target.startsWith('#') || target.startsWith('/') || SCHEME.test(target)) return target;
@@ -119,6 +121,7 @@ export function rewriteLinks(body, { sourceFile, published, sitePrefix, repoUrl 
     if (resolved.startsWith('..')) return target;
     const docPath = published.get(resolved);
     if (docPath && !image) return `${sitePrefix}/${docPath}${hash}`;
+    if (!image && !repoLinks) return null;
     if (!repoUrl) return target;
     return `${repoUrl}/${encodeURI(resolved)}${image ? '?raw=true' : ''}${hash}`;
   };
@@ -127,6 +130,7 @@ export function rewriteLinks(body, { sourceFile, published, sitePrefix, repoUrl 
       const angled = rawTarget.startsWith('<');
       const target = angled ? rawTarget.slice(1, -1) : rawTarget;
       const next = map(target, bang === '!');
+      if (next === null) return text;
       return `${bang}[${text}](${angled ? `<${next}>` : next}${title})`;
     });
   let fence = null;
@@ -140,7 +144,10 @@ export function rewriteLinks(body, { sourceFile, published, sitePrefix, repoUrl 
       }
       if (fence) return line;
       const def = line.match(/^(\s{0,3}\[[^\]]+\]:\s*)(\S+)(.*)$/);
-      if (def) return `${def[1]}${map(def[2], false)}${def[3]}`;
+      if (def) {
+        const next = map(def[2], false);
+        return next === null ? '' : `${def[1]}${next}${def[3]}`;
+      }
       // Only outside `code spans`: even segments of a split on backticks.
       return line
         .split(/(`+[^`]*`+)/)
@@ -167,6 +174,8 @@ export function buildDesiredDocs(manifest, readFile) {
   const problems = [];
   const sitePrefix = (manifest.sitePrefix ?? '/docs').replace(/\/$/, '');
   const repoUrl = manifest.repoUrl ? manifest.repoUrl.replace(/\/$/, '') : null;
+  // repoLinks: false keeps the repository out of the published pages (no footer, no links to unpublished files).
+  const repoLinks = manifest.repoLinks !== false;
   const folderNames = new Map((manifest.folders ?? []).map((f) => [f.path, f.name]));
   const folderOrder = new Map((manifest.folders ?? []).map((f, i) => [f.path, i]));
 
@@ -245,11 +254,11 @@ export function buildDesiredDocs(manifest, readFile) {
 
   const published = new Map(items.map((it) => [posix.normalize(it.file), it.path]));
   const footer = (file) =>
-    repoUrl
+    repoUrl && repoLinks
       ? `\n\n---\n\nPublished from [\`${file}\`](${repoUrl}/${encodeURI(file)}) in the RenderWeld repository.\n`
       : '\n';
   const docs = items.map((it) => {
-    const linked = rewriteLinks(stripCommentLines(it.body), { sourceFile: it.file, published, sitePrefix, repoUrl });
+    const linked = rewriteLinks(stripCommentLines(it.body), { sourceFile: it.file, published, sitePrefix, repoUrl, repoLinks });
     const content = `${linked.replace(/^\s+/, '').replace(/\s+$/, '')}${footer(it.file)}`;
     const { body, ...rest } = it;
     return { ...rest, content };
