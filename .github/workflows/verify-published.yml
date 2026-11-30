@@ -1,0 +1,110 @@
+name: Verify published image
+
+# Checks a published release image the way a buyer gets it (#857, #860, #861), on Docker Hub and on
+# GitHub Container Registry. Run by hand: Actions > Verify published image > Run workflow, with the
+# version (for example 1.0.0).
+#
+#   - pulls it from both registries WITHOUT signing in (fails while a repository is still private)
+#   - both architectures are in it, and both registries serve the same digest for the version
+#   - in both registries the cosign signature names release-image.yml on main, for the image and
+#     each architecture, and each architecture has a signed CycloneDX SBOM attestation
+#   - runs it hardened (non-root, read-only, no capabilities, seccomp) and checks that from inside
+#   - with the repository secret RENDERWELD_TEST_LICENCE_KEY set: activates that real key against
+#     BuildBase, renders a short 1080x1920 video, checks it with ffprobe, deactivates the key again
+#     and keeps the video as a run artifact
+#
+# The key needs one free activation; it is deactivated at the end, also when the render fails.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Published version to check, for example 1.0.0'
+        required: true
+        type: string
+      render:
+        description: 'Also render a video with the RENDERWELD_TEST_LICENCE_KEY secret'
+        required: true
+        type: boolean
+        default: true
+
+permissions: {}
+
+# bash with pipefail: a failing check piped into tee still fails its step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ inputs.version }}
+      IMAGE_VAR: ${{ vars.RELEASE_IMAGE }}
+      MIRROR_VAR: ${{ vars.GHCR_IMAGE }}
+      IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/release-image.yml@refs/heads/main
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Image name
+        run: |
+          VERSION=${VERSION#v}
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::version must be X.Y.Z, not $VERSION"; exit 1; }
+          image=${IMAGE_VAR:-docker.io/renderweld/renderweld}
+          mirror=${MIRROR_VAR:-ghcr.io/$GITHUB_REPOSITORY_OWNER/renderweld}
+          { echo "VERSION=$VERSION"; echo "IMAGE=${image,,}"; echo "MIRROR=${mirror,,}"; } >> "$GITHUB_ENV"
+      - name: Pull without signing in, as a buyer does
+        run: |
+          rm -f ~/.docker/config.json
+          docker pull "$IMAGE:$VERSION" || { echo "::error::$IMAGE:$VERSION cannot be pulled without signing in. Check that the Docker Hub repository is public."; exit 1; }
+          docker pull "$MIRROR:$VERSION" || { echo "::error::$MIRROR:$VERSION cannot be pulled without signing in. Make the GitHub package public (Packages > Package settings > Change visibility)."; exit 1; }
+          DIGEST=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          mirror_digest=$(docker buildx imagetools inspect "$MIRROR:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          [ "$mirror_digest" = "$DIGEST" ] || { echo "::error::$MIRROR:$VERSION is $mirror_digest, but $IMAGE:$VERSION is $DIGEST"; exit 1; }
+          echo "DIGEST=$DIGEST" >> "$GITHUB_ENV"
+          platforms=$(docker buildx imagetools inspect "$IMAGE@$DIGEST" --raw | jq -r '[.manifests[] | select(.platform.os == "linux") | .platform.architecture] | sort | join(",")')
+          [ "$platforms" = amd64,arm64 ] || { echo "::error::expected linux/amd64 and linux/arm64, got $platforms"; exit 1; }
+          echo "pulled $IMAGE:$VERSION and $MIRROR:$VERSION = $DIGEST ($platforms)"
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - name: Signature, identity and SBOM attestations
+        run: |
+          for r in "$IMAGE" "$MIRROR"; do
+            cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$r@$DIGEST" > /dev/null
+            for d in $(docker buildx imagetools inspect "$r@$DIGEST" --raw | jq -r '.manifests[] | select(.platform.os == "linux") | .digest'); do
+              cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$r@$d" > /dev/null
+              cosign verify-attestation --type cyclonedx --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$r@$d" > /dev/null
+            done
+            if cosign verify --certificate-identity-regexp '.*' --certificate-oidc-issuer https://accounts.google.com "$r@$DIGEST" > /dev/null 2>&1; then
+              echo "::error::$r: verification passed with the wrong issuer"; exit 1
+            fi
+            echo "$r: signature verified: $IDENTITY"
+          done
+      - name: Runtime hardening, from inside the running image
+        run: scripts/image/check-runtime.sh "$IMAGE@$DIGEST"
+      - name: Render a video with a real licence key
+        if: inputs.render
+        env:
+          LICENCE_KEY: ${{ secrets.RENDERWELD_TEST_LICENCE_KEY }}
+        run: |
+          [ -n "$LICENCE_KEY" ] || { echo "::error::Add the repository secret RENDERWELD_TEST_LICENCE_KEY (a licence key with a free activation), or run without the render."; exit 1; }
+          mkdir -p out
+          IMAGE="$IMAGE@$DIGEST" OUT="$PWD/out" e2e/docker/published-render.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.render
+        with:
+          name: published-render-${{ env.VERSION }}
+          path: out/published-render.mp4
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Summary
+        run: |
+          {
+            echo "### Verified $IMAGE:$VERSION and $MIRROR:$VERSION"
+            echo
+            echo "- digest \`$DIGEST\` (linux/amd64, linux/arm64) in both registries, pulled without signing in"
+            echo "- signed by \`$IDENTITY\` in both registries, SBOM attestations verified"
+            echo "- runs non-root, read-only, with no capabilities"
+            if [ -f out/published-render.mp4 ]; then echo "- rendered a video with a real licence key (artifact published-render-$VERSION), key deactivated again"; fi
+          } >> "$GITHUB_STEP_SUMMARY"

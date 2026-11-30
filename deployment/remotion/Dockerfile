@@ -9,7 +9,7 @@
 #   engines.remotion.licenseKey=<your key> (secret; set it at runtime, never in this file).
 #
 #   mkdir remotion
-#   docker run --rm renderweld/renderweld:<the version you run> renderweld init remotion | tar -x -C remotion
+#   docker run --rm docker.io/renderweld/renderweld:<the version you run> renderweld init remotion | tar -x -C remotion
 #   docker build -t renderweld-remotion remotion
 #
 # (`renderweld init remotion` sets RENDERWELD_IMAGE below to the image it came from.)
@@ -24,7 +24,7 @@
 # Behind a TLS-intercepting proxy, pass its CA as an optional build secret (never stored
 # in a layer):  --secret id=extra_ca,src=/path/to/ca.crt
 
-ARG RENDERWELD_IMAGE=renderweld/renderweld:latest
+ARG RENDERWELD_IMAGE=docker.io/renderweld/renderweld:latest
 ARG NODE_IMAGE=node:22-bookworm-slim
 ARG NODE_DIGEST=sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
 

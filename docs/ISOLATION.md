@@ -44,7 +44,7 @@ connection list, with what each request carries, is
 | Your OTLP collector (`observability.otlp.endpoint`, `audit.otlpEndpoint`) | only if set | traces, metrics, redacted logs, audit entries | unset: nothing; Prometheus pulls `/metrics` |
 | A URL an agent passes to `add_asset_from_url` | only on that call | an HTTPS GET of that file (private addresses refused) | do not grant `write` |
 
-The release image is pulled from Docker Hub and already contains everything it
+The release image is pulled from GitHub Container Registry and already contains everything it
 runs; a running installation downloads nothing to install or update itself.
 Inside a render, scene code has no network at all (PRIVACY.md, "Inside renders").
 
@@ -179,7 +179,7 @@ docker network connect rf-internal egress
 docker run -d --name renderweld --network rf-internal \
   -e HTTPS_PROXY=http://egress:3128 -e NODE_USE_ENV_PROXY=1 \
   -e RENDERWELD_SECRET_KEY_FILE=/run/secrets/secret_key -v $PWD/secret_key:/run/secrets/secret_key:ro \
-  -v renderweld-data:/data renderweld/renderweld:1.0.0
+  -v renderweld-data:/data docker.io/renderweld/renderweld:1.0.0
 # render a project, then: every CONNECT in the proxy log names api.console.buildbase.app or a host you configured
 ```
 

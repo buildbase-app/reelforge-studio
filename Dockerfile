@@ -173,7 +173,10 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack 
  && groupadd --system --gid 10001 reelforge \
  && useradd --system --uid 10001 --gid reelforge --no-create-home --home-dir /tmp --shell /usr/sbin/nologin reelforge \
  && mkdir -p /data && chown 10001:10001 /data && chmod 700 /data \
- && fc-cache -f >/dev/null
+ && fc-cache -f >/dev/null \
+ # No setuid or setgid programs (su, passwd, mount, ...): the server never needs them, and they
+ # matter if a buyer runs without no-new-privileges (#858; scripts/image/check-runtime.sh).
+ && find / -xdev \( -path /proc -o -path /sys -o -path /dev \) -prune -o -type f -perm /6000 -exec chmod ug-s {} +
 COPY --from=chrome /opt/chrome-headless-shell /opt/chrome-headless-shell
 COPY --from=prod-deps /prod /app
 COPY --from=build /out /app
@@ -215,7 +218,7 @@ ARG RENDERWELD_VERSION=0.1.0
 ARG VCS_REF=unknown
 # The public image name the docker-compose.yml from `renderweld init` points at, with this
 # image's version (a leading "v" from a tag name is dropped).
-ARG RENDERWELD_IMAGE_NAME=renderweld/renderweld
+ARG RENDERWELD_IMAGE_NAME=docker.io/renderweld/renderweld
 RUN set -e; \
     IMAGE_REF="${RENDERWELD_IMAGE_NAME}:${RENDERWELD_VERSION#v}"; \
     echo "$IMAGE_REF" | grep -Eq '^[a-z0-9][a-z0-9._/-]*[a-z0-9]:[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' \

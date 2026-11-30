@@ -402,7 +402,7 @@ spec:
       localhostProfile: reelforge-chrome.json   # or RuntimeDefault, with the opt-out RENDERWELD_CHROMIUM_NO_SANDBOX=1
   containers:
     - name: reelforge
-      image: ghcr.io/buildbase-app/reelforge-studio:<version>
+      image: docker.io/renderweld/renderweld:<version>
       securityContext:
         allowPrivilegeEscalation: false
         readOnlyRootFilesystem: true
@@ -497,27 +497,62 @@ size (`scripts/image/check-contents.sh`), checks that no secret is in the
 build history, the image config or the files (`scripts/image/check-secrets.sh`),
 scans it with **Trivy** (fails on fixable HIGH or CRITICAL findings), writes a
 **CycloneDX SBOM** (workflow artifact `sbom-<arch>`), and runs the Docker e2e
-with the hardened flags. On `main` and `v*` tags it pushes one multi-arch image
-to `ghcr.io/buildbase-app/reelforge-studio` (`edge`, `sha-<commit>`, and the
-version for tags), **signs it with cosign** (keyless, GitHub OIDC) and attaches
-the SBOM as an attestation. Branches build and test but never push or sign.
+with the hardened flags. On `main` it pushes a signed multi-arch **edge** image
+to `ghcr.io/buildbase-app/reelforge-studio` (`edge`, `sha-<commit>`). Edge images
+are not releases. Branches and tags build and test but never push or sign.
+
+**Releases** are published only by `.github/workflows/release-image.yml`, run
+by hand from `main` for a `vX.Y.Z` tag on `main`, to
+`docker.io/renderweld/renderweld` on Docker Hub, the name the docs lead with,
+and the same digest to `ghcr.io/buildbase-app/renderweld` on GitHub Container
+Registry. Setup and the release steps: [runbooks/RELEASE-IMAGE.md](runbooks/RELEASE-IMAGE.md).
+
+1. **Gate** (`.github/workflows/image-gate.yml`, also run on pull requests that
+   touch the image): each architecture is built and pushed to Docker Hub **by digest only**
+   (no tag), pulled back, and these checks run on exactly those bits: contents
+   and size, every layer on its own (`scripts/image/check-layers.sh`: files
+   hidden by later layers, forbidden files, secrets per layer), secrets
+   (`check-secrets.sh` and Trivy's secret scanner), Trivy vulnerabilities
+   (fixable HIGH or CRITICAL fail; the full report is kept), the CycloneDX SBOM,
+   runtime hardening (`scripts/image/check-runtime.sh`: UID 10001, no
+   capabilities, `no_new_privs`, read-only code, no setuid or setgid files,
+   port 4321 only), the licence and entitlement abuse tests
+   (`e2e/docker/licence-attack.sh`) and the hardened Docker e2e that renders and
+   downloads a video. The reports are kept as run artifacts for 90 days.
+2. **Publish**: one multi-arch image from the two checked digests under a
+   `candidate-*` tag on Docker Hub, copied unchanged (same digest) to GitHub
+   Container Registry. In each registry it is **signed with cosign** (keyless,
+   GitHub OIDC) together with each architecture, each architecture's SBOM
+   attached as a signed attestation, and the workflow verifies the signature,
+   the identity, the attestations and the build provenance (it must name the
+   tagged commit) by digest. Only then does it tag `X.Y.Z` (and `X.Y`, `X`,
+   `latest` when it is the newest release in that line) in both registries and
+   check that every tag points at the signed digest. A published version is
+   never overwritten.
+3. **Bundle**: `renderweld.zip` on a draft GitHub release.
+
+`.github/workflows/verify-published.yml` checks a published version the way a
+buyer gets it, in both registries: anonymous pull, the same digest in both,
+both architectures, signature and attestations,
+the runtime hardening, and (with the repository secret
+`RENDERWELD_TEST_LICENCE_KEY`) a real licence activation, a render checked
+with ffprobe, and the deactivation (`e2e/docker/published-render.sh`).
 
 ```bash
-cosign verify ghcr.io/buildbase-app/reelforge-studio:<version> \
-  --certificate-identity-regexp '^https://github\.com/buildbase-app/reelforge-studio/\.github/workflows/ci\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+cosign verify docker.io/renderweld/renderweld:<version> \
+  --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/release-image.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 cosign verify-attestation --type cyclonedx \
-  --certificate-identity-regexp '^https://github\.com/buildbase-app/reelforge-studio/\.github/workflows/ci\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+  --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/release-image.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/buildbase-app/reelforge-studio:<version>
+  docker.io/renderweld/renderweld@<the linux/amd64 or linux/arm64 digest>
 ```
 
-The pattern accepts only `ci.yml` run for a `vX.Y.Z` tag. Images pushed from
-`main` (`edge`, `sha-<commit>`) are signed by the same workflow on
-`refs/heads/main` and fail this check on purpose: they are not releases. The
-check is only as strong as the rule on who may push a `v*` tag, which is a
-repository setting (a tag ruleset limited to maintainers). Buyer-facing copy of
-this check: [Verify the image](public/install/docker.md#verify-the-image).
+The identity accepts only `release-image.yml` as it is on `main`. Edge images
+are signed by `ci.yml` and fail this check on purpose. The check is only as
+strong as the rule on who may change `main` and run workflows, which are
+repository settings (branch protection and Actions permissions). Buyer-facing
+copy of this check: [Verify the image](public/install/docker.md#verify-the-image).
 
 ### Reproducible image
 
