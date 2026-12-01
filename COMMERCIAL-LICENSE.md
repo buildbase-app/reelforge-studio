@@ -1,11 +1,10 @@
 # RenderWeld Commercial License 1.0
 
-> **Draft 1, pending legal review.** A lawyer must review
-> this text. The summary at <https://renderweld.com/licence>
-> follows it. Nothing here is legal advice.
+> The summary at <https://renderweld.com/licence> explains this licence in
+> plain words; this text is what applies. Nothing here is legal advice.
 
-**Version:** 1.0. **Effective date:** the date this version is first offered
-for sale, shown at <https://renderweld.com/licence>.
+**Version:** 1.0. **Effective date:** 1 December 2026, the date this version
+was first offered for sale.
 
 RenderWeld is source-available: anyone may read its code. This licence is
 between **Jagodana LLC**, 1021 E Lincolnway, 7463, Cheyenne, WY 82001, United

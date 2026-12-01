@@ -1,6 +1,6 @@
-# Trademark policy (draft)
+# Trademark policy
 
-> Draft, pending legal review.
+> In effect from 1 December 2026.
 
 "RenderWeld" and the RenderWeld logo are trademarks of Jagodana LLC. They are
 not licensed under `LICENSE.md` or the RenderWeld Commercial License.
