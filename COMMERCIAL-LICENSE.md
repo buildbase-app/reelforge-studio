@@ -62,6 +62,11 @@ bind it.
       commercially without a licence, you must buy the missing licences at
       our list price at that time within 30 days of our written notice. This
       does not limit our other rights.
+   6. A breach of section 2.3 cannot be put right by stopping. We may end this
+      licence, and deactivate a key used in that breach, at once on written
+      notice; the 30 days in section 10 do not apply. Because money may not
+      fully repair that harm, we may also ask a court to order it to stop, as
+      far as the law allows.
 3. **Not permitted.** You must not:
    - sell, resell, sublicense, rent, lend or redistribute RenderWeld or a
      modified copy, in source or binary form;
@@ -91,35 +96,37 @@ bind it.
    responsibility. This licence does not cover Remotion: the official
    RenderWeld image does not include it, and you need your own Remotion
    licence where Remotion's terms require one.
-10. **Termination and refunds.** If you breach this licence and do not fix
-    the breach within 30 days of our written notice, this licence ends and you
-    must stop using RenderWeld commercially. You may ask for a full refund
+10. **Termination and refunds.** Except as section 2.6 says, if you breach
+    this licence and do not fix the breach within 30 days of our written
+    notice, this licence ends and you must stop using RenderWeld commercially. You may ask for a full refund
     within 14 days of your purchase, as the refund policy at
     <https://renderweld.com/refund> describes. When a purchase is refunded,
     its licence ends and its licence keys stop working. Sections 2.4, 2.5, 12,
     13 and 15 continue to apply after this licence ends.
 11. **Confirmation.** Once a year, on 30 days' written notice, we may ask you
     to confirm in writing how many deployments you run.
-12. **No warranty; limitation of liability.** RenderWeld is provided **as
-    is**, without warranty of any kind, express or implied, including
+12. **No warranty; limitation of liability.** RenderWeld is provided **as is**,
+    without warranty of any kind, express or implied, including
     merchantability, fitness for a particular purpose and non-infringement. To
     the extent the law allows, we are not liable for indirect, incidental,
     special or consequential damages, or for lost profits, revenue, data or
     goodwill, and our total liability under this licence is limited to the
-    amount you paid for the licence. These limits do not apply to liability
-    the law does not allow us to limit, such as for fraud, for intentional or
-    grossly negligent conduct, or for death or personal injury caused by
-    negligence. If you are a consumer, nothing in this licence limits the
-    rights you have by law, for example that RenderWeld matches its
-    description and is of satisfactory quality, or our liability under the law
-    where you live for damage it causes to your device or other digital
-    content.
+    greater of the amount you paid for the licence and 100 US dollars. These
+    limits do not apply to liability the law does not allow us to limit, such
+    as for fraud, for intentional or grossly negligent conduct, or for death or
+    personal injury caused by negligence. If you are a consumer, nothing in
+    this licence limits the rights you have by law, for example that RenderWeld
+    matches its description and is of satisfactory quality, or our liability
+    under the law where you live for damage it causes to your device or other
+    digital content.
 13. **Governing law.** This licence is governed by the laws of the State of
     Wyoming, United States, without regard to its conflict-of-law rules, and
     disputes are resolved in the state or federal courts located in Wyoming,
     as in the terms of service at <https://renderweld.com/terms>. If you are a
     consumer, you also keep the protection of the mandatory laws of the
-    country where you live.
+    country where you live, you may bring a claim in the courts where you
+    live, and we will bring a claim against you only in the courts where you
+    live.
 14. **Versions of this licence.** The version of this licence you accepted at
     purchase applies to your licence. We keep every version available; the
     licence summary at <https://renderweld.com/licence> links to each one.
