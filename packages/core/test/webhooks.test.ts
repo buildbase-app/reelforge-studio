@@ -987,7 +987,10 @@ describe('webhooks for operations (#306)', () => {
     const text = JSON.stringify(done);
     expect(text).not.toContain('secret-token-path');
     expect(text).not.toContain('"payload"');
-    expect(text).not.toContain('k1');
+    // Match the payload's own field and value; generated ids carry a base-36
+    // timestamp that can contain the characters k1.
+    expect(text).not.toContain('"keyId"');
+    expect(text).not.toContain('"k1"');
     await expect(x.svc.log('whk_none')).rejects.toMatchObject({ status: 404 });
   });
 });
