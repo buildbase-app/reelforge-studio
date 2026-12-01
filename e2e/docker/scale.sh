@@ -77,7 +77,7 @@ if [ "$POOLER" = pgbouncer ]; then
   docker exec $BOUNCER pg_isready -h 127.0.0.1 -p 6432 >/dev/null || { docker logs $BOUNCER | tail -20; fail "PgBouncer did not start"; }
   # The overlay's `migrate` service: --migrate-only once on postgres:5432, then every instance starts with RENDERWELD_MIGRATE_ON_START=0.
   docker run --rm --name $P-migrate --network $NET "${HARD[@]}" -v "$WORK/secret:/run/secrets/rf:ro" -e DATABASE_URL_FILE=/run/secrets/rf/dburl-direct \
-    "$IMAGE" apps/server/node_modules/.bin/tsx apps/server/src/main.ts --migrate-only > "$WORK/migrate.log" 2>&1 || { tail -20 "$WORK/migrate.log"; fail "--migrate-only on the direct port"; }
+    "$IMAGE" node apps/server/dist/main.js --migrate-only > "$WORK/migrate.log" 2>&1 || { tail -20 "$WORK/migrate.log"; fail "--migrate-only on the direct port"; }
   echo "✔ PgBouncer $(docker exec $BOUNCER pgbouncer --version | head -1 | cut -d' ' -f2) up (transaction mode); migrations applied on the direct port"
   MIGRATE_ENV=(-e RENDERWELD_MIGRATE_ON_START=0)
 fi

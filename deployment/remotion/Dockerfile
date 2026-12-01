@@ -47,7 +47,7 @@ COPY --from=install /opt/remotion /opt/remotion
 ENV RENDERWELD_REMOTION_HOME=/opt/remotion
 # The compositions bundled once here (Webpack, from /opt/remotion), so a container never
 # runs a bundler and the root filesystem can stay read-only.
-RUN /app/apps/server/node_modules/.bin/tsx /app/apps/server/src/prebuild.ts remotion \
+RUN node /app/apps/server/dist/prebuild.js remotion \
  && test -f /app/packages/engine-remotion/.prebuilt/remotion/.source-hash \
  && chmod -R a+rX,go-w /opt/remotion /app/packages/engine-remotion/.prebuilt \
  && rm -rf /tmp/* /tmp/.cache

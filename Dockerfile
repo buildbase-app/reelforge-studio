@@ -17,7 +17,8 @@
 #
 # Stages: os (runtime OS packages) -> deps (pnpm, all dependencies) -> chrome,
 # build (pre-built engine bundles) and prod-deps (production dependencies only,
-# pruned) -> release (the runtime: no pnpm/npm, no tests, docs or dev tools;
+# pruned) -> bundle (the server compiled into minified JavaScript; no TypeScript
+# sources, D-145) -> release (the runtime: no pnpm/npm, no tests, docs or dev tools;
 # non-root UID 10001; tini; healthcheck; read-only root filesystem friendly).
 #
 # The base image is pinned by digest. BASE_IMAGE may name a mirror of the same
@@ -165,6 +166,34 @@ RUN --mount=type=secret,id=extra_ca,required=false \
  && find node_modules/.pnpm -depth -type d \( -name '__tests__' -o -name '.github' \) -exec rm -rf {} + \
  && rm -f package.json pnpm-lock.yaml pnpm-workspace.yaml
 
+# ---- bundle: the server compiled, no TypeScript sources (D-145, #863) -----------------------
+# The production tree (prod-deps + build) is assembled here, the release marker is written into
+# the code, and apps/server/dist/{main,cli,prebuild}.js are compiled from it: our code minified
+# into three files, npm packages left in node_modules (separately replaceable, D-040) and
+# imported by their path in this very tree. Then every .ts/.tsx file of ours goes, except the
+# scene templates the browser bundles are built from (the engines check them against the
+# pre-built bundles, and the Remotion add-on builds its bundle from them) and the project
+# schema they import. The tree is assembled in /prod and the bundles name /app, where it runs.
+FROM deps AS bundle
+ARG RENDERWELD_EDITION=release
+COPY --from=prod-deps /prod /prod
+COPY --from=build /out /prod
+COPY scripts/image/bundle-server.mjs /tmp/bundle-server.mjs
+RUN set -e; \
+    case "$RENDERWELD_EDITION" in release|dev) ;; *) echo "RENDERWELD_EDITION must be release or dev" >&2; exit 1 ;; esac; \
+    # Edition (D-039, D-089): a release build marks the code itself as a release image.
+    if [ "$RENDERWELD_EDITION" = release ]; then \
+      printf '%s\n' "/** Release image (written by the Dockerfile; D-089). */" "export const IMAGE_EDITION = 'release' as 'dev' | 'release';" \
+        > /prod/packages/core/src/config/image-edition.ts; \
+    fi; \
+    node /tmp/bundle-server.mjs --root /prod --runtime-root /app --esbuild-from /app/apps/dashboard/package.json; \
+    find /prod/apps /prod/packages -name node_modules -prune -o -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.mts' -o -name '*.cts' \) -print \
+      | grep -Ev '^/prod/packages/(project-schema/src|engine-motion-canvas/scenes|engine-remotion/compositions)/' \
+      | xargs -r rm -f; \
+    find /prod/apps /prod/packages -name node_modules -prune -o -type d -empty -print | xargs -r rmdir -p --ignore-fail-on-non-empty 2>/dev/null || true; \
+    test -f /prod/apps/server/dist/main.js && test -f /prod/apps/server/dist/cli.js && test -f /prod/apps/server/dist/prebuild.js; \
+    rm -f /tmp/bundle-server.mjs
+
 # ---- release: the runtime image (default target) -------------------------------------------
 FROM os AS release
 # No package managers in the runtime: they are not used and only add CVE surface.
@@ -178,8 +207,7 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack 
  # matter if a buyer runs without no-new-privileges (#858; scripts/image/check-runtime.sh).
  && find / -xdev \( -path /proc -o -path /sys -o -path /dev \) -prune -o -type f -perm /6000 -exec chmod ug-s {} +
 COPY --from=chrome /opt/chrome-headless-shell /opt/chrome-headless-shell
-COPY --from=prod-deps /prod /app
-COPY --from=build /out /app
+COPY --from=bundle /prod /app
 # The licences a buyer gets (PolyForm Noncommercial or the Commercial licence), the trademark
 # policy and the plain-language guide to both ship next to the code (#779).
 COPY LICENSE.md NOTICE COMMERCIAL-LICENSE.md TRADEMARK.md LICENSING.md /app/
@@ -193,13 +221,13 @@ COPY deployment/customer/docker-compose.yml deployment/customer/env.example depl
 COPY deployment/remotion/Dockerfile deployment/remotion/remotion-install.json deployment/remotion/remotion-install.lock.json /app/customer/remotion/
 # `docker exec <container> renderweld keys create --name agent`, `renderweld migrate`, `renderweld licence status`.
 RUN ln -s /opt/chrome-headless-shell/chrome-headless-shell /usr/local/bin/chrome-headless-shell \
- && printf '#!/bin/sh\nexec /app/apps/server/node_modules/.bin/tsx /app/apps/server/src/cli.ts "$@"\n' > /usr/local/bin/renderweld \
+ && printf '#!/bin/sh\nexec node /app/apps/server/dist/cli.js "$@"\n' > /usr/local/bin/renderweld \
  && chmod 755 /usr/local/bin/renderweld
 
 # Edition (D-039). `release` (default) fixes licence.mode = required and the BuildBase
 # licence server and organisation in /app/packages/core/build-info.json: no config
 # file, env variable or update_config can change them (get_config shows source
-# "build"). It also marks the code itself as a release image
+# "build"). The bundle stage also compiled the release marker into the code
 # (packages/core/src/config/image-edition.ts), so a release image whose
 # build-info.json is removed or replaced refuses to start (D-089). `dev` writes nothing: every setting stays configurable; licence.mode
 # "off" is for noncommercial development only (LICENSING.md). LICENCE_SERVER_URL /
@@ -231,13 +259,12 @@ RUN set -e; \
       OFFICIAL_LICENCE_SERVER_URL=https://api.console.buildbase.app OFFICIAL_LICENCE_ORG_ID=6b01478bb42d2c444e99fcd8 \
       node -e 'const e = process.env; const custom = e.LICENCE_SERVER_URL !== e.OFFICIAL_LICENCE_SERVER_URL || e.LICENCE_ORG_ID !== e.OFFICIAL_LICENCE_ORG_ID; process.stdout.write(JSON.stringify({ edition: "release", ...(custom ? { custom: true } : {}), version: e.RENDERWELD_VERSION, revision: e.VCS_REF, locked: { "licence.mode": "required", "licence.serverUrl": e.LICENCE_SERVER_URL, "licence.orgId": e.LICENCE_ORG_ID, "licence.itemIds": (e.LICENCE_ITEM_IDS || "").split(",").map((s) => s.trim()).filter(Boolean) } }, null, 2) + "\n")' \
         > /app/packages/core/build-info.json; \
-      printf '%s\n' "/** Release image (written by the Dockerfile; D-089). */" "export const IMAGE_EDITION = 'release' as 'dev' | 'release';" \
-        > /app/packages/core/src/config/image-edition.ts; \
     fi; \
     chmod -R a+rX,go-w /app; \
     # The check needs a secret key in a release build (#305): a random one for this command only, never stored.
     RENDERWELD_SECRET_KEY="$(head -c 48 /dev/urandom | base64 | tr -d '\n')" RENDERWELD_DATA_DIR=/tmp/check renderweld config check >/dev/null; rm -rf /tmp/*
-# OCI labels name RenderWeld (#413). `source` is the GitHub repository.
+# OCI labels name RenderWeld (#413). `source` is the GitHub repository (the code is public; the
+# image ships it compiled, D-145).
 LABEL org.opencontainers.image.title="RenderWeld" \
       org.opencontainers.image.description="Self-hosted video rendering for AI agents (REST + MCP)" \
       org.opencontainers.image.url="https://renderweld.com" \
@@ -281,5 +308,5 @@ EXPOSE 4321
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.RENDERWELD_PORT||process.env.RENDERWELD_PORT||4321)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 ENTRYPOINT ["/usr/bin/tini", "--"]
-# `--migrate-only` after main.ts: apply migrations and exit (release step / init container).
-CMD ["apps/server/node_modules/.bin/tsx", "apps/server/src/main.ts"]
+# `--migrate-only` after main.js: apply migrations and exit (release step / init container).
+CMD ["node", "apps/server/dist/main.js"]
