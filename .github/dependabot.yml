@@ -10,11 +10,15 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
-        # The render engines are pinned on purpose: a Remotion bump must move REMOTION_VERSION,
-        # deployment/remotion and customers' own licensed installs together, and a HyperFrames
-        # bump needs its network isolation re-read. They arrive as their own PRs, outside the group.
-        exclude-patterns: ['remotion', '@remotion/*', 'react', 'react-dom', 'hyperframes']
     ignore:
+      # The render engines are pinned on purpose: a Remotion bump must move REMOTION_VERSION,
+      # deployment/remotion and customers' own licensed installs together (React with it), and a
+      # HyperFrames bump needs its network isolation re-read. Bump them by hand, not by Dependabot.
+      - dependency-name: 'remotion'
+      - dependency-name: '@remotion/*'
+      - dependency-name: 'react'
+      - dependency-name: 'react-dom'
+      - dependency-name: 'hyperframes'
       # TypeScript 7 (the native compiler) changes the default `types` and ships a Go binary that
       # the image scan flags; move to it deliberately, not as a weekly bump.
       - dependency-name: 'typescript'
