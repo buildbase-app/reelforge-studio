@@ -94,8 +94,15 @@ for (const name of ENTRIES) {
     absWorkingDir: ROOT,
     tsconfig: join(ROOT, 'tsconfig.base.json'),
     logLevel: 'warning',
-    // A bundled CommonJS helper may call require(); give the ES module one.
-    banner: { js: "import { createRequire as __rwCreateRequire } from 'node:module'; const require = __rwCreateRequire(import.meta.url);" },
+    // A bundled CommonJS helper may call require(); give the ES module one. An uncaught error is
+    // printed as its message and stack, as before, without Node's quote of the minified source line
+    // (one line of the whole bundle, tens of kilobytes, that would bury the message).
+    banner: {
+      js: [
+        "import { createRequire as __rwCreateRequire } from 'node:module'; const require = __rwCreateRequire(import.meta.url);",
+        "process.on('uncaughtException', (e) => { console.error(e instanceof Error ? e.stack : e); process.exit(1); });",
+      ].join('\n'),
+    },
     plugins: [plugin(entry)],
   });
   if (result.errors.length) process.exit(1);
