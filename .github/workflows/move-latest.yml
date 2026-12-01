@@ -6,8 +6,9 @@ name: Move latest
 #
 # Run by hand: Actions > Move latest > Run workflow, from main, with the version (for example 0.9.0).
 #
-#   - the version must be a stable release (X.Y.Z, no pre-release suffix) and the newest stable
-#     version tag on main, so `latest` never moves backwards
+#   - the version must be a stable release (X.Y.Z, no pre-release suffix), and no newer stable
+#     version may be published, so `latest` never moves backwards (a newer tag whose image is
+#     not published yet, like v1.0.0 waiting for its release, does not count)
 #   - Docker Hub and GitHub Container Registry must serve the same digest for it
 #   - that digest must carry the release workflow's cosign signature in both registries
 #   - then `latest` is pointed at that digest in both, and checked
@@ -57,8 +58,6 @@ jobs:
           version=${VERSION_IN#v}
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "version must be a stable release like 0.9.0 (no pre-release suffix), not \"$VERSION_IN\"."
           git rev-parse -q --verify "refs/tags/v$version^{commit}" >/dev/null || fail "There is no tag v$version."
-          newest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
-          [ "$newest" = "v$version" ] || fail "v$version is not the newest stable release ($newest is), so latest would move backwards."
           image=${IMAGE_VAR:-docker.io/renderweld/renderweld}; image=${image,,}
           [[ "$image" =~ ^docker\.io/[a-z0-9._-]+/[a-z0-9._-]+$ ]] || fail "RELEASE_IMAGE must be written as docker.io/<namespace>/<name>, not \"$image\"."
           mirror=${MIRROR_VAR:-ghcr.io/$GITHUB_REPOSITORY_OWNER/renderweld}; mirror=${mirror,,}
@@ -75,6 +74,20 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Newest published release
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          # Same rule as release-image.yml: a newer tag counts only once its image is published,
+          # so a v1.0.0 tag that waits for its release does not keep latest from 0.9.x.
+          # Only "not found" counts as unpublished; any other registry error stops the run.
+          for t in $(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V -r); do
+            [ "$t" = "v$VERSION" ] && break
+            if out=$(docker buildx imagetools inspect "$IMAGE:${t#v}" 2>&1); then
+              fail "$IMAGE:${t#v} is published and newer than $VERSION, so latest would move backwards."
+            fi
+            grep -qiE 'not found|manifest unknown' <<< "$out" || fail "could not check whether $IMAGE:${t#v} is published: $out"
+            echo "$t is tagged but not published; skipping it"
+          done
       - name: Same digest in both registries
         run: |
           fail() { echo "::error::$1"; exit 1; }

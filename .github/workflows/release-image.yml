@@ -130,13 +130,32 @@ jobs:
           tags=$version
           if [ -z "$pre" ]; then
             # Move X.Y, X and latest only when this is the newest release in that
-            # line, so publishing an older patch never moves them backwards.
-            newest() { git tag -l "$1" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1; }
-            [ "$(newest "v$major.$minor.*")" = "$TAG" ] && tags="$tags $major.$minor"
-            [ "$major" -ge 1 ] && [ "$(newest "v$major.*")" = "$TAG" ] && tags="$tags $major"
-            [ "$LATEST" = true ] && [ "$(newest "v*")" = "$TAG" ] && tags="$tags latest"
-            if [ "$LATEST" != true ] && [ "$(newest "v*")" = "$TAG" ]; then
-              echo "::warning::latest is not moved to $version, so install commands using :latest keep the older version. Run move-latest.yml with $version when this release is ready for buyers."
+            # line, so publishing an older patch never moves them backwards. A newer
+            # tag counts only once its image is published: a v1.0.0 tag that waits
+            # for its release must not keep latest from a 0.x release published now.
+            # Only "not found" counts as unpublished; any other error stops the run.
+            published() {
+              local out
+              out=$(docker buildx imagetools inspect "$image:$1" 2>&1) && return 0
+              grep -qiE 'not found|manifest unknown' <<< "$out" && return 1
+              fail "could not check whether $image:$1 is published: $out"
+            }
+            newest() {
+              NEWEST=
+              local t
+              for t in $(git tag -l "$1" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V -r); do
+                if [ "$t" = "$TAG" ] || published "${t#v}"; then NEWEST=$t; return 0; fi
+              done
+            }
+            newest "v$major.$minor.*"; [ "$NEWEST" = "$TAG" ] && tags="$tags $major.$minor"
+            if [ "$major" -ge 1 ]; then newest "v$major.*"; [ "$NEWEST" = "$TAG" ] && tags="$tags $major"; fi
+            newest "v*"
+            if [ "$NEWEST" = "$TAG" ]; then
+              if [ "$LATEST" = true ]; then
+                tags="$tags latest"
+              else
+                echo "::warning::latest is not moved to $version, so install commands using :latest keep the older version. Run move-latest.yml with $version when this release is ready for buyers."
+              fi
             fi
           fi
           {

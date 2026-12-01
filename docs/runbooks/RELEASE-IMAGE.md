@@ -14,8 +14,9 @@ release. Milestone "Docker image release v1.0.0" (#852 to #861, setup in #864).
 
 Both registries hold the **same digest**, each with its own cosign signature by the same identity
 (`release-image.yml` on `main`) and the same signed SBOMs. Tags: `X.Y.Z`, and `X.Y`, `X` (from
-1.0.0) and `latest` when the release is the newest in that line. A published `X.Y.Z` is never
-overwritten. Linux amd64 and arm64.
+1.0.0) and `latest` when the release is the newest in that line. A newer tag counts only once its
+image is published, so a 0.x release can move `latest` while a `v1.0.0` tag waits for its release. A
+published `X.Y.Z` is never overwritten. Linux amd64 and arm64.
 
 Edge images built from every push to `main` (`ghcr.io/buildbase-app/reelforge-studio:edge`) are not
 releases, are signed by `ci.yml` and fail the buyer's verify check on purpose.
@@ -87,7 +88,8 @@ and limit who can run Actions workflows by hand.
    A version published with it unticked can be made `latest` later without rebuilding: Actions >
    **Move latest** > Run workflow from main with the version, or
    `gh workflow run move-latest.yml --ref main -f version=0.9.0`. It refuses a pre-release or a
-   version older than the newest stable tag, and checks the signature first.
+   version older than the newest published release (a newer tag that is not published yet does
+   not count), and checks the signature first.
 4. **Watch the four jobs.**
    - `check` fails: the message says which setting or rule is missing (not from `main`, tag not on
      `main`, version already published, `LICENCE_ITEM_IDS` or the Docker Hub settings missing).
