@@ -9,6 +9,7 @@ be 0).
 
 | Date | Package | Advisories | Fix |
 | --- | --- | --- | --- |
+| 2026-12-01 | `cross-spawn` 7.0.6 (via `@modelcontextprotocol/sdk` and `execa`, in the image) | 1 critical (CVE-2026-137199, command injection on Windows when spawning batch files), flagged by Trivy | pnpm override `cross-spawn@<7.1.0` to ^7.1.2. RenderWeld runs on Linux, so the Windows-only path was not reachable, but the image scan must be clean. |
 | 2026-11-21 | `vitest` 3.2.7 and its `tinypool`, `vite-node`/`vite`, `esbuild`, `@vitest/mocker` | 2 critical (tinypool prototype pollution), 1 high, 11 moderate/low (vite dev server, vitest mocker) | `vitest` ^4.1.12. Test tooling only: never in the release image. All 418 tests pass unchanged. |
 
 ## Not affected (vulnerable code not reachable)
