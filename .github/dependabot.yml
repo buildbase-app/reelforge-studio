@@ -10,6 +10,18 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+        # The render engines are pinned on purpose: a Remotion bump must move REMOTION_VERSION,
+        # deployment/remotion and customers' own licensed installs together, and a HyperFrames
+        # bump needs its network isolation re-read. They arrive as their own PRs, outside the group.
+        exclude-patterns: ['remotion', '@remotion/*', 'react', 'react-dom', 'hyperframes']
+    ignore:
+      # TypeScript 7 (the native compiler) changes the default `types` and ships a Go binary that
+      # the image scan flags; move to it deliberately, not as a weekly bump.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      # @types/node follows the runtime, which is Node 22 (.nvmrc, the images). Raise this with it.
+      - dependency-name: '@types/node'
+        versions: ['>=23']
     labels: ['dependencies']
   - package-ecosystem: github-actions
     directory: /
