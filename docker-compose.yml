@@ -3,7 +3,7 @@
 #   export RENDERWELD_BOOTSTRAP_KEY=rf_$(openssl rand -hex 24)   # first admin key (optional)
 #   docker compose up -d --build
 #   # or, without a bootstrap key, create the first key with the CLI:
-#   docker compose exec renderweld renderweld keys create --name admin --scopes admin
+#   docker compose exec renderweld renderweld keys create --name owner --scopes owner
 #
 # With TLS (Caddy, automatic HTTPS): set RENDERWELD_DOMAIN and
 #   docker compose --profile tls up -d --build

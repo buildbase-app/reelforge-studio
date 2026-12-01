@@ -13,7 +13,7 @@ tags: [screenshots]
 
 Every page of the store, captured by `pnpm capture` with Playwright's Chromium at 390 px (phone) and 1440 px (desktop) wide, light and dark, at twice the pixel density. Each image is the part above the fold; select it to open the full page. Motion is frozen for the stills and licence keys, emails and tokens are masked before a page is captured.
 
-The test site is https://reelforge-dev.buildbase.app (BuildBase development environment, Stripe test mode); it runs the same build as production. Captured 2026-11-22.
+The screenshots come from a test copy of the store in Stripe test mode, running the same build as production. Captured 2026-11-22.
 
 **Empty states at capture time.** These pages are captured as they are and will be captured again (`pnpm capture --only pages --upload`) once their content is served:
 
@@ -169,7 +169,7 @@ Empty state: no reels yet: the gallery fills once its reels are served from R2 (
 
 ## Signed in on the test site
 
-Two flows, each with a fresh `+test` account: claiming the free Personal licence, and buying the Studio tier of the Commercial licence with Stripe's test card 4242 4242 4242 4242. Both are also recorded as [walkthrough videos](/docs/screenshots/walkthroughs). Emails, passwords and licence keys are masked.
+Two flows, each with a fresh `+test` account: claiming the free Personal licence, and buying the Studio tier of the Commercial licence with a Stripe test card. Both are also recorded as [walkthrough videos](/docs/screenshots/walkthroughs). Emails, passwords and licence keys are masked.
 
 ### Buy a Commercial licence
 
@@ -197,9 +197,9 @@ Order page: the Commercial licence key (masked)
 
 ![Order page: the Commercial licence key (masked)](https://storage.googleapis.com/buildbase/orgs/6b01478bb42d2c444e99fcd8-fsyqdskf/assets/file-1795338574791-487670981.webp)
 
-Stripe Checkout with the test card 4242 4242 4242 4242 (email hidden)
+Stripe Checkout in test mode with a test card (email hidden)
 
-![Stripe Checkout with the test card 4242 4242 4242 4242 (email hidden)](https://storage.googleapis.com/buildbase/orgs/6b01478bb42d2c444e99fcd8-fsyqdskf/assets/file-1795338575625-185030396.webp)
+![Stripe Checkout in test mode with a test card (email hidden)](https://storage.googleapis.com/buildbase/orgs/6b01478bb42d2c444e99fcd8-fsyqdskf/assets/file-1795338575625-185030396.webp)
 
 Signed-in pages of this account:
 
