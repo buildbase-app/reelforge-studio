@@ -14,9 +14,9 @@ do with it depends on how you use it. The summary at
 
 | You want to... | You need |
 | --- | --- |
-| Read the code, learn from it, run it for yourself as a hobby, study, research or evaluation | Nothing to pay. Use it under the **PolyForm Noncommercial License 1.0.0** (`LICENSE.md`). The released image also asks for a free **Personal licence key**, claimed with a free RenderWeld account at <https://renderweld.com/pricing> |
+| Read the code, learn from it, run it for yourself as a hobby, or for study, research or testing with no commercial use planned | Nothing to pay. Use it under the **PolyForm Noncommercial License 1.0.0** (`LICENSE.md`). The released image also asks for a free **Personal licence key**, claimed with a free RenderWeld account at <https://renderweld.com/pricing> |
 | Make videos for anything that earns money: a monetised channel, client work, ads, a business, an agency, a product | A paid **RenderWeld Commercial License** (one-time, per deployment, sold at <https://renderweld.com/pricing>) |
-| Charities, schools, public research or government use, noncommercially | Free under PolyForm Noncommercial (see its "Noncommercial Organizations" section) |
+| Use by a charity, school or university, public research body, public safety or health body, environmental protection body or government institution, however it is funded | Free under PolyForm Noncommercial (its "Noncommercial Organizations" section) |
 | Share copies or forks, changed or not, for noncommercial use | **Allowed** under PolyForm Noncommercial, as long as each copy carries `LICENSE.md` and the Required Notice lines in `NOTICE` |
 | Sell RenderWeld (or a modified copy), or host it as a service for others | **Not permitted** under either licence. Talk to us about a partner agreement |
 | Use the name "RenderWeld" or its logo for your own fork or product | **Not permitted** (see `TRADEMARK.md`) |
@@ -54,23 +54,31 @@ do with it depends on how you use it. The summary at
    Jagodana LLC and the buyer, sold at <https://renderweld.com/pricing>. It
    grants commercial use on the number of deployments your licence key allows,
    and forbids redistribution, resale, offering a competing product or hosted
-   service, and moving, disabling or circumventing the licence-key check.
+   service, and disabling, removing or circumventing the licence-key check.
 3. **Licence keys.** Every released image activates with a RenderWeld licence
    key: a free Personal key for noncommercial use, or a paid Commercial key.
    Each deployment takes one activation, however many API and worker containers
    it runs. The store and the licence check run on BuildBase, the platform
-   renderweld.com is built on. Only the key and a random instance id are sent
-   (see `docs/PRIVACY.md`). Building from source with the check turned off is a
+   renderweld.com is built on. The check sends only the key and a random
+   instance id, and the licence server sees the IP address the check comes
+   from (see `docs/PRIVACY.md`). Building from source with the check turned off is a
    developer convenience for noncommercial development only; commercial use
    always needs a Commercial key.
 4. **Trademark (`TRADEMARK.md`).** "RenderWeld" and its logo are trademarks of
    Jagodana LLC and are not licensed. Forks must use a different name.
-5. **Contributions (`CONTRIBUTING.md`).** Contributors sign a contributor
-   licence agreement so that RenderWeld can be offered under both licences.
+5. **Contributions (`CONTRIBUTING.md`).** Outside contributions need a signed
+   contributor licence agreement so that RenderWeld can be offered under both
+   licences. Until that agreement is live, we do not merge code from outside
+   contributors.
 6. **Third-party components** keep their own licences (`LICENSES/`).
    **Remotion is not covered by either RenderWeld licence,** and the official
-   image does not include it: companies of more than three people need their
-   own Remotion company licence (<https://remotion.dev/license>).
+   image does not include it. You need your own Remotion licence where
+   Remotion's terms require one if you turn the optional Remotion engine on.
+   When we last checked (30 November 2026), Remotion's licence page said it is
+   free for individuals and companies of up to 3 people, and that larger
+   companies need a Remotion company licence. Remotion's terms can change:
+   read them at <https://www.remotion.dev/license>. RenderWeld is not
+   affiliated with or endorsed by Remotion.
 
 ## What "commercial" means here
 
@@ -82,10 +90,11 @@ commercial, or ask us.
 
 ## What a licence can and cannot do
 
-A licence protects the code and the brand. It does not stop someone from
-writing their own video tool from scratch. It does make copying, rebranding or
-reselling RenderWeld's code unlawful, and gives Jagodana LLC grounds to act
-(takedown notices, enforcement). The licence key ties every legitimate
+A licence protects the code and the brand as far as the law gives Jagodana LLC
+rights in them. It does not stop someone from writing their own video tool from
+scratch. Copying, rebranding or reselling RenderWeld's code without a licence
+infringes those rights, and gives Jagodana LLC grounds to act (takedown
+notices, enforcement). The licence key ties every legitimate
 deployment to a licence that was claimed or bought.
 
 ## Contact
