@@ -130,9 +130,9 @@ databases and running the studio next to the store site
 
 RenderWeld itself is **source-available**, not open source (`LICENSING.md`):
 
-- Noncommercial use (hobby, study, research, evaluation, noncommercial
-  organisations) is free under the **PolyForm Noncommercial License 1.0.0**
-  (`LICENSE.md`). The released image asks for a free Personal licence key.
+- Noncommercial use (hobby, study, research, noncommercial organisations) is
+  free under the **PolyForm Noncommercial License 1.0.0** (`LICENSE.md`). The
+  released image asks for a free Personal licence key.
 - Anything that earns money needs a paid **RenderWeld Commercial License**
   (one-time, `COMMERCIAL-LICENSE.md`, draft), sold at
   <https://renderweld.com/pricing>.
