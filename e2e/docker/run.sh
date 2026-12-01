@@ -230,7 +230,7 @@ else docker exec $NAME test ! -e /data/reelforge.db && echo "✔ no SQLite file 
 api() { curl -s -H "Authorization: Bearer $KEY" "http://127.0.0.1:$PORT$1"; }
 echo "== container hardening"
 [ "$(docker exec $NAME id -u):$(docker exec $NAME id -g)" = 10001:10001 ] && echo "✔ runs as UID:GID 10001:10001" || { echo "✘ not UID 10001"; exit 1; }
-docker exec $NAME sh -c 'test ! -w /app && test ! -w /app/packages/core/src/index.ts' && echo "✔ the application files are not writable by the server user" || { echo "✘ /app is writable"; exit 1; }
+docker exec $NAME sh -c 'test ! -w /app && test ! -w /app/apps/server/dist/main.js' && echo "✔ the application files are not writable by the server user" || { echo "✘ /app is writable"; exit 1; }
 if [ "$HARDENED" = 1 ]; then
   hc=$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{json .HostConfig.SecurityOpt}}' $NAME)
   # Docker keeps the seccomp profile inline in SecurityOpt; ours carries a "RenderWeld:" comment.

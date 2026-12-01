@@ -721,7 +721,8 @@ bundler and needs no writable bundle directory). Optional native packages are
 limited to glibc (`supportedArchitectures` in pnpm-workspace.yaml). The server
 still runs TypeScript through tsx: with public source, an esbuild bundle would
 only save start-up time, and keeping dependencies unbundled keeps LGPL modules
-(mariadb) separately replaceable. The base image is pinned by digest
+(mariadb) separately replaceable. *(Superseded by D-145: the release image now
+ships the server compiled and minified, with dependencies still unbundled.)* The base image is pinned by digest
 (`BASE_DIGEST`); `BASE_IMAGE` may name a mirror. Result: 2.50 GB to 1.85 GB
 uncompressed (compressed content 642 to 519 MB), `node_modules` 665 to 274 MB.
 
@@ -3334,3 +3335,31 @@ containers (a buyer who scales workers would breach the licence while the produc
 period with a renewal (the expiry problem above). *Open:* the lawyer's final text, including the clauses taken from
 the owner's draft that the site summary does not show (buying missing licences at list price after notice, a yearly
 deployment count on request).
+
+### D-145 --- The release image ships the server compiled and minified, with no TypeScript sources
+
+**Status:** DECIDED (owner, 2026-12-01, #863; reversible). Number assigned at merge. Updates D-040 and D-039's
+honest limits.\
+**Decision:** the release image carries no source of the server or its packages. The `bundle` stage of the
+Dockerfile compiles `apps/server/src/{main,cli,prebuild}.ts` and every `@renderweld/*` package they import into
+three minified ES modules in `apps/server/dist` (`scripts/image/bundle-server.mjs`, esbuild, no source maps, names
+kept so errors stay readable), with the release marker of D-089 compiled in. Every `.ts`/`.tsx` file of ours is then
+removed. The repository stays public (owner: the code may be public; the image must not hand it out). **What stays
+in the image:** npm packages, unbundled in `node_modules` (LGPL modules such as mariadb stay separately replaceable,
+as D-040 wanted); the scene templates (`packages/engine-motion-canvas/scenes`, `packages/engine-remotion/compositions`)
+and `packages/project-schema/src`, because the engines check the pre-built browser bundles against them and the
+Remotion add-on (D-143) builds its bundle from them, and the browser bundles ship that code compiled anyway; the
+OCI `source` label and the keyless signature, which name the public repository. The server starts with
+`node apps/server/dist/main.js`, `renderweld` runs `dist/cli.js`, and the add-on runs `dist/prebuild.js remotion`.
+`scripts/image/check-contents.sh` fails a release when any other TypeScript file of ours is in the image.
+**How it works:** npm imports are resolved at build time against the production `node_modules` tree that ships
+and written as absolute paths, so each import loads the same files pnpm installed for the package that imports it;
+in every module but the entry point, `import.meta.url` is the URL of its source file, so the code that finds files
+next to itself (`build-info.json`, scenes, pre-built bundles, the dashboard, skills) works unchanged.
+*Why:* the owner wants people to try the image without it handing out the server's code; option 2 of #863.
+*Honest limit (updates D-038, D-039):* minified JavaScript is harder to read and patch, not impossible; anyone who
+can run the image can still change it with enough effort. Signed licence answers (#776) would stop fake licence
+servers, and only work kept behind a service RenderWeld runs survives a patched image; neither is part of this.
+*Rejected:* keeping tsx and the sources (D-040's reason, "public source anyway", no longer holds for the image);
+one bundle that inlines npm packages too (it would merge LGPL code into ours and break packages that find their own
+files).

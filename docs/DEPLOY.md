@@ -356,7 +356,7 @@ release, a pre-production deployment goes through the penetration test gate in
 | Flag | Why |
 | --- | --- |
 | `--read-only` | The root filesystem never changes. The application files are root-owned and not writable by the server user anyway |
-| `--tmpfs /tmp:size=1g` | Temporary files: tsx's compile cache, Chrome profiles. `HOME`, `XDG_CACHE_HOME` and `XDG_CONFIG_HOME` point into `/tmp`. Large render temp files go to `/data` |
+| `--tmpfs /tmp:size=1g` | Temporary files: Chrome profiles and other scratch files. `HOME`, `XDG_CACHE_HOME` and `XDG_CONFIG_HOME` point into `/tmp`. Large render temp files go to `/data` |
 | `-v reelforge-data:/data` | The only persistent, writable path |
 | `--shm-size=1g` | Chromium's shared memory (Docker's default is 64 MB) |
 | `--cap-drop ALL` | The server needs no Linux capabilities |
@@ -736,7 +736,7 @@ for the default.
 - **Migrations** run on start. To run them separately (an init container, a
   release step, a database user without DDL rights for the app):
   `renderweld migrate` (Docker: `docker exec reelforge renderweld migrate`, or
-  `docker run --rm -e DATABASE_URL=... reelforge-studio apps/server/node_modules/.bin/tsx apps/server/src/main.ts --migrate-only`),
+  `docker run --rm -e DATABASE_URL=... reelforge-studio node apps/server/dist/main.js --migrate-only`),
   then start with `RENDERWELD_MIGRATE_ON_START=0`. `renderweld migrate --status`
   lists applied and pending migrations (exit code 2 if any are pending).
   Several instances starting at once are safe: migrations take a lock

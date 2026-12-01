@@ -50,7 +50,7 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    command: ["apps/server/node_modules/.bin/tsx", "apps/server/src/main.ts", "--migrate-only"]
+    command: ["node", "apps/server/dist/main.js", "--migrate-only"]
     restart: "no"
     environment:
       DATABASE_URL: postgresql://reelforge:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/reelforge

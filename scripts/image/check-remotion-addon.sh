@@ -31,12 +31,7 @@ done
 
 # The engine's own lookup: with the image's Remotion, bundleCompositions must return the pre-built
 # bundle (a matching source hash) instead of building one; the root filesystem is read-only here.
-probe=$(docker run "${HARD[@]}" --entrypoint /app/apps/server/node_modules/.bin/tsx "$IMAGE" -e \
-  "import('/app/packages/engine-remotion/src/index.ts').then(async (m) => {
-     const dir = await m.bundleCompositions('/tmp/rw-cache');
-     console.log(dir === m.PREBUILT_REMOTION_DIR ? 'prebuilt ' + dir : 'rebuilt ' + dir);
-     console.log('version ' + m.remotionVersion());
-   }).catch((e) => { console.error(e); process.exit(1); })" 2>&1) || true
+probe=$(docker run "${HARD[@]}" --entrypoint node "$IMAGE" /app/apps/server/dist/prebuild.js --check-remotion 2>&1) || true
 grep -q '^prebuilt ' <<< "$probe" && ok "the engine uses the pre-built Remotion bundle ($(grep '^prebuilt ' <<< "$probe" | cut -d' ' -f2))" \
   || bad "the engine does not use the pre-built Remotion bundle" "$probe"
 grep -qx "version $want" <<< "$probe" && ok "the engine finds Remotion $want at RENDERWELD_REMOTION_HOME" || bad "the engine reports another Remotion version" "$probe"
