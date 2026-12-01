@@ -14,8 +14,9 @@ release. Milestone "Docker image release v1.0.0" (#852 to #861, setup in #864).
 
 Both registries hold the **same digest**, each with its own cosign signature by the same identity
 (`release-image.yml` on `main`) and the same signed SBOMs. Tags: `X.Y.Z`, and `X.Y`, `X` (from
-1.0.0) and `latest` when the release is the newest in that line. A published `X.Y.Z` is never
-overwritten. Linux amd64 and arm64.
+1.0.0) and `latest` when the release is the newest in that line. A newer tag counts only once its
+image is published, so a 0.x release can move `latest` while a `v1.0.0` tag waits for its release. A
+published `X.Y.Z` is never overwritten. Linux amd64 and arm64.
 
 Edge images built from every push to `main` (`ghcr.io/buildbase-app/reelforge-studio:edge`) are not
 releases, are signed by `ci.yml` and fail the buyer's verify check on purpose.
