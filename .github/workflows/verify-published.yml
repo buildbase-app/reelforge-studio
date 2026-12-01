@@ -8,6 +8,7 @@ name: Verify published image
 #   - both architectures are in it, and both registries serve the same digest for the version
 #   - in both registries the cosign signature names release-image.yml on main, for the image and
 #     each architecture, and each architecture has a signed CycloneDX SBOM attestation
+#   - verification fails for another issuer and for a digest the release workflow never signed
 #   - runs it hardened (non-root, read-only, no capabilities, seccomp) and checks that from inside
 #   - with the repository secret RENDERWELD_TEST_LICENCE_KEY set: activates that real key against
 #     BuildBase, renders a short 1080x1920 video, checks it with ffprobe, deactivates the key again
@@ -81,6 +82,18 @@ jobs:
             fi
             echo "$r: signature verified: $IDENTITY"
           done
+          # A digest the release workflow never signed must not pass with its identity either: the base
+          # image the release is built FROM, pinned by digest in the Dockerfile, which anyone can read.
+          base=$(sed -nE 's/^ARG BASE_IMAGE=([^[:space:]]+)$/\1/p' Dockerfile)
+          base_digest=$(sed -nE 's/^ARG BASE_DIGEST=(sha256:[0-9a-f]{64})$/\1/p' Dockerfile)
+          [[ -n "$base" && -n "$base_digest" ]] || { echo "::error::no ARG BASE_IMAGE / BASE_DIGEST in the Dockerfile"; exit 1; }
+          other=${base%:*}@$base_digest
+          docker buildx imagetools inspect "$other" > /dev/null || { echo "::error::$other (an unsigned digest to verify) cannot be read"; exit 1; }
+          if cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$other" > /dev/null 2>&1; then
+            echo "::error::verification passed for $other, a digest the release workflow never signed"; exit 1
+          fi
+          echo "UNSIGNED=$other" >> "$GITHUB_ENV"
+          echo "$other: not signed by the release workflow, verification fails as it must"
       - name: Runtime hardening, from inside the running image
         run: scripts/image/check-runtime.sh "$IMAGE@$DIGEST"
       - name: Render a video with a real licence key
@@ -105,6 +118,7 @@ jobs:
             echo
             echo "- digest \`$DIGEST\` (linux/amd64, linux/arm64) in both registries, pulled without signing in"
             echo "- signed by \`$IDENTITY\` in both registries, SBOM attestations verified"
+            echo "- verification fails, as it must, with another issuer and for a digest it never signed (\`$UNSIGNED\`)"
             echo "- runs non-root, read-only, with no capabilities"
             if [ -f out/published-render.mp4 ]; then echo "- rendered a video with a real licence key (artifact published-render-$VERSION), key deactivated again"; fi
           } >> "$GITHUB_STEP_SUMMARY"

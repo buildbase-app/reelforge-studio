@@ -159,11 +159,51 @@ admin /_admin/mode '{"mode":"drop"}' >/dev/null
 r=$(recheck); refused; ok $? "licence server then unreachable, local clock 2 h behind it: no offline grace, render refused ($(cl licence | jq -c '[.status, .reason]'))"
 admin /_admin/clock '{"offsetMs":0}' >/dev/null; admin /_admin/mode '{"mode":"normal"}' >/dev/null
 
-echo "== I. Offline grace (documented: renders keep working while the licence server is unreachable)"
+echo "== I. Offline grace (documented: renders keep working while the licence server is unreachable, and stop after it)"
 VOL=$P-data3 srv "$IMG_E2E"; cl deactivate >/dev/null; a=$(cl activate "$K_GRACE"); echo "$a" | jq -e '.body.status == "valid"' >/dev/null; ok $? "key valid"
 admin /_admin/mode '{"mode":"drop"}' >/dev/null; recheck >/dev/null
 g=$(cl licence); echo "$g" | jq -e '.status == "grace" and .renderAllowed == true and .graceUntil != null' >/dev/null; ok $? "licence server down: grace until $(echo "$g" | jq -r .graceUntil)" "$g"
 passes; ok $? "renders keep working during the grace period"
+# After the grace period: the last successful check is moved back by rewriting the stored state and
+# sealing it again with this server's own RENDERWELD_SECRET_KEY (D-089: the seal stops edits made
+# without the secret; the operator has it). No clock or grace setting of the release build changes.
+# The control one day before the end proves the re-sealed state is trusted, so the refusal after it
+# is the grace period ending, not an untrusted state.
+grace_ms=$(echo "$g" | jq -r '((.graceUntil | sub("\\.[0-9]+Z$"; "Z") | fromdate) - (.lastSuccessAt | sub("\\.[0-9]+Z$"; "Z") | fromdate)) * 1000')
+cat > "$W/age.mjs" <<'JS'
+import { createHmac, hkdfSync } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+// The same seal as packages/core/src/licence.ts (licenceSealKey, sealMac).
+const db = new DatabaseSync('/data/reelforge.db');
+const last = new Date(Date.now() - Number(process.env.GRACE_MS) - Number(process.env.DAYS_PAST) * 86400000);
+const at = last.toISOString();
+const iso = (v) => (v === null || v === undefined ? null : new Date(typeof v === 'number' || /^\d+$/.test(v) ? Number(v) : v).toISOString());
+const rows = db.prepare('SELECT rowid AS id, * FROM "LicenceState"').all();
+for (const r of rows) {
+  const { _reelforgeSeal: seal, ...rest } = JSON.parse(r.answer);
+  const answer = Object.keys(rest).length ? rest : null;
+  const key = Buffer.from(hkdfSync('sha256', process.env.SECRET, r.instanceId, 'reelforge licence state seal v1', 32));
+  const canonical = JSON.stringify([r.instanceId, r.keyHash ?? null, answer, at, at, iso(r.activatedAt), iso(r.deactivatedAt), iso(r.highWaterAt), seal.serverTimeAt ?? null]);
+  const sealed = JSON.stringify({ ...(answer ?? {}), _reelforgeSeal: { ...seal, mac: createHmac('sha256', key).update(canonical).digest('hex') } });
+  const stored = typeof r.lastSuccessAt === 'number' ? last.getTime() : at;
+  db.prepare('UPDATE "LicenceState" SET answer = ?, lastSuccessAt = ?, lastCheckedAt = ? WHERE rowid = ?').run(sealed, stored, stored, r.id);
+}
+console.log(`last successful check set to ${at} in ${rows.length} row(s), sealed again`);
+JS
+chmod 644 "$W/age.mjs"
+# age DAYS: stop the server; the last successful check becomes DAYS days past the end of the grace period.
+age() { srv_rm; local args=(--rm --user 0 -v "$P-data3:/data" -v "$W/age.mjs:/age.mjs:ro" -e SECRET="$SECRET" -e GRACE_MS="$grace_ms" -e DAYS_PAST="$1" --entrypoint node "$IMG_E2E" --no-warnings)
+  docker run "${args[@]}" /age.mjs 2>&1 || docker run "${args[@]}" --experimental-sqlite /age.mjs 2>&1; }
+note "$(age -1)"
+VOL=$P-data3 srv "$IMG_E2E"; recheck >/dev/null
+g=$(cl licence); echo "$g" | jq -e '.status == "grace" and .renderAllowed == true' >/dev/null
+ok $? "last confirmed a day before the grace period ends, licence server still down: grace until $(echo "$g" | jq -r .graceUntil)" "$g"
+passes; ok $? "renders keep working on the last day of the grace period"
+note "$(age 1)"
+VOL=$P-data3 srv "$IMG_E2E"; recheck >/dev/null
+g=$(cl licence); echo "$g" | jq -e '.status == "invalid" and .reason == "grace_expired" and .renderAllowed == false' >/dev/null
+ok $? "last confirmed a day longer ago than the grace period, licence server still down: grace_expired" "$g"
+refused; ok $? "renders stop after the grace period ($(field '.body.error.code' < "$W/last.json"))"
 admin /_admin/mode '{"mode":"normal"}' >/dev/null
 
 echo "== J. Fake licence server at the real BuildBase address (image with the published defaults)"
