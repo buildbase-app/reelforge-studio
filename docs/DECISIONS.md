@@ -3363,3 +3363,14 @@ servers, and only work kept behind a service RenderWeld runs survives a patched 
 *Rejected:* keeping tsx and the sources (D-040's reason, "public source anyway", no longer holds for the image);
 one bundle that inlines npm packages too (it would merge LGPL code into ours and break packages that find their own
 files).
+
+### D-146 --- Tool names and the /v1 routes are stable through 1.x
+
+**Status:** DECIDED (owner, 2026-12-01; reversible only in a new major version). Number assigned at merge. Updates
+D-014's and D-018's "experimental until v1.0".\
+**Decision:** with RenderWeld 1.0.0 released, MCP tool names and the REST routes under `/v1` are stable for every
+1.x release: a rename or removal comes only in a new major version. The server card marks the server and each tool
+`stable`, `get_capabilities` reports `mcpToolsStatus: 'stable'`, and the MCP instructions and docs say "stable
+through 1.x". Breaking manifest changes keep their own rule: a new `schemaVersion` with an automatic migration.
+*Why:* "experimental until v1.0" was out of date once v1.0.0 shipped, and integrators need to know what they can
+rely on.

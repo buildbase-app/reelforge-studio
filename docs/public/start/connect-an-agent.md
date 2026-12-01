@@ -15,7 +15,7 @@ Every agent talks to **your** server with an API key you create.
   same machine. Streamable HTTP, stateless, JSON responses.
 - Auth: `Authorization: Bearer rf_...` on every request.
 - Server card: `GET /.well-known/mcp.json` (no auth) lists the tools, resources
-  and prompts. Tool names are **experimental until v1.0**.
+  and prompts. Tool names are **stable through 1.x**.
 
 Create a key with only the scopes the agent needs:
 

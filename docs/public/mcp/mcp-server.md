@@ -20,7 +20,7 @@ model and needs no AI provider.
 | Auth | `Authorization: Bearer rf_...`, the same API keys and scopes as REST |
 | Server card | `GET /.well-known/mcp.json` (no auth) |
 | Tools | Grouped in the [MCP tool reference](/docs/mcp/tools), generated from the server |
-| Status | Tool names are experimental until v1.0 |
+| Status | Tool names are stable through 1.x |
 
 Setting up a client: [Connect an agent](/docs/start/connect-an-agent).
 
