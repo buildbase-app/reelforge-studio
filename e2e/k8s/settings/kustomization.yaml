@@ -9,7 +9,7 @@ resources:
   - api-nodeport.yaml
   - networkpolicy-e2e.yaml
 images:
-  - name: ghcr.io/buildbase-app/reelforge-studio
+  - name: docker.io/renderweld/renderweld
     newName: reelforge-studio
     newTag: keda-e2e
 configurations:

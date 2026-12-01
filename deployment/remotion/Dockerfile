@@ -9,7 +9,7 @@
 #   engines.remotion.licenseKey=<your key> (secret; set it at runtime, never in this file).
 #
 #   mkdir remotion
-#   docker run --rm docker.io/renderweld/renderweld:<the version you run> renderweld init remotion | tar -x -C remotion
+#   docker run --rm docker.io/renderweld/renderweld:latest renderweld init remotion   # or the version you run | tar -x -C remotion
 #   docker build -t renderweld-remotion remotion
 #
 # (`renderweld init remotion` sets RENDERWELD_IMAGE below to the image it came from.)

@@ -64,8 +64,8 @@ kind: Kustomization
 resources:
   - ../../deployment/kubernetes/keda          # or ../../deployment/kubernetes for the CPU HPA
 images:
-  - name: ghcr.io/buildbase-app/reelforge-studio
-    newTag: "0.1.0"
+  - name: docker.io/renderweld/renderweld
+    newTag: "latest"
 patches:
   - target: { kind: ConfigMap, name: reelforge }
     patch: |-
@@ -136,7 +136,7 @@ app = "reelforge-studio"
 primary_region = "fra"
 
 [build]
-  image = "ghcr.io/buildbase-app/reelforge-studio:0.1.0"
+  image = "docker.io/renderweld/renderweld:latest"
 
 [env]
   RENDERWELD_PUBLIC_URL = "https://reelforge-studio.fly.dev"

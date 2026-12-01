@@ -403,7 +403,7 @@ spec:
       localhostProfile: reelforge-chrome.json   # or RuntimeDefault, with the opt-out RENDERWELD_CHROMIUM_NO_SANDBOX=1
   containers:
     - name: reelforge
-      image: docker.io/renderweld/renderweld:<version>
+      image: docker.io/renderweld/renderweld:latest
       securityContext:
         allowPrivilegeEscalation: false
         readOnlyRootFilesystem: true
@@ -540,7 +540,7 @@ the runtime hardening, and (with the repository secret
 with ffprobe, and the deactivation (`e2e/docker/published-render.sh`).
 
 ```bash
-cosign verify docker.io/renderweld/renderweld:<version> \
+cosign verify docker.io/renderweld/renderweld:latest \
   --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/release-image.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 cosign verify-attestation --type cyclonedx \

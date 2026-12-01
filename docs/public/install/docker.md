@@ -36,13 +36,14 @@ needed to pull). The same image, with the same digest and signature, is also at
 `ghcr.io/buildbase-app/renderweld` on GitHub Container Registry if you would rather pull
 from there or Docker Hub's pull limit for anonymous users (100 pulls per 6 hours per IP
 address) gets in your way; use either name in every command below. Both are tagged with each version
-(`0.9.0`) and its minor version (`0.9`); from 1.0 on, also with the major
-version (`1`) and `latest`. Pin a full version. It hands out
+(for example `0.9.0`), its minor version (`0.9`) and `latest`, which always
+points at the newest release; from 1.0 on, also with the major version (`1`). The
+commands on this page use `latest`. The image hands out
 its own install files, so you need nothing else:
 
 ```bash
 mkdir renderweld && cd renderweld
-docker run --rm docker.io/renderweld/renderweld:0.9.0 renderweld init | tar -x   # docker-compose.yml, chrome.json, .env.example
+docker run --rm docker.io/renderweld/renderweld:latest renderweld init | tar -x   # docker-compose.yml, chrome.json, .env.example
 cp .env.example .env
 echo "RENDERWELD_SECRET_KEY=$(openssl rand -base64 32)" >> .env        # keep a copy
 docker compose up -d
@@ -50,8 +51,9 @@ docker compose ps                                                     # renderwe
 docker compose exec renderweld renderweld keys create --name owner --scopes owner
 ```
 
-`docker-compose.yml` runs the version you took it from (`image:
-docker.io/renderweld/renderweld:0.9.0`). Instead of the CLI you can set the first owner key
+`docker-compose.yml` is pinned to the exact version you took it from (its
+`image:` line names that version, not `latest`), so your install stays on that
+version until you update it. Instead of the CLI you can set the first owner key
 before the first start:
 `echo "RENDERWELD_BOOTSTRAP_KEY=rf_$(openssl rand -hex 24)" >> .env`. It is stored
 hashed when no key exists yet.
@@ -72,7 +74,7 @@ docker run -d --name renderweld -p 127.0.0.1:4321:4321 --shm-size=1g \
   --security-opt seccomp=chrome.json -e RENDERWELD_CHROMIUM_NO_SANDBOX=0 \
   -e RENDERWELD_SECRET_KEY="$(openssl rand -base64 32)" \
   -v renderweld-data:/data \
-  docker.io/renderweld/renderweld:0.9.0
+  docker.io/renderweld/renderweld:latest
 docker exec renderweld renderweld keys create --name owner --scopes owner
 ```
 
@@ -112,15 +114,15 @@ so use cosign 3 or later (cosign 2 does not find it). Check an image before you 
 
 ```bash
 # Check that the image is the official, signed RenderWeld build
-cosign verify docker.io/renderweld/renderweld:0.9.0 \
+cosign verify docker.io/renderweld/renderweld:latest \
   --certificate-identity 'https://github.com/buildbase-app/reelforge-studio/.github/workflows/release-image.yml@refs/heads/main' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
 # Optional: the software bill of materials (SPDX) attached to it
-docker buildx imagetools inspect docker.io/renderweld/renderweld:0.9.0 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect docker.io/renderweld/renderweld:latest --format '{{ json .SBOM }}'
 ```
 
-Use the version you run in place of `0.9.0`. The check accepts only a signature
+To check the version you run, use its tag in place of `latest`. The check accepts only a signature
 made by the release workflow: an image pushed by anyone else fails it. Run the
 image by the digest the check prints (`docker.io/renderweld/renderweld@sha256:...`), not by
 the tag. An image that fails this check is not an official RenderWeld build.
@@ -204,11 +206,12 @@ older server refuses a newer database schema.
 
 ## Updating
 
-Take the new version's `docker-compose.yml` from its image (your `.env` stays as
-it is) and start it:
+Take the newest version's `docker-compose.yml` from its image (your `.env` stays as
+it is) and start it. `--pull always` fetches the newest `latest`, not a copy you
+pulled before:
 
 ```bash
-docker run --rm docker.io/renderweld/renderweld:NEW_VERSION renderweld init | tar -x docker-compose.yml   # for example 0.9.1
+docker run --rm --pull always docker.io/renderweld/renderweld:latest renderweld init | tar -x docker-compose.yml
 docker compose up -d
 ```
 

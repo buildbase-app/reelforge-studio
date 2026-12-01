@@ -54,7 +54,7 @@ spec:
             localhostProfile: reelforge-chrome.json
         containers:
           - name: reelforge
-            image: ghcr.io/buildbase-app/reelforge-studio
+            image: docker.io/renderweld/renderweld
             imagePullPolicy: IfNotPresent
             env:
               - { name: RENDERWELD_ROLE, value: worker }

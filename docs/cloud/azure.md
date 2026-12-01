@@ -149,7 +149,7 @@ add an egress rule for its address. Azure Managed Redis listens on another port
 
    ```bash
    az containerapp create -n reelforge-api -g reelforge --environment reelforge-env \
-     --image ghcr.io/buildbase-app/reelforge-studio:0.1.0 \
+     --image docker.io/renderweld/renderweld:latest \
      --user-assigned $IDENTITY_ID --ingress external --target-port 4321 \
      --min-replicas 1 --max-replicas 5 --cpu 1 --memory 2Gi \
      --secrets "database-url=keyvaultref:https://acme-kv.vault.azure.net/secrets/database-url,identityref:$IDENTITY_ID" \

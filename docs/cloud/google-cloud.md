@@ -206,7 +206,7 @@ Cloud Run fits the api well and the workers with care.
 
 ```bash
 gcloud run deploy reelforge-api \
-  --image=ghcr.io/buildbase-app/reelforge-studio:0.1.0 \
+  --image=docker.io/renderweld/renderweld:latest \
   --execution-environment=gen2 --no-cpu-throttling \
   --min-instances=1 --max-instances=5 --cpu=1 --memory=2Gi --timeout=3600 \
   --port=4321 --service-account=reelforge@PROJECT_ID.iam.gserviceaccount.com \

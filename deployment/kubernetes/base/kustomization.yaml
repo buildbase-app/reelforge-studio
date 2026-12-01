@@ -19,5 +19,5 @@ resources:
   - pdb.yaml
   - networkpolicy.yaml # default deny + an allowlist you edit (#305, docs/DEPLOY.md "Network policy")
 images:
-  - name: ghcr.io/buildbase-app/reelforge-studio
-    newTag: "0.1.0" # pin the release you tested (or a digest)
+  - name: docker.io/renderweld/renderweld
+    newTag: "latest" # the newest release; to stay on one version, set the version you tested (or a digest)

@@ -1,0 +1,118 @@
+name: Move latest
+
+# Points the `latest` tag at a version release-image.yml already published, in both registries,
+# without rebuilding anything. Use it when a release ran with "Also move the latest tag" unticked
+# (for example the 0.9.0 test release) and that version should now be what `latest` installs.
+#
+# Run by hand: Actions > Move latest > Run workflow, from main, with the version (for example 0.9.0).
+#
+#   - the version must be a stable release (X.Y.Z, no pre-release suffix), and no newer stable
+#     version may be published, so `latest` never moves backwards (a newer tag whose image is
+#     not published yet, like v1.0.0 waiting for its release, does not count)
+#   - Docker Hub and GitHub Container Registry must serve the same digest for it
+#   - that digest must carry the release workflow's cosign signature in both registries
+#   - then `latest` is pointed at that digest in both, and checked
+#
+# The signature belongs to the digest, so `cosign verify <image>:latest` works as before.
+# Same settings as release-image.yml (DOCKERHUB_USERNAME, DOCKERHUB_TOKEN, RELEASE_IMAGE, GHCR_IMAGE).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Published version to make latest, for example 0.9.0'
+        required: true
+        type: string
+
+concurrency:
+  group: release-image
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  move:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/release-image.yml@refs/heads/main
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check the run and the version
+        env:
+          VERSION_IN: ${{ inputs.version }}
+          IMAGE_VAR: ${{ vars.RELEASE_IMAGE }}
+          MIRROR_VAR: ${{ vars.GHCR_IMAGE }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "Run this workflow from main, not $GITHUB_REF."
+          version=${VERSION_IN#v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "version must be a stable release like 0.9.0 (no pre-release suffix), not \"$VERSION_IN\"."
+          git rev-parse -q --verify "refs/tags/v$version^{commit}" >/dev/null || fail "There is no tag v$version."
+          image=${IMAGE_VAR:-docker.io/renderweld/renderweld}; image=${image,,}
+          [[ "$image" =~ ^docker\.io/[a-z0-9._-]+/[a-z0-9._-]+$ ]] || fail "RELEASE_IMAGE must be written as docker.io/<namespace>/<name>, not \"$image\"."
+          mirror=${MIRROR_VAR:-ghcr.io/$GITHUB_REPOSITORY_OWNER/renderweld}; mirror=${mirror,,}
+          [[ "$mirror" =~ ^ghcr\.io/[a-z0-9._-]+/[a-z0-9._-]+$ ]] || fail "GHCR_IMAGE must be written as ghcr.io/<owner>/<name>, not \"$mirror\"."
+          { echo "VERSION=$version"; echo "IMAGE=$image"; echo "MIRROR=$mirror"; } >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: docker.io
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Newest published release
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          # Same rule as release-image.yml: a newer tag counts only once its image is published,
+          # so a v1.0.0 tag that waits for its release does not keep latest from 0.9.x.
+          # Only "not found" counts as unpublished; any other registry error stops the run.
+          for t in $(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V -r); do
+            [ "$t" = "v$VERSION" ] && break
+            if out=$(docker buildx imagetools inspect "$IMAGE:${t#v}" 2>&1); then
+              fail "$IMAGE:${t#v} is published and newer than $VERSION, so latest would move backwards."
+            fi
+            grep -qiE 'not found|manifest unknown' <<< "$out" || fail "could not check whether $IMAGE:${t#v} is published: $out"
+            echo "$t is tagged but not published; skipping it"
+          done
+      - name: Same digest in both registries
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          DIGEST=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "$IMAGE:$VERSION is not published."
+          got=$(docker buildx imagetools inspect "$MIRROR:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          [ "$got" = "$DIGEST" ] || fail "$MIRROR:$VERSION is $got, not $DIGEST as on Docker Hub."
+          echo "DIGEST=$DIGEST" >> "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Signed by the release workflow, in both registries
+        run: |
+          for r in "$IMAGE" "$MIRROR"; do
+            cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$r@$DIGEST" > /dev/null
+            echo "verified $r@$DIGEST"
+          done
+      - name: Point latest at it and check
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          for r in "$IMAGE" "$MIRROR"; do docker buildx imagetools create -t "$r:latest" "$r@$DIGEST"; done
+          for r in "$IMAGE" "$MIRROR"; do
+            got=$(docker buildx imagetools inspect "$r:latest" --format '{{json .Manifest}}' | jq -r .digest)
+            [ "$got" = "$DIGEST" ] || fail "$r:latest points at $got, not $DIGEST"
+          done
+          {
+            echo "### latest is now $VERSION ($DIGEST)"
+            echo
+            for r in "$IMAGE" "$MIRROR"; do echo "- \`$r:latest\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"
