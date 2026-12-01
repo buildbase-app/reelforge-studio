@@ -10,6 +10,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+        # The render engines are pinned on purpose: a Remotion bump must move REMOTION_VERSION,
+        # deployment/remotion and customers' own licensed installs together, and a HyperFrames
+        # bump needs its network isolation re-read. They arrive as their own PRs, outside the group.
+        exclude-patterns: ['remotion', '@remotion/*', 'react', 'react-dom', 'hyperframes']
     labels: ['dependencies']
   - package-ecosystem: github-actions
     directory: /

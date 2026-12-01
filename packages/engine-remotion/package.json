@@ -17,11 +17,11 @@
     "@renderweld/project-schema": "workspace:*"
   },
   "devDependencies": {
-    "@remotion/bundler": "4.0.547",
-    "@remotion/renderer": "4.0.547",
-    "@types/react": "^19.3.3",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "remotion": "4.0.547"
+    "@remotion/bundler": "4.0.545",
+    "@remotion/renderer": "4.0.545",
+    "@types/react": "^19.0.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.545"
   }
 }
