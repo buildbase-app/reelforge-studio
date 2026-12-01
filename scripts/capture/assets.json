@@ -144,7 +144,7 @@
       "siteUrl": "https://reelforge-dev.buildbase.app",
       "slug": "commercial-purchase-stripe-checkout",
       "theme": "light",
-      "title": "Stripe Checkout with the test card 4242 4242 4242 4242 (email hidden)",
+      "title": "Stripe Checkout with a Stripe test card (email hidden)",
       "url": "https://storage.googleapis.com/buildbase/orgs/6b01478bb42d2c444e99fcd8-fsyqdskf/assets/file-1795338575625-185030396.webp",
       "width": 1280
     },
@@ -7327,7 +7327,7 @@
         },
         {
           "at": 133.4,
-          "text": "Pay with the Stripe test card 4242 4242 4242 4242 (any future date, any CVC)"
+          "text": "Pay with a Stripe test card (any future date, any CVC)"
         },
         {
           "at": 145.6,
