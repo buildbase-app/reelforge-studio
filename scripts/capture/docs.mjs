@@ -69,7 +69,7 @@ The test site is https://reelforge-dev.buildbase.app (BuildBase development envi
   // Flows: the steps as seen in the recording, then the signed-in pages.
   const flows = [...new Set(all.filter((e) => e.group === 'flow').map((e) => e.flow))];
   if (flows.length) {
-    out.push(`## Signed in on the test site\n\nTwo flows, each with a fresh \`+test\` account: claiming the free Personal licence, and buying the Studio tier of the Commercial licence with Stripe's test card 4242 4242 4242 4242. Both are also recorded as [walkthrough videos](/docs/screenshots/walkthroughs). Emails, passwords and licence keys are masked.\n`);
+    out.push(`## Signed in on the test site\n\nTwo flows, each with a fresh \`+test\` account: claiming the free Personal licence, and buying the Studio tier of the Commercial licence with a Stripe test card. Both are also recorded as [walkthrough videos](/docs/screenshots/walkthroughs). Emails, passwords and licence keys are masked.\n`);
     for (const flow of flows) {
       const steps = all.filter((e) => e.group === 'flow' && e.flow === flow);
       out.push(`### ${flow === 'personal-claim' ? 'Claim a free Personal licence' : 'Buy a Commercial licence'}\n`);
