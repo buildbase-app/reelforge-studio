@@ -221,8 +221,8 @@ async function commercialFlow({ page, site, step, snap, debugDir }) {
   const opt = await f.$('#payment-linkOptInInput, #enableStripePass');
   if (opt && (await opt.isChecked().catch(() => false))) await opt.click({ force: true }).catch(() => {});
   await page.waitForTimeout(1000);
-  await snap('stripe-checkout', 'Stripe Checkout with the test card 4242 4242 4242 4242 (email hidden)');
-  step('Pay with the Stripe test card 4242 4242 4242 4242 (any future date, any CVC)');
+  await snap('stripe-checkout', 'Stripe Checkout with a Stripe test card (email hidden)');
+  step('Pay with a Stripe test card (any future date, any CVC)');
   let pay = null;
   for (const fr of page.frames()) {
     for (const cand of [fr.locator('button.SubmitButton, button[data-testid=hosted-payment-submit-button]'), fr.getByRole('button', { name: /^Pay$/ })]) {
