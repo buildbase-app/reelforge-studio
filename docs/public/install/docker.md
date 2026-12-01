@@ -36,8 +36,8 @@ needed to pull). The same image, with the same digest and signature, is also at
 `ghcr.io/buildbase-app/renderweld` on GitHub Container Registry if you would rather pull
 from there or Docker Hub's pull limit for anonymous users (100 pulls per 6 hours per IP
 address) gets in your way; use either name in every command below. Both are tagged with each version
-(for example `0.9.0`), its minor version (`0.9`) and `latest`, which always
-points at the newest release; from 1.0 on, also with the major version (`1`). The
+(for example `1.0.0`), its minor version (`1.0`), its major version (`1`) and
+`latest`, which always points at the newest release. The
 commands on this page use `latest`. The image hands out
 its own install files, so you need nothing else:
 

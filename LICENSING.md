@@ -3,7 +3,7 @@
 > **Status: draft, pending legal review.** The licence text in `LICENSE.md` is
 > the unmodified PolyForm Noncommercial License 1.0.0. The commercial terms,
 > trademark policy and contributor agreement below are plain-language drafts
-> that a lawyer must review before launch. Nothing here is legal advice.
+> that a lawyer must still review. Nothing here is legal advice.
 
 RenderWeld is **source-available**, not open source. You can read every line of
 it. It is developed, maintained and licensed by **Jagodana LLC**. What you may
