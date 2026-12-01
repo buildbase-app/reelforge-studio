@@ -408,8 +408,8 @@ importers:
         specifier: 19.2.3
         version: 19.2.3(react@19.2.3)
       remotion:
-        specifier: 4.0.545
-        version: 4.0.545(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        specifier: 4.0.547
+        version: 4.0.547(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
 
   packages/media-pipeline:
     dependencies:
@@ -3724,6 +3724,12 @@ packages:
 
   remotion@4.0.545:
     resolution: {integrity: sha512-8WHeKZWm4wHsji45eeDJbXdnvecljCP+YR9xv71On1xNrrJzk1Y2YvwqVPAdRXebff+CZw3555AABPw8lzV1Yw==}
+    peerDependencies:
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
+
+  remotion@4.0.547:
+    resolution: {integrity: sha512-71q/xWImdmMIpqp7nebkrRszltpwROrzxPbwnteDbR8S0Ny0WNCMuP/B/Zz4nHMdR687aiyx08ssL3zmw2yGmQ==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -7703,6 +7709,11 @@ snapshots:
   reinterval@1.1.0: {}
 
   remotion@4.0.545(react-dom@19.2.3(react@19.2.3))(react@19.2.3):
+    dependencies:
+      react: 19.2.3
+      react-dom: 19.2.3(react@19.2.3)
+
+  remotion@4.0.547(react-dom@19.2.3(react@19.2.3))(react@19.2.3):
     dependencies:
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
