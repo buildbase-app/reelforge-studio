@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@remotion/bundler": "4.0.545",
-    "@remotion/renderer": "4.0.545",
+    "@remotion/renderer": "4.0.547",
     "@types/react": "^19.0.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
