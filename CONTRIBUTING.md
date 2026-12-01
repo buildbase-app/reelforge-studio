@@ -1,4 +1,4 @@
-# Contributing to ReelForge Studio
+# Contributing to RenderWeld
 
 Thanks for helping. These rules apply to **everyone: maintainers, outside
 contributors and AI coding agents** (ours and yours). Pull requests that do
@@ -109,23 +109,23 @@ draft PRs, all checks green, disclosure filled, and a human merge.
 
 ## 6. Licence of contributions
 
-ReelForge Studio is **source-available** under two licences (see
+RenderWeld is **source-available** under two licences (see
 [LICENSING.md](LICENSING.md)): the PolyForm Noncommercial License 1.0.0 for
-everyone, and a paid ReelForge Commercial License. To accept your contribution we
+everyone, and a paid RenderWeld Commercial License. To accept your contribution we
 need the right to offer it under both. **Contributor licence agreement (draft,
 pending legal review):** by opening a pull request you confirm that:
 
 1. you wrote the contribution, or have the right to submit it;
-2. you grant BuildBase a perpetual, worldwide, non-exclusive, royalty-free,
+2. you grant Jagodana LLC a perpetual, worldwide, non-exclusive, royalty-free,
    irrevocable licence to use, modify, sublicense and distribute your
    contribution under any licence, including the PolyForm Noncommercial License
-   and the ReelForge Commercial License;
+   and the RenderWeld Commercial License;
 3. you grant a patent licence for any of your patent claims that your
    contribution necessarily infringes;
 4. you keep the copyright in your contribution.
 
-A CLA bot will ask outside contributors to sign before their first merge. The
-name "ReelForge" and its logo are not licensed (see [TRADEMARK.md](TRADEMARK.md)).
+Until a signed contributor licence agreement is in place, we do not merge code
+from outside contributors. The name "RenderWeld" and its logo are not licensed (see [TRADEMARK.md](TRADEMARK.md)).
 
 ## 7. Development
 

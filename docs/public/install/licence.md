@@ -14,7 +14,7 @@ decides how you may use it.
 
 | You want to... | You need |
 | --- | --- |
-| Run it for yourself as a hobby, for study, research or evaluation | A free **Personal** key (PolyForm Noncommercial 1.0.0) |
+| Run it for yourself as a hobby, or for study, research or testing with no commercial use planned | A free **Personal** key (PolyForm Noncommercial 1.0.0) |
 | Make videos for anything that earns money: a monetised channel, client work, ads, a business | A **Commercial** licence (one-time, per deployment) |
 | Share copies or forks, changed or not, for noncommercial use | Allowed under PolyForm Noncommercial, with `LICENSE.md` and `NOTICE` in each copy |
 | Sell it, host it as a service for others, or use the RenderWeld name for a fork | Not permitted |

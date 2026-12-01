@@ -5,7 +5,7 @@
 > follows it. Nothing here is legal advice.
 
 **Version:** 1.0. **Effective date:** the date this version is first offered
-for sale, shown next to it at <https://renderweld.com/licence>.
+for sale, shown at <https://renderweld.com/licence>.
 
 RenderWeld is source-available: anyone may read its code. This licence is
 between **Jagodana LLC**, 1021 E Lincolnway, 7463, Cheyenne, WY 82001, United
@@ -13,24 +13,46 @@ States ("we", "us"), and the person or organisation that bought a RenderWeld
 Commercial License ("you"). Noncommercial use is covered separately, by the
 PolyForm Noncommercial License 1.0.0 in `LICENSE.md`.
 
-1. **Grant.** For as long as your licence is valid, we grant you a
-   non-exclusive, non-transferable licence to install, run and modify
-   RenderWeld for your own commercial purposes, on up to the number of
-   deployments your licence key allows.
+By buying a Commercial licence or activating a Commercial licence key, you
+accept this licence. If you accept for an organisation, you confirm you may
+bind it.
+
+1. **Grant.** For as long as your licence is valid, and on condition that you
+   keep to sections 2.2, 2.3 and 3, we grant you a non-exclusive,
+   non-transferable licence to install, run, copy as needed to run and back
+   up, and modify RenderWeld for your own commercial purposes, on up to the
+   number of deployments your licence key allows. Your employees and
+   contractors may use it on your behalf, and you are responsible for what
+   they do. The licence to modify does not include the right to change, remove
+   or bypass the licence-key check or any other licensing feature; a copy
+   changed in that way is not licensed under this licence.
 2. **Deployments and licence keys.**
    1. A **deployment** is one RenderWeld database and every server, machine
       or container that uses it, however many API and worker containers it
       runs. A second database (for example another region or a staging copy)
       is a second deployment.
-   2. Each deployment must activate with your Commercial licence key.
-   3. You must not, and must not help or allow anyone else to: (i) move,
-      change, disable, remove, circumvent, emulate or interfere with the
-      licence-key check or any other licensing feature of RenderWeld, in the
+   2. Each deployment must activate with your Commercial licence key. The
+      licence-key check needs our licence server: a deployment checks its key
+      when it activates and then once a day. If it cannot reach the licence
+      server, renders keep working for 14 days after the last successful
+      check; after that, new renders and previews pause until a check
+      succeeds.
+   3. You must not, and must not help or allow anyone else to: (i) disable,
+      remove, bypass, circumvent, emulate or interfere with the licence-key
+      check or any other licensing feature of RenderWeld (the parts of
+      RenderWeld that check a licence key and act on the result), in the
       released images or in a modified or self-built copy, including by
-      pointing RenderWeld at a licence server other than ours or by altering
-      stored licence data; (ii) share, publish, sell or transfer a licence
-      key, or use a key on more deployments than it allows; (iii) make or
-      distribute anything whose purpose is to do either.
+      changing a setting or build option to turn the check off, by pointing
+      RenderWeld at a licence server other than ours, by forging, replaying or
+      altering licence-server answers or stored licence data, or by setting
+      the system clock back; (ii) share, publish, sell, rent or transfer a
+      licence key, use a key on more deployments than it allows, or let anyone
+      use it except on your behalf; (iii) make, publish or distribute a key
+      generator, patch, modified build, tool or instructions whose purpose is
+      to do either. This section applies to your commercial use and to the
+      copies you use commercially. It does not limit what the PolyForm
+      Noncommercial License allows for noncommercial purposes, and section 2.4
+      applies in every case.
    4. Commercial use of RenderWeld without a valid Commercial licence key for
       each deployment is unlicensed use, whether or not the licence-key check
       is running, has been removed or reports a valid licence. A Personal
@@ -74,12 +96,24 @@ PolyForm Noncommercial License 1.0.0 in `LICENSE.md`.
     must stop using RenderWeld commercially. You may ask for a full refund
     within 14 days of your purchase, as the refund policy at
     <https://renderweld.com/refund> describes. When a purchase is refunded,
-    its licence ends and its licence keys stop working.
+    its licence ends and its licence keys stop working. Sections 2.4, 2.5, 12,
+    13 and 15 continue to apply after this licence ends.
 11. **Confirmation.** Once a year, on 30 days' written notice, we may ask you
     to confirm in writing how many deployments you run.
-12. **No warranty; limitation of liability.** RenderWeld is provided as is,
-    without warranty of any kind. To the extent the law allows, our total
-    liability is limited to the amount you paid for the licence.
+12. **No warranty; limitation of liability.** RenderWeld is provided **as
+    is**, without warranty of any kind, express or implied, including
+    merchantability, fitness for a particular purpose and non-infringement. To
+    the extent the law allows, we are not liable for indirect, incidental,
+    special or consequential damages, or for lost profits, revenue, data or
+    goodwill, and our total liability under this licence is limited to the
+    amount you paid for the licence. These limits do not apply to liability
+    the law does not allow us to limit, such as for fraud, for intentional or
+    grossly negligent conduct, or for death or personal injury caused by
+    negligence. If you are a consumer, nothing in this licence limits the
+    rights you have by law, for example that RenderWeld matches its
+    description and is of satisfactory quality, or our liability under the law
+    where you live for damage it causes to your device or other digital
+    content.
 13. **Governing law.** This licence is governed by the laws of the State of
     Wyoming, United States, without regard to its conflict-of-law rules, and
     disputes are resolved in the state or federal courts located in Wyoming,
@@ -87,8 +121,19 @@ PolyForm Noncommercial License 1.0.0 in `LICENSE.md`.
     consumer, you also keep the protection of the mandatory laws of the
     country where you live.
 14. **Versions of this licence.** The version of this licence you accepted at
-    purchase applies to your licence. Every version stays available at its own
-    address, listed at <https://renderweld.com/licence>.
+    purchase applies to your licence. We keep every version available; the
+    licence summary at <https://renderweld.com/licence> links to each one.
+15. **General.** For your commercial use, this licence applies instead of the
+    PolyForm Noncommercial License; nothing here limits that licence for
+    noncommercial use. Nothing in this licence limits the rights that a
+    third-party component's own licence gives you for that component. We keep
+    all rights we do not grant here. If this licence and the terms of service
+    say different things about the RenderWeld software, this licence applies.
+    This licence, the terms of service and the refund policy are the whole
+    agreement about your Commercial licence. If a court finds part of this
+    licence unenforceable, the rest still applies. We may transfer this
+    licence to a business that takes over RenderWeld; your rights under it
+    stay the same.
 
 Questions about this licence: <terms@renderweld.com>. Tiers and prices:
 <https://renderweld.com/pricing>.

@@ -1,5 +1,5 @@
 Required Notice: Copyright (c) 2026 Jagodana LLC (https://renderweld.com). All rights reserved except as licensed.
 Required Notice: RenderWeld is source-available under the PolyForm Noncommercial License 1.0.0 (LICENSE.md) for noncommercial use only. Any commercial use needs a RenderWeld Commercial License for each deployment: https://renderweld.com/pricing
 Required Notice: "RenderWeld" and the RenderWeld logo are trademarks of Jagodana LLC and are not licensed under LICENSE.md. See TRADEMARK.md.
-Required Notice: Remotion is not included in RenderWeld and is not licensed under either RenderWeld licence. Customers who add the optional Remotion engine install it themselves, under their own Remotion licence: https://remotion.dev/license
+Required Notice: The official RenderWeld image does not include Remotion. Remotion is not licensed under either RenderWeld licence. If you add the optional Remotion engine, or build RenderWeld from source with its development dependencies, Remotion's own licence applies to you: https://remotion.dev/license
 Required Notice: Third-party components in RenderWeld keep their own licences. See LICENSES/THIRD_PARTY.md.
