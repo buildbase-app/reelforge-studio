@@ -7,7 +7,8 @@
 #
 # Fails when the runtime image carries the repository's tests, docs, e2e or
 # tooling, source maps, build-only dependencies (bundlers, test runner) or
-# package managers, or Remotion (#783); or misses the licence files, the pre-built Motion Canvas bundle,
+# package managers, Remotion (#783) or our TypeScript sources (D-145); or misses the licence files,
+# the compiled server, the pre-built Motion Canvas bundle,
 # the built dashboard, tini, Chrome or the release build's build-info.json. Prints the size.
 set -euo pipefail
 IMAGE=${1:?usage: check-contents.sh IMAGE}
@@ -50,6 +51,13 @@ check_present "NOTICE in the image" '^app/NOTICE$'
 check_present "LICENSES/THIRD_PARTY.md in the image" '^app/LICENSES/THIRD_PARTY\.md$'
 check_present "pre-built Motion Canvas bundle" '^app/packages/engine-motion-canvas/\.prebuilt/motion-canvas/\.source-hash$'
 check_present "built dashboard (D-115)" '^app/apps/dashboard/dist/index\.html$'
+# The server ships compiled (D-145, #863): three minified bundles and no TypeScript of ours, except the
+# scene templates the browser bundles are built from and the project schema they import.
+check_present "compiled server: apps/server/dist/main.js" '^app/apps/server/dist/main\.js$'
+check_present "compiled CLI: apps/server/dist/cli.js" '^app/apps/server/dist/cli\.js$'
+src=$(grep -E '^app/(apps|packages)/.*\.[cm]?tsx?$' "$LIST" | grep -v '/node_modules/' \
+  | grep -Ev '^app/packages/(project-schema/src|engine-motion-canvas/scenes|engine-remotion/compositions)/' || true)
+[ -z "$src" ] && ok "no TypeScript sources of the server or packages (D-145)" || bad "TypeScript sources in the image ($(wc -l <<< "$src") files)" "$src"
 check_absent "no dashboard sources or build script (only dist/)" '^app/apps/dashboard/(src|scripts)/|^app/apps/dashboard/build\.ts$'
 check_present "Chrome Headless Shell" '^opt/chrome-headless-shell/chrome-headless-shell$'
 check_present "tini" '^usr/bin/tini$'

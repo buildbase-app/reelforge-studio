@@ -14,3 +14,6 @@ out
 **/*.pem
 **/*.key
 **/.prebuilt
+
+# A local server bundle (scripts/image/bundle-server.mjs); the image compiles its own.
+apps/server/dist

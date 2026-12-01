@@ -116,8 +116,8 @@ srv_rm; docker run -d --name $SRV --network $NET "${HARD[@]}" -v $P-data2:/data 
 echo "== E. The image's own files"
 srv "$IMG_E2E"
 docker exec $SRV sh -c 'echo x > /app/packages/core/build-info.json' 2>/dev/null; [ $? != 0 ]; ok $? "build-info.json is not writable (read-only root)"
-w=$(docker run --rm --network none --entrypoint sh "$IMG_E2E" -c 'for f in /app/packages/core/build-info.json /app/packages/core/src/config/image-edition.ts /app/packages/core/src/licence.ts; do [ -w "$f" ] && echo "$f"; done')
-[ -z "$w" ]; ok $? "build-info.json, image-edition.ts and the licence code are not writable for UID 10001 even without --read-only" "$w"
+w=$(docker run --rm --network none --entrypoint sh "$IMG_E2E" -c 'for f in /app/packages/core/build-info.json /app/apps/server/dist/main.js /app/apps/server/dist/cli.js; do [ -w "$f" ] || [ ! -e "$f" ] && echo "$f"; done')
+[ -z "$w" ]; ok $? "build-info.json and the compiled server (with the release marker and the licence code) exist and are not writable for UID 10001 even without --read-only" "$w"
 
 echo "== F. Forged stored licence state"
 srv "$IMG_E2E"; cl activate "$K_REV" >/dev/null; srv_rm

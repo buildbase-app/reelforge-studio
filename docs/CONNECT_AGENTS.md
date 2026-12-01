@@ -14,7 +14,7 @@ Create a key for the agent with only the scopes it needs:
 
 ```bash
 pnpm keys:create --name claude --scopes read,write,render
-# Docker: docker exec <container> node_modules/.bin/tsx apps/server/src/cli.ts keys create --name claude
+# Docker: docker exec <container> renderweld keys create --name claude
 ```
 
 **Tested:** the official MCP TypeScript SDK client (1.32.2) over Streamable

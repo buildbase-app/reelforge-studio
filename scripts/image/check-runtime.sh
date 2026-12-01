@@ -64,7 +64,7 @@ for d in /data /tmp; do
   docker exec "$name" sh -c "touch '$d/.rw-write-test' && rm '$d/.rw-write-test'" && ok "$d is writable (expected)" || bad "$d is not writable"
 done
 # Without --read-only too: the image's own files belong to root, so the server's user cannot change them.
-w=$(docker run --rm --network none --entrypoint sh "$IMAGE" -c 'for d in /app /app/apps/server/src /app/packages/core /app/packages/core/src/config /usr/local/bin; do touch "$d/.rw-write-test" 2>/dev/null && echo "$d"; done' || true)
+w=$(docker run --rm --network none --entrypoint sh "$IMAGE" -c 'for d in /app /app/apps/server/dist /app/packages/core /usr/local/bin; do touch "$d/.rw-write-test" 2>/dev/null && echo "$d"; done' || true)
 [ -z "$w" ] && ok "the image's code and settings are read-only for UID 10001 even without --read-only" || bad "writable for UID 10001 without --read-only" "$w"
 mnt=$(docker exec "$name" sh -c "grep -E ' /tmp ' /proc/mounts")
 grep -q nosuid <<< "$mnt" && ok "/tmp is mounted nosuid" || bad "/tmp is not nosuid" "$mnt"
