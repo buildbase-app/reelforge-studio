@@ -35,7 +35,7 @@ client).
 3. **One versioned contract.** The project manifest (`schemaVersion`) is the
    only thing agents write. Breaking changes get a new version plus a
    migration. MCP tool names are versioned in the server card and marked
-   `experimental` until v1.0.
+   `stable` through 1.x: they change only in a new major version.
 4. **Self-hosted means self-contained.** Defaults work offline: local
    storage (files on disk, SQLite database), local render, no telemetry. Every network egress is a
    configured provider and is listed in `docs/PRIVACY.md`.
@@ -289,7 +289,7 @@ that was run; "partial" says what is missing.
 | Agent visual review: `get_frames` / `GET /v1/renders/:id/frames` (#379): labelled contact sheet or separate stills, auto / at / every, safe-area overlay | done | `packages/core/test/frames.test.ts` (FRM-01..07), `apps/server/test/frames.test.ts` (FRM-10..13, pixel check per tile). A sheet stored with every render and preview (`contact-sheet.jpg`, `render.contactSheet.*`, `contactSheet` in `get_render_output`, shown in the dashboard): FRM-08, FRM-15..16 (pixel check per tile of the stored sheet), CS-01..02, every output format. Not yet: platform-zone tints from #385, findings drawn on tiles |
 | Picture checks after the encode (#294): frozen and black stretches per render, `render.qa.*`, warn or fail | done (first two gates) | `packages/core/test/videoqa.test.ts` (VQA-01..06); motion energy, loop seam, seek determinism and flashes still open |
 | §7 Server card `/.well-known/mcp.json` | done | |
-| §7 Tool names marked experimental | done | Server card and capabilities |
+| §7 Tool names marked stable through 1.x (owner, 1 Dec 2026) | done | Server card and capabilities |
 | §8 API keys: random 32 bytes, hashed, scopes, CLI, admin API, bootstrap key | done | `RENDERWELD_BOOTSTRAP_KEY` or `_FILE`; CLI `pnpm keys:create` / `renderweld keys create` in Docker (picked up without restart); admin tools create/list/revoke |
 | Enterprise E2 (#65, D-055..D-059): audit log, key lifecycle, idempotency keys | done | Append-only audit log for every admin and write call (REST, MCP, CLI) with key id/name, target, result, IP, user agent, request id; `GET /v1/audit` / `list_audit_events` with filters and JSONL/CSV export; sinks database + stdout + OTLP (+ plugins); retention sweep. Keys: expiry, rotation grace, revoke, per-key rate limit, render quotas, IP allowlist (REST, MCP, CLI). `Idempotency-Key` / `idempotencyKey` on create and render calls. Test cases: docs/providers/audit-and-keys.md |
 | Enterprise E3 (#66, D-070..D-074): outbound events, signed webhooks, notification providers | done (webhook and SMTP emulator-tested; chat and email APIs stub-tested) | Events (job.*, render.ready, licence.state_changed, key.created/revoked, config.changed, audit.entry) to signed Standard Webhooks endpoints, Slack, Discord, Teams and email (SMTP, Resend, Postmark, SES, SendGrid), several at once; database outbox with backoff, dead letter, replay, restart-safe; SSRF guard; secrets encrypted, rotation with overlap; REST, MCP (`create_webhook` ... `replay_webhook_delivery`) and CLI. Test cases: docs/providers/webhooks-and-notifications.md |

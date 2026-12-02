@@ -12,7 +12,7 @@ import { findSkill, skillMarkdown, skillNames, skillsFor, skillsIndex, skillSumm
 
 /**
  * MCP tools are thin wrappers over RenderWeldService (the same methods the REST
- * routes call). Names are experimental until v1.0 (docs/AGENT_PLATFORM.md §7).
+ * routes call). Names are stable through 1.x (docs/AGENT_PLATFORM.md §7).
  */
 
 type Shape = Record<string, z.ZodType>;
@@ -1428,7 +1428,7 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
         `Full guide with a minimal manifest: resource ${resourceUri('guide/workflow')} or prompt make_reel. ` +
         `Rules for each step (brief, timing, layout and safe areas, motion, camera, physical plausibility, sound, voice, captions, sync, brand, review): get_skill or resource ${resourceUri('skills')}. ` +
         'Renders need a valid licence: get_capabilities.licence / get_licence say whether renders are allowed and, if not, what the user must do. ' +
-        'Tools are experimental until v1.0.',
+        'Tool names are stable through 1.x.',
     }
   );
   const ctx = { service, auth, config };
@@ -1692,9 +1692,9 @@ export function serverCard(service: RenderWeldService, config: ServerConfig) {
         ? { oauth: { issuer: config.resolved.config.security.oauth.issuer, resourceMetadata: resourceMetadataUrl(config.resolved.config.security.oauth.audience ?? `${base}/mcp`) } }
         : {}),
     },
-    status: 'experimental',
+    status: 'stable',
     schemaVersion: SCHEMA_VERSION,
-    tools: TOOLS.map((t) => ({ name: t.name, title: t.title, scope: t.scope, status: 'experimental' })),
+    tools: TOOLS.map((t) => ({ name: t.name, title: t.title, scope: t.scope, status: 'stable' })),
     resources: RESOURCES.map((r) => resourceUri(r.path)),
     prompts: ['brief_intake', 'make_reel', 'plan_reel', 'review_reel'],
     rest: { base: `${base}/v1`, capabilities: `${base}/v1/capabilities` },

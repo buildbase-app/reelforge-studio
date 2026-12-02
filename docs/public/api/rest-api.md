@@ -160,6 +160,6 @@ works without a key for about an hour, for a browser or `curl`.
 
 ## Versioning
 
-The API is `v1` and **experimental until v1.0**: routes and the manifest may
-still change. Breaking manifest changes get a new `schemaVersion` with an
+The API is `v1` and **stable through RenderWeld 1.x**: routes and tool names
+change only in a new major version. Breaking manifest changes get a new `schemaVersion` with an
 automatic migration (v0.1 files are migrated to v0.2 today).

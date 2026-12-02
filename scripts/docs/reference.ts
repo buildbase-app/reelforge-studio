@@ -213,7 +213,7 @@ export function renderToolsDoc(): string {
     GENERATED,
     '',
     `RenderWeld offers **${TOOLS.length} tools** at \`/mcp\`, generated here from the server's tool registry.`,
-    'Every tool has a REST equivalent under `/v1` with the same scope. Tool names are **experimental until v1.0**.',
+    'Every tool has a REST equivalent under `/v1` with the same scope. Tool names and the `/v1` routes are **stable through 1.x**: they change only in a new major version.',
     'Errors come back as a tool result with `isError: true` and `{ "error": { "code", "message", "details" } }`.',
     '',
     '| Group | Tools |',
