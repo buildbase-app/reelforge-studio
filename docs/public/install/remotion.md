@@ -31,9 +31,10 @@ check inside it (no network) finds Remotion 4.0.545 and the pre-built bundle.
 
 Remotion's own licence decides this, so read it before you turn the engine on:
 <https://www.remotion.dev/license>. When this page was written, Remotion was free
-for individuals, non-profits and organisations of up to three people; larger
-organisations need a Remotion Company License, and automated rendering, which is
-what RenderWeld does, falls under Remotion's "Automators" plan. Prices:
+for individuals, non-profits and organisations of up to three people, automated
+rendering included. Larger organisations need a Remotion Company License; for
+automated rendering, which is what RenderWeld does, that is Remotion's
+"Automators" plan. Prices:
 <https://www.remotion.dev/docs/license/pricing>.
 
 ## 2. Build RenderWeld with Remotion added

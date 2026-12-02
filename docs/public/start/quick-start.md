@@ -9,8 +9,8 @@ tags: [getting-started, docker, mcp]
 
 # Quick start
 
-RenderWeld is a server you run yourself. Your AI agent (Claude Code, Codex,
-Cursor or any MCP client) connects to it with an API key you create, plans the
+RenderWeld is a server you run yourself. Your AI agent (tested with Claude Code;
+Codex, Cursor and other MCP clients are not tested yet) connects to it with an API key you create, plans the
 scenes, and the server renders, assembles and checks the MP4. Nothing goes
 through a RenderWeld-operated service except the licence check.
 
@@ -103,7 +103,7 @@ claude mcp add --transport http renderweld http://127.0.0.1:4321/mcp \
   --header "Authorization: Bearer rf_..."     # the agent key from step 3
 ```
 
-Other clients (Codex, Cursor, any MCP client) are on
+Other clients (Codex, Cursor, any MCP client; not tested yet) are on
 [Connect an agent](/docs/start/connect-an-agent).
 
 ## 6. Make a reel

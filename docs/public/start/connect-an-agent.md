@@ -1,6 +1,6 @@
 ---
 title: "Connect an agent"
-description: "Connect Claude Code, OpenAI Codex, Cursor or any MCP client to your RenderWeld server with an API key."
+description: "Connect Claude Code (tested), OpenAI Codex, Cursor or any MCP client (not tested yet) to your RenderWeld server with an API key."
 folder: start
 slug: connect-an-agent
 order: 2
@@ -25,8 +25,9 @@ docker compose exec renderweld renderweld keys create --name claude --scopes rea
 
 **Tested:** the official MCP TypeScript SDK client over Streamable HTTP with a
 Bearer key, through the whole make-a-reel journey, and headless Claude Code
-making a reel over MCP only. The Codex and Cursor configurations below follow
-each client's documented format; check them against your client's version.
+making a reel over MCP only. **Not tested yet:** Codex and Cursor. Their
+configurations below follow each client's documented format; check them against
+your client's version.
 
 ## Claude Code
 
