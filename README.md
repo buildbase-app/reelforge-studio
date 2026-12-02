@@ -1,17 +1,16 @@
 # RenderWeld
 
 Self-hosted, AI-agent-driven short-form video studio. You run the server on
-your own machine or cloud; any AI agent (Claude Code, Codex, Cursor, any MCP
-client) drives it through **MCP** (`/mcp`) or **REST** (`/v1`) with API keys
+your own machine or cloud; your AI agent (tested with Claude Code; Codex,
+Cursor and other MCP clients are not tested yet) drives it through **MCP** (`/mcp`) or **REST** (`/v1`) with API keys
 you create. The agent decides the scenes; the server validates, renders with
 **Motion Canvas**, **HTML/CSS**, **HyperFrames** or (optional, with your own
 licence) **Remotion**, assembles
 one MP4 with FFmpeg and checks it. No AI provider is required.
 
-> **Status: agent platform v0.1 (experimental).** Tested on Linux x64; the
-> release image is also built and tested on Linux arm64 in CI. MCP tool names
-> and manifest v0.2 may change before v1.0. Not production-hardened. What is
-> done, partial and missing: `docs/AGENT_PLATFORM.md` (STATUS).
+> **Status: RenderWeld 1.0.** Tested on Linux x64; the release image is also
+> built and tested on Linux arm64 in CI. macOS and Windows are not tested yet.
+> What is done, partial and missing: `docs/AGENT_PLATFORM.md` (STATUS).
 
 ## Quick start (server first)
 
@@ -131,9 +130,9 @@ databases and running the studio next to the store site
 
 RenderWeld itself is **source-available**, not open source (`LICENSING.md`):
 
-- Noncommercial use (hobby, study, research, evaluation, noncommercial
-  organisations) is free under the **PolyForm Noncommercial License 1.0.0**
-  (`LICENSE.md`). The released image asks for a free Personal licence key.
+- Noncommercial use (hobby, study, research, noncommercial organisations) is
+  free under the **PolyForm Noncommercial License 1.0.0** (`LICENSE.md`). The
+  released image asks for a free Personal licence key.
 - Anything that earns money needs a paid **RenderWeld Commercial License**
   (one-time, `COMMERCIAL-LICENSE.md`, draft), sold at
   <https://renderweld.com/pricing>.

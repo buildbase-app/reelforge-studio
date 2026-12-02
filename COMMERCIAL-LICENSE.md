@@ -1,7 +1,7 @@
 # RenderWeld Commercial License 1.0
 
-> **Draft 1, pending legal review. Not yet offered.** A lawyer must review
-> this text before launch. The summary at <https://renderweld.com/licence>
+> **Draft 1, pending legal review.** A lawyer must review
+> this text. The summary at <https://renderweld.com/licence>
 > follows it. Nothing here is legal advice.
 
 **Version:** 1.0. **Effective date:** the date this version is first offered
