@@ -52,8 +52,8 @@ export RENDERWELD_BOOTSTRAP_KEY=rf_$(openssl rand -hex 24)
 docker compose up -d --build      # then use $RENDERWELD_BOOTSTRAP_KEY as the admin key
 ```
 
-Released images: `docker.io/renderweld/renderweld` on Docker Hub, the same image
-as `ghcr.io/buildbase-app/renderweld`, signed with cosign. Install and verify:
+Released images: `docker.io/renderweld/renderweld` on Docker Hub, signed with
+cosign. Install and verify:
 [docs/public/install/docker.md](docs/public/install/docker.md). Publishing a
 release (setup and steps): [docs/runbooks/RELEASE-IMAGE.md](docs/runbooks/RELEASE-IMAGE.md).
 
