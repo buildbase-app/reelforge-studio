@@ -4,8 +4,8 @@ contact_links:
     url: https://github.com/buildbase-app/reelforge-studio/security/advisories/new
     about: Never open a public issue for a security problem. Use a private advisory (see SECURITY.md).
   - name: Commercial licence, sales or partnership questions
-    url: https://reelforge.buildbase.app/contact
-    about: Licensing and purchases are handled through the ReelForge store.
+    url: https://renderweld.com/contact
+    about: Licensing and purchases are handled through the RenderWeld store.
   - name: Help and FAQ
-    url: https://reelforge.buildbase.app/help
+    url: https://renderweld.com/help
     about: How-to questions and answers before you open an issue.
