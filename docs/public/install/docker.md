@@ -32,10 +32,9 @@ How many renders one container does at 1, 2 and 4 vCPU, and the
 ## docker compose (recommended)
 
 The image is `docker.io/renderweld/renderweld` on Docker Hub, public (no sign-in
-needed to pull). The same image, with the same digest and signature, is also at
-`ghcr.io/buildbase-app/renderweld` on GitHub Container Registry if you would rather pull
-from there or Docker Hub's pull limit for anonymous users (100 pulls per 6 hours per IP
-address) gets in your way; use either name in every command below. Both are tagged with each version
+needed to pull). If Docker Hub's pull limit for anonymous users (100 pulls per 6 hours
+per IP address) gets in your way, sign in with `docker login` and a free Docker account.
+It is tagged with each version
 (for example `1.0.0`), its minor version (`1.0`), its major version (`1`) and
 `latest`, which always points at the newest release. The
 commands on this page use `latest`. The image hands out

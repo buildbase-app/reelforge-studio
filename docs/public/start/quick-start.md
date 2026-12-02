@@ -34,8 +34,7 @@ one-time Commercial licence for anything that earns money.
 ## 1. Get the install files and set a secret key
 
 Everything comes from the RenderWeld image on Docker Hub (`docker.io`, public, no
-sign-in needed; the same image is also on GitHub Container Registry, see
-[Install with Docker](/docs/install/docker)). The image hands out its own install files: a `docker-compose.yml` pinned to that image and version,
+sign-in needed). The image hands out its own install files: a `docker-compose.yml` pinned to that image and version,
 the browser's seccomp profile `chrome.json` and a settings template
 `.env.example`.
 
