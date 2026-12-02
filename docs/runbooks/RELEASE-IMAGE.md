@@ -107,7 +107,9 @@ and limit who can run Actions workflows by hand.
    if any signature or attestation does not verify. The rendered video is kept as the run artifact
    `published-render-1.0.0`, and the licence key is deactivated again.
 7. **Publish the GitHub release:** check the draft release `v1.0.0` and its `renderweld.zip`, then
-   publish it.
+   publish it. The `bundle` job writes the digest in both registries and the `cosign verify`
+   command into the notes, between two `<!-- ... release-image.yml ... -->` lines, also when the
+   release already existed; a re-run replaces only that part. Write your own text above or below it.
 8. **Optional clean-up:** delete the `candidate-1.0.0-<run id>` tag on Docker Hub and in the GitHub
    package. Don't delete tags named `sha256-....sig` or `.att`: those hold the signatures and SBOMs.
 9. **Tick the per-release issues** of the milestone for this version.

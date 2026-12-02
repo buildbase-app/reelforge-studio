@@ -22,7 +22,8 @@ name: Release image
 #               stable release moves it by default; move-latest.yml moves it later for a version
 #               published with the box unticked.
 #   4. bundle   renderweld.zip (compose file pinned to the Docker Hub image) on a DRAFT GitHub
-#               release. A maintainer checks it and publishes the release.
+#               release, whose notes get (or have replaced) a generated part with the digest in both
+#               registries and the cosign verify command. A maintainer checks it and publishes the release.
 #
 # Images: docker.io/renderweld/renderweld on Docker Hub (the name the docs lead with) and the same
 # digest at ghcr.io/<owner>/renderweld. The edge builds from main stay in ghcr.io/<owner>/<repo>
@@ -189,6 +190,8 @@ jobs:
       contents: read
       packages: write
       id-token: write
+    outputs:
+      digest: ${{ steps.index.outputs.digest }}
     env:
       IMAGE: ${{ needs.check.outputs.image }}
       MIRROR: ${{ needs.check.outputs.mirror }}
@@ -220,6 +223,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Create the multi-arch image from the two checked digests (candidate tag only)
+        id: index
         run: |
           CANDIDATE=candidate-$VERSION-$GITHUB_RUN_ID
           echo "CANDIDATE=$CANDIDATE" >> "$GITHUB_ENV"
@@ -230,6 +234,7 @@ jobs:
           DIGEST=$(docker buildx imagetools inspect "$IMAGE:$CANDIDATE" --format '{{json .Manifest}}' | jq -r .digest)
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest for the candidate"; exit 1; }
           echo "DIGEST=$DIGEST" >> "$GITHUB_ENV"
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           # The platform manifest of each checked architecture, as it stands in the published image
           # (the gate's digests are single-platform indexes that also hold the BuildKit attestations).
           raw=$(docker buildx imagetools inspect "$IMAGE@$DIGEST" --raw)
@@ -270,11 +275,35 @@ jobs:
                  --certificate-oidc-issuer "$ISSUER" "$r@$DIGEST" > /dev/null 2>&1; then fail "$r: verification passed with the wrong identity"; fi
             if cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer https://accounts.google.com \
                  "$r@$DIGEST" > /dev/null 2>&1; then fail "$r: verification passed with the wrong issuer"; fi
-            # Build provenance (SLSA, mode=max) names the tagged commit, for both architectures.
+            # Nor may another digest of the same repository pass with the right identity: the gate's
+            # single-architecture images, pushed to Docker Hub by digest and never signed (the signed
+            # index lists their platform manifests, not them). The copy in GitHub Container Registry
+            # holds only the signed index and what it lists, so it has no unsigned digest to try.
+            if [ "$r" = "$IMAGE" ]; then
+              for arch in amd64 arm64; do
+                other=$(cat "reports/gate-reports-$arch/digest-$arch.txt"); other=${other#*@}
+                case " $DIGEST $DIGEST_AMD64 $DIGEST_ARM64 " in *" $other "*) fail "the gate's $arch image $other is one of the signed digests";; esac
+                docker buildx imagetools inspect "$r@$other" > /dev/null || fail "$r@$other (the gate's unsigned $arch image) cannot be read"
+                if cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$r@$other" > /dev/null 2>&1; then
+                  fail "$r: verification passed for $other, a digest that was never signed"
+                fi
+                echo "- unsigned digest \`$r@$other\` (gate, $arch): verification fails, as it must" >> checks.md
+              done
+            fi
+            # Build provenance (SLSA, mode=max), for both architectures: it names the tagged commit, and its
+            # builder is this run of release-image.yml. The gate (image-gate.yml, called by this run) builds
+            # with docker/build-push-action, which records the run's URL as the builder id: builder.id in
+            # SLSA v0.2 (BuildKit's default), runDetails.builder.id in SLSA v1.
             prov=$(docker buildx imagetools inspect "$r@$DIGEST" --format '{{json .Provenance}}')
+            run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
             for arch in amd64 arm64; do
-              jq -e --arg p "linux/$arch" --arg sha "$SHA" '.[$p] | [.. | strings | select(. == $sha)] | length > 0' <<< "$prov" > /dev/null \
-                || fail "$r: the linux/$arch provenance does not name commit $SHA"
+              where=$(jq -r --arg p "linux/$arch" --arg sha "$SHA" '[.[$p] | paths(. == $sha) | map(tostring) | join(".")] | join(", ")' <<< "$prov")
+              [ -n "$where" ] || fail "$r: the linux/$arch provenance does not name commit $SHA"
+              builder=$(jq -r --arg p "linux/$arch" '[.[$p] | .. | objects | .builder? | objects | .id? | strings] | unique | join(" ")' <<< "$prov")
+              attempt=${builder#"$run_url"}
+              [[ "$attempt" != "$builder" && "$attempt" =~ ^(/attempts/[0-9]+)?$ ]] \
+                || fail "$r: the linux/$arch provenance names the builder \"$builder\", not this run of release-image.yml ($run_url)"
+              echo "- provenance of \`$r\` linux/$arch: commit \`$SHA\` (at $where), builder \`$builder\` (this run of release-image.yml)" >> checks.md
             done
             echo "verified $r@$DIGEST"
           done
@@ -314,6 +343,10 @@ jobs:
             echo "  --certificate-oidc-issuer $ISSUER"
             echo '```'
             echo
+            echo "Verification fails, as it must, with another workflow's identity and with another issuer. Also checked:"
+            echo
+            cat checks.md
+            echo
             echo "First release: make the GitHub package public (Packages > $(basename "$MIRROR") > Package settings > Change visibility). Then run Verify published image with version $VERSION."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -338,9 +371,54 @@ jobs:
           node scripts/release/customer-bundle.mjs --image "$IMAGE" --version "$TAG" --out dist
           mkdir -p dist/check && cd dist/check && unzip -q ../renderweld.zip
           RENDERWELD_SECRET_KEY=check docker compose -f docker-compose.yml config -q
-      - name: Attach it to a draft release
+      - name: Attach it to a draft release, with the digest and the verify command in the notes (#857, #861)
         env:
           GH_TOKEN: ${{ github.token }}
+          MIRROR: ${{ needs.check.outputs.mirror }}
+          TAGS: ${{ needs.check.outputs.tags }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/release-image.yml@refs/heads/main
+          ISSUER: https://token.actions.githubusercontent.com
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --verify-tag --title "RenderWeld $TAG" --notes "Customer download: renderweld.zip"
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "the publish job gave no digest"
+          # The generated part of the notes sits between these two lines and is replaced on every run, in
+          # place; whatever a person wrote above or below it stays. A release without it gets it appended.
+          BEGIN='<!-- release-image.yml: generated, replaced on every run -->'
+          END='<!-- /release-image.yml -->'
+          tag_list=; for t in $TAGS; do tag_list+="\`$t\` "; done
+          {
+            echo "$BEGIN"
+            echo "## Image"
+            echo
+            echo "Tags: $tag_list(linux/amd64 and linux/arm64). Deploy by digest; it is the same in both registries:"
+            echo
+            echo "- Docker Hub: \`$IMAGE@$DIGEST\`"
+            echo "- GitHub Container Registry: \`$MIRROR@$DIGEST\`"
+            echo
+            echo "Check the signature before you run it:"
+            echo
+            echo '```'
+            echo "cosign verify $IMAGE@$DIGEST \\"
+            echo "  --certificate-identity '$IDENTITY' \\"
+            echo "  --certificate-oidc-issuer $ISSUER"
+            echo '```'
+            echo "$END"
+          } > section.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            body=$(gh release view "$TAG" --json body --jq .body); body=${body//$'\r'/}
+            b=$(grep -nxF -- "$BEGIN" <<< "$body" | cut -d: -f1 || true)
+            e=$(grep -nxF -- "$END" <<< "$body" | cut -d: -f1 || true)
+            if [ -z "$b$e" ]; then
+              { if [ -n "${body//[[:space:]]/}" ]; then printf '%s\n\n' "$body"; fi; cat section.md; } > notes.md
+            elif [[ "$b" =~ ^[0-9]+$ && "$e" =~ ^[0-9]+$ ]] && [ "$b" -lt "$e" ]; then
+              { if [ "$b" -gt 1 ]; then head -n "$((b - 1))" <<< "$body"; fi; cat section.md; tail -n "+$((e + 1))" <<< "$body"; } > notes.md
+            else
+              fail "the notes of release $TAG need each of these lines once, in this order, around the generated part: $BEGIN $END (fix them on the release page and re-run this job)"
+            fi
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            { echo "Customer download: renderweld.zip"; echo; cat section.md; } > notes.md
+            gh release create "$TAG" --draft --verify-tag --title "RenderWeld $TAG" --notes-file notes.md
+          fi
           gh release upload "$TAG" dist/renderweld.zip --clobber
