@@ -150,7 +150,7 @@ describe('REST v1', () => {
     const caps = (await (await req('GET', '/v1/capabilities')).json()) as any;
     expect(caps.engines.map((e: any) => e.id)).toEqual(['remotion', 'motion-canvas']);
     // The product name (#413): RenderWeld, with the old server name as an alias.
-    expect(caps.server).toMatchObject({ name: 'renderweld', title: 'RenderWeld', mcpToolsStatus: 'experimental' });
+    expect(caps.server).toMatchObject({ name: 'renderweld', title: 'RenderWeld', mcpToolsStatus: 'stable' });
     const schema = (await (await req('GET', '/v1/schema/project')).json()) as any;
     expect(schema.type).toBe('object');
     const t = (await (await req('GET', '/v1/templates?engine=remotion')).json()) as any;

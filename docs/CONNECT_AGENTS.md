@@ -7,7 +7,7 @@ goes through a RenderWeld-operated service.
   responses). Local: `http://127.0.0.1:4321/mcp`.
 - Auth: `Authorization: Bearer rf_...` on every request.
 - Server card: `GET /.well-known/mcp.json` (no auth) lists tools, resources
-  and prompts. Tool names are **experimental until v1.0**.
+  and prompts. Tool names are **stable through 1.x**.
 - REST: the same capabilities under `/v1` (table in docs/AGENT_PLATFORM.md §6).
 
 Create a key for the agent with only the scopes it needs:
