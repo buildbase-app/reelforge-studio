@@ -112,8 +112,8 @@ draft PRs, all checks green, disclosure filled, and a human merge.
 RenderWeld is **source-available** under two licences (see
 [LICENSING.md](LICENSING.md)): the PolyForm Noncommercial License 1.0.0 for
 everyone, and a paid RenderWeld Commercial License. To accept your contribution we
-need the right to offer it under both. **Contributor licence agreement (draft,
-pending legal review):** by opening a pull request you confirm that:
+need the right to offer it under both. **Contributor licence agreement (in effect
+from 1 December 2026):** by opening a pull request you confirm that:
 
 1. you wrote the contribution, or have the right to submit it;
 2. you grant Jagodana LLC a perpetual, worldwide, non-exclusive, royalty-free,

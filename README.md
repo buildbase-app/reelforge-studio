@@ -134,7 +134,7 @@ RenderWeld itself is **source-available**, not open source (`LICENSING.md`):
   free under the **PolyForm Noncommercial License 1.0.0** (`LICENSE.md`). The
   released image asks for a free Personal licence key.
 - Anything that earns money needs a paid **RenderWeld Commercial License**
-  (one-time, `COMMERCIAL-LICENSE.md`, draft), sold at
+  (one-time, `COMMERCIAL-LICENSE.md`), sold at
   <https://renderweld.com/pricing>.
 - Reselling, rebranding, redistributing or hosting RenderWeld for others is not
   permitted under either licence; the name and logo are not licensed

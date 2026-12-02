@@ -1,9 +1,10 @@
 # Licensing
 
-> **Status: draft, pending legal review.** The licence text in `LICENSE.md` is
-> the unmodified PolyForm Noncommercial License 1.0.0. The commercial terms,
-> trademark policy and contributor agreement below are plain-language drafts
-> that a lawyer must still review. Nothing here is legal advice.
+> **Status: in effect from 1 December 2026.** The licence text in `LICENSE.md`
+> is the unmodified PolyForm Noncommercial License 1.0.0. The commercial terms,
+> trademark policy and contributor agreement below are written in plain
+> language; a lawyer's review may bring a new version. Nothing here is legal
+> advice.
 
 RenderWeld is **source-available**, not open source. You can read every line of
 it. It is developed, maintained and licensed by **Jagodana LLC**. What you may
@@ -50,7 +51,7 @@ do with it depends on how you use it. The summary at
    for everyone. Noncommercial use only. Patent licence, 32-day cure period
    for violations, no warranty. Its text is unmodified, so anyone can rely on
    the standard wording.
-2. **RenderWeld Commercial License 1.0 (`COMMERCIAL-LICENSE.md`, draft).** Between
+2. **RenderWeld Commercial License 1.0 (`COMMERCIAL-LICENSE.md`).** Between
    Jagodana LLC and the buyer, sold at <https://renderweld.com/pricing>. It
    grants commercial use on the number of deployments your licence key allows,
    and forbids redistribution, resale, offering a competing product or hosted
