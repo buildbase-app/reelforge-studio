@@ -8,5 +8,9 @@
 - **Licences, purchases, commercial and partnership questions:**
   <https://renderweld.com/contact>
 
+**When we answer:** support email is answered Monday to Friday, and you get a first
+reply within 3 working days. GitHub issues are triaged on the same days, with no
+promised reply time.
+
 Issues are for problems with the code and its docs. Please don't use them for
 general questions, sales or support requests; they may be closed and pointed here.
