@@ -2999,8 +2999,9 @@ with the docs in phase 6), the HPA's `reelforge_jobs_queued` external metric (na
 (#410; the founder asked for it to be decided and to proceed). Number assigned at merge. Supersedes D-001's working name "ReelForge" and the
 vertical reel-frame mark proposed in #273.\
 **Decision:** the product is **RenderWeld**, one word with a capital R and W, never split, shortened ("Weld", "RW") or
-set in all caps. Main domain `renderweld.com`; `renderweld.dev` and the old `reelforge.buildbase.app` redirect to it path
-for path (301). Handle `renderweld` everywhere; technical names `renderweld` (CLI), `@renderweld/*` (packages),
+set in all caps. Main domain `renderweld.com`. (Amended 2026-12-02, #547: no other domain redirects to it.
+`renderweld.dev` was not registered, and the old `reelforge.buildbase.app` no longer serves; links to either must
+be changed to `renderweld.com`.) Handle `renderweld` everywhere; technical names `renderweld` (CLI), `@renderweld/*` (packages),
 `RENDERWELD_*` (settings, with `REELFORGE_*` still accepted, D-127). Descriptor "Self-hosted video rendering for AI
 agents."; tagline "Agents write the manifest. RenderWeld renders the video." Words to avoid: "deploy", "hosting",
 "host your apps", "open source". **Mark:** a portrait and a landscape rounded frame sharing a wall, with a signal-orange
