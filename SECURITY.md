@@ -13,8 +13,23 @@ Report it privately through GitHub: **Security → Report a vulnerability**
 - whether you used AI tools to find or write it (allowed, but say so, and verify
   the finding yourself first; fabricated reports get the reporter blocked).
 
+You can also email **security@renderweld.com**. We don't publish an encryption
+key, so these two private routes are the only ones; keep secrets, licence keys
+and personal data out of the report.
+
 We aim to acknowledge reports within **3 working days** and to agree a fix and
 disclosure timeline with you. We credit reporters who want credit.
+
+## Good-faith research
+
+If you research in good faith and follow this policy, we will not take legal
+action against you or ask anyone else to, and we will treat your work as
+authorised. In return: test only against your own install and your own
+accounts, never read, change or delete other people's data, stop and tell us
+as soon as you reach data that isn't yours, don't degrade renderweld.com or
+other people's installs (no denial-of-service or heavy automated scanning),
+no social engineering or physical attacks, and give us a reasonable time to
+fix a problem before you disclose it.
 
 ## Supported versions
 
