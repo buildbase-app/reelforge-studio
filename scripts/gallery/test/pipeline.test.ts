@@ -10,7 +10,7 @@ import { SAMPLE_RATE, musicWav, synth } from '../src/music';
 import { BuildBaseCollections, GALLERY_FIELDS, apiFields, diffRecord, publishAll, recordData } from '../src/publish';
 import { judge, parseSignals, posterTime } from '../src/quality';
 import { CACHE_CONTROL, uploadAll } from '../src/r2';
-import { isDone, pool, renderAll, renderEntry, type Meta } from '../src/render';
+import { VOICE_START_FRAME, isDone, pool, renderAll, renderEntry, type Meta } from '../src/render';
 import { RecordingCaller, ToolError, type ToolCaller } from '../src/studio';
 import { budgetBytes } from '../src/transcode';
 
@@ -124,6 +124,12 @@ function fakeStudio(opts: { failRender?: number; existing?: boolean } = {}) {
           return { id: 'ast-0000000000000001' };
         case 'set_audio':
           return { ok: true };
+        case 'generate_voice':
+          return { asset: { id: 'ast-voice' }, data: { words: [] } };
+        case 'get_captions':
+          return { etag: 'e1' };
+        case 'update_captions':
+          return { mode: args.mode };
         case 'validate_project':
           return { ok: true, errors: [], warnings: [] };
         case 'render_project':
@@ -201,6 +207,36 @@ describe('render over MCP (fake studio)', () => {
     expect(calls[1]!.name).toBe('delete_project');
     const again = await renderAll(caller, [entry], { outDir: out, studioUrl: url, key: 'rf_test', concurrency: 2, log: () => undefined });
     expect(again.skipped).toEqual(['unit-reel']);
+  });
+
+  it('narrates with --voice: ducked music, generate_voice, a short lead-in, burned word captions, and a new render key', async () => {
+    const out = join(dir, 'render3');
+    const voice = { voiceId: 'v1', modelId: 'm1', lines: { 'unit-reel': 'Hello, three tests.' } };
+    const { caller, calls } = fakeStudio();
+    const meta = await renderEntry(caller, entry, { outDir: out, studioUrl: url, key: 'rf_test', voice });
+    expect(calls.map((c) => c.name)).toEqual(['create_project', 'upload_asset', 'set_audio', 'generate_voice', 'set_audio', 'get_captions', 'update_captions', 'validate_project', 'render_project', 'get_job', 'get_render_output', 'delete_project']);
+    expect(calls[2]!.args.audio.music).toMatchObject({ ducking: true });
+    expect(calls[3]!.args).toMatchObject({ provider: 'elevenlabs', text: 'Hello, three tests.', voiceId: 'v1', modelId: 'm1', projectId: 'unit-reel', acknowledgeCost: true });
+    expect(calls[4]!.args.audio).toEqual({ voice: { startFrame: VOICE_START_FRAME } });
+    expect(calls[6]!.args).toMatchObject({ etag: 'e1', mode: 'burned', highlight: 'word' });
+    const silentKey = `gallery-unit-reel-${manifestHash(entry.manifest).slice(0, 16)}-render`;
+    expect(calls[8]!.args.idempotencyKey).not.toBe(silentKey);
+    expect(meta.voice).toEqual({ provider: 'elevenlabs', voiceId: 'v1', modelId: 'm1', text: 'Hello, three tests.', captions: true });
+    expect(meta.manifestHash).toBe(manifestHash(entry.manifest));
+    expect(isDone(out, entry, voice)).toBe(true);
+    expect(isDone(out, entry)).toBe(false);
+    expect(isDone(out, entry, { ...voice, voiceId: 'v2' })).toBe(false);
+  });
+
+  it('leaves a reel without a line (or with null) silent, and a silent render counts as done without --voice only', async () => {
+    const out = join(dir, 'render4');
+    const { caller, calls } = fakeStudio();
+    const voice = { voiceId: 'v1', lines: { 'unit-reel': null } };
+    const meta = await renderEntry(caller, entry, { outDir: out, studioUrl: url, key: 'rf_test', voice });
+    expect(calls.map((c) => c.name)).not.toContain('generate_voice');
+    expect(meta.voice).toBeNull();
+    expect(isDone(out, entry)).toBe(true);
+    expect(isDone(out, entry, { voiceId: 'v1', lines: { 'unit-reel': 'Now it speaks.' } })).toBe(false);
   });
 
   it('records tool names in first-call order', async () => {

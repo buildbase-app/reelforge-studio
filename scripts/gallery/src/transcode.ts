@@ -1,8 +1,10 @@
 /**
  * `pnpm gallery transcode`: web versions of every reel that passed the gate.
  *
- *   <slug>.<hash>.mp4    H.264 High, 720x1280, no audio, +faststart (CRF 20, raised until it fits the budget)
- *   <slug>.<hash>.webm   VP9, 720x1280, no audio (same budget)
+ *   <slug>.<hash>.mp4    H.264 High, 720x1280, +faststart (CRF 20, raised until it fits the budget)
+ *   <slug>.<hash>.webm   VP9, 720x1280 (same budget)
+ * No audio, except for a narrated reel (meta.voice): its voice and music are
+ * kept (AAC 80 kb/s in the MP4, Opus 64 kb/s in the WebM), inside the same budget.
  *   poster.<hash>.avif / .jpg        720x1280
  *   poster-360.<hash>.avif / .jpg    360x640 for grid cards
  *
@@ -79,9 +81,12 @@ export async function transcodeOne(outDir: string, entry: GalleryEntry): Promise
   mkdirSync(dir, { recursive: true });
   const budget = budgetBytes(meta.durationSeconds, meta.featured);
   const scale = 'scale=720:1280:flags=lanczos';
+  const voiced = Boolean(meta.voice);
+  const mp4Audio = voiced ? ['-c:a', 'aac', '-b:a', '80k'] : ['-an'];
+  const webmAudio = voiced ? ['-c:a', 'libopus', '-b:a', '64k'] : ['-an'];
   const mp4Tmp = join(dir, 'tmp.mp4');
   const mp4Crf = await encodeUnderBudget(
-    (crf) => ['-i', src, '-vf', scale, '-an', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-g', '60'],
+    (crf) => ['-i', src, '-vf', scale, ...mp4Audio, '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-g', '60'],
     mp4Tmp,
     20,
     2,
@@ -90,7 +95,7 @@ export async function transcodeOne(outDir: string, entry: GalleryEntry): Promise
   );
   const webmTmp = join(dir, 'tmp.webm');
   const webmCrf = await encodeUnderBudget(
-    (crf) => ['-i', src, '-vf', scale, '-an', '-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '3', '-g', '60'],
+    (crf) => ['-i', src, '-vf', scale, ...webmAudio, '-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '3', '-g', '60'],
     webmTmp,
     31,
     3,
