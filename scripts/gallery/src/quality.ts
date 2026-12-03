@@ -145,7 +145,16 @@ export async function checkAll(outDir: string, entries: GalleryEntry[]): Promise
     results.push(r);
     console.log(`check ${r.ok ? 'ok  ' : 'FAIL'} ${r.slug}${r.problems.length ? ': ' + r.problems.join('; ') : ''}`);
   }
-  const report = { at: new Date().toISOString(), results };
-  writeFileSync(join(outDir, 'quality.json'), JSON.stringify(report, null, 2));
+  // A check of some slugs keeps the earlier results of the others: transcode reads this report.
+  const file = join(outDir, 'quality.json');
+  const checked = new Set(results.map((r) => r.slug));
+  let earlier: QualityResult[] = [];
+  try {
+    earlier = existsSync(file) ? ((JSON.parse(readFileSync(file, 'utf8')).results ?? []) as QualityResult[]).filter((r) => !checked.has(r.slug)) : [];
+  } catch {
+    earlier = [];
+  }
+  const report = { at: new Date().toISOString(), results: [...earlier, ...results] };
+  writeFileSync(file, JSON.stringify(report, null, 2));
   return { passed: results.filter((r) => r.ok).map((r) => r.slug), failed: results.filter((r) => !r.ok) };
 }
