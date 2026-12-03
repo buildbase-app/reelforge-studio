@@ -8,6 +8,7 @@ import { CANVAS_DESIGNS, type CanvasDesignName } from './canvas';
 import { DESIGNS, type DesignName } from './designs';
 import { hashSeed, themeFor, type Engine, type SceneCtx, type Transition } from './kit';
 import { PALETTES, type PaletteId } from './palettes';
+import type { SfxCue } from '../sfx';
 
 export type MusicId = 'pulse' | 'lofi' | 'drive' | 'ambient' | 'bright' | 'stomp';
 
@@ -44,6 +45,21 @@ export interface GalleryInfo {
   featured: boolean;
   music: MusicId | null;
   durationSeconds: number;
+  /** Sound effects the render adds on top of the music (flagship reels). */
+  sfx?: SfxCue[];
+  /** What the reel is made of, for the public gallery bar (studio #807); unset when nobody measured it. */
+  counts?: ReelCounts;
+}
+
+/** The gallery bar's four counts (renderweld.com src/lib/gallery/bar.ts). */
+export interface ReelCounts {
+  /** Fewest shapes and DOM elements in any sampled frame. */
+  htmlComponents: number;
+  /** Fewest shapes that move or change between a sampled frame and the next. */
+  animations: number;
+  /** Sound-effect cues on the audio track. */
+  soundEffects: number;
+  music: boolean;
 }
 
 export interface GalleryEntry {
