@@ -276,5 +276,6 @@ export const SCALE: FlagshipReel = {
     'Make a 30-second vertical scale explainer called "How small is Earth, really?" as one continuous zoom-out on a logarithmic camera, so each object grows out of the last: a person on a hill above a city, the whole Earth with dotted continents, Jupiter (about 11 Earths wide), the Moon about 30 Earths away, the Sun (about 109 Earths wide, 1.3 million Earths inside), the red supergiant Betelgeuse, a rotating Milky Way of thousands of stars and finally a web of galaxies. Use well-known rounded figures, deep-space colours with a warm Sun and a blue Earth, and end on "You are here" as a single bright dot.',
   duration: DUR,
   music: 'ambient',
+  sfx: [{ at: 16.3, kind: 'pop' }, { at: 23.6, kind: 'riser' }, { at: 19.6, kind: 'thump', volume: 0.6 }],
   html: composition(DUR, HTML, CSS, SCRIPT),
 };

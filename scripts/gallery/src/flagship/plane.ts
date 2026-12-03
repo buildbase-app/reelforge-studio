@@ -183,5 +183,6 @@ export const PLANE: FlagshipReel = {
     'Make a 28-second vertical explainer: how a fully loaded 747 (about 400 tonnes) stays in the air. Hook with the plane above the clouds, then a slice of the wing in a stream of air showing faster flow and lower pressure on top and lift, then the angle of attack throwing air down (Newton), then a cutaway of a turbofan (fan, compressor, combustor, turbine) and finish with the plane climbing and four facts.',
   duration: DUR,
   music: 'ambient',
+  sfx: [{ at: 1.5, kind: 'pop' }, { at: 4.2, kind: 'riser' }, { at: 19.3, kind: 'pop' }],
   html: composition(DUR, HTML, CSS, SCRIPT),
 };

@@ -1,0 +1,32 @@
+{
+  "how-a-mechanical-watch-works": {
+    "htmlComponents": 1553,
+    "animations": 1532,
+    "step": 0.5,
+    "samples": 60
+  },
+  "how-a-plane-flies": {
+    "htmlComponents": 1465,
+    "animations": 1400,
+    "step": 0.5,
+    "samples": 56
+  },
+  "how-a-rocket-reaches-orbit": {
+    "htmlComponents": 1165,
+    "animations": 1017,
+    "step": 0.5,
+    "samples": 66
+  },
+  "how-small-is-earth": {
+    "htmlComponents": 1170,
+    "animations": 1131,
+    "step": 0.5,
+    "samples": 64
+  },
+  "your-heart-never-stops": {
+    "htmlComponents": 1254,
+    "animations": 1802,
+    "step": 0.5,
+    "samples": 60
+  }
+}

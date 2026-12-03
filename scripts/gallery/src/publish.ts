@@ -88,6 +88,10 @@ export const GALLERY_FIELDS: FieldDef[] = [
     ],
   },
   { slug: 'featured', title: 'Featured', type: 'bool' },
+  { slug: 'htmlComponents', title: 'HTML components', type: 'integer', helpText: 'Fewest shapes and DOM elements in any sampled frame (gallery bar, studio #807)' },
+  { slug: 'animations', title: 'Animations or effects', type: 'integer', helpText: 'Fewest shapes that move between a sampled frame and the next (gallery bar)' },
+  { slug: 'soundEffects', title: 'Sound effects', type: 'integer', helpText: 'Sound-effect cues on the audio track (gallery bar)' },
+  { slug: 'music', title: 'Music', type: 'bool', helpText: 'The reel has a music bed (gallery bar)' },
   { slug: 'order', title: 'Order', type: 'integer', helpText: 'Lower first' },
 ];
 
@@ -157,6 +161,10 @@ export function recordData(meta: Meta, media: MediaEntry | undefined, manifestPa
     status,
     featured: meta.featured,
     order,
+    // The gallery bar's counts; a reel nobody measured leaves them out, which the site reads as below the bar.
+    ...(meta.counts
+      ? { htmlComponents: meta.counts.htmlComponents, animations: meta.counts.animations, soundEffects: meta.counts.soundEffects, music: meta.counts.music }
+      : {}),
   };
 }
 

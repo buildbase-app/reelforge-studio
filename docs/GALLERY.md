@@ -195,7 +195,21 @@ Fields: `title, slug, description, category, tags, engines` (multi-select),
 engineVersions, renderedAt, prompt, tools, mcpCalls, manifestHash,
 manifestPath, posterPath, posterAvifPath, posterSmallPath,
 posterSmallAvifPath, mp4Path, webmPath, mp4Bytes, status` (published/hidden),
-`featured, order`.
+`featured, order`, and the gallery bar's counts (studio #807)
+`htmlComponents, animations, soundEffects` (integers) and `music` (bool). A
+reel that was not measured leaves the counts out, which renderweld.com reads as
+below the bar. A collection whose live version predates the count fields stops
+`publish` with a "lacks fields" error: publish a new version with them first.
+
+**Counts (flagship reels).** `pnpm exec tsx scripts/gallery/src/flagship/measure.ts --write`
+loads each flagship composition in Chromium, samples a frame every 0.5 s and
+records the fewest shapes plus DOM elements in any sampled frame
+(`htmlComponents`) and the fewest painted shapes that change between a sampled
+frame and the frame 1/30 s later (`animations`) in
+`scripts/gallery/src/flagship/counts.json`. `soundEffects` is the number of
+cues `flagship/cues.ts` gives the reel (procedural effects from
+`scripts/gallery/src/sfx.ts`, uploaded and cued by `gallery render`), and
+`music` is whether it has a music bed.
 
 Records hold media **paths**, not URLs: the store joins them with its
 `GALLERY_MEDIA_URL`, so moving the media (custom domain, Worker route, a local

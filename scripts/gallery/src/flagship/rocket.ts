@@ -395,5 +395,6 @@ export const ROCKET: FlagshipReel = {
     'Make a 33-second vertical explainer on how a rocket gets to orbit and how its booster comes back. Use a generic two-stage reusable rocket with no real brand: open on the pad at dawn with the hook that orbit means going sideways fast, then liftoff in a dense smoke plume with a following camera, Max Q, the gravity turn over the curve of the Earth with a live speed readout, stage separation and payload release. Explain orbit as falling around the Earth and always missing it, show the booster flipping, its entry burn and its landing on a ship at sea, and end on four facts: about 28,000 km/h, about 7.8 km/s, about 400 km up, about 90 minutes per lap.',
   duration: DUR,
   music: 'drive',
+  sfx: [{ at: 3.3, kind: 'riser' }, { at: 4.4, kind: 'thump' }, { at: 16.1, kind: 'thump', volume: 0.6 }],
   html: composition(DUR, HTML, CSS, SCRIPT),
 };

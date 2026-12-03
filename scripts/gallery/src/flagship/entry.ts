@@ -1,11 +1,15 @@
 import type { GalleryEntry } from '../catalog/build';
 import { PALETTES } from '../catalog/palettes';
 import { themeFor } from '../catalog/kit';
+import { flagshipCues } from './cues';
+import COUNTS from './counts.json';
 import type { FlagshipReel } from './kit';
 
 /** A flagship reel as a gallery entry: one HyperFrames scene in a v0.2 manifest. */
 export function flagshipEntry(reel: FlagshipReel): GalleryEntry {
   const pal = PALETTES.midnight!;
+  const sfx = flagshipCues(reel);
+  const measured = (COUNTS as Record<string, { htmlComponents: number; animations: number } | undefined>)[reel.slug];
   const manifest = {
     schemaVersion: '0.2',
     projectId: reel.slug,
@@ -29,6 +33,10 @@ export function flagshipEntry(reel: FlagshipReel): GalleryEntry {
       featured: true,
       music: reel.music ?? null,
       durationSeconds: reel.duration,
+      sfx,
+      ...(measured
+        ? { counts: { htmlComponents: measured.htmlComponents, animations: measured.animations, soundEffects: sfx.length, music: Boolean(reel.music) } }
+        : {}),
     },
     manifest,
   } as GalleryEntry;

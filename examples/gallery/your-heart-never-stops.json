@@ -18,7 +18,140 @@
     ],
     "featured": true,
     "music": "pulse",
-    "durationSeconds": 30
+    "durationSeconds": 30,
+    "sfx": [
+      {
+        "at": 0.1,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 1.6,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 1.8,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 5.1,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 6,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 6.3,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 6.6,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 6.9,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 7.8,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 7.8,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 10.4,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 14,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 15.9,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 17.6,
+        "kind": "riser",
+        "volume": 0.5
+      },
+      {
+        "at": 18,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 19.6,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 21.5,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 23,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 25,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 25.4,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 25.8,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 26.2,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 26.6,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 27.2,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 28,
+        "kind": "chime",
+        "volume": 0.6
+      }
+    ],
+    "counts": {
+      "htmlComponents": 1254,
+      "animations": 1802,
+      "soundEffects": 25,
+      "music": true
+    }
   },
   "manifest": {
     "schemaVersion": "0.2",

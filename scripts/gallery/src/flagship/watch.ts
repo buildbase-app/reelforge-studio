@@ -141,6 +141,8 @@ var EPm=[(E[0]+P[0])/2+6,(E[1]+P[1])/2+4];
 var CAM=[[0,0,0,.8],[4.4,0,0,.86],[5.6,0,0,.86],[7.4,0,0,.98],[8.8,B[0]+8,B[1]+16,2.05],[11.5,B[0]+14,B[1]+24,2.15],[12.7,C[0]+40,C[1]-10,1.7],[13.9,T[0]+10,T[1]+20,1.75],[15.1,F[0]-12,F[1]+10,1.95],[16.7,EPm[0],EPm[1],3.0],[21.0,EPm[0]+8,EPm[1]+4,3.15],[22.5,BC[0]+14,BC[1]-6,2.3],[25.3,BC[0]+12,BC[1]-2,2.45],[27.0,0,-64,.8],[30.5,0,-64,.85]];
 var cx=0,cy=0,cz=1,vx0,vx1,vy0,vy1;
 function camAt(t){for(var i=0;i<CAM.length-1;i++){var a=CAM[i],b=CAM[i+1];if(t<b[0]||i===CAM.length-2){var f=eio(seg(t,a[0],b[0]));cx=lerp(a[1],b[1],f);cy=lerp(a[2],b[2],f);cz=Math.exp(lerp(Math.log(a[3]),Math.log(b[3]),f));break}}
+ /* a slow circular float, like a camera on a slider that never quite stops: the frame keeps living between moves */
+ cx+=6*Math.sin(t*.9);cy+=6*Math.cos(t*.9);
  vx0=cx-AX/cz;vx1=cx+(W-AX)/cz;vy0=cy-AY/cz;vy1=cy+(H-AY)/cz}
 function vis(p,r){return p[0]+r>vx0&&p[0]-r<vx1&&p[1]+r>vy0&&p[1]-r<vy1}
 function scr(p){return [AX+(p[0]-cx)*cz,AY+(p[1]-cy)*cz]}
@@ -387,5 +389,6 @@ export const WATCH: FlagshipReel = {
     'Make a 30-second vertical explainer on how a mechanical watch keeps time with no battery. Hook on a luxury-looking dial ticking, flip it over and lift the bridges off, then follow the power one part at a time: the mainspring, the gear train with real tooth counts, the escapement locking and releasing, and the balance wheel on its hairspring. End with the whole movement running and the facts: 28,800 beats an hour, 691,200 a day, accurate to a few seconds a day.',
   duration: DUR,
   music: 'ambient',
+  sfx: [17.8, 18.3, 18.8, 19.3, 19.8, 20.3, 20.8].map((at) => ({ at, kind: 'tick' as const, volume: 0.35 })),
   html: composition(DUR, HTML, CSS, SCRIPT),
 };

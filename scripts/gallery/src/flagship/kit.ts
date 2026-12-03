@@ -8,6 +8,8 @@
  * `window.__rfElements` holds how many shapes the last frame drew: the
  * preview and the tests read it to back the "1,000+ animated elements" claim.
  */
+import type { SfxCue } from '../sfx';
+
 export interface FlagshipReel {
   slug: string;
   title: string;
@@ -19,6 +21,8 @@ export interface FlagshipReel {
   html: string;
   /** Music bed from scripts/gallery/src/music.ts. */
   music?: 'pulse' | 'lofi' | 'drive' | 'ambient' | 'bright' | 'stomp';
+  /** Sound effects beyond the ones cued from the markup (see cues.ts). */
+  sfx?: SfxCue[];
 }
 
 const CANVAS = '<canvas id="cv" width="1080" height="1920" style="position:absolute;inset:0;width:1080px;height:1920px"></canvas>';

@@ -366,5 +366,6 @@ export const HEART: FlagshipReel = {
     'Make a 30-second vertical explainer about the heart. Hook with a beating heart and a counter to about 100,000 beats a day, then cut it open: four chambers, valves opening and closing in sync, blue blood in from the body and red blood from the lungs, atria then ventricles, with an ECG line locked to the beat. Follow one cell through the lungs (blue to red), out through a branching tree of arteries to the body, and into a capillary in single file where it hands over oxygen. End on four well-known facts with "about", no medical advice.',
   duration: DUR,
   music: 'pulse',
+  sfx: [{ at: 1.6, kind: 'pop' }, { at: 17.6, kind: 'riser' }],
   html: composition(DUR, HTML, CSS, SCRIPT),
 };
