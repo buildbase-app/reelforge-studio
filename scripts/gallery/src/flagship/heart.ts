@@ -278,7 +278,7 @@ function thump(f){return eio(seg(f,.16,.23))*(1-eio(seg(f,.25,.6)))+.35*eio(seg(
 var CAP=[].slice.call(document.querySelectorAll('[data-in]'));
 function fmt(n){return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')}
 function captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*34).toFixed(1)+'px)'});
-var n=document.getElementById('nbeat');if(n)n.textContent=fmt(Math.round(100000*eo(seg(t,.5,3.2))/10)*10);
+var n=document.getElementById('nbeat');if(n)n.textContent=fmt(Math.round(100000*eo(seg(t,.2,1.6))/10)*10);
 var f=fr(BT(t)),sa=sqA(f),sv=sqV(f);var ph=document.getElementById('phase');if(ph){var txt=f<.16?'Atria squeeze':f<.5?'Ventricles squeeze':'Both relax and refill';if(ph.textContent!==txt)ph.textContent=txt}
 [['lra',sa],['lla',sa],['lrv',sv],['llv',sv]].forEach(function(p){var el=document.getElementById(p[0]);if(el)el.style.borderColor='rgba(255,204,112,'+(.22+.78*cl(p[1]*1.6)).toFixed(2)+')'})}
 
@@ -329,7 +329,7 @@ const CSS = `
 
 const HTML = `
 <div class="cap top" data-in="0.1" data-out="4.6"><div class="k">Your heart beats about</div><h2 class="big"><span id="nbeat">0</span></h2><p style="margin-top:10px">times a day</p></div>
-<div class="cap" style="top:640px" data-in="2.5" data-out="4.6"><p style="font-size:44px;color:#CFC4DA">and it never takes a day off</p></div>
+<div class="cap" style="top:640px" data-in="1.8" data-out="4.6"><p style="font-size:44px;color:#CFC4DA">and it never takes a day off</p></div>
 <div class="cap top" data-in="5.1" data-out="7.8"><div class="k">Cut one open</div><h2>Four chambers,<br><b>two pumps</b></h2></div>
 <div class="cap top" data-in="7.8" data-out="10.4"><p>In: <i>blue</i> from the body,<br><b>red</b> from the lungs</p></div>
 <div class="cap top" data-in="10.4" data-out="13.4"><p>Atria squeeze first,<br>then the ventricles</p></div>
@@ -352,7 +352,7 @@ const HTML = `
  <div class="fact" data-in="26.6" data-out="30.6"><span>Vessels, end to end</span><strong style="color:#FF6B74">≈ 100,000 km</strong></div>
 </div>
 <div class="cap" style="top:968px" data-in="27.2" data-out="30.6"><p style="font-size:44px;color:#CFC4DA">enough to wrap around Earth twice</p></div>
-<div class="brand" data-in="28" data-out="30.6">Rendered with ReelForge</div>
+<div class="brand" data-in="28" data-out="30.6">Rendered with RenderWeld</div>
 `;
 
 export const HEART: FlagshipReel = {

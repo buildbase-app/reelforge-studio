@@ -381,7 +381,7 @@ const HTML = `
  <div class="fact" data-in="30.7" data-out="33.4"><span>Low Earth orbit</span><strong>≈ 400 km up</strong></div>
  <div class="fact" data-in="31.1" data-out="33.4"><span>One lap</span><strong>≈ 90 min</strong></div>
 </div>
-<div class="brand" data-in="31.7" data-out="33.4"><span>Rendered with ReelForge</span></div>
+<div class="brand" data-in="31.7" data-out="33.4"><span>Rendered with RenderWeld</span></div>
 `;
 
 export const ROCKET: FlagshipReel = {

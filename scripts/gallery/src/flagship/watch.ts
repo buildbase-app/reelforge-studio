@@ -373,7 +373,7 @@ const HTML = `
  <div class="fact" data-in="26.8" data-out="30.4"><span>Ticks a day</span><strong id="n69">0</strong></div>
  <div class="fact" data-in="27.2" data-out="30.4"><span>Accurate to</span><strong style="color:#E6C680">±5 s a day</strong></div>
 </div>
-<div class="brand" data-in="27.8" data-out="30.4">Rendered with ReelForge</div>
+<div class="brand" data-in="27.8" data-out="30.4">Rendered with RenderWeld</div>
 `;
 
 export const WATCH: FlagshipReel = {

@@ -217,7 +217,7 @@ var c0=cam(Math.max(0,t-.05));tunnel(t,-L,c0.L-L,gm?.85:1);
 field(t);milky(t);local(L,c0);
 var rb=RB*S;betel(t,X(0),Y(BY),rb,seg(t,18.9,19.7)*cl((6000-rb)/3500));
 sun(t,X(0),Y(SY),RS*S,seg(t,13.9,14.6));ghost(t,seg(t,17,17.6)*(1-seg(t,19.3,19.8)));
-jupiter(t,X(0),Y(JY),RJ*S,seg(t,7.6,8.4));
+jupiter(t,X(0),Y(JY),RJ*S,seg(t,7.6,8.4)*(1-seg(t,10.5,11.2)*(1-seg(t,14.2,14.8))));
 earthRow(t,Y(JY),11,8.9,.09,1-seg(t,10.8,11.3));earthRow(t,Y(SY),109,14.8,.011,1-seg(t,16.8,17.3));
 var ma=seg(t,10.5,11.2)*(1-seg(t,14.2,14.8));moon(X(0),Y(MY),RM*S,ma);column(t,1-seg(t,14,14.6));
 if(gm)ground(t);else{earth(t,X(0),Y(EY),rE);if(S>1e-3)ground(t)}
@@ -262,7 +262,7 @@ const HTML = `
 <div class="lbl" data-a="sun" data-in="20" data-out="22.5">The Sun</div>
 <div class="lbl you" data-a="you" data-in="25.2" data-out="27.6">You are here</div>
 <div class="lbl you end" data-a="you" data-in="30.2" data-out="32.4">You are here</div>
-<div class="brand" data-in="30.7" data-out="32.4">Rendered with ReelForge</div>
+<div class="brand" data-in="30.7" data-out="32.4">Rendered with RenderWeld</div>
 `;
 
 export const SCALE: FlagshipReel = {

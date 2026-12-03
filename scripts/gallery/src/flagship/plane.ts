@@ -101,8 +101,8 @@ g.restore();ELEMENTS+=12}
 /* ---------- captions (DOM), driven by the seek ---------- */
 var CAP=[].slice.call(document.querySelectorAll('[data-in]'));
 function captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*34).toFixed(1)+'px)'})
-var n=document.getElementById('n400');if(n)n.textContent=Math.round(400*eo(seg(t,1.2,3))).toString();
-var k=document.getElementById('nkg');if(k)k.textContent=Math.round(800*eo(seg(t,19.2,21))).toString();}
+var n=document.getElementById('n400');if(n)n.textContent=Math.round(400*eo(seg(t,.2,1.5))).toString();
+var k=document.getElementById('nkg');if(k)k.textContent=Math.round(800*eo(seg(t,18.2,19.3))).toString();}
 
 var draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);
 /* Act 1 (0-5): the plane above the clouds */
@@ -150,8 +150,8 @@ const CSS = `
 `;
 
 const HTML = `
-<div class="cap top" data-in="0.4" data-out="4.6"><div class="k">A fully loaded 747 weighs about</div><h2 class="big"><span id="n400">0</span> t</h2></div>
-<div class="cap" style="top:640px" data-in="2.9" data-out="4.7"><p>So how does it <b>stay in the air?</b></p></div>
+<div class="cap top" data-in="0.1" data-out="4.6"><div class="k">A fully loaded 747 weighs about</div><h2 class="big"><span id="n400">0</span> t</h2></div>
+<div class="cap" style="top:640px" data-in="1.9" data-out="4.7"><p>So how does it <b>stay in the air?</b></p></div>
 <div class="cap top" data-in="5.9" data-out="7.4"><div class="k">A slice through the wing</div><h2>Watch the air</h2></div>
 <div class="cap top" data-in="7.4" data-out="9.1"><p>Air over the curved top<br>travels <i>faster</i></p></div>
 <div class="cap top" data-in="9.1" data-out="10.6"><p>Faster air, <i>lower pressure</i>.<br>Below, pressure stays <b>high</b></p></div>
@@ -170,7 +170,7 @@ const HTML = `
  <div class="fact" data-in="25.6" data-out="28.4"><span>Take-off</span><strong>≈ 300 km/h</strong></div>
  <div class="fact" data-in="26.1" data-out="28.4"><span>Lift</span><strong style="color:#FF7A28">≥ weight</strong></div>
 </div>
-<div class="brand" data-in="26.6" data-out="28.4">Rendered with ReelForge</div>
+<div class="brand" data-in="26.6" data-out="28.4">Rendered with RenderWeld</div>
 `;
 
 export const PLANE: FlagshipReel = {
