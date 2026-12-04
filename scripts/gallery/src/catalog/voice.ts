@@ -11,7 +11,7 @@
 export const VOICE: Record<string, string | null> = {
   // product launch
   'lumen-desk-lamp-launch': 'Your desk, finally lit right. Meet Lumen, a lamp that follows the sun. Seventy-two hours cordless on one charge. Pre-order now.',
-  'aero-headphones-reveal': 'Less noise. More you. Aero: silence, rebuilt. Forty hours of battery, adaptive noise control, and ten minutes of charge for five hours of play.',
+  'aero-headphones-reveal': 'Less noise. More you. This is Aero. It hears the room around you and plays it back inverted, so the noise cancels out. Forty hours on one charge, and ten minutes plugged in buys five more. Two hundred and fifty grams of recycled aluminium, in graphite or silver. Aero. Hear what matters.',
   'tide-water-bottle-drop': 'Tide keeps your drink cold for a whole day. Ninety percent recycled steel, and it fits every cup holder. It drops Friday at nine.',
   'pulse-smartwatch-launch': 'Train smarter, not longer. Pulse is the coach on your wrist, with GPS and heart rate. Seven days between charges. Pre-order today.',
   'orbit-api-launch': 'Introducing Orbit. One API for every tool. Connect your CRM in one call, and go from sign-up to first sync in about five minutes. Orbit is live.',
@@ -108,7 +108,7 @@ export const VOICE: Record<string, string | null> = {
   'podcast-founder-stories': 'Your first ten customers come from conversations, not campaigns.',
 
   // recipes
-  'ten-minute-miso-ramen': 'Ramen in ten minutes. Whisk miso into hot stock, cook the noodles for three minutes, then top it and slurp. Save it for Tuesday.',
+  'ten-minute-miso-ramen': 'Miso ramen, ten minutes, start to slurp. Bring two cups of stock to a simmer, then whisk in a spoon of miso. Drop in the noodles for three minutes, no more. Top it with a soft egg, nori, scallions, sesame and a swirl of chilli oil. Ten-minute miso ramen.',
   'green-goddess-salad': 'Green goddess salad. Blend herbs, yoghurt and lemon, loosen it with water, season, and toss. Fifteen minutes, start to plate.',
   'sheet-pan-tacos': 'Sheet-pan tacos. Beans, peppers and corn roast at two twenty. Flip the pan at ten minutes. Taco night, sorted, with one pan to wash.',
   'overnight-oats': 'Overnight oats take five minutes. Try berry, tropical, or your own mix. Breakfast, done last night, and it keeps three days in the fridge.',
@@ -164,7 +164,7 @@ export const VOICE: Record<string, string | null> = {
   'concert-setlist': 'Low Tide, live. From Northern Lights to the Harbor Song encore. Thank you, Harbor.',
 
   // sports
-  'harbor-fc-match-recap': 'Harbor FC beat Ridge United three one. A header, a penalty back, then a long-range shot. Player of the match: number nine, with two goals.',
+  'harbor-fc-match-recap': 'Full time. Harbor FC three, Ridge United one. A header from a corner after twelve minutes. Ridge hit back from the spot, then a strike from thirty metres and a late counter sealed it. Fifty-eight percent of the ball. Player of the match: number nine, two goals.',
   'basketball-season-stats': 'Twenty-seven points a game, a career high, and more than double the league average. MVP season?',
   'marathon-splits': 'Each five K got faster, for a three thirty-eight finish. The tip: run the second half faster. That is a negative split.',
   'cycling-tour-stage': 'Stage seven: one hundred sixty-eight kilometres and thirty-nine hundred metres of climbing. Watch for attacks on the final climb and crosswinds by the lake.',

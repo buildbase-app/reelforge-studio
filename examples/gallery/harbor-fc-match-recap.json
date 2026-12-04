@@ -2,22 +2,100 @@
   "gallery": {
     "slug": "harbor-fc-match-recap",
     "title": "Harbor FC match recap",
-    "description": "A match recap for fictional teams Harbor FC vs Ridge United: final scoreboard with stat bars, a goals timeline, and a player-of-the-match stat.",
+    "description": "A night-match recap for fictional Harbor FC: 1,300 fans under the floodlights, all four goals replayed on the pitch, mirrored stat bars and the player of the match.",
     "category": "Sports",
     "tags": [
       "sports",
       "football",
       "stats"
     ],
-    "prompt": "A match recap for fictional teams Harbor FC vs Ridge United: final scoreboard with stat bars, a goals timeline, and a player-of-the-match stat. Cobalt palette, 17 seconds.",
-    "palette": "cobalt",
-    "theme": "midnight + inline tokens (Ink)",
+    "prompt": "Make a 25-second match recap for the fictional Harbor FC, who beat Ridge United 3-1. A night stadium in cobalt with the crowd in the stands. Open on the full-time score, replay the four goals as ball paths on a top-down pitch with the minutes, show possession, shots and corners as mirrored bars, then the player of the match (number nine, two goals) and end on the club crest. Voice-over, music and sound effects; no social prompts.",
+    "palette": "midnight",
+    "theme": "midnight",
     "engines": [
-      "html"
+      "hyperframes"
     ],
     "featured": true,
     "music": "stomp",
-    "durationSeconds": 17
+    "durationSeconds": 25,
+    "sfx": [
+      {
+        "at": 0.2,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 4.6,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 6.2,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 8.6,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 10.8,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 13.2,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 13.8,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 13.9,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 14.35,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 14.8,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 16.8,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 17.4,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 21,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 21.6,
+        "kind": "chime",
+        "volume": 0.6
+      }
+    ],
+    "counts": {
+      "htmlComponents": 1375,
+      "animations": 1109,
+      "soundEffects": 14,
+      "music": true
+    }
   },
   "manifest": {
     "schemaVersion": "0.2",
@@ -25,26 +103,12 @@
     "title": "Harbor FC match recap",
     "brief": {
       "title": "Harbor FC match recap",
-      "goal": "A match recap for fictional teams Harbor FC vs Ridge United: final scoreboard with stat bars, a goals timeline, and a player-of-the-match stat. Cobalt palette, 17 seconds.",
+      "goal": "Make a 25-second match recap for the fictional Harbor FC, who beat Ridge United 3-1. A night stadium in cobalt with the crowd in the stands. Open on the full-time score, replay the four goals as ball paths on a top-down pitch with the minutes, show possession, shots and corners as mirrored bars, then the player of the match (number nine, two goals) and end on the club crest. Voice-over, music and sound effects; no social prompts.",
       "platform": "instagram-reels",
       "language": "en",
-      "targetSeconds": 17
+      "targetSeconds": 25
     },
-    "theme": {
-      "base": "midnight",
-      "tokens": {
-        "colors": {
-          "background": "#10141c",
-          "surface": "#19202b",
-          "text": "#f1f4f8",
-          "mutedText": "#a0aaba",
-          "accent": "#ffc93c",
-          "accent2": "#808a99"
-        },
-        "fontFamily": "\"Inter Display\", Inter, \"Noto Sans\", \"DejaVu Sans\", Arial, sans-serif",
-        "headingWeight": 600
-      }
-    },
+    "theme": "midnight",
     "output": {
       "width": 1080,
       "height": 1920,
@@ -53,28 +117,11 @@
     },
     "scenes": [
       {
-        "id": "s1-scoreboard",
-        "engine": "html",
-        "durationSeconds": 6.5,
-        "html": "<div class=\"bd\"><div class=\"bd-split\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"sb-l rise\" style=\"animation-delay:0.1s\">City League · <b>Full time</b></div><div class=\"sb\"><div class=\"tm slide-l\" style=\"animation-delay:0.3s\"><div class=\"crest c1\">H</div>Harbor FC</div><div class=\"sc pop\" style=\"animation-delay:0.5s\"><span class=\"cnt n108\"></span><i>:</i><span class=\"cnt n109\"></span></div><div class=\"tm slide-r\" style=\"animation-delay:0.3s\"><div class=\"crest c2\">R</div>Ridge United</div></div><div class=\"sts\"><div class=\"st rise\" style=\"animation-delay:1.2s\"><div class=\"stl\"><b><span class=\"cnt n110\"></span></b><span>Possession</span><b><span class=\"cnt n111\"></span></b></div><div class=\"stb\"><i class=\"hb\" style=\"width:58.0%;animation-delay:1.2s\"></i><i class=\"ab\" style=\"width:42.0%;animation-delay:1.2s\"></i></div></div><div class=\"st rise\" style=\"animation-delay:1.4s\"><div class=\"stl\"><b><span class=\"cnt n112\"></span></b><span>Shots</span><b><span class=\"cnt n113\"></span></b></div><div class=\"stb\"><i class=\"hb\" style=\"width:70.0%;animation-delay:1.4s\"></i><i class=\"ab\" style=\"width:30.0%;animation-delay:1.4s\"></i></div></div><div class=\"st rise\" style=\"animation-delay:1.6s\"><div class=\"stl\"><b><span class=\"cnt n114\"></span></b><span>Corners</span><b><span class=\"cnt n115\"></span></b></div><div class=\"stb\"><i class=\"hb\" style=\"width:70.0%;animation-delay:1.6s\"></i><i class=\"ab\" style=\"width:30.0%;animation-delay:1.6s\"></i></div></div></div></div></div><div class=\"tx tx-iris-out\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#414b5a;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;}.cam{position:absolute;inset:0;animation:st-cam 6.5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-split{position:absolute;left:0;right:0;bottom:0;height:38%;background:var(--rf-surface)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx.tx-iris-out{inset:auto;background:transparent;box-shadow:0 0 0 2400px var(--rf-surface);border-radius:50%;width:2400px;height:2400px;left:calc(50% - 1200px);top:calc(50% - 1200px);animation:tx-iris-out 0.5s cubic-bezier(.76,0,.24,1) 6s both;opacity:0}@keyframes tx-iris-out{from{opacity:1}to{opacity:1;width:0;height:0;left:50%;top:50%}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}@property --n108{syntax:'<integer>';inherits:false;initial-value:0}\n.n108{counter-reset:n108 var(--n108);animation:n108-c 1.2s cubic-bezier(.16,1,.3,1) 0.6s both}\n.n108::after{content:counter(n108,decimal)}\n@keyframes n108-c{from{--n108:0}to{--n108:3}}@property --n109{syntax:'<integer>';inherits:false;initial-value:0}\n.n109{counter-reset:n109 var(--n109);animation:n109-c 1.2s cubic-bezier(.16,1,.3,1) 0.6s both}\n.n109::after{content:counter(n109,decimal)}\n@keyframes n109-c{from{--n109:0}to{--n109:1}}@property --n110{syntax:'<integer>';inherits:false;initial-value:0}\n.n110{counter-reset:n110 var(--n110);animation:n110-c 1s cubic-bezier(.16,1,.3,1) 1.2s both}\n.n110::after{content:counter(n110,decimal)}\n@keyframes n110-c{from{--n110:0}to{--n110:58}}@property --n111{syntax:'<integer>';inherits:false;initial-value:0}\n.n111{counter-reset:n111 var(--n111);animation:n111-c 1s cubic-bezier(.16,1,.3,1) 1.2s both}\n.n111::after{content:counter(n111,decimal)}\n@keyframes n111-c{from{--n111:0}to{--n111:42}}@property --n112{syntax:'<integer>';inherits:false;initial-value:0}\n.n112{counter-reset:n112 var(--n112);animation:n112-c 1s cubic-bezier(.16,1,.3,1) 1.4s both}\n.n112::after{content:counter(n112,decimal)}\n@keyframes n112-c{from{--n112:0}to{--n112:14}}@property --n113{syntax:'<integer>';inherits:false;initial-value:0}\n.n113{counter-reset:n113 var(--n113);animation:n113-c 1s cubic-bezier(.16,1,.3,1) 1.4s both}\n.n113::after{content:counter(n113,decimal)}\n@keyframes n113-c{from{--n113:0}to{--n113:6}}@property --n114{syntax:'<integer>';inherits:false;initial-value:0}\n.n114{counter-reset:n114 var(--n114);animation:n114-c 1s cubic-bezier(.16,1,.3,1) 1.6s both}\n.n114::after{content:counter(n114,decimal)}\n@keyframes n114-c{from{--n114:0}to{--n114:7}}@property --n115{syntax:'<integer>';inherits:false;initial-value:0}\n.n115{counter-reset:n115 var(--n115);animation:n115-c 1s cubic-bezier(.16,1,.3,1) 1.6s both}\n.n115::after{content:counter(n115,decimal)}\n@keyframes n115-c{from{--n115:0}to{--n115:3}}.sb-l{position:absolute;left:0;right:0;top:300px;text-align:center;font:600 32px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}.sb-l b{color:var(--rf-accent)}\n.sb{position:absolute;left:60px;right:60px;top:400px;display:flex;align-items:center;justify-content:space-between;padding:50px 30px;border-radius:40px;background:color-mix(in srgb,var(--rf-surface) 85%,transparent);border:2px solid color-mix(in srgb,var(--rf-text) 10%,transparent)}\n.tm{width:250px;display:flex;flex-direction:column;align-items:center;gap:20px;font-size:38px;font-weight:600;text-align:center}\n.crest{width:150px;height:170px;border-radius:30px 30px 75px 75px;display:flex;align-items:center;justify-content:center;font-size:84px;font-weight:600;color:var(--rf-bg)}\n.c1{background:var(--rf-accent)}.c2{background:color-mix(in srgb,var(--rf-text) 70%,var(--rf-bg))}\n.sc{font:600 170px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;letter-spacing:-.06em;display:flex;align-items:center;font-variant-numeric:tabular-nums}.sc i{font-style:normal;color:var(--rf-muted);margin:0 10px;font-size:.6em}\n.sts{position:absolute;left:80px;right:80px;top:880px}\n.st{margin-bottom:52px}\n.stl{display:flex;justify-content:space-between;align-items:baseline;font-size:36px;font-weight:600;color:var(--rf-muted);margin-bottom:16px}.stl b{font:600 48px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-text)}\n.stb{display:flex;gap:8px;height:22px}.stb i{display:block;height:100%;border-radius:12px;animation:sbb 1s cubic-bezier(.16,1,.3,1) both}\n.hb{background:var(--rf-accent);transform-origin:right}.ab{background:color-mix(in srgb,var(--rf-text) 30%,transparent);transform-origin:left}\n@keyframes sbb{from{transform:scaleX(0)}}",
-        "notes": "agent-written html scene (scoreboard)"
-      },
-      {
-        "id": "s2-timeline",
-        "engine": "html",
-        "durationSeconds": 5.5,
-        "html": "<div class=\"bd\"><div class=\"bd-split\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><h2><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.35s\">Goals</span></span></span></h2><div class=\"tl\"><div class=\"tl-l\"></div><div class=\"ts\"><span class=\"td\" style=\"animation-delay:0.95s\"></span><div class=\"slide-r\" style=\"animation-delay:1s\"><b>12&#39;</b><span>Harbor · header from a corner</span></div></div><div class=\"ts\"><span class=\"td\" style=\"animation-delay:1.5s\"></span><div class=\"slide-r\" style=\"animation-delay:1.55s\"><b>38&#39;</b><span>Ridge · penalty</span></div></div><div class=\"ts\"><span class=\"td\" style=\"animation-delay:2.05s\"></span><div class=\"slide-r\" style=\"animation-delay:2.1s\"><b>61&#39;</b><span>Harbor · long-range shot</span></div></div><div class=\"ts\"><span class=\"td\" style=\"animation-delay:2.6s\"></span><div class=\"slide-r\" style=\"animation-delay:2.65s\"><b>88&#39;</b><span>Harbor · counter-attack</span></div></div></div></div></div></div><div class=\"tx tx-iris-in\"></div><div class=\"tx tx-iris-out\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#414b5a;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;}.cam{position:absolute;inset:0;animation:st-cam 5.5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-split{position:absolute;left:0;right:0;bottom:0;height:44%;background:var(--rf-surface)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx.tx-iris-in{inset:auto;background:transparent;box-shadow:0 0 0 2400px var(--rf-surface);border-radius:50%;left:50%;top:50%;width:0;height:0;animation:tx-iris-in 0.55s cubic-bezier(.76,0,.24,1) both}@keyframes tx-iris-in{to{width:2400px;height:2400px;left:calc(50% - 1200px);top:calc(50% - 1200px)}}.tx.tx-iris-out{inset:auto;background:transparent;box-shadow:0 0 0 2400px var(--rf-surface);border-radius:50%;width:2400px;height:2400px;left:calc(50% - 1200px);top:calc(50% - 1200px);animation:tx-iris-out 0.5s cubic-bezier(.76,0,.24,1) 5s both;opacity:0}@keyframes tx-iris-out{from{opacity:1}to{opacity:1;width:0;height:0;left:50%;top:50%}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}h2{margin:0 0 70px;font-size:100px;line-height:.95;letter-spacing:-.045em;font-weight:var(--rf-heading-weight)}\n.tl{position:relative;padding-left:90px}\n.tl-l{position:absolute;left:28px;top:20px;bottom:20px;width:8px;border-radius:4px;background:color-mix(in srgb,var(--rf-text) 18%,transparent);transform-origin:top;animation:tll 2.6s linear 0.85s both}\n@keyframes tll{from{transform:scaleY(0)}}\n.ts{position:relative;margin-bottom:56px}\n.td{position:absolute;left:-84px;top:8px;width:52px;height:52px;border-radius:50%;background:var(--rf-bg);border:8px solid color-mix(in srgb,var(--rf-text) 40%,transparent);animation:k-pop .5s cubic-bezier(.16,1,.3,1) both}.ts:last-child .td{border-color:var(--rf-accent)}\n.ts b{display:block;font:500 32px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}\n.ts span{display:block;margin-top:12px;font-size:50px;font-weight:600;line-height:1.1;letter-spacing:-.02em}",
-        "notes": "agent-written html scene (timeline)"
-      },
-      {
-        "id": "s3-stat",
-        "engine": "html",
-        "durationSeconds": 5,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><div><div class=\"eb rise\" style=\"animation-delay:0.35s\">Player of the match</div></div><div class=\"num pop\" style=\"animation-delay:0.45s\"><span class=\"cnt n116\"></span><span class=\"aff\"> goals</span></div><div class=\"lbl\"><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.95s\">No.</span></span> <span class=\"mk-w\"><span style=\"animation-delay:1s\">9,</span></span> <span class=\"mk-w\"><span style=\"animation-delay:1.05s\">fictional</span></span> <span class=\"mk-w\"><span style=\"animation-delay:1.1s\">player</span></span></span></div></div></div></div><div class=\"tx tx-iris-in\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#414b5a;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;}.cam{position:absolute;inset:0;animation:st-cam 5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx.tx-iris-in{inset:auto;background:transparent;box-shadow:0 0 0 2400px var(--rf-surface);border-radius:50%;left:50%;top:50%;width:0;height:0;animation:tx-iris-in 0.55s cubic-bezier(.76,0,.24,1) both}@keyframes tx-iris-in{to{width:2400px;height:2400px;left:calc(50% - 1200px);top:calc(50% - 1200px)}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}@property --n116{syntax:'<integer>';inherits:false;initial-value:0}\n.n116{counter-reset:n116 var(--n116);animation:n116-c 2.2s cubic-bezier(.16,1,.3,1) 0.55s both}\n.n116::after{content:counter(n116,decimal)}\n@keyframes n116-c{from{--n116:0}to{--n116:2}}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.eb{display:inline-block;font:500 32px/1.2 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}.acc{color:var(--rf-accent);font-style:normal}.wrap>div:first-child{margin-bottom:40px}\n.num{font-size:220px;line-height:.9;font-weight:600;letter-spacing:-.06em;color:var(--rf-text);font-variant-numeric:tabular-nums;transform-origin:left bottom}\n.aff{font-size:.5em;letter-spacing:-.02em;margin:0 .04em;color:var(--rf-accent)}\n.meter{height:22px;border-radius:99px;background:color-mix(in srgb,var(--rf-text) 12%,transparent);margin:40px 0 10px;overflow:hidden}\n.meter i{display:block;height:100%;border-radius:99px;background:var(--rf-accent);transform-origin:left;animation:mt 2.2s cubic-bezier(.16,1,.3,1) 0.55s both}\n@keyframes mt{from{transform:scaleX(0)}to{transform:none}}\n.lbl{margin-top:36px;font-size:66px;line-height:1.08;font-weight:600;letter-spacing:-.02em;color:var(--rf-text)}\n.note{margin:36px 0 0;font-size:42px;line-height:1.3;color:var(--rf-muted)}",
-        "notes": "agent-written html scene (stat)"
+        "id": "s1-story",
+        "engine": "hyperframes",
+        "durationSeconds": 25,
+        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"25\" style=\"position:absolute;inset:0;overflow:hidden;background:#0B1626\"><style>\n.cap{position:absolute;left:84px;right:84px;opacity:0;color:#F0F4FC;font-family:\"Inter Display\",Inter,sans-serif;letter-spacing:-.02em;text-align:center}\n.cap.top{top:200px}\n.cap .k{font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#9DB4D8;letter-spacing:0;margin-bottom:18px}\n.cap h2{margin:0;font-size:96px;line-height:1;font-weight:600;letter-spacing:-.04em}\n.score{position:absolute;left:90px;right:90px;top:660px;opacity:0;text-align:center;font-family:\"Inter Display\",Inter,sans-serif;color:#F0F4FC}\n.score .k{font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#9DB4D8;margin-bottom:20px}\n.score .row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px}\n.score .t{font-size:46px;font-weight:600;line-height:1.1}\n.score .n{font-size:260px;font-weight:600;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}\n.score .n em{font-style:normal;color:#5B6E92;margin:0 .08em}\n.score .ft{margin-top:24px;font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#FFC448}\n.min{position:absolute;opacity:0;font:600 40px/1 \"Inter Display\",Inter,sans-serif;color:#081020;background:#F0F4FC;padding:14px 22px;border-radius:14px}\n.min span{font-weight:500;color:#3A4A6A;margin-left:10px}\n.min.away{background:#E84C40;color:#fff}.min.away span{color:#FFE2DE}\n.sl{position:absolute;left:120px;right:120px;opacity:0;display:flex;justify-content:space-between;font-family:\"Inter Display\",Inter,sans-serif;color:#F0F4FC}\n.sl b{font-size:64px;font-weight:600;font-variant-numeric:tabular-nums}.sl span{font-size:36px;color:#9DB4D8;align-self:center}\n.potm{position:absolute;left:0;right:0;top:1180px;opacity:0;text-align:center;font-family:\"Inter Display\",Inter,sans-serif;color:#F0F4FC}\n.potm b{display:block;font-size:110px;font-weight:600;letter-spacing:-.04em;line-height:1}.potm span{font-size:40px;color:#9DB4D8}\n.word{position:absolute;left:0;right:0;top:1100px;opacity:0;text-align:center;font-family:\"Inter Display\",Inter,sans-serif;color:#F0F4FC}\n.word h1{margin:0;font-size:128px;line-height:1;font-weight:600;letter-spacing:-.05em}.word p{margin:16px 0 0;font-size:44px;color:#9DB4D8}\n.brand{position:absolute;left:0;right:0;top:1340px;text-align:center;opacity:0;font:500 30px/1.5 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#7D8DAD}\n</style><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas>\n<div class=\"score\" data-in=\"0.15\" data-out=\"4.5\"><div class=\"k\">City League · full time</div><div class=\"row\"><div class=\"t\">Harbor<br>FC</div><div class=\"n\">3<em>–</em>1</div><div class=\"t\">Ridge<br>United</div></div><div class=\"ft\">Harbor win at home</div></div>\n<div class=\"cap top\" data-in=\"4.6\" data-out=\"13.6\"><div class=\"k\">The goals</div><h2>Four moments</h2></div>\n<div class=\"min\" style=\"left:560px;top:420px\" data-in=\"5.4\" data-out=\"13.6\">12'<span>Header from a corner</span></div>\n<div class=\"min away\" style=\"left:120px;top:1230px\" data-in=\"7.8\" data-out=\"13.6\">38'<span>Ridge, penalty</span></div>\n<div class=\"min\" style=\"left:230px;top:560px\" data-in=\"10\" data-out=\"13.6\">61'<span>From 30 m</span></div>\n<div class=\"min\" style=\"left:520px;top:700px\" data-in=\"12.4\" data-out=\"13.6\">88'<span>Counter</span></div>\n<div class=\"cap top\" data-in=\"13.8\" data-out=\"16.6\"><div class=\"k\">Harbor FC vs Ridge United</div><h2>The numbers</h2></div>\n<div class=\"sl\" style=\"top:680px\" data-in=\"13.9\" data-out=\"16.6\"><b>58%</b><span>Possession</span><b>42%</b></div>\n<div class=\"sl\" style=\"top:900px\" data-in=\"14.35\" data-out=\"16.6\"><b>14</b><span>Shots</span><b>6</b></div>\n<div class=\"sl\" style=\"top:1120px\" data-in=\"14.8\" data-out=\"16.6\"><b>7</b><span>Corners</span><b>3</b></div>\n<div class=\"cap top\" data-in=\"16.8\" data-out=\"20.4\"><div class=\"k\">Player of the match</div><h2>Number nine</h2></div>\n<div class=\"potm\" data-in=\"17.4\" data-out=\"20.4\"><b>2 goals</b><span>12' header · 61' from 30 m</span></div>\n<div class=\"word\" data-in=\"21\" data-out=\"25.5\"><h1>Harbor FC</h1><p>Next: away at Westpoint, Saturday</p></div>\n<div class=\"brand\" data-in=\"21.6\" data-out=\"25.5\">Fictional club · rendered with RenderWeld</div>\n<script>(function(){\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar sd=1903;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction cl(x){return x<0?0:x>1?1:x}\nfunction seg(t,a,b){return cl((t-a)/(b-a))}\nfunction eo(x){x=cl(x);return 1-Math.pow(1-x,3)}\nfunction eio(x){x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}\nfunction lerp(a,b,f){return a+(b-a)*f}\nfunction rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}\nvar NIGHT=[8,14,32],NAVY=[14,28,60],COBALT=[52,110,246],SKYB=[120,176,255],WHITE=[240,244,252],GRASS=[22,92,58],GRASS2=[28,108,68],LINE=[220,236,230],RED=[232,76,64],GOLD=[255,196,72],MUTED=[150,168,200];\nvar ELEMENTS=0;\n\n/* ---------- pitch geometry (Harbor attack the top goal) ---------- */\nvar PX=202,PY=380,PW=676,PH=1040;\nfunction px(u){return PX+u*PW}function py(v){return PY+v*PH}\n\n/* ---------- the crowd: 1,300 fans around the pitch ---------- */\nvar FANS=[];\nfor(var i=0;i<1300;i++){var side=i%4,u=R(),d=R();var x,y;\n  if(side==0){x=lerp(8,PX-24,d);y=lerp(PY-140,PY+PH+120,u)}\n  else if(side==1){x=lerp(PX+PW+24,W-8,d);y=lerp(PY-140,PY+PH+120,u)}\n  else if(side==2){x=lerp(8,W-8,u);y=lerp(140,PY-36,d)}\n  else{x=lerp(8,W-8,u);y=lerp(PY+PH+36,1560,d)}\n  FANS.push({x:x,y:y,home:R()<.72,ph:R()*6.283,sp:1+R()*3,phone:R()<.12})}\nfunction crowd(t,cheer,dim){for(var i=0;i<FANS.length;i++){var f=FANS[i];var bob=Math.sin(t*f.sp*2+f.ph)*3*cheer;\n  var c=f.home?COBALT:[200,200,210];var a=(.32+.22*Math.sin(t*f.sp+f.ph))*dim;\n  if(f.phone){c=WHITE;a=(.5+.5*Math.sin(t*5*f.sp+f.ph))*dim}\n  g.fillStyle=rgba(c,Math.max(.06,a));g.beginPath();g.arc(f.x,f.y+bob,f.phone?3:5,0,6.283);g.fill();ELEMENTS++}}\n\n/* ---------- floodlights ---------- */\nfunction floods(t,a){for(var k=0;k<4;k++){var x=k<2?60:1020,y=k%2?1600:170;var gr=g.createRadialGradient(x,y,0,x,y,620);gr.addColorStop(0,rgba(SKYB,.22*a));gr.addColorStop(1,rgba(SKYB,0));g.fillStyle=gr;g.fillRect(x-620,y-620,1240,1240);\n  for(var b=0;b<6;b++){g.fillStyle=rgba(WHITE,.9*a);g.fillRect(x-30+(b%3)*20,y-14+Math.floor(b/3)*18,14,12);ELEMENTS++}}}\n\n/* ---------- the pitch from above ---------- */\nfunction pitch(a){g.save();g.globalAlpha=a;\n  for(var s=0;s<10;s++){g.fillStyle=rgba(s%2?GRASS:GRASS2,1);g.fillRect(PX,PY+s*PH/10,PW,PH/10+1);ELEMENTS++}\n  g.strokeStyle=rgba(LINE,.8);g.lineWidth=4;g.strokeRect(PX,PY,PW,PH);\n  g.beginPath();g.moveTo(PX,py(.5));g.lineTo(PX+PW,py(.5));g.stroke();\n  g.beginPath();g.arc(px(.5),py(.5),88,0,6.283);g.stroke();\n  for(var e=0;e<2;e++){var y0=e?PY+PH:PY,dir=e?-1:1;g.strokeRect(px(.2),e?y0-160:y0,PW*.6,160);g.strokeRect(px(.36),e?y0-56:y0,PW*.28,56);\n    g.fillStyle=rgba(LINE,.9);g.beginPath();g.arc(px(.5),y0+dir*112,5,0,6.283);g.fill();\n    g.fillStyle=rgba(WHITE,.25);g.fillRect(px(.44),e?y0:y0-18,PW*.12,18);ELEMENTS+=5}\n  ELEMENTS+=4;g.restore()}\n\n/* ---------- a goal: ball path with a trail, a net ripple at the end ---------- */\nfunction bezier(p,f){var u=1-f;return [u*u*p[0]+2*u*f*p[2]+f*f*p[4],u*u*p[1]+2*u*f*p[3]+f*f*p[5]]}\nfunction goal(path,t0,t,col){var f=eo(seg(t,t0,t0+1));if(t<t0)return;\n  for(var k=0;k<36;k++){var q=f*k/35;var pt=bezier(path,q);g.fillStyle=rgba(col,.12+.5*k/35);g.beginPath();g.arc(pt[0],pt[1],3+5*k/35,0,6.283);g.fill();ELEMENTS++}\n  var b=bezier(path,f);g.fillStyle=rgba(WHITE,1);g.beginPath();g.arc(b[0],b[1],15,0,6.283);g.fill();g.strokeStyle=rgba(NIGHT,.8);g.lineWidth=3;g.stroke();ELEMENTS++;\n  var r=seg(t,t0+1,t0+1.8);if(r>0&&r<1){g.strokeStyle=rgba(WHITE,(1-r)*.8);g.lineWidth=4;g.beginPath();g.arc(path[4],path[5],20+r*90,0,6.283);g.stroke();ELEMENTS++}}\n\n/* ---------- stats bars ---------- */\nfunction bars(t){var rows=[[58,42],[14,6],[7,3]];for(var i=0;i<3;i++){var f=eo(seg(t,13.9+i*.45,15.1+i*.45));var y=760+i*220;var h=rows[i][0],a=rows[i][1],tot=h+a;\n  g.fillStyle=rgba(WHITE,.08);g.beginPath();g.roundRect(120,y,840,44,22);g.fill();\n  g.fillStyle=rgba(COBALT,1);g.beginPath();g.roundRect(540-420*h/tot*f,y,420*h/tot*f,44,[22,0,0,22]);g.fill();\n  g.fillStyle=rgba([196,200,214],1);g.beginPath();g.roundRect(540,y,420*a/tot*f,44,[0,22,22,0]);g.fill();ELEMENTS+=3}}\n\n/* ---------- the shirt ---------- */\nfunction shirt(cx,cy,s,t){g.save();g.translate(cx,cy);g.scale(s,s);\n  var sg=g.createLinearGradient(-200,-200,200,240);sg.addColorStop(0,rgba(SKYB,1));sg.addColorStop(1,rgba(COBALT,1));g.fillStyle=sg;\n  g.beginPath();g.moveTo(-90,-220);g.quadraticCurveTo(0,-170,90,-220);g.lineTo(230,-150);g.lineTo(290,-10);g.lineTo(200,30);g.lineTo(170,-40);g.lineTo(170,250);g.lineTo(-170,250);g.lineTo(-170,-40);g.lineTo(-200,30);g.lineTo(-290,-10);g.lineTo(-230,-150);g.closePath();g.fill();\n  g.strokeStyle=rgba(WHITE,.9);g.lineWidth=10;g.beginPath();g.moveTo(-90,-220);g.quadraticCurveTo(0,-150,90,-220);g.stroke();\n  for(var k=0;k<9;k++){g.fillStyle=rgba(WHITE,.06);g.fillRect(-170+k*40,-180,18,430);ELEMENTS++}\n  g.fillStyle=rgba(WHITE,1);g.font='600 300px \"Inter Display\",Inter,sans-serif';g.textAlign='center';g.fillText('9',0,170);\n  g.restore();ELEMENTS+=4}\n\nvar CAP=[].slice.call(document.querySelectorAll('[data-in]'));\nfunction captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*30).toFixed(1)+'px)'})}\n\nvar draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);\n  g.fillStyle=rgba(NIGHT,1);g.fillRect(0,0,W,H);\n  var onPitch=seg(t,4.2,5)*(1-seg(t,13.4,14));\n  var cheer=Math.max(1-seg(t,0,4),seg(t,6.2,7)*(1-seg(t,7,8.2)),seg(t,10.8,11.6)*(1-seg(t,11.6,12.6)),seg(t,13.2,13.6)*(1-seg(t,13.6,14.6)),seg(t,20,21));\n  crowd(t,cheer,t<4.4||t>20.4?1:.7);floods(t,1);\n  /* Act 1 (0-4.4): full time under the lights; a dark slab carries the score */\n  var a1=1-seg(t,4,4.6);if(a1>0){g.fillStyle=rgba(NIGHT,.82*a1);g.beginPath();g.roundRect(90,600,900,480,48);g.fill();ELEMENTS++}\n  /* Act 2 (4.4-14): the goals */\n  if(onPitch>0){pitch(onPitch);g.save();g.globalAlpha=onPitch;\n    goal([px(.98),py(0),px(.7),py(.1),px(.5),py(0)],5.2,t,SKYB);\n    goal([px(.5),py(.892),px(.5),py(.95),px(.56),py(1)],7.6,t,RED);\n    goal([px(.3),py(.28),px(.38),py(.1),px(.47),py(0)],9.8,t,SKYB);\n    goal([px(.5),py(.7),px(.62),py(.3),px(.52),py(0)],12.2,t,SKYB);\n    g.restore()}\n  /* Act 3 (13.6-16.8): stats */\n  if(t>=13.6&&t<16.8){g.save();g.globalAlpha=seg(t,13.6,14.1)*(1-seg(t,16.2,16.8));g.fillStyle=rgba(NIGHT,.86);g.beginPath();g.roundRect(70,560,940,760,40);g.fill();bars(t);g.restore()}\n  /* Act 4 (16.6-20.8): player of the match */\n  if(t>=16.6&&t<20.8){g.save();g.globalAlpha=seg(t,16.6,17.2)*(1-seg(t,20.2,20.8));shirt(540,880,lerp(.9,1,eo(seg(t,16.6,20.4))),t);g.restore()}\n  /* Act 5 (20.4-25): crest */\n  if(t>=20.4){var a5=eo(seg(t,20.4,21.2));g.save();g.globalAlpha=a5;g.translate(540,800);g.scale(lerp(.9,1,a5),lerp(.9,1,a5));\n    g.fillStyle=rgba(COBALT,1);g.beginPath();g.moveTo(-170,-200);g.lineTo(170,-200);g.lineTo(170,20);g.quadraticCurveTo(170,170,0,240);g.quadraticCurveTo(-170,170,-170,20);g.closePath();g.fill();\n    g.strokeStyle=rgba(WHITE,.9);g.lineWidth=10;g.stroke();\n    g.strokeStyle=rgba(WHITE,1);g.lineWidth=12;for(var k=0;k<3;k++){g.beginPath();for(var i=0;i<=40;i++){var x=-120+i*6,y=-60+k*60+Math.sin(i*.35+t*2+k)*14;if(i==0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke();ELEMENTS++}\n    g.restore();ELEMENTS+=2}\n  captions(t);window.__rfElements=ELEMENTS};\n\nfunction seek(t){draw(Math.max(0,Math.min(25,t)))}\nseek(0);\nwindow.__rfSeek=seek;\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
+        "notes": "agent-written hyperframes scene (flagship, canvas + DOM captions)"
       }
     ]
   }

@@ -1,4 +1,16 @@
 {
+  "aero-headphones-reveal": {
+    "htmlComponents": 1243,
+    "animations": 1198,
+    "step": 0.5,
+    "samples": 48
+  },
+  "harbor-fc-match-recap": {
+    "htmlComponents": 1375,
+    "animations": 1109,
+    "step": 0.5,
+    "samples": 50
+  },
   "how-a-mechanical-watch-works": {
     "htmlComponents": 1553,
     "animations": 1532,
@@ -22,6 +34,12 @@
     "animations": 1131,
     "step": 0.5,
     "samples": 64
+  },
+  "ten-minute-miso-ramen": {
+    "htmlComponents": 1455,
+    "animations": 1146,
+    "step": 0.5,
+    "samples": 44
   },
   "your-heart-never-stops": {
     "htmlComponents": 1254,
