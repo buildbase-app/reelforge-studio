@@ -58,7 +58,7 @@ same MCP endpoint: [mcp-sdk/other-clients.md](mcp-sdk/other-clients.md)
 3. **Connect Claude Code**:
 
    ```bash
-   claude mcp add --transport http reelforge http://127.0.0.1:4321/mcp \
+   claude mcp add --transport http renderweld http://127.0.0.1:4321/mcp \
      --header "Authorization: Bearer $RENDERWELD_API_KEY"
    ```
 

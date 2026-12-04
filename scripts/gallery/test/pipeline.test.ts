@@ -159,7 +159,7 @@ describe('render over MCP (fake studio)', () => {
             wallClockMillis: 12345,
             createdAt: '2026-11-21T10:00:00.000Z',
             output: { width: 1080, height: 1920, fps: 30, frames: 120, durationSeconds: 4 },
-            versions: { server: '0.1.0', engines: { remotion: '4.0.545', html: 'reelforge-html/0.1.0' }, ffmpeg: 'ffmpeg version 6.1.1\nmore' },
+            versions: { server: '0.1.0', engines: { remotion: '4.0.545', html: 'renderweld-html/0.1.0' }, ffmpeg: 'ffmpeg version 6.1.1\nmore' },
             checks: { metadata: 'pass', decode: 'pass', duration: 'pass' },
           })
         );
