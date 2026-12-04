@@ -91,7 +91,7 @@ export interface HtmlRenderResult {
 }
 
 export function htmlEngineVersion(): string {
-  return `reelforge-html/0.1.0 (playwright-core ${packageVersion('playwright-core', import.meta.url)})`;
+  return `renderweld-html/0.1.0 (playwright-core ${packageVersion('playwright-core', import.meta.url)})`;
 }
 
 /** Chromium's own sandbox (shared rule, @renderweld/core). Re-exported for compatibility. */

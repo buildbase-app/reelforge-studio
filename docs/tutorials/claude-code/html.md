@@ -58,9 +58,9 @@ More: [DEPLOY.md](../../DEPLOY.md), [CONFIG.md](../../CONFIG.md), [licence](../.
 Interactive use: add the server once (it is stored in your Claude Code config).
 
 ```bash
-claude mcp add --transport http reelforge http://127.0.0.1:4321/mcp \
+claude mcp add --transport http renderweld http://127.0.0.1:4321/mcp \
   --header "Authorization: Bearer $RENDERWELD_API_KEY"
-claude mcp list        # reelforge: ... - ✔ connected
+claude mcp list        # renderweld: ... - ✔ connected
 ```
 
 Headless use (what the proof runs): a config file passed with `--mcp-config`.
@@ -68,7 +68,7 @@ Create it with mode 600; it holds the key ([template](../../../examples/tutorial
 
 ```bash
 umask 077
-printf '{"mcpServers":{"reelforge":{"type":"http","url":"%s/mcp","headers":{"Authorization":"Bearer %s"}}}}' "$RF" "$RENDERWELD_API_KEY" > mcp.json
+printf '{"mcpServers":{"renderweld":{"type":"http","url":"%s/mcp","headers":{"Authorization":"Bearer %s"}}}}' "$RF" "$RENDERWELD_API_KEY" > mcp.json
 ```
 
 ### 3. Ask for the reel
@@ -76,7 +76,7 @@ printf '{"mcpServers":{"reelforge":{"type":"http","url":"%s/mcp","headers":{"Aut
 The exact prompt:
 
 ```text
-You are connected to a RenderWeld video studio through the "reelforge" MCP server. Make a vertical reel (1080x1920, 30 fps) about a launch announcement for a note-taking app: an 8-second reel made of two 4-second scenes, both using only the html engine (template html-title). Use the project id "tut-claude-code-html". Check list_templates for the props, create the project, validate it, render it, call get_job with waitSeconds 45 until the job succeeds, then call get_render_output. Reply with the project id, job id, render id, duration and frame count. Use only the reelforge tools.
+You are connected to a RenderWeld video studio through the "renderweld" MCP server. Make a vertical reel (1080x1920, 30 fps) about a launch announcement for a note-taking app: an 8-second reel made of two 4-second scenes, both using only the html engine (template html-title). Use the project id "tut-claude-code-html". Check list_templates for the props, create the project, validate it, render it, call get_job with waitSeconds 45 until the job succeeds, then call get_render_output. Reply with the project id, job id, render id, duration and frame count. Use only the renderweld tools.
 ```
 
 Interactive: start `claude` and paste it. Headless, with only the studio's
@@ -85,12 +85,12 @@ tools and a bounded number of turns:
 ```bash
 claude -p "$(cat prompt.txt)" --model sonnet \
   --mcp-config mcp.json --strict-mcp-config \
-  --tools "" --allowedTools mcp__reelforge \
+  --tools "" --allowedTools mcp__renderweld \
   --max-turns 25 --output-format stream-json --verbose > transcript.jsonl
 ```
 
 - `--strict-mcp-config` ignores every other MCP server you have configured.
-- `--tools ""` turns the built-in tools (shell, files, web) off; `--allowedTools mcp__reelforge` pre-approves the studio's tools so `-p` mode does not stop for permission.
+- `--tools ""` turns the built-in tools (shell, files, web) off; `--allowedTools mcp__renderweld` pre-approves the studio's tools so `-p` mode does not stop for permission.
 - `--max-turns 25` bounds the cost; this task needs about 8 to 12 turns.
 
 ### 4. Download and check the reel
@@ -140,7 +140,7 @@ HTML (`html-title`): 1 to 12 s, headline up to 80 characters, optional kicker an
 | `render_failed` with a timeout on an html or hyperframes scene | One scene ran past `render.sceneTimeoutSeconds` (default 900 s). On a slow machine raise `RENDERWELD_RENDER_SCENE_TIMEOUT_SECONDS`. |
 | html, hyperframes or motion-canvas renders fail in Docker | The container needs the seccomp profile `deployment/seccomp/chrome.json` for Chromium's sandbox (`docker compose` sets it); see [DEPLOY.md](../../DEPLOY.md). |
 | `claude mcp list` shows the server as failed | The studio is not running, the URL is wrong or the header is missing. `curl -s $RF/healthz` should answer. |
-| `-p` stops with a permission error for a tool | Add `--allowedTools mcp__reelforge` (all studio tools) or name the tools one by one. |
+| `-p` stops with a permission error for a tool | Add `--allowedTools mcp__renderweld` (all studio tools) or name the tools one by one. |
 | `error_max_turns` | The task needed more turns; raise `--max-turns` or make the prompt more specific (name the engine and template). |
 | The agent uses another server's tools | Add `--strict-mcp-config` so only `--mcp-config` servers load. |
 

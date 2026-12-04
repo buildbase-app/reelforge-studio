@@ -68,9 +68,10 @@ export function replayPage(fixture, { reelSrc, vertical = false }) {
   const facts = `final.mp4 · ${fixture.render.width}×${fixture.render.height} · ${fixture.render.durationSeconds} s · ${fixture.render.frames} frames · rendered in ${fixture.render.renderSeconds} s`;
   const when = fixture.date ? fixture.date.slice(0, 10) : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Agent session replay</title><style>${BASE_CSS}
-body{padding:20px;height:100vh;overflow:hidden;font-size:${vertical ? 14 : 14.5}px}
+body{padding:20px 20px ${vertical ? 46 : 30}px;height:100vh;overflow:hidden;font-size:${vertical ? 17 : 19}px}
 .wrap{display:grid;gap:18px;height:100%;${vertical ? 'grid-template-rows:minmax(0,1fr) 46%;' : 'grid-template-columns:minmax(0,1fr) 340px;'}}
 .term{display:flex;flex-direction:column;min-height:0}
+.term .bar{font-size:${vertical ? 14 : 16}px}
 .body{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
 .prompt{color:var(--text);border-left:2px solid var(--accent);padding-left:12px;margin:6px 0 14px}
 .tool{margin:8px 0 0}.tool .name{color:var(--accent)}.tool .args{color:var(--muted)}
@@ -81,8 +82,8 @@ body{padding:20px;height:100vh;overflow:hidden;font-size:${vertical ? 14 : 14.5}
 .reply{color:var(--text);margin-top:12px}.reply code{color:var(--warn)}
 .reel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px}
 .reel video{max-height:100%;max-width:100%;min-height:0;flex:1;border-radius:8px;opacity:0;transition:opacity .6s}
-.reel .wait{color:var(--muted);font-size:13px}.reel .facts{color:var(--muted);font-size:12px;text-align:center}
-.foot{position:fixed;left:20px;right:20px;bottom:6px;color:var(--muted);font-size:11px;text-align:right}
+.reel .wait{color:var(--muted);font-size:15px}.reel .facts{color:var(--muted);font-size:14px;text-align:center}
+.foot{position:fixed;left:20px;right:20px;bottom:6px;color:var(--muted);font-size:${vertical ? 12 : 13}px;text-align:right}
 .caret::after{content:"▍";color:var(--accent)}
 </style></head><body>
 <div class="wrap"><div class="term"><div class="bar"><b>Claude Code → RenderWeld over MCP</b><span>recorded ${esc(when)} · ${esc(fixture.model ?? '')}</span></div><div class="body" id="log"></div></div>

@@ -174,12 +174,12 @@ function claudeSteps(engine: CellEngine): string {
 
 Interactive use: add the server once (it is stored in your Claude Code config).
 
-${fence('bash', `claude mcp add --transport http reelforge ${RF}/mcp \\\n  --header "Authorization: Bearer $RENDERWELD_API_KEY"\nclaude mcp list        # reelforge: ... - ✔ connected`)}
+${fence('bash', `claude mcp add --transport http renderweld ${RF}/mcp \\\n  --header "Authorization: Bearer $RENDERWELD_API_KEY"\nclaude mcp list        # renderweld: ... - ✔ connected`)}
 
 Headless use (what the proof runs): a config file passed with \`--mcp-config\`.
 Create it with mode 600; it holds the key ([template](../../../examples/tutorials/claude-mcp.json)):
 
-${fence('bash', `umask 077\nprintf '{"mcpServers":{"reelforge":{"type":"http","url":"%s/mcp","headers":{"Authorization":"Bearer %s"}}}}' "$RF" "$RENDERWELD_API_KEY" > mcp.json`)}
+${fence('bash', `umask 077\nprintf '{"mcpServers":{"renderweld":{"type":"http","url":"%s/mcp","headers":{"Authorization":"Bearer %s"}}}}' "$RF" "$RENDERWELD_API_KEY" > mcp.json`)}
 
 ### 3. Ask for the reel
 
@@ -194,12 +194,12 @@ ${fence(
   'bash',
   `claude -p "$(cat prompt.txt)" --model sonnet \\
   --mcp-config mcp.json --strict-mcp-config \\
-  --tools "" --allowedTools mcp__reelforge \\
+  --tools "" --allowedTools mcp__renderweld \\
   --max-turns 25 --output-format stream-json --verbose > transcript.jsonl`
 )}
 
 - \`--strict-mcp-config\` ignores every other MCP server you have configured.
-- \`--tools ""\` turns the built-in tools (shell, files, web) off; \`--allowedTools mcp__reelforge\` pre-approves the studio's tools so \`-p\` mode does not stop for permission.
+- \`--tools ""\` turns the built-in tools (shell, files, web) off; \`--allowedTools mcp__renderweld\` pre-approves the studio's tools so \`-p\` mode does not stop for permission.
 - \`--max-turns 25\` bounds the cost; this task needs about 8 to 12 turns.
 
 ### 4. Download and check the reel
@@ -222,9 +222,9 @@ ${fence('bash', 'npm i -g @openai/codex\ncodex login            # or: export OPE
 Add the studio to \`~/.codex/config.toml\` ([template](../../../examples/tutorials/codex-config.toml)).
 The key stays in your environment, not in the file:
 
-${fence('toml', `[mcp_servers.reelforge]\nurl = "${RF}/mcp"\nbearer_token_env_var = "RENDERWELD_API_KEY"`)}
+${fence('toml', `[mcp_servers.renderweld]\nurl = "${RF}/mcp"\nbearer_token_env_var = "RENDERWELD_API_KEY"`)}
 
-${fence('bash', 'export RENDERWELD_API_KEY=rf_...\ncodex mcp list         # reelforge should be listed')}
+${fence('bash', 'export RENDERWELD_API_KEY=rf_...\ncodex mcp list         # renderweld should be listed')}
 
 ### 3. Ask for the reel
 
@@ -237,8 +237,8 @@ Interactive: run \`codex\` and paste it. Headless (what the proof script runs):
 ${fence(
   'bash',
   `codex exec --json --skip-git-repo-check --sandbox read-only \\
-  -c 'mcp_servers.reelforge.url="${RF}/mcp"' \\
-  -c 'mcp_servers.reelforge.bearer_token_env_var="RENDERWELD_API_KEY"' \\
+  -c 'mcp_servers.renderweld.url="${RF}/mcp"' \\
+  -c 'mcp_servers.renderweld.bearer_token_env_var="RENDERWELD_API_KEY"' \\
   -c 'approval_policy="never"' \\
   "$(cat prompt.txt)" > transcript.jsonl`
 )}
@@ -436,7 +436,7 @@ function hygenSteps(engine: CellEngine): string {
   const prompt = [
     `Make a vertical reel about ${ENGINE_INFO[engine].topic} with the Hygen generator "reel ${h.action}".`,
     `Run \`pnpm exec hygen reel ${h.action} --name ${id} --out reel.json\` with your texts as flags (run it without flags first: it stops with a usage line).`,
-    `Then read reel.json and, with the reelforge MCP tools, call create_project with it, validate_project, render_project,`,
+    `Then read reel.json and, with the renderweld MCP tools, call create_project with it, validate_project, render_project,`,
     `and get_job with waitSeconds 45 until the job succeeds. Reply with the project id, job id and render id.`,
   ].join(' ');
   return `### 2. The generator
@@ -489,7 +489,7 @@ ${fence('text', prompt)}
 **Claude Code** (connect it as in [step 2 of the Claude Code tutorial](../claude-code/${engine}.md#2-connect-claude-code-to-the-studio)),
 with only the generator, file reads and the studio's tools allowed:
 
-${fence('bash', `export HYGEN_TMPLS=${HYGEN_TMPLS} HYGEN_OVERWRITE=1\nclaude -p "$(cat prompt.txt)" --mcp-config mcp.json --strict-mcp-config \\\n  --allowedTools "Bash(pnpm exec hygen:*)" Read mcp__reelforge --max-turns 25`)}
+${fence('bash', `export HYGEN_TMPLS=${HYGEN_TMPLS} HYGEN_OVERWRITE=1\nclaude -p "$(cat prompt.txt)" --mcp-config mcp.json --strict-mcp-config \\\n  --allowedTools "Bash(pnpm exec hygen:*)" Read mcp__renderweld --max-turns 25`)}
 
 **Codex** (connect it as in [step 2 of the Codex tutorial](../codex/${engine}.md#2-install-codex-and-connect-it-to-the-studio));
 VERIFY the flags against \`codex exec --help\` of your version:
@@ -530,10 +530,10 @@ const TYPICAL: Record<AgentId, string[]> = {
 
 const AGENT_TROUBLE: Record<AgentId, string> = {
   'claude-code': `| \`claude mcp list\` shows the server as failed | The studio is not running, the URL is wrong or the header is missing. \`curl -s $RF/healthz\` should answer. |
-| \`-p\` stops with a permission error for a tool | Add \`--allowedTools mcp__reelforge\` (all studio tools) or name the tools one by one. |
+| \`-p\` stops with a permission error for a tool | Add \`--allowedTools mcp__renderweld\` (all studio tools) or name the tools one by one. |
 | \`error_max_turns\` | The task needed more turns; raise \`--max-turns\` or make the prompt more specific (name the engine and template). |
 | The agent uses another server's tools | Add \`--strict-mcp-config\` so only \`--mcp-config\` servers load. |`,
-  codex: `| \`codex mcp list\` does not show reelforge | The config file is not \`~/.codex/config.toml\` (or \`$CODEX_HOME/config.toml\`), or the TOML table name is wrong. |
+  codex: `| \`codex mcp list\` does not show renderweld | The config file is not \`~/.codex/config.toml\` (or \`$CODEX_HOME/config.toml\`), or the TOML table name is wrong. |
 | The MCP server fails to start or times out | \`RENDERWELD_API_KEY\` is not exported in the shell that runs Codex, or the studio is not reachable. |
 | Tool calls wait for approval in \`exec\` | Set \`approval_policy = "never"\` for headless runs (VERIFY the key for your version). |`,
   'mcp-sdk': `| \`Cannot find package '@modelcontextprotocol/sdk'\` | Run the script from this repository, or \`npm i @modelcontextprotocol/sdk@1.32.2\` next to it. |
@@ -663,7 +663,7 @@ ${indent(fence('bash', 'docker compose exec renderweld renderweld keys create --
 
 3. **Connect Claude Code**:
 
-${indent(fence('bash', `claude mcp add --transport http reelforge ${RF}/mcp \\\n  --header "Authorization: Bearer $RENDERWELD_API_KEY"`), 3)}
+${indent(fence('bash', `claude mcp add --transport http renderweld ${RF}/mcp \\\n  --header "Authorization: Bearer $RENDERWELD_API_KEY"`), 3)}
 
 4. **Ask for a reel**: start \`claude\` and paste the prompt from
    [Claude Code + HTML](claude-code/html.md#3-ask-for-the-reel). Claude creates

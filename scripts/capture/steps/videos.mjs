@@ -166,7 +166,7 @@ async function agentSession(run, browser) {
   await toPlayableWebm(reel, join(work, 'reel.webm'));
   const proves = `An agent (Claude Code, ${fixture.model}) drives the studio over MCP from one prompt: list_templates, create_project, validate_project, render_project, get_job until done, get_render_output, and the studio renders a ${fixture.render.durationSeconds} s reel with ${fixture.render.engines.length} engines (${fixture.render.engines.join(', ')}).`;
   const steps = [
-    { text: 'Claude Code starts with only the reelforge MCP tools allowed and the prompt' },
+    { text: 'Claude Code starts with only the renderweld MCP tools allowed and the prompt' },
     ...fixture.tools.filter((t) => t.name).map((t) => ({ text: `${t.name}${t.input ? ` (${t.input.slice(0, 80)}${t.input.length > 80 ? '…' : ''})` : ''} → ${t.result}` })),
     { text: `The reel plays: ${fixture.render.width}x${fixture.render.height}, ${fixture.render.frames} frames, rendered in ${fixture.render.renderSeconds} s` },
   ];
