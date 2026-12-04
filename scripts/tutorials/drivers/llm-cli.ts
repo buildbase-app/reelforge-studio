@@ -30,17 +30,17 @@ export const MAX_TURNS = Number(process.env.TUTORIAL_MAX_TURNS ?? 25);
 
 /**
  * Claude Code, headless: `claude -p` with only the studio's MCP server
- * (`--strict-mcp-config`), no built-in tools (`--tools ""`), only the reelforge
+ * (`--strict-mcp-config`), no built-in tools (`--tools ""`), only the renderweld
  * tools pre-approved, and a bounded number of turns. The transcript is
  * stream-json, one event per line.
  */
 export const claudeCode: Driver = async ({ studio, outDir, agent, engine }) => {
   const mcpConfig = join(outDir, 'mcp.json');
-  writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { reelforge: { type: 'http', url: `${studio.url}/mcp`, headers: { Authorization: `Bearer ${studio.key}` } } } }));
+  writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { renderweld: { type: 'http', url: `${studio.url}/mcp`, headers: { Authorization: `Bearer ${studio.key}` } } } }));
   chmodSync(mcpConfig, 0o600);
   const prompt = promptFor(agent, engine);
   const model = process.env.TUTORIAL_CLAUDE_MODEL ?? 'sonnet';
-  const args = ['-p', prompt, '--model', model, '--mcp-config', mcpConfig, '--strict-mcp-config', '--tools', '', '--allowedTools', 'mcp__reelforge', '--max-turns', String(MAX_TURNS), '--output-format', 'stream-json', '--verbose'];
+  const args = ['-p', prompt, '--model', model, '--mcp-config', mcpConfig, '--strict-mcp-config', '--tools', '', '--allowedTools', 'mcp__renderweld', '--max-turns', String(MAX_TURNS), '--output-format', 'stream-json', '--verbose'];
   const transcript = join(outDir, 'transcript.jsonl');
   const env = { ...process.env };
   delete env.CLAUDECODE; // allow running from inside another Claude Code session
@@ -48,7 +48,7 @@ export const claudeCode: Driver = async ({ studio, outDir, agent, engine }) => {
   const code = await runToFile('claude', args, { env, cwd: outDir, out: transcript, timeoutMs: 30 * 60_000 }).finally(() => rmSync(mcpConfig, { force: true }));
   const s = summarizeTranscript(readFileSync(transcript, 'utf8'));
   const result: DriverResult = {
-    command: `claude -p "<prompt>" --model ${model} --mcp-config mcp.json --strict-mcp-config --tools "" --allowedTools mcp__reelforge --max-turns ${MAX_TURNS} --output-format stream-json --verbose`,
+    command: `claude -p "<prompt>" --model ${model} --mcp-config mcp.json --strict-mcp-config --tools "" --allowedTools mcp__renderweld --max-turns ${MAX_TURNS} --output-format stream-json --verbose`,
     prompt,
     toolCalls: s.toolCalls,
     jobId: s.jobIds.at(-1) ?? null,
@@ -81,9 +81,9 @@ export const codex: Driver = async ({ studio, outDir, agent, engine }) => {
     '--sandbox',
     'read-only',
     '-c',
-    `mcp_servers.reelforge.url="${studio.url}/mcp"`,
+    `mcp_servers.renderweld.url="${studio.url}/mcp"`,
     '-c',
-    'mcp_servers.reelforge.bearer_token_env_var="RENDERWELD_API_KEY"',
+    'mcp_servers.renderweld.bearer_token_env_var="RENDERWELD_API_KEY"',
     '-c',
     'approval_policy="never"',
     ...(model ? ['-m', model] : []),
@@ -94,7 +94,7 @@ export const codex: Driver = async ({ studio, outDir, agent, engine }) => {
   const lines = readFileSync(transcript, 'utf8');
   const { toolCalls, jobIds } = summarizeCodexJsonl(lines);
   return {
-    command: `codex exec --json --skip-git-repo-check --sandbox read-only -c mcp_servers.reelforge.url=... -c mcp_servers.reelforge.bearer_token_env_var="RENDERWELD_API_KEY" -c approval_policy="never" "<prompt>"`,
+    command: `codex exec --json --skip-git-repo-check --sandbox read-only -c mcp_servers.renderweld.url=... -c mcp_servers.renderweld.bearer_token_env_var="RENDERWELD_API_KEY" -c approval_policy="never" "<prompt>"`,
     prompt,
     toolCalls,
     jobId: jobIds.at(-1) ?? null,

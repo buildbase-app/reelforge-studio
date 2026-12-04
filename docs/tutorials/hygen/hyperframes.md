@@ -149,7 +149,7 @@ has not been run. **Codex is not proven** (OpenAI key pending).
 A prompt:
 
 ```text
-Make a vertical reel about two quick tips for better thumbnails with the Hygen generator "reel hyperframes-title". Run `pnpm exec hygen reel hyperframes-title --name tut-hygen-hyperframes --out reel.json` with your texts as flags (run it without flags first: it stops with a usage line). Then read reel.json and, with the reelforge MCP tools, call create_project with it, validate_project, render_project, and get_job with waitSeconds 45 until the job succeeds. Reply with the project id, job id and render id.
+Make a vertical reel about two quick tips for better thumbnails with the Hygen generator "reel hyperframes-title". Run `pnpm exec hygen reel hyperframes-title --name tut-hygen-hyperframes --out reel.json` with your texts as flags (run it without flags first: it stops with a usage line). Then read reel.json and, with the renderweld MCP tools, call create_project with it, validate_project, render_project, and get_job with waitSeconds 45 until the job succeeds. Reply with the project id, job id and render id.
 ```
 
 **Claude Code** (connect it as in [step 2 of the Claude Code tutorial](../claude-code/hyperframes.md#2-connect-claude-code-to-the-studio)),
@@ -158,7 +158,7 @@ with only the generator, file reads and the studio's tools allowed:
 ```bash
 export HYGEN_TMPLS=examples/hygen/_templates HYGEN_OVERWRITE=1
 claude -p "$(cat prompt.txt)" --mcp-config mcp.json --strict-mcp-config \
-  --allowedTools "Bash(pnpm exec hygen:*)" Read mcp__reelforge --max-turns 25
+  --allowedTools "Bash(pnpm exec hygen:*)" Read mcp__renderweld --max-turns 25
 ```
 
 **Codex** (connect it as in [step 2 of the Codex tutorial](../codex/hyperframes.md#2-install-codex-and-connect-it-to-the-studio));

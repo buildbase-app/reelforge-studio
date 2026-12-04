@@ -68,14 +68,14 @@ Add the studio to `~/.codex/config.toml` ([template](../../../examples/tutorials
 The key stays in your environment, not in the file:
 
 ```toml
-[mcp_servers.reelforge]
+[mcp_servers.renderweld]
 url = "http://127.0.0.1:4321/mcp"
 bearer_token_env_var = "RENDERWELD_API_KEY"
 ```
 
 ```bash
 export RENDERWELD_API_KEY=rf_...
-codex mcp list         # reelforge should be listed
+codex mcp list         # renderweld should be listed
 ```
 
 ### 3. Ask for the reel
@@ -83,15 +83,15 @@ codex mcp list         # reelforge should be listed
 The exact prompt:
 
 ```text
-You are connected to a RenderWeld video studio through the "reelforge" MCP server. Make a vertical reel (1080x1920, 30 fps) about how one reel can mix four render engines: a 9-second reel with four scenes in this order: remotion (kinetic-title, 2 s), motion-canvas (animated-explainer, 3 s), html (html-title, 2 s), hyperframes (hyperframes-title, 2 s). Use the project id "tut-codex-multi-engine". Check list_templates for the props, create the project, validate it, render it, call get_job with waitSeconds 45 until the job succeeds, then call get_render_output. Reply with the project id, job id, render id, duration and frame count. Use only the reelforge tools.
+You are connected to a RenderWeld video studio through the "renderweld" MCP server. Make a vertical reel (1080x1920, 30 fps) about how one reel can mix four render engines: a 9-second reel with four scenes in this order: remotion (kinetic-title, 2 s), motion-canvas (animated-explainer, 3 s), html (html-title, 2 s), hyperframes (hyperframes-title, 2 s). Use the project id "tut-codex-multi-engine". Check list_templates for the props, create the project, validate it, render it, call get_job with waitSeconds 45 until the job succeeds, then call get_render_output. Reply with the project id, job id, render id, duration and frame count. Use only the renderweld tools.
 ```
 
 Interactive: run `codex` and paste it. Headless (what the proof script runs):
 
 ```bash
 codex exec --json --skip-git-repo-check --sandbox read-only \
-  -c 'mcp_servers.reelforge.url="http://127.0.0.1:4321/mcp"' \
-  -c 'mcp_servers.reelforge.bearer_token_env_var="RENDERWELD_API_KEY"' \
+  -c 'mcp_servers.renderweld.url="http://127.0.0.1:4321/mcp"' \
+  -c 'mcp_servers.renderweld.bearer_token_env_var="RENDERWELD_API_KEY"' \
   -c 'approval_policy="never"' \
   "$(cat prompt.txt)" > transcript.jsonl
 ```
@@ -143,7 +143,7 @@ Multi-engine: every scene is rendered by its own engine at the same size and fra
 | The job stays `running` for minutes | Rendering is CPU-bound; one 8 s reel took 35 to 120 s on a shared 4-core machine. Wait with `get_job` `waitSeconds: 45` (or `?wait=50`); `get_job_logs` shows the stage. |
 | `render_failed` with a timeout on an html or hyperframes scene | One scene ran past `render.sceneTimeoutSeconds` (default 900 s). On a slow machine raise `RENDERWELD_RENDER_SCENE_TIMEOUT_SECONDS`. |
 | html, hyperframes or motion-canvas renders fail in Docker | The container needs the seccomp profile `deployment/seccomp/chrome.json` for Chromium's sandbox (`docker compose` sets it); see [DEPLOY.md](../../DEPLOY.md). |
-| `codex mcp list` does not show reelforge | The config file is not `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`), or the TOML table name is wrong. |
+| `codex mcp list` does not show renderweld | The config file is not `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`), or the TOML table name is wrong. |
 | The MCP server fails to start or times out | `RENDERWELD_API_KEY` is not exported in the shell that runs Codex, or the studio is not reachable. |
 | Tool calls wait for approval in `exec` | Set `approval_policy = "never"` for headless runs (VERIFY the key for your version). |
 
