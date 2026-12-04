@@ -14,14 +14,17 @@ import { cpus, totalmem, type as osType, release } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import type { GalleryEntry } from './catalog/build';
+import type { GalleryEntry, ReelCounts } from './catalog/build';
 import { VOICE } from './catalog/voice';
 import { manifestHash } from './manifests';
 import { MUSIC_LICENSE, musicWav } from './music';
+import { SFX_LICENSE, sfxAssetId, sfxWav } from './sfx';
 import { RecordingCaller, ToolError, type ToolCaller } from './studio';
 
 export interface Meta {
   slug: string;
+  /** The gallery bar's counts (studio #807), when the reel was measured. */
+  counts?: ReelCounts;
   title: string;
   description: string;
   category: string;
@@ -179,6 +182,23 @@ export async function renderEntry(caller: ToolCaller, entry: GalleryEntry, opts:
     }
   }
 
+  // 2b. Sound effects: one generated asset per kind, cued on the reel's own frames.
+  const cues = entry.gallery.sfx ?? [];
+  if (cues.length) {
+    const fps = Number((entry.manifest.output as { fps?: number } | undefined)?.fps ?? 30);
+    for (const kind of [...new Set(cues.map((c) => c.kind))]) {
+      await agent.call('upload_asset', {
+        dataBase64: sfxWav(kind).toString('base64'),
+        filename: `${sfxAssetId(kind)}.wav`,
+        projectId,
+        assetId: sfxAssetId(kind),
+        license: SFX_LICENSE,
+      });
+    }
+    const sfx = cues.map((c) => ({ asset: sfxAssetId(c.kind), atFrame: Math.round(c.at * fps), volume: c.volume ?? 1 }));
+    await agent.call('set_audio', { projectId, audio: { sfx } });
+  }
+
   // 3. Validate, render, wait.
   const report = await agent.call('validate_project', { projectId });
   if (!report.ok) throw new Error(`${slug}: validate_project failed: ${JSON.stringify(report.errors).slice(0, 1000)}`);
@@ -243,6 +263,7 @@ export async function renderEntry(caller: ToolCaller, entry: GalleryEntry, opts:
     bytes: statSync(join(tmpDir, 'final.mp4')).size,
     checks: rm.checks ?? {},
     voice: narration,
+    ...(entry.gallery.counts ? { counts: entry.gallery.counts } : {}),
   };
   writeFileSync(join(tmpDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
   rmSync(dir, { recursive: true, force: true });

@@ -35,13 +35,14 @@ describe('gallery catalog', () => {
     expect(entries.filter((e) => e.gallery.engines.length >= 2).length).toBeGreaterThan(entries.length * 0.6);
   });
 
-  it('keeps each reel 8-25 s with 1-6 scenes and a prompt an agent could have been given', () => {
+  it('keeps each reel 8-25 s (explainers up to 60 s) with 1-6 scenes and a prompt an agent could have been given', () => {
     for (const e of entries) {
+      const maxSeconds = e.gallery.tags.includes('explainer') ? 60 : 25;
       const scenes = e.manifest.scenes as unknown[];
       expect(scenes.length, e.gallery.slug).toBeGreaterThanOrEqual(1);
       expect(scenes.length, e.gallery.slug).toBeLessThanOrEqual(6);
-      expect(e.gallery.durationSeconds).toBeGreaterThanOrEqual(8);
-      expect(e.gallery.durationSeconds).toBeLessThanOrEqual(25);
+      expect(e.gallery.durationSeconds, e.gallery.slug).toBeGreaterThanOrEqual(8);
+      expect(e.gallery.durationSeconds, e.gallery.slug).toBeLessThanOrEqual(maxSeconds);
       expect(e.gallery.prompt.length).toBeGreaterThan(60);
       expect((e.manifest.brief as { goal: string }).goal).toBe(e.gallery.prompt);
     }
