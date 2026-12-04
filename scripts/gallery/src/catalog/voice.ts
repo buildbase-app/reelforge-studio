@@ -148,6 +148,14 @@ export const VOICE: Record<string, string | null> = {
   'done-beats-perfect': 'Done beats perfect. Version one is a conversation, not a verdict. Ship it today.',
   'monday-reset': 'Reset your week in fifteen minutes, before email. Clear the desk, pick three priorities, and block focus time. Plan it. Then go.',
 
+  // flagship stories: their captions are timed into the scene itself, so a voice
+  // would need its own timing pass; music only until then
+  'how-a-mechanical-watch-works': null,
+  'how-a-plane-flies': null,
+  'how-a-rocket-reaches-orbit': null,
+  'how-small-is-earth': null,
+  'your-heart-never-stops': null,
+
   // music pieces: no narration
   'kinetic-lyric-run-all-night': null,
   'kinetic-lyric-slow-burn': null,
