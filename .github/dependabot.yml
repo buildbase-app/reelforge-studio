@@ -7,6 +7,19 @@ updates:
     schedule: { interval: weekly, day: monday, time: '05:00' }
     open-pull-requests-limit: 5
     commit-message: { prefix: 'build', prefix-development: 'build', include: scope }
+    # Why `default-days: 0`: without a cooldown block Dependabot waits 3 days and also passes that
+    # window to pnpm as `--config.minimum-release-age=4320`, which gates the WHOLE lockfile. On
+    # pnpm 10 any locked or overridden version younger than 3 days with no older match (a fresh
+    # security override, an exact pin, a new platform binary) makes pnpm stop with
+    # ERR_PNPM_NO_MATURE_MATCHING_VERSION, and every npm update in the run fails. Dependabot takes
+    # that pnpm flag from `default-days` only, so 0 turns the lockfile gate off while the
+    # semver-*-days below still hold back new direct-dependency releases for 3 days.
+    # Revisit when the repo moves to pnpm 11 (`minimumReleaseAgeStrict: false` falls back instead).
+    cooldown:
+      default-days: 0
+      semver-major-days: 3
+      semver-minor-days: 3
+      semver-patch-days: 3
     groups:
       minor-and-patch:
         update-types: [minor, patch]
