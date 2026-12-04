@@ -6,6 +6,7 @@ import { breakLines, buildEntry, type GalleryEntry } from '../src/catalog/build'
 import { buildAll, REELS } from '../src/catalog/index';
 import { hashSeed, letters, rng, themeFor } from '../src/catalog/kit';
 import { PALETTES } from '../src/catalog/palettes';
+import { VOICE } from '../src/catalog/voice';
 import { manifestHash, stableJson, validateEntry } from '../src/manifests';
 
 const EXAMPLES = join(import.meta.dirname, '../../../examples/gallery');
@@ -98,6 +99,20 @@ describe('gallery catalog', () => {
       for (const sc of spec.scenes) {
         if (sc.kind === 'design' && sc.design === 'quote') expect(JSON.stringify(sc.props)).toMatch(/Sample|Demo|Placeholder|Example|fictional/);
       }
+    }
+  });
+});
+
+describe('voice-over lines', () => {
+  it('cover exactly the catalog, and each one fits its reel with a lead-in and a breath at the end', () => {
+    expect(Object.keys(VOICE).sort()).toEqual(entries.map((e) => e.gallery.slug).sort());
+    for (const e of entries) {
+      const line = VOICE[e.gallery.slug];
+      if (line === null) continue;
+      const words = line!.split(/\s+/).length;
+      // About 2.6 words a second at most, after a 0.4 s lead-in and before a 1 s tail.
+      expect(words, `${e.gallery.slug}: ${words} words in ${e.gallery.durationSeconds} s`).toBeLessThanOrEqual(Math.floor((e.gallery.durationSeconds - 1.4) * 2.6));
+      expect(line, e.gallery.slug).not.toMatch(/[\u{1F300}-\u{1FAFF}]|\s{2}/u);
     }
   });
 });

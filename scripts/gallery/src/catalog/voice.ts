@@ -1,0 +1,190 @@
+/**
+ * Voice-over lines for the showcase reels (`pnpm gallery render --voice`).
+ * One short narration per reel, spoken by the TTS provider through the
+ * studio's `generate_voice` tool and mixed over the (ducked) music bed.
+ *
+ * Rules: say what is on screen, in the same order, with the same names and
+ * numbers; stay inside the reel (about 2.4 words a second, with a breath at
+ * the start); everything fictional stays fictional. `null` means the reel is
+ * a music piece (lyric video, visualiser) and is left without narration.
+ */
+export const VOICE: Record<string, string | null> = {
+  // product launch
+  'lumen-desk-lamp-launch': 'Your desk, finally lit right. Meet Lumen, a lamp that follows the sun. Seventy-two hours cordless on one charge. Pre-order now.',
+  'aero-headphones-reveal': 'Less noise. More you. Aero: silence, rebuilt. Forty hours of battery, adaptive noise control, and ten minutes of charge for five hours of play.',
+  'tide-water-bottle-drop': 'Tide keeps your drink cold for a whole day. Ninety percent recycled steel, and it fits every cup holder. It drops Friday at nine.',
+  'pulse-smartwatch-launch': 'Train smarter, not longer. Pulse is the coach on your wrist, with GPS and heart rate. Seven days between charges. Pre-order today.',
+  'orbit-api-launch': 'Introducing Orbit. One API for every tool. Connect your CRM in one call, and go from sign-up to first sync in about five minutes. Orbit is live.',
+  'nest-planter-launch': 'Plants that water themselves. Fill the reservoir, the roots drink what they need, and you top up every three weeks. Nest. Green, without the guilt.',
+
+  // SaaS feature demo
+  'fieldnote-one-click-publish': 'Stop copy-pasting posts. Fieldnote now publishes everywhere: one click, every channel. That is hours saved each week. Write once, publish everywhere.',
+  'ledgerly-auto-categorise': 'Receipts in, books done. Ledgerly sorts every transaction into a category for you, learns from twenty examples, and flags anything it is unsure about.',
+  'standup-bot-chat-demo': 'Standups, minus the meeting. Daybreak asks each teammate at nine, posts one summary, and nudges blockers. Get your mornings back.',
+  'beacon-uptime-dashboard': 'Beacon kept every region up for ninety-nine point nine eight percent of the last ninety days. Response times fell to one eighty milliseconds. Alerts reach you wherever you are.',
+  'canvasly-templates-feature': 'Blank page? Never again. Canvasly Templates gives you socials, decks and posters to start from. Over twelve hundred at launch. Design faster.',
+  'inboxzero-triage-feature': 'Two hundred unread, everything urgent? Sift triages your inbox, so only six need you. Turn it on in Settings, pick what matters, and relax.',
+
+  // app store promo
+  'pocket-budget-app-promo': 'Know where your money goes. Pocket is the calm budget app: instant sync, private, with goals. Free on iOS and Android.',
+  'habitloop-app-promo': 'Tiny habits, big streaks. Habitloop keeps it simple: two-tap check-ins, gentle reminders, never guilt, and widgets on your home screen.',
+  'nightdrive-music-app': 'Music for the long way home. Nightdrive plays lossless on every plan, offline, with lyrics. Turn it up. Free for thirty days.',
+  'wayfind-maps-app': 'Walk it like a local. Wayfind picks quieter streets, step-free routes and shade on hot days. Get lost less. Download free.',
+  'threadly-shop-app': 'Bags with a second life. The Threadly everyday tote is recycled canvas, forty-nine dollars, with lifetime repairs. Shop the collection in the app.',
+
+  // e-commerce / sale
+  'weekend-sale-countdown': 'The weekend sale is on. Thirty percent off every mug, bowl and vase at Kiln and Co. It ends Sunday night.',
+  'coffee-subscription-offer': 'Fresh beans, every other Monday. Pick your roast, light, medium or dark. Roastbox is eighteen dollars a bag, and your first bag is on us.',
+  'sneaker-drop-hype': 'Stride zero one drops Friday. Three hundred pairs from Kerb, and no restock. Set your alarm.',
+
+  // hiring
+  'northloop-designer-hiring': 'Northloop is hiring a senior product designer, remote in Europe, on a four-day week. Own the mobile app, run research every month, and grow our design system.',
+  'kitchen-team-hiring': 'Olive Room is hiring a line cook. Staff meals, paid training and shared tips. Tuesday to Saturday evenings, and Mondays always off. Come cook with us.',
+  'backend-engineer-hiring': 'Relay is hiring a senior backend engineer, remote, on TypeScript and Postgres. Intro call, a short paid take-home, then meet the team.',
+
+  // changelog
+  'fieldnote-changelog-3-2': 'Fieldnote three point two is here: dark mode everywhere, search twice as fast, and a cleaner toolbar. Thanks for six hundred bug reports. Update now.',
+  'beacon-changelog-april': 'New in Beacon: status pages on your own domain, webhook retries, and checks from twelve regions. Thousands of checks, every minute.',
+  'pocket-changelog-widgets': 'Your budget, on your home screen. Pocket five adds widgets, bigger numbers and faster bank sync. Update today, free for everyone.',
+
+  // comparison
+  'manual-vs-agent-editing': 'Editing by hand, or with an agent? Same reel, two ways. The agent is repeatable and handles a batch of twenty. Let the agent do the timeline.',
+  'rent-vs-buy-comparison': 'Rent or own your software? Renting costs less up front, but a forty-dollar plan adds up after two years. It depends on how long you will use it.',
+  'espresso-vs-pourover': 'Espresso or pour-over? Espresso is fast: about twenty-five seconds a shot. Pour-over takes four minutes, with cheaper gear and a bright, clear taste.',
+
+  // before / after
+  'living-room-refresh': 'Same room, new light. A weekend refresh by Hearth. Steal these tips: light at three heights, warm bulbs, and one big plant.',
+  'dashboard-redesign': 'Fourteen charts became four key numbers. Details are one click away, and it reads on a phone. Less on screen, more understood.',
+  'sales-growth-before-after': 'Six months, two stories. Flat weekends turned into selling out by noon: two and a half times the loaves. Small shop, big glow-up.',
+
+  // quote cards
+  'quote-card-studio-producer': 'We plan on Monday and post all week. The agent does the timeline. That is twenty reels a week, from one producer.',
+  'quote-card-founder': 'Ship the small thing. Then ship it again tomorrow. Placeholder Labs: small teams, shipping daily.',
+  'quote-card-coach': 'Easy days easy. Hard days hard. Most people get both wrong. About eighty percent of your runs should feel easy.',
+  'quote-card-teacher': 'The best question in my class is: what if we tried it? Stay curious. Ask one more question today.',
+
+  // data stories
+  'remote-work-data-story': 'Where does your week go? In this sample week, meetings take fourteen hours, a third of the week. The takeaway: guard two mornings a week.',
+  'city-cycling-growth': 'In Riverton, daily bike trips grew after the new lanes opened: one hundred forty-two percent more in four years, led by the Old Town.',
+  'renewables-share-story': 'Where does power come from? In this sample mix, fifty-eight percent is renewable, and wind is now the biggest single source.',
+  'coffee-price-index': 'A flat white now costs four twenty, up fifty percent in eight years. Home brew is looking good.',
+  'screen-time-weekly': 'Social apps take nine hours a week, and the phone comes out ninety-six times a day. Cut it back: grey-scale at night, and charge it outside the bedroom.',
+  'election-turnout-explainer': 'In this fictional town, turnout rose with age, and sixty-one percent voted overall. Every vote moves the line. Check your registration.',
+
+  // explainers
+  'how-solar-panels-work': 'How does a solar panel work? Light hits silicon. The energy knocks electrons loose. An electric field pushes them one way, and wires carry the current to your home.',
+  'why-the-sky-is-blue': 'Why is the sky blue? Air scatters short blue waves the most, so blue reaches you from all over the sky. Sunsets are red for the same reason.',
+  'compound-interest-explainer': 'A thousand dollars at seven percent becomes almost two thousand in ten years. You earn interest on your interest. Start small, start early.',
+  'how-vaccines-train-immunity': 'How does your body learn to fight? Cells spot something new, build matching antibodies, and memory cells remember it, so the second time is faster.',
+  'what-is-an-api': 'What is an API? Think of a restaurant. You read the menu, the waiter takes your order, and the kitchen makes it. An API is a menu for software.',
+  'how-to-read-a-chart': 'This chart looks dramatic, but the axis is zoomed. Three checks: where the axis starts, what time range is shown, and who made the data.',
+
+  // money tips
+  'emergency-fund-tip': 'Build a cushion of three to six months of essential expenses. Automate a small transfer on payday, keep it separate, and refill it after you use it.',
+  'fifty-thirty-twenty-budget': 'The fifty thirty twenty rule: half for needs, thirty percent for wants, and twenty for savings. On three thousand a month, that is six hundred saved.',
+  'subscription-audit-tip': 'Three renewals, six hundred and fifty-nine dollars a year. Audit in ten minutes: list every renewal, cancel what you never open, and set reminders for trials.',
+  'index-funds-basics': 'What is an index fund? A fund that buys a whole market, with low fees and risk spread across many companies. Read the fee before the fund.',
+  'pay-yourself-first': 'Pay yourself first. Move ten percent on payday, before you spend anything. That is thirty-six hundred dollars a year.',
+
+  // coding tips
+  'typescript-satisfies-tip': 'Stop widening your types. With satisfies, TypeScript checks the shape like an annotation, but keeps the exact keys and literal types.',
+  'git-undo-last-commit': 'To undo your last commit but keep the changes, use git reset soft. Never reset hard on shared work. Already pushed? Use git revert.',
+  'css-container-queries': 'Style by container, not by page. Container queries help when a component lives in many layouts, and sidebars and grids resize it.',
+  'python-list-comprehension': 'Four lines of loop become one list comprehension. But if it needs two lines, use a loop. Readable beats clever.',
+  'sql-index-tip': 'Index the column you filter by. In this test, the query went from eight hundred forty milliseconds to three. Explain before you optimise.',
+  'regex-email-warning': 'Please do not validate email with a giant regex. Check for an at sign, send a confirmation link, and let the inbox decide.',
+  'debounce-in-six-lines': 'Debounce in six lines of code. Use it for search boxes, window resizing and autosave.',
+
+  // tutorials
+  'tutorial-brand-theme': 'Your brand on every reel, in three calls. List the themes, set the theme with your colours, then render. Same reel, your colours.',
+  'tutorial-pour-over': 'Use one gram of coffee to sixteen of water. Bloom for thirty seconds. Pour in slow circles, then wait. Done at about three minutes.',
+  'tutorial-password-manager': 'One password to rule them all. Pick a manager with a long passphrase, save your logins, and replace reused passwords first. Then turn on two-factor.',
+  'tutorial-plant-propagation': 'Cut a pothos below a node and put it in water. Roots appear in two to four weeks, then pot it. Change the water every week.',
+
+  // podcast clips: the voice says the quote on screen
+  'podcast-build-notes-ep42': 'Ship the smallest thing that teaches you something real, then do it again tomorrow.',
+  'podcast-slow-money-clip': 'The boring plan you actually stick to beats the perfect plan you quit in March.',
+  'podcast-design-talk': 'Most people never change a setting, so the default is the design. Make the safe choice the easy one.',
+  'podcast-founder-stories': 'Your first ten customers come from conversations, not campaigns.',
+
+  // recipes
+  'ten-minute-miso-ramen': 'Ramen in ten minutes. Whisk miso into hot stock, cook the noodles for three minutes, then top it and slurp. Save it for Tuesday.',
+  'green-goddess-salad': 'Green goddess salad. Blend herbs, yoghurt and lemon, loosen it with water, season, and toss. Fifteen minutes, start to plate.',
+  'sheet-pan-tacos': 'Sheet-pan tacos. Beans, peppers and corn roast at two twenty. Flip the pan at ten minutes. Taco night, sorted, with one pan to wash.',
+  'overnight-oats': 'Overnight oats take five minutes. Try berry, tropical, or your own mix. Breakfast, done last night, and it keeps three days in the fridge.',
+  'lemon-pasta-recipe': 'Lemon butter pasta in twelve minutes. Boil the pasta, melt butter with zest, and toss with pasta water. Save a cup: it makes the sauce silky.',
+
+  // fitness
+  'air-squat-form-tip': 'Squat better with three cues. Feet shoulder-width, knees over toes, chest up. Twenty slow reps. Again tomorrow.',
+  'hiit-interval-timer': 'A twenty-minute HIIT: warm up, then forty seconds on, twenty off. Land softly. No equipment needed.',
+  'running-zone-two': 'Run slower to get faster. In zone two you can talk in full sentences. Keep about eighty percent of your week easy.',
+  'desk-stretch-break': 'Time for a desk break. Five neck rolls each way. Shoulder shrugs, up for three, down for three. Then hold each hip flexor for thirty seconds.',
+  'pushup-progression': 'Your first push-up in four weeks: wall, table, then knees. By week four, ten full push-ups. Keep your body in one line.',
+
+  // travel
+  'coastal-road-trip': 'Five days on the coast road. Four hundred twelve kilometres from Harbor Bay to Sandpoint, with markets, a cliffside hike, and sunsets.',
+  'city-weekend-guide': 'Forty-eight hours in Lindenport. Nine kilometres on foot, from the station to the night pier. Canal coffee, golden hour, and about one eighty for the weekend.',
+  'packing-light-checklist': 'One week, one bag. Three tops, two bottoms, layers not coats, and one pair of good shoes. Travel light, travel far.',
+  'island-hopping-plan': 'Island season. Four islands, a hundred eighty-six kilometres by ferry, from Pell to Ithen in one week.',
+  'mountain-hut-trek': 'Three days, three huts, thirty-eight kilometres to the summit, and over two thousand metres climbed. Pack a rain shell, a head torch, and cash for the huts.',
+
+  // real estate
+  'sunny-loft-listing': 'Light from three sides. A sunny riverside loft: two beds, seventy-eight square metres, top floor. Book a viewing. Open house Saturday.',
+  'family-home-listing': 'A garden family home with four beds and two baths. The school is six minutes away, and the centre eighteen by train. Open house this Sunday.',
+  'studio-apartment-rent': 'A compact, clever city studio: thirteen fifty a month, bills included, furnished. Apply in two minutes.',
+  'market-report-housing': 'This month, the median price is up eight percent year on year. Homes sell in twenty-three days, and flats lead the sales.',
+
+  // events
+  'night-market-event': 'Food, music, lights. The night market opens Friday at seven on Pier four. Live band at eight thirty, lantern walk at ten. See you there.',
+  'dev-conference-countdown': 'ShipConf: two days of shipping, June twelfth and thirteenth. Talks on agents, security and data. Early bird ends soon.',
+  'charity-run-event': 'Walk, jog or run five K for the library. A park loop, and seventy-two percent of the goal raised so far. Every step funds a book.',
+  'album-release-countdown': 'Afterglow, the new album from Low Tide. Four songs on side A. Out in three days. Pre-save now.',
+  'workshop-webinar-promo': 'A free online workshop: better docs. Learn structure that scales, writing for scanning, and examples first. For engineers, PMs and founders.',
+
+  // motivation
+  'start-before-ready': 'Start before you are ready. Momentum beats motivation. Do the first five minutes.',
+  'small-steps-daily': 'One percent a day makes you thirty-seven times better in a year. Small steps, every day. Start today.',
+  'rest-is-productive': 'Rest is productive. Today, try a walk without your phone, lunch away from the desk, and stopping on time. Recharge counts.',
+  'done-beats-perfect': 'Done beats perfect. Version one is a conversation, not a verdict. Ship it today.',
+  'monday-reset': 'Reset your week in fifteen minutes, before email. Clear the desk, pick three priorities, and block focus time. Plan it. Then go.',
+
+  // flagship stories: their captions are timed into the scene itself, so a voice
+  // would need its own timing pass; music only until then
+  'how-a-mechanical-watch-works': null,
+  'how-a-plane-flies': null,
+  'how-a-rocket-reaches-orbit': null,
+  'how-small-is-earth': null,
+  'your-heart-never-stops': null,
+
+  // music pieces: no narration
+  'kinetic-lyric-run-all-night': null,
+  'kinetic-lyric-slow-burn': null,
+  'beat-drop-visualizer': null,
+  'playlist-of-the-week': 'Five for Friday on Radio Lo. Forty-five minutes of lo-fi for focus. Press play.',
+  'concert-setlist': 'Low Tide, live. From Northern Lights to the Harbor Song encore. Thank you, Harbor.',
+
+  // sports
+  'harbor-fc-match-recap': 'Harbor FC beat Ridge United three one. A header, a penalty back, then a long-range shot. Player of the match: number nine, with two goals.',
+  'basketball-season-stats': 'Twenty-seven points a game, a career high, and more than double the league average. MVP season?',
+  'marathon-splits': 'Each five K got faster, for a three thirty-eight finish. The tip: run the second half faster. That is a negative split.',
+  'cycling-tour-stage': 'Stage seven: one hundred sixty-eight kilometres and thirty-nine hundred metres of climbing. Watch for attacks on the final climb and crosswinds by the lake.',
+
+  // listicles
+  'top-five-focus-tips': 'Five focus tips. Five: phone in another room. Four: one tab at a time. Three: twenty-five minutes, then a break. Two: write the next step. One: start with the hard part.',
+  'three-books-to-read': 'Three books for this year: an old classic, one far from your field, and a life story. Twelve a year is just one a month.',
+  'five-free-dev-tools': 'Five habits of calm developers. Read the whole error. Keep pull requests small. And write down why, not just what. Future you says thanks.',
+  'weekend-ideas-countdown': 'Cheap weekend ideas: a sunrise hike, a library day, a picnic. The group chat says yes. Go outside.',
+
+  // wellbeing / community
+  'box-breathing-guide': 'Breathe with me. In for four. Hold for four. Out for four, and hold for four. Shoulders down.',
+  'community-garden-signup': 'Grow food with your neighbours. Elm Street Garden has twelve plots left, with shared tools and Saturday workshops. Sign up at the library.',
+  'digital-detox-weekend': 'Forty-two notifications, or only people? This weekend, turn notifications off, move apps off the home screen, and keep a paper book by the bed. Bored is good.',
+  'volunteer-drive': 'Last year, volunteers gave thirty-two hundred hours. Pick a role: sorting, delivery, or welcoming. Two hours changes a week at Harbor Food Bank.',
+
+  // RenderWeld showcases
+  'generative-brand-loop': 'Every frame is code: canvas, CSS and SVG, seeked frame by frame and rendered locally.',
+  'four-engines-one-timeline': 'Four engines, one timeline. This title is Remotion, this list is Motion Canvas, then HTML, then HyperFrames, all rendered on your machine.',
+  'midnight-theme-showcase': 'The built-in Midnight theme. The same tokens drive HTML and HyperFrames. One theme, every engine.',
+  'default-theme-showcase': 'The default theme, with every built-in template: Remotion, Motion Canvas, HTML and HyperFrames. Your turn.',
+  'colour-palette-tour': 'Your brand in four lines: set a base theme and an accent colour inline. Colours, font and motion follow everywhere, with no theme to create.',
+};

@@ -8,12 +8,14 @@
  * Idempotent: every write call carries an idempotency key derived from the
  * reel and its manifest hash, so a retried call never renders twice.
  */
+import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem, type as osType, release } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { GalleryEntry, ReelCounts } from './catalog/build';
+import { VOICE } from './catalog/voice';
 import { manifestHash } from './manifests';
 import { MUSIC_LICENSE, musicWav } from './music';
 import { SFX_LICENSE, sfxAssetId, sfxWav } from './sfx';
@@ -52,6 +54,41 @@ export interface Meta {
   mcpCalls: number;
   bytes: number;
   checks: Record<string, string>;
+  /** The narration, when the reel was rendered with a voice-over (--voice). */
+  voice?: { provider: string; voiceId: string; modelId?: string; text: string; captions: boolean } | null;
+}
+
+/** Voice-over settings for a render (`pnpm gallery render --voice`). */
+export interface VoiceOptions {
+  provider?: string;
+  voiceId: string;
+  modelId?: string;
+  /** Burn word-by-word captions built from the voice's word timings (default true). */
+  captions?: boolean;
+  /** Narration by slug (default: catalog/voice.ts). */
+  lines?: Record<string, string | null>;
+}
+
+/** Reels whose design already shows the spoken words (podcast clips) get no second caption layer. */
+const HAS_OWN_CAPTIONS = /^podcast-/;
+
+/** The narration a reel gets with these options, or null for none. */
+export function voiceFor(entry: GalleryEntry, voice: VoiceOptions | undefined): NonNullable<Meta['voice']> | null {
+  const text = voice ? (voice.lines ?? VOICE)[entry.gallery.slug] : null;
+  if (!voice || !text) return null;
+  return {
+    provider: voice.provider ?? 'elevenlabs',
+    voiceId: voice.voiceId,
+    ...(voice.modelId ? { modelId: voice.modelId } : {}),
+    text,
+    captions: (voice.captions ?? true) && !HAS_OWN_CAPTIONS.test(entry.gallery.slug),
+  };
+}
+
+/** Identifies a render: the manifest, plus the narration when there is one. */
+export function renderHash(entry: GalleryEntry, voice: Meta['voice']): string {
+  const m = manifestHash(entry.manifest);
+  return voice ? createHash('sha256').update(m + JSON.stringify(voice)).digest('hex') : m;
 }
 
 export function hardwareSummary(): Meta['hardware'] {
@@ -59,11 +96,13 @@ export function hardwareSummary(): Meta['hardware'] {
   return { cpu: (c[0]?.model ?? 'unknown').replace(/\s+/g, ' ').trim(), cores: c.length, ramGb: Math.round(totalmem() / 2 ** 30), os: `${osType()} ${release()}` };
 }
 
-export function isDone(outDir: string, entry: GalleryEntry): boolean {
+export function isDone(outDir: string, entry: GalleryEntry, voice?: VoiceOptions): boolean {
   const f = join(outDir, entry.gallery.slug, 'meta.json');
   if (!existsSync(f) || !existsSync(join(outDir, entry.gallery.slug, 'final.mp4'))) return false;
   try {
-    return (JSON.parse(readFileSync(f, 'utf8')) as Meta).manifestHash === manifestHash(entry.manifest);
+    const meta = JSON.parse(readFileSync(f, 'utf8')) as Meta;
+    const want = voiceFor(entry, voice);
+    return meta.manifestHash === manifestHash(entry.manifest) && JSON.stringify(meta.voice ?? null) === JSON.stringify(want);
   } catch {
     return false;
   }
@@ -86,13 +125,16 @@ export interface RenderOptions {
   log?: (line: string) => void;
   /** Max wait for one render (default 30 min). */
   timeoutMs?: number;
+  /** Narrate each reel that has a line in catalog/voice.ts. */
+  voice?: VoiceOptions;
 }
 
 /** Render one entry over MCP and write its files. Returns the meta. */
 export async function renderEntry(caller: ToolCaller, entry: GalleryEntry, opts: RenderOptions): Promise<Meta> {
   const log = opts.log ?? (() => undefined);
   const slug = entry.gallery.slug;
-  const hash = manifestHash(entry.manifest);
+  const narration = voiceFor(entry, opts.voice);
+  const hash = renderHash(entry, narration);
   const idem = (step: string) => `gallery-${slug}-${hash.slice(0, 16)}-${step}`;
   const agent = new RecordingCaller(caller);
   const projectId = slug;
@@ -117,7 +159,27 @@ export async function renderEntry(caller: ToolCaller, entry: GalleryEntry, opts:
       assetId: 'music',
       license: MUSIC_LICENSE,
     });
-    await agent.call('set_audio', { projectId, audio: { music: { asset: 'music', volume: 0.55, fadeOutSeconds: 1.2 } } });
+    const music = narration ? { asset: 'music', volume: 0.5, ducking: true, fadeOutSeconds: 1.2 } : { asset: 'music', volume: 0.55, fadeOutSeconds: 1.2 };
+    await agent.call('set_audio', { projectId, audio: { music } });
+  }
+
+  // 2b. Voice-over: the studio's TTS provider speaks the line and keeps word timings;
+  // it starts after a short breath, and the captions are built from those timings.
+  if (narration) {
+    await agent.call('generate_voice', {
+      provider: narration.provider,
+      text: narration.text,
+      voiceId: narration.voiceId,
+      ...(narration.modelId ? { modelId: narration.modelId } : {}),
+      projectId,
+      acknowledgeCost: true,
+      idempotencyKey: idem('voice'),
+    });
+    await agent.call('set_audio', { projectId, audio: { voice: { startFrame: VOICE_START_FRAME } } });
+    if (narration.captions) {
+      const { etag } = await agent.call('get_captions', { projectId });
+      await agent.call('update_captions', { projectId, etag, mode: 'burned', highlight: 'word' });
+    }
   }
 
   // 2b. Sound effects: one generated asset per kind, cued on the reel's own frames.
@@ -194,12 +256,13 @@ export async function renderEntry(caller: ToolCaller, entry: GalleryEntry, opts:
     engineVersions: rm.versions?.engines ?? {},
     ffmpeg: String(rm.versions?.ffmpeg ?? '').split('\n')[0] ?? '',
     renderedAt: rm.createdAt ?? new Date().toISOString(),
-    manifestHash: hash,
+    manifestHash: manifestHash(entry.manifest),
     prompt: entry.gallery.prompt,
     toolsCalled: agent.tools(),
     mcpCalls: agent.calls.length,
     bytes: statSync(join(tmpDir, 'final.mp4')).size,
     checks: rm.checks ?? {},
+    voice: narration,
     ...(entry.gallery.counts ? { counts: entry.gallery.counts } : {}),
   };
   writeFileSync(join(tmpDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
@@ -207,6 +270,9 @@ export async function renderEntry(caller: ToolCaller, entry: GalleryEntry, opts:
   renameSync(tmpDir, dir);
   return meta;
 }
+
+/** Frames of silence before the narration starts (0.4 s at 30 fps). */
+export const VOICE_START_FRAME = 12;
 
 /** Run `work` over items with at most `n` in flight. */
 export async function pool<T>(items: T[], n: number, work: (item: T, i: number) => Promise<void>): Promise<void> {
@@ -230,7 +296,7 @@ export async function renderAll(caller: ToolCaller, entries: GalleryEntry[], opt
   const log = opts.log ?? console.log;
   const res: RenderAllResult = { rendered: [], skipped: [], failed: [] };
   const todo = entries.filter((e) => {
-    if (!opts.force && isDone(opts.outDir, e)) {
+    if (!opts.force && isDone(opts.outDir, e, opts.voice)) {
       res.skipped.push(e.gallery.slug);
       return false;
     }

@@ -62,6 +62,34 @@ client saw it, with queueing), `hardware` (CPU model, cores, RAM, OS),
 the manifest JSON), `prompt` (what the agent was asked), `toolsCalled`,
 `mcpCalls, bytes, checks`.
 
+## Voice-over
+
+```bash
+export ELEVENLABS_API_KEY=... ELEVENLABS_VOICE_ID=...   # ELEVENLABS_MODEL optional
+pnpm gallery render --voice [--voice-id <id>] [--no-captions]
+```
+
+With `--voice`, every reel that has a line in
+`scripts/gallery/src/catalog/voice.ts` is narrated: after the music bed is
+set (now with `ducking: true`, so it dips under the voice), the "agent" calls
+`generate_voice` (the studio's ElevenLabs provider, with `acknowledgeCost`),
+starts the voice 0.4 s in (`set_audio` `voice.startFrame`), and burns
+word-by-word captions built from the voice's word timings (`get_captions`,
+`update_captions` with `mode: "burned"`, `highlight: "word"`). Podcast clips
+already show their words, so they get the voice without a second caption
+layer; lyric videos and visualisers (`null` in `voice.ts`) stay music only.
+
+A line says what is on screen, in the same order, with the same names and
+numbers, and fits the reel: the catalog test allows about 2.6 words a second
+after the lead-in and before a one-second tail. ElevenLabs bills by character:
+the whole catalog is about 15,000 characters.
+
+The narration is part of a reel's identity: `meta.json` records it under
+`voice` (provider, voice id, model, text, captions), the render's idempotency
+keys include it, and a reel rendered without it (or with another voice or
+line) is rendered again. `transcode` keeps the audio of a narrated reel (AAC
+80 kb/s in the MP4, Opus 64 kb/s in the WebM) inside the same budget.
+
 ## Add a reel
 
 1. Add a spec to one of `scripts/gallery/src/catalog/reels-*.ts`:
@@ -85,6 +113,7 @@ the manifest JSON), `prompt` (what the agent was asked), `toolsCalled`,
    `hyperframes-title` templates.
 2. `pnpm gallery build` writes and validates `examples/gallery/my-reel.json`
    (manifest schema, 8–25 s, a prompt).
+   Add its narration to `catalog/voice.ts` (or `null` for a music piece).
 3. `pnpm gallery sketch my-reel` shows the agent-written scenes in a PNG
    without a render; then `pnpm gallery render my-reel && pnpm gallery check my-reel`.
 4. Look at `<out>/my-reel/contact.png` against the design rules below before

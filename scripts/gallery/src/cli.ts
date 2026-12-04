@@ -15,6 +15,12 @@
  * Common flags: --out <dir> (default $RENDERWELD_GALLERY_OUT or ./gallery-out,
  * outside git), --concurrency N (default 2), --server URL --key-file F (use a
  * running studio instead of starting one), --force.
+ *
+ * Voice-over: `pnpm gallery render --voice` narrates every reel that has a line
+ * in catalog/voice.ts through the studio's TTS provider (ElevenLabs: needs
+ * ELEVENLABS_API_KEY in the studio's environment and a voice from --voice-id or
+ * ELEVENLABS_VOICE_ID; model from ELEVENLABS_MODEL), with word-by-word captions
+ * burned in unless --no-captions.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -37,6 +43,9 @@ const { values: flags, positionals } = parseArgs({
     'base-url': { type: 'string' },
     bucket: { type: 'string' },
     port: { type: 'string', default: '8787' },
+    voice: { type: 'boolean', default: false },
+    'voice-id': { type: 'string' },
+    'no-captions': { type: 'boolean', default: false },
   },
 });
 
@@ -67,6 +76,13 @@ async function main() {
       const { renderAll } = await import('./render');
       const { connectMcp, startLocalStudio } = await import('./studio');
       mkdirSync(OUT, { recursive: true });
+      let voice: import('./render').VoiceOptions | undefined;
+      if (flags.voice) {
+        const voiceId = flags['voice-id'] ?? process.env.ELEVENLABS_VOICE_ID;
+        if (!voiceId) throw new Error('--voice needs a voice: --voice-id <id> or ELEVENLABS_VOICE_ID');
+        if (!flags.server && !process.env.ELEVENLABS_API_KEY && !process.env.RENDERWELD_ELEVENLABS_API_KEY) throw new Error('--voice needs ELEVENLABS_API_KEY for the local studio');
+        voice = { voiceId, ...(process.env.ELEVENLABS_MODEL ? { modelId: process.env.ELEVENLABS_MODEL } : {}), captions: !flags['no-captions'] };
+      }
       let url = flags.server;
       let key = flags['key-file'] ? readFileSync(flags['key-file'], 'utf8').trim() : process.env.RENDERWELD_API_KEY;
       let stop = async () => undefined as void;
@@ -92,7 +108,7 @@ async function main() {
         const caps = await caller.call('get_capabilities', {});
         const missing = (caps.engines as any[]).filter((e) => !e.available).map((e) => `${e.id}: ${e.reason}`);
         if (missing.length) throw new Error(`engines unavailable: ${missing.join('; ')}`);
-        const res = await renderAll(caller, entries(), { outDir: OUT, studioUrl: url, key, concurrency, force: flags.force });
+        const res = await renderAll(caller, entries(), { outDir: OUT, studioUrl: url, key, concurrency, force: flags.force, voice });
         writeFileSync(join(OUT, 'render-report.json'), JSON.stringify({ at: new Date().toISOString(), ...res }, null, 2));
         console.log(`gallery render: ${res.rendered.length} rendered, ${res.skipped.length} skipped, ${res.failed.length} failed`);
         if (res.failed.length) process.exitCode = 1;
