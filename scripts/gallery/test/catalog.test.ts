@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parseProject } from '@renderweld/project-schema';
 import { breakLines, buildEntry, type GalleryEntry } from '../src/catalog/build';
 import { buildAll, REELS } from '../src/catalog/index';
+import { FLAGSHIP } from '../src/flagship/index';
 import { hashSeed, letters, rng, themeFor } from '../src/catalog/kit';
 import { PALETTES } from '../src/catalog/palettes';
 import { VOICE } from '../src/catalog/voice';
@@ -32,7 +33,10 @@ describe('gallery catalog', () => {
     expect([...engines].sort()).toEqual(['html', 'hyperframes', 'motion-canvas', 'remotion']);
     const themes = new Set(entries.map((e) => (typeof e.manifest.theme === 'string' ? e.manifest.theme : (e.manifest.theme as { base: string }).base)));
     expect(themes).toEqual(new Set(['default', 'midnight']));
-    expect(entries.filter((e) => e.gallery.engines.length >= 2).length).toBeGreaterThan(entries.length * 0.6);
+    // The template-built reels mix engines; the hand-built flagship reels are one HyperFrames scene each by design.
+    const flagship = new Set(FLAGSHIP.map((r) => r.slug));
+    const templated = entries.filter((e) => !flagship.has(e.gallery.slug));
+    expect(templated.filter((e) => e.gallery.engines.length >= 2).length).toBeGreaterThan(templated.length * 0.6);
   });
 
   it('keeps each reel 8-25 s (explainers up to 60 s) with 1-6 scenes and a prompt an agent could have been given', () => {

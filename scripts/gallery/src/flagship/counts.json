@@ -1,4 +1,46 @@
 {
+  "aero-headphones-reveal": {
+    "htmlComponents": 1243,
+    "animations": 1116,
+    "step": 0.5,
+    "samples": 48
+  },
+  "air-squat-form-tip": {
+    "htmlComponents": 1139,
+    "animations": 1077,
+    "step": 0.5,
+    "samples": 40
+  },
+  "beacon-uptime-dashboard": {
+    "htmlComponents": 1148,
+    "animations": 1103,
+    "step": 0.5,
+    "samples": 44
+  },
+  "coastal-road-trip": {
+    "htmlComponents": 1130,
+    "animations": 1040,
+    "step": 0.5,
+    "samples": 48
+  },
+  "compound-interest-explainer": {
+    "htmlComponents": 1631,
+    "animations": 1315,
+    "step": 0.5,
+    "samples": 46
+  },
+  "fieldnote-one-click-publish": {
+    "htmlComponents": 1225,
+    "animations": 1200,
+    "step": 0.5,
+    "samples": 46
+  },
+  "harbor-fc-match-recap": {
+    "htmlComponents": 1375,
+    "animations": 1109,
+    "step": 0.5,
+    "samples": 50
+  },
   "how-a-mechanical-watch-works": {
     "htmlComponents": 1553,
     "animations": 1532,
@@ -22,6 +64,84 @@
     "animations": 1131,
     "step": 0.5,
     "samples": 64
+  },
+  "how-solar-panels-work": {
+    "htmlComponents": 1162,
+    "animations": 1104,
+    "step": 0.5,
+    "samples": 44
+  },
+  "kinetic-lyric-run-all-night": {
+    "htmlComponents": 1175,
+    "animations": 1024,
+    "step": 0.5,
+    "samples": 32
+  },
+  "living-room-refresh": {
+    "htmlComponents": 1119,
+    "animations": 1058,
+    "step": 0.5,
+    "samples": 48
+  },
+  "lumen-desk-lamp-launch": {
+    "htmlComponents": 1181,
+    "animations": 1112,
+    "step": 0.5,
+    "samples": 48
+  },
+  "manual-vs-agent-editing": {
+    "htmlComponents": 1214,
+    "animations": 1038,
+    "step": 0.5,
+    "samples": 46
+  },
+  "night-market-event": {
+    "htmlComponents": 1212,
+    "animations": 1004,
+    "step": 0.5,
+    "samples": 42
+  },
+  "pocket-budget-app-promo": {
+    "htmlComponents": 1121,
+    "animations": 1098,
+    "step": 0.5,
+    "samples": 42
+  },
+  "podcast-build-notes-ep42": {
+    "htmlComponents": 1107,
+    "animations": 1088,
+    "step": 0.5,
+    "samples": 24
+  },
+  "remote-work-data-story": {
+    "htmlComponents": 1229,
+    "animations": 1199,
+    "step": 0.5,
+    "samples": 48
+  },
+  "sneaker-drop-hype": {
+    "htmlComponents": 1091,
+    "animations": 1050,
+    "step": 0.5,
+    "samples": 30
+  },
+  "sunny-loft-listing": {
+    "htmlComponents": 1183,
+    "animations": 1075,
+    "step": 0.5,
+    "samples": 46
+  },
+  "ten-minute-miso-ramen": {
+    "htmlComponents": 1455,
+    "animations": 1146,
+    "step": 0.5,
+    "samples": 44
+  },
+  "typescript-satisfies-tip": {
+    "htmlComponents": 1107,
+    "animations": 1080,
+    "step": 0.5,
+    "samples": 48
   },
   "your-heart-never-stops": {
     "htmlComponents": 1254,

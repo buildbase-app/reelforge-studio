@@ -2,22 +2,80 @@
   "gallery": {
     "slug": "podcast-build-notes-ep42",
     "title": "Build Notes, episode 42 clip",
-    "description": "Turn a quote from the fictional podcast \"Build Notes\" into a clip: waveform, episode title, word-by-word captions, then an end card.",
+    "description": "A podcast clip from Build Notes, a fictional show: the episode card, a pull quote revealed line by line, and the audio drawn as a waveform and a breathing field of level dots.",
     "category": "Podcast clip",
     "tags": [
       "podcast",
       "quote",
       "captions"
     ],
-    "prompt": "Turn a quote from the fictional podcast \"Build Notes\" into a clip: waveform, episode title, word-by-word captions, then an end card. Default theme, 14 seconds.",
-    "palette": "default",
-    "theme": "default",
+    "prompt": "Turn a quote from the fictional podcast \"Build Notes\" (Ep. 42, Shipping small) into a 12-second clip: an episode card with an on-air dot, the quote \"Ship the smallest thing that teaches you something real, then do it again tomorrow\" revealed line by line, a waveform with a playhead and a field of level dots that breathe with the voice, then an end card with \"New episodes every Tuesday\" and Listen now.",
+    "palette": "midnight",
+    "theme": "midnight",
     "engines": [
-      "html"
+      "hyperframes"
     ],
     "featured": true,
     "music": "ambient",
-    "durationSeconds": 14
+    "durationSeconds": 12,
+    "sfx": [
+      {
+        "at": 0.2,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 1.7,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 2.7,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 4,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 5.3,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 5.8,
+        "kind": "riser",
+        "volume": 0.5
+      },
+      {
+        "at": 6.4,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 7.4,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 7.5,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 8.6,
+        "kind": "pop",
+        "volume": 0.6
+      }
+    ],
+    "counts": {
+      "htmlComponents": 1107,
+      "animations": 1088,
+      "soundEffects": 10,
+      "music": true
+    }
   },
   "manifest": {
     "schemaVersion": "0.2",
@@ -25,12 +83,12 @@
     "title": "Build Notes, episode 42 clip",
     "brief": {
       "title": "Build Notes, episode 42 clip",
-      "goal": "Turn a quote from the fictional podcast \"Build Notes\" into a clip: waveform, episode title, word-by-word captions, then an end card. Default theme, 14 seconds.",
+      "goal": "Turn a quote from the fictional podcast \"Build Notes\" (Ep. 42, Shipping small) into a 12-second clip: an episode card with an on-air dot, the quote \"Ship the smallest thing that teaches you something real, then do it again tomorrow\" revealed line by line, a waveform with a playhead and a field of level dots that breathe with the voice, then an end card with \"New episodes every Tuesday\" and Listen now.",
       "platform": "instagram-reels",
       "language": "en",
-      "targetSeconds": 14
+      "targetSeconds": 12
     },
-    "theme": "default",
+    "theme": "midnight",
     "output": {
       "width": 1080,
       "height": 1920,
@@ -39,20 +97,11 @@
     },
     "scenes": [
       {
-        "id": "s1-podcast",
-        "engine": "html",
-        "durationSeconds": 9,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"pc\"><div class=\"pc-av pop\" style=\"animation-delay:0.1s\"><span>AE</span></div><div class=\"pc-show rise\" style=\"animation-delay:0.3s\"><svg class=\"ic\" width=\"40\" height=\"40\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"11\" y=\"3\" width=\"10\" height=\"17\" rx=\"5\"/><path d=\"M6 15a10 10 0 0020 0M16 25v4\"/></svg> Build Notes</div><div class=\"pc-ep rise\" style=\"animation-delay:0.4s\">Ep. 42 · Shipping small</div><div class=\"pc-wave\"><i style=\"height:56%;animation-delay:-1.06s\"></i><i style=\"height:25%;animation-delay:-0.36s\"></i><i style=\"height:31%;animation-delay:-0.03s\"></i><i style=\"height:59%;animation-delay:-0.04s\"></i><i style=\"height:67%;animation-delay:-1.12s\"></i><i style=\"height:85%;animation-delay:-0.91s\"></i><i style=\"height:56%;animation-delay:-0.50s\"></i><i style=\"height:20%;animation-delay:-1.13s\"></i><i style=\"height:93%;animation-delay:-1.19s\"></i><i style=\"height:97%;animation-delay:-1.06s\"></i><i style=\"height:79%;animation-delay:-0.85s\"></i><i style=\"height:82%;animation-delay:-0.82s\"></i><i style=\"height:78%;animation-delay:-0.37s\"></i><i style=\"height:92%;animation-delay:-0.71s\"></i><i style=\"height:83%;animation-delay:-1.19s\"></i><i style=\"height:50%;animation-delay:-0.37s\"></i><i style=\"height:27%;animation-delay:-0.34s\"></i><i style=\"height:34%;animation-delay:-0.49s\"></i><i style=\"height:55%;animation-delay:-0.61s\"></i><i style=\"height:70%;animation-delay:-0.08s\"></i><i style=\"height:88%;animation-delay:-0.13s\"></i><i style=\"height:29%;animation-delay:-1.08s\"></i><i style=\"height:83%;animation-delay:-1.01s\"></i><i style=\"height:55%;animation-delay:-0.70s\"></i><i style=\"height:39%;animation-delay:-0.44s\"></i><i style=\"height:69%;animation-delay:-0.49s\"></i><i style=\"height:98%;animation-delay:-1.05s\"></i><i style=\"height:57%;animation-delay:-0.85s\"></i><i style=\"height:64%;animation-delay:-0.43s\"></i><i style=\"height:73%;animation-delay:-1.06s\"></i><i style=\"height:64%;animation-delay:-0.56s\"></i><i style=\"height:81%;animation-delay:-0.11s\"></i><i style=\"height:83%;animation-delay:-0.10s\"></i><i style=\"height:83%;animation-delay:-0.78s\"></i><i style=\"height:31%;animation-delay:-0.85s\"></i><i style=\"height:41%;animation-delay:-0.59s\"></i><i style=\"height:82%;animation-delay:-1.13s\"></i><i style=\"height:63%;animation-delay:-0.76s\"></i><i style=\"height:74%;animation-delay:-0.43s\"></i><i style=\"height:24%;animation-delay:-0.92s\"></i><i style=\"height:70%;animation-delay:-1.03s\"></i><i style=\"height:60%;animation-delay:-0.44s\"></i><i style=\"height:24%;animation-delay:-0.89s\"></i><i style=\"height:30%;animation-delay:-0.09s\"></i><i style=\"height:36%;animation-delay:-0.80s\"></i><i style=\"height:86%;animation-delay:-0.32s\"></i><i style=\"height:22%;animation-delay:-0.07s\"></i><i style=\"height:86%;animation-delay:-0.82s\"></i><i style=\"height:61%;animation-delay:-0.67s\"></i><i style=\"height:69%;animation-delay:-1.14s\"></i><i style=\"height:25%;animation-delay:-0.66s\"></i><i style=\"height:33%;animation-delay:-0.72s\"></i><i style=\"height:58%;animation-delay:-0.36s\"></i><i style=\"height:55%;animation-delay:-0.15s\"></i><i style=\"height:28%;animation-delay:-0.10s\"></i><i style=\"height:85%;animation-delay:-0.20s\"></i></div><div class=\"pc-cap\"><span style=\"animation-delay:0.7s\">Ship</span> <span style=\"animation-delay:1.25s\">the</span> <span style=\"animation-delay:1.8s\">smallest</span> <span style=\"animation-delay:2.35s\">thing</span> <span style=\"animation-delay:2.9s\">that</span> <span style=\"animation-delay:3.45s\">teaches</span> <span style=\"animation-delay:4s\">you</span> <span style=\"animation-delay:4.55s\">something</span> <span style=\"animation-delay:5.1s\">real,</span> <span style=\"animation-delay:5.65s\">then</span> <span style=\"animation-delay:6.2s\">do</span> <span style=\"animation-delay:6.75s\">it</span> <span style=\"animation-delay:7.3s\">again</span> <span style=\"animation-delay:7.85s\">tomorrow</span></div><div class=\"pc-host fade\" style=\"animation-delay:0.7s\">Alex Example · fictional host</div></div></div></div>",
-        "css": "#rf-root,.hf-root{--x3:#3a3a52;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-zoomout 0.5s cubic-bezier(.7,0,.84,0) 8.5s both;}.cam{position:absolute;inset:0;animation:st-cam 9s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.pc{position:absolute;left:80px;right:80px;top:260px;bottom:360px;display:flex;flex-direction:column;align-items:center;text-align:center}\n.pc-av{position:relative;width:300px;height:300px;border-radius:50%;background:var(--rf-surface);border:2px solid color-mix(in srgb,var(--rf-text) 10%,transparent);display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:500;color:var(--rf-text)}\n.pc-show{display:flex;align-items:center;gap:14px;margin-top:56px;font:500 32px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-accent)}\n.pc-ep{margin-top:18px;font-size:48px;font-weight:600;color:var(--rf-muted)}\n.pc-wave{display:flex;align-items:center;gap:7px;height:160px;width:100%;margin:46px 0}\n.pc-wave i{flex:1;border-radius:6px;background:var(--rf-accent);animation:pw .9s ease-in-out infinite alternate both}\n@keyframes pw{from{transform:scaleY(.25)}to{transform:scaleY(1)}}\n.pc-cap{font-size:76px;line-height:1.1;font-weight:600;letter-spacing:-.025em}\n.pc-cap span{color:color-mix(in srgb,var(--rf-text) 28%,transparent);animation:cw .25s ease-out both}\n@keyframes cw{to{color:var(--rf-text)}}\n.pc-host{margin-top:auto;font:500 28px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}",
-        "notes": "agent-written html scene (podcast)"
-      },
-      {
-        "id": "s2-outro",
-        "engine": "html",
-        "durationSeconds": 5,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap ctr\"><div class=\"mark\"><svg class=\"bm\" width=\"220\" height=\"220\" viewBox=\"0 0 64 64\"><circle cx=\"24\" cy=\"32\" r=\"16\" fill=\"var(--rf-accent)\"/><circle cx=\"42\" cy=\"32\" r=\"13\" fill=\"none\" stroke=\"var(--rf-accent)\" stroke-width=\"6\"/></svg></div><div class=\"bn\"><span style=\"display:inline-block;white-space:nowrap\"><span class=\"lt\" style=\"animation-delay:0.75s\">B</span><span class=\"lt\" style=\"animation-delay:0.79s\">u</span><span class=\"lt\" style=\"animation-delay:0.83s\">i</span><span class=\"lt\" style=\"animation-delay:0.87s\">l</span><span class=\"lt\" style=\"animation-delay:0.91s\">d</span></span> <span style=\"display:inline-block;white-space:nowrap\"><span class=\"lt\" style=\"animation-delay:0.95s\">N</span><span class=\"lt\" style=\"animation-delay:0.99s\">o</span><span class=\"lt\" style=\"animation-delay:1.03s\">t</span><span class=\"lt\" style=\"animation-delay:1.07s\">e</span><span class=\"lt\" style=\"animation-delay:1.11s\">s</span></span></div><p class=\"ln rise\" style=\"animation-delay:1.15s\">New episodes <em class=\"acc\">every Tuesday</em></p><div class=\"btn pop\" style=\"animation-delay:1.45s\">Listen now</div></div></div></div>",
-        "css": "#rf-root,.hf-root{--x3:#3a3a52;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-zoomin 0.7s cubic-bezier(.16,1,.3,1) both;}.cam{position:absolute;inset:0;animation:st-cam 5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}.lt{display:inline-block;animation:lt-pop 0.6s cubic-bezier(.16,1,.3,1) both}\n@keyframes lt-pop{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:none}}.acc{color:var(--rf-accent);font-style:normal}.ctr{align-items:center;text-align:center}\n.mark .bm{width:260px;height:260px}.mark{animation:mk-in 1s cubic-bezier(.16,1,.3,1) 0.35s both}\n@keyframes mk-in{from{transform:scale(.8);opacity:0}}\n.bn{margin-top:60px;font-size:140px;font-weight:600;letter-spacing:-.05em;line-height:1}\n.ln{margin:30px 0 0;font-size:50px;font-weight:600;color:var(--rf-muted);max-width:840px;line-height:1.25}\n.btn{margin-top:70px;font-size:46px;font-weight:600;padding:34px 70px;border-radius:999px;background:var(--rf-text);color:var(--rf-bg);animation:k-pop .7s cubic-bezier(.16,1,.3,1) 1.45s both}\n.url{margin-top:40px;font:600 36px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}",
-        "notes": "agent-written html scene (outro)"
+        "id": "s1-story",
+        "engine": "hyperframes",
+        "durationSeconds": 12,
+        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"12\" style=\"position:absolute;inset:0;overflow:hidden;background:#0B1626\"><style>\n.hf-root{--ink:#F4F4F5;--soft:#D4D4D8;--mute:#A1A1AA;--card:rgba(24,24,27,.84);--line:rgba(244,244,245,.12);--accent:#F4F4F5;--font:\"Inter Display\",Inter,sans-serif}\n.cap{position:absolute;left:84px;right:84px;top:220px;opacity:0;color:var(--ink);font-family:var(--font);letter-spacing:-.02em}\n.cap.c{text-align:center}\n.cap .k{font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute);letter-spacing:0;margin-bottom:22px}\n.cap h2{margin:0;font-size:120px;line-height:.98;font-weight:600;letter-spacing:-.045em}\n.cap h2 em{font-style:normal;color:var(--accent)}\n.cap p{margin:18px 0 0;font-size:52px;line-height:1.18;font-weight:500;color:var(--soft)}\n.cap.hero h2{font-size:168px;letter-spacing:-.055em}\n.lbl{position:absolute;opacity:0;font:500 32px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.facts{position:absolute;left:96px;right:96px;display:grid;gap:20px}\n.fact{opacity:0;display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:26px 34px;border-radius:24px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-family:var(--font)}\n.fact span{font-size:40px;color:var(--mute)}.fact strong{font-size:56px;font-weight:600;letter-spacing:-.03em;text-align:right}\n.chip{position:absolute;left:0;right:0;text-align:center;opacity:0;font:500 46px/1.2 var(--font);color:var(--ink)}\n.brand{position:absolute;left:0;right:0;top:1330px;text-align:center;opacity:0;font:500 30px/1.5 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.word{position:absolute;left:0;right:0;top:640px;text-align:center;opacity:0;font-family:var(--font);color:var(--ink)}\n.word h1{margin:0;font-size:220px;line-height:1;font-weight:600;letter-spacing:-.06em}\n.word p{margin:22px 0 0;font-size:58px;font-weight:500;color:var(--soft);letter-spacing:-.02em}\n.cta{display:inline-block;margin-top:44px;padding:26px 56px;border-radius:999px;background:var(--accent);color:var(--on,#111);font:600 46px/1 var(--font);letter-spacing:-.02em}\n\n.hf-root{--ink:#F6EEE2;--soft:#E6D8C2;--mute:#968A78;--accent:#FF5A4E;--on:#fff}\n.q{position:absolute;left:96px;right:96px;top:540px;font:600 76px/1.08 var(--font);letter-spacing:-.035em;color:var(--ink)}\n.q div{opacity:0}.q .mk{font-size:150px;line-height:.6;color:var(--accent);height:70px}\n.q .hl{color:#FFBE78}\n</style><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas>\n<div class=\"q\"><div class=\"mk\" data-in=\"0.3\" data-out=\"6.3\">“</div>\n<div data-in=\"0.4\" data-out=\"6.3\">Ship the smallest thing</div>\n<div data-in=\"1.7\" data-out=\"6.3\">that teaches you</div>\n<div data-in=\"2.7\" data-out=\"6.3\"><span class=\"hl\">something real,</span></div>\n<div data-in=\"4\" data-out=\"6.3\">then do it again</div>\n<div data-in=\"5.3\" data-out=\"6.3\">tomorrow.</div></div>\n<div class=\"word\" style=\"top:520px\" data-in=\"6.4\" data-out=\"12.5\"><h1 style=\"font-size:170px\">Build Notes</h1><p>New episodes every Tuesday</p><span class=\"cta\" style=\"color:#fff\">Listen now</span></div>\n<div class=\"brand\" style=\"top:1060px\" data-in=\"7.4\" data-out=\"12.5\">Fictional podcast · host Alex Example</div>\n<script>(function(){\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar sd=5515;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction cl(x){return x<0?0:x>1?1:x}\nfunction seg(t,a,b){return cl((t-a)/(b-a))}\nfunction eo(x){x=cl(x);return 1-Math.pow(1-x,3)}\nfunction eio(x){x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}\nfunction back(x){x=cl(x);var c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}\nfunction lerp(a,b,f){return a+(b-a)*f}\nfunction mix(c1,c2,f){return [Math.round(lerp(c1[0],c2[0],f)),Math.round(lerp(c1[1],c2[1],f)),Math.round(lerp(c1[2],c2[2],f))]}\nfunction rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+(a==null?1:a)+')'}\nfunction win(t,a,b,f){f=f||.4;return Math.min(seg(t,a,a+f),1-seg(t,b-f,b))}\nfunction rr(x,y,w,h,r,fill,stroke,lw){g.beginPath();g.roundRect(x,y,w,h,r);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||2;g.stroke()}ELEMENTS++}\nfunction circ(x,y,r,fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,Math.max(.1,r),0,6.283);g.fill();ELEMENTS++}\nfunction text(s,x,y,font,fill,align){g.font=font;g.fillStyle=fill;g.textAlign=align||'left';g.textBaseline='alphabetic';g.fillText(s,x,y);ELEMENTS++}\nvar ELEMENTS=0;\n\nvar BG=[22,19,15],CARD=[34,30,25],INK=[246,238,226],MUTE=[150,138,120],RED=[255,90,78],AMBER=[255,190,120];\nvar FIELD=[];for(var r=0;r<34;r++)for(var c=0;c<32;c++)FIELD.push([18+c*33.6,30+r*41,R()]);\nfunction talk(t){/* a loudness envelope: syllables while the quote and the outro are spoken */var on=win(t,.4,6.1,.2)+win(t,6.4,9.7,.2);return on*(.45+.35*Math.abs(Math.sin(t*9.3))+.2*Math.abs(Math.sin(t*23.1)))}\nfunction level(i,t){return cl(talk(t)*(.5+.5*Math.sin(i*.37+t*11)*Math.sin(i*.11-t*3))+.06+.04*Math.sin(i+t*2))}\nfunction cover(t,a){if(a<=0)return;g.save();g.globalAlpha=a;rr(96,200,240,240,28,rgba(RED));\n  for(var i=0;i<6;i++){g.strokeStyle='rgba(22,19,15,.85)';g.lineWidth=10;g.beginPath();g.arc(216,320,30+i*18,-.9+Math.sin(t+i)*.05,.9+Math.sin(t+i)*.05);g.stroke();ELEMENTS++}\n  text('Build Notes',372,268,'600 56px \"Inter Display\",Inter,sans-serif',rgba(INK));text('Ep. 42 · Shipping small',372,322,'500 34px \"Inter Display\",Inter,sans-serif',rgba(MUTE));\n  var ph=(t*1.2)%1;circ(390,388,10,rgba(RED));g.strokeStyle=rgba(RED,1-ph);g.lineWidth=3;g.beginPath();g.arc(390,388,10+ph*16,0,6.283);g.stroke();ELEMENTS++;text('On air',412,398,'500 28px \"JetBrains Mono\",monospace',rgba(RED));g.restore()}\nfunction wave(t,a){if(a<=0)return;var cy=1150;for(var i=0;i<160;i++){var x=60+i*6.04;var past=x<lerp(60,1020,seg(t,.4,6.2));var h=8+level(i,t)*120;g.fillStyle=rgba(past?AMBER:MUTE,a*(past?.95:.4));g.fillRect(x,cy-h,3.6,h*2);ELEMENTS++}\n  var px=lerp(60,1020,seg(t,.4,6.2));rr(60,1320,960,8,4,rgba(INK,.12*a));rr(60,1320,px-60,8,4,rgba(AMBER,a));circ(px,1324,14,rgba(INK,a));\n  var sec=Math.floor(lerp(1712,1718,seg(t,.4,6.2)));text(Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'),60,1376,'500 26px \"JetBrains Mono\",monospace',rgba(MUTE,a));text('41:07',1020,1376,'500 26px \"JetBrains Mono\",monospace',rgba(MUTE,a),'right')}\nfunction scene(t){g.fillStyle=rgba(BG);g.fillRect(0,0,W,H);ELEMENTS++;\n  var sp=g.createRadialGradient(540,700,40,540,700,900);sp.addColorStop(0,'rgba(255,190,120,.07)');sp.addColorStop(1,'rgba(255,190,120,0)');g.fillStyle=sp;g.fillRect(0,0,W,H);ELEMENTS++;\n  for(var i=0;i<FIELD.length;i++){var f=FIELD[i];var l=level(Math.floor(f[0]/6),t)*(1-Math.abs(f[1]-1150)/1400);circ(f[0],((f[1]-t*10)%1400+1400)%1400,1.5+l*3.5,rgba(AMBER,.05+.14*l))}\n  var main=1-seg(t,6.2,6.8);cover(t,seg(t,.1,.6)*main);wave(t,seg(t,.2,.8)*main)}\n\nvar CAP=[].slice.call(document.querySelectorAll('[data-in]'));\nvar CNT=[].slice.call(document.querySelectorAll('[data-count]'));\nfunction captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*30).toFixed(1)+'px)'});\n  CNT.forEach(function(el){var f=eo(seg(t,+el.dataset.a,+el.dataset.b));var v=lerp(+(el.dataset.from||0),+el.dataset.count,f);var dp=+(el.dataset.dp||0);el.textContent=v.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp})})}\nvar draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;scene(t);captions(t);window.__rfElements=ELEMENTS};\n\nfunction seek(t){draw(Math.max(0,Math.min(12,t)))}\nseek(0);\nwindow.__rfSeek=seek;\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
+        "notes": "agent-written hyperframes scene (flagship, canvas + DOM captions)"
       }
     ]
   }

@@ -2,25 +2,80 @@
   "gallery": {
     "slug": "how-solar-panels-work",
     "title": "How solar panels work",
-    "description": "An educational explainer: how a solar panel turns light into electricity, in four plain steps, with a hook and a calm line-art outro. Uses the optional Remotion engine, which needs your own Remotion licence.",
+    "description": "A cutaway of one silicon cell: photons rain in, knock electrons loose, the field at the junction pushes them up and the current runs round a wire to light a house.",
     "category": "Explainer",
     "tags": [
       "education",
       "science",
       "energy"
     ],
-    "prompt": "An educational explainer: how a solar panel turns light into electricity, in four plain steps, with a hook and a calm line-art outro. Cobalt palette, 18 seconds.",
-    "palette": "cobalt",
-    "theme": "midnight + inline tokens (Ink)",
+    "prompt": "A 22-second explainer of how a solar panel turns light into electricity, drawn as a cutaway of one silicon cell on deep cobalt. Photon streaks rain in, the lattice jiggles, electrons break free leaving holes, the electric field at the junction pushes them up, and the current runs round a copper wire to light a house. Four numbered steps, voice-over, music and sound effects; end on \"Sunlight in. Power out.\"",
+    "palette": "midnight",
+    "theme": "midnight",
     "engines": [
-      "remotion",
-      "html",
-      "motion-canvas",
       "hyperframes"
     ],
     "featured": true,
-    "music": null,
-    "durationSeconds": 18
+    "music": "ambient",
+    "durationSeconds": 22,
+    "sfx": [
+      {
+        "at": 0.3,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 2.8,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 4.8,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 6.2,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 7,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 9.6,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 10,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 14.3,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 15.4,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 18.4,
+        "kind": "chime",
+        "volume": 0.6
+      }
+    ],
+    "counts": {
+      "htmlComponents": 1162,
+      "animations": 1104,
+      "soundEffects": 10,
+      "music": true
+    }
   },
   "manifest": {
     "schemaVersion": "0.2",
@@ -28,26 +83,12 @@
     "title": "How solar panels work",
     "brief": {
       "title": "How solar panels work",
-      "goal": "An educational explainer: how a solar panel turns light into electricity, in four plain steps, with a hook and a calm line-art outro. Cobalt palette, 18 seconds.",
+      "goal": "A 22-second explainer of how a solar panel turns light into electricity, drawn as a cutaway of one silicon cell on deep cobalt. Photon streaks rain in, the lattice jiggles, electrons break free leaving holes, the electric field at the junction pushes them up, and the current runs round a copper wire to light a house. Four numbered steps, voice-over, music and sound effects; end on \"Sunlight in. Power out.\"",
       "platform": "instagram-reels",
       "language": "en",
-      "targetSeconds": 18
+      "targetSeconds": 22
     },
-    "theme": {
-      "base": "midnight",
-      "tokens": {
-        "colors": {
-          "background": "#10141c",
-          "surface": "#19202b",
-          "text": "#f1f4f8",
-          "mutedText": "#a0aaba",
-          "accent": "#ffc93c",
-          "accent2": "#808a99"
-        },
-        "fontFamily": "\"Inter Display\", Inter, \"Noto Sans\", \"DejaVu Sans\", Arial, sans-serif",
-        "headingWeight": 600
-      }
-    },
+    "theme": "midnight",
     "output": {
       "width": 1080,
       "height": 1920,
@@ -56,50 +97,11 @@
     },
     "scenes": [
       {
-        "id": "s1-kinetic",
-        "engine": "remotion",
-        "durationSeconds": 2.5,
-        "template": "kinetic-title",
-        "props": {
-          "headline": "How does a solar panel work?",
-          "subline": "In four steps"
-        }
-      },
-      {
-        "id": "s2-step",
-        "engine": "html",
-        "durationSeconds": 3.5,
-        "html": "<div class=\"bd\"><div class=\"bd-grid\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><div class=\"sp-top rise\" style=\"animation-delay:0.35s\"><span class=\"sp-n\">1</span><span class=\"sp-dots\"><i class=\"on cur\"></i><i class=\"\"></i><i class=\"\"></i><i class=\"\"></i></span></div><div class=\"sp-ic pop\" style=\"animation-delay:0.55s\"><svg class=\"ic\" width=\"120\" height=\"120\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"16\" cy=\"16\" r=\"6\"/><path d=\"M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3\"/></svg></div><h1><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.65s\">Light</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.72s\">hits</span></span></span><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.79s\">silicon</span></span></span></h1><p class=\"sub rise\" style=\"animation-delay:1.15s\">Photons carry energy</p></div></div></div><div class=\"tx tx-iris-out\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#414b5a;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-fadein 0.5s ease-out both;}.cam{position:absolute;inset:0;animation:st-cam 3.5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-grid{position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px),linear-gradient(90deg,color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px);background-size:108px 108px;background-position:-2px -2px}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx.tx-iris-out{inset:auto;background:transparent;box-shadow:0 0 0 2400px var(--rf-surface);border-radius:50%;width:2400px;height:2400px;left:calc(50% - 1200px);top:calc(50% - 1200px);animation:tx-iris-out 0.5s cubic-bezier(.76,0,.24,1) 3s both;opacity:0}@keyframes tx-iris-out{from{opacity:1}to{opacity:1;width:0;height:0;left:50%;top:50%}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}h1{margin:0;font-size:120px;line-height:.95;font-weight:var(--rf-heading-weight);letter-spacing:-.03em;color:var(--rf-text)}.sub{margin:44px 0 0;font-size:48px;line-height:1.25;font-weight:400;color:var(--rf-muted);max-width:860px}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.acc{color:var(--rf-accent);font-style:normal}.sp-top{display:flex;align-items:center;gap:30px;margin-bottom:60px}\n.sp-n{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 54px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;background:var(--rf-text);color:var(--rf-bg)}\n.sp-dots{display:flex;gap:14px}.sp-dots i{width:60px;height:12px;border-radius:6px;background:color-mix(in srgb,var(--rf-text) 16%,transparent)}.sp-dots i.on{background:var(--rf-text)}\n.sp-ic{width:220px;height:220px;border-radius:60px;margin-bottom:60px;display:flex;align-items:center;justify-content:center;background:var(--rf-accent);color:var(--rf-bg);transform-origin:left}",
-        "notes": "agent-written html scene (step)"
-      },
-      {
-        "id": "s3-step",
-        "engine": "html",
-        "durationSeconds": 3.5,
-        "html": "<div class=\"bd\"><div class=\"bd-grid\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><div class=\"sp-top rise\" style=\"animation-delay:0.35s\"><span class=\"sp-n\">2</span><span class=\"sp-dots\"><i class=\"on\"></i><i class=\"on cur\"></i><i class=\"\"></i><i class=\"\"></i></span></div><div class=\"sp-ic pop\" style=\"animation-delay:0.55s\"><svg class=\"ic\" width=\"120\" height=\"120\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 3L6 18h9l-1 11 12-16h-9z\"/></svg></div><h1><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.65s\">Electrons</span></span></span><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.72s\">break</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.79s\">free</span></span></span></h1><p class=\"sub rise\" style=\"animation-delay:1.15s\">The energy knocks them loose</p></div></div></div><div class=\"tx tx-iris-in\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#414b5a;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-fadeout 0.5s ease-in 3s both;}.cam{position:absolute;inset:0;animation:st-cam 3.5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-grid{position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px),linear-gradient(90deg,color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px);background-size:108px 108px;background-position:-2px -2px}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx.tx-iris-in{inset:auto;background:transparent;box-shadow:0 0 0 2400px var(--rf-surface);border-radius:50%;left:50%;top:50%;width:0;height:0;animation:tx-iris-in 0.55s cubic-bezier(.76,0,.24,1) both}@keyframes tx-iris-in{to{width:2400px;height:2400px;left:calc(50% - 1200px);top:calc(50% - 1200px)}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}h1{margin:0;font-size:120px;line-height:.95;font-weight:var(--rf-heading-weight);letter-spacing:-.03em;color:var(--rf-text)}.sub{margin:44px 0 0;font-size:48px;line-height:1.25;font-weight:400;color:var(--rf-muted);max-width:860px}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.acc{color:var(--rf-accent);font-style:normal}.sp-top{display:flex;align-items:center;gap:30px;margin-bottom:60px}\n.sp-n{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 54px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;background:var(--rf-text);color:var(--rf-bg)}\n.sp-dots{display:flex;gap:14px}.sp-dots i{width:60px;height:12px;border-radius:6px;background:color-mix(in srgb,var(--rf-text) 16%,transparent)}.sp-dots i.on{background:var(--rf-text)}\n.sp-ic{width:220px;height:220px;border-radius:60px;margin-bottom:60px;display:flex;align-items:center;justify-content:center;background:var(--rf-accent);color:var(--rf-bg);transform-origin:left}",
-        "notes": "agent-written html scene (step)"
-      },
-      {
-        "id": "s4-animated",
-        "engine": "motion-canvas",
-        "durationSeconds": 4.5,
-        "template": "animated-explainer",
-        "props": {
-          "title": "Then",
-          "points": [
-            "An electric field pushes them one way (step 3)",
-            "Wires carry the current out to your home (step 4)"
-          ]
-        }
-      },
-      {
-        "id": "s5-flow",
+        "id": "s1-story",
         "engine": "hyperframes",
-        "durationSeconds": 4,
-        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"4\" style=\"position:absolute;inset:0;overflow:hidden\"><style>#rf-root,.hf-root{--x3:#414b5a;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-fadein 0.5s ease-out both;}.cam{position:absolute;inset:0;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.ov{position:absolute;left:90px;right:90px;text-align:center;z-index:5}\n.ov-e{display:inline-block;font:500 32px/1.2 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted);margin-bottom:36px}\n.ov h1{margin:0;font-size:136px;line-height:.96;font-weight:var(--rf-heading-weight);letter-spacing:-.035em}\n.ov p{margin:40px auto 0;max-width:820px;font-size:46px;line-height:1.25;font-weight:400;color:var(--rf-muted)}</style><div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas><div class=\"ov\" style=\"top:640px\"><h1><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.6s\">Sunlight</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.67s\">in</span></span></span><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.74s\">Power</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.81s\">out</span></span></span></h1></div></div></div><script>(function(){\nvar E=function(x){return 1-Math.pow(2,-10*Math.min(1,Math.max(0,x)))};\nvar cnts=[].slice.call(document.querySelectorAll('.cnt'));\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar cs=getComputedStyle(document.documentElement);function V(n){return (cs.getPropertyValue(n)||'#fff').trim()}\nvar BG=V('--rf-bg'),TX=V('--rf-text'),A1=V('--rf-accent'),A2=V('--rf-accent2'),SF=V('--rf-surface');\nvar A3=getComputedStyle(document.querySelector('.hf-root')).getPropertyValue('--x3').trim()||A2;\nvar sd=563974057;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction rgba(hex,a){hex=hex.replace('#','');var n=parseInt(hex,16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}\nfunction ease(x){x=Math.min(1,Math.max(0,x));return 1-Math.pow(2,-10*x)}\nvar N=54;var draw=function(t){g.fillStyle=BG;g.fillRect(0,0,W,H);\nvar e=ease(t*.9);g.lineWidth=3;\nfor(var i=0;i<N;i++){var f=i/(N-1);g.strokeStyle=f>.82?rgba(A1,.9*e):rgba(TX,(.08+.3*Math.sin(f*Math.PI))*e);g.beginPath();\nfor(var x=-40;x<=W+40;x+=24){var u=x/W;var y=H*.62+Math.sin(u*5.2+t*.9+f*2.4)*(150+f*90)*e+Math.cos(u*2.1-t*.6+f*3.1)*120+(f-.5)*260*Math.sin(u*3.1+t*.5);if(x<=-40)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke()}};\nfunction seek(t){cnts.forEach(function(c){var a=+c.dataset.at,l=+c.dataset.len,f=+c.dataset.from,o=+c.dataset.to,p=+c.dataset.pad;var v=Math.round(f+(o-f)*E((t-a)/l));c.textContent=String(v).padStart(p,'0')});draw(t)}\nseek(0);\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
-        "notes": "agent-written hyperframes scene (flow)"
+        "durationSeconds": 22,
+        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"22\" style=\"position:absolute;inset:0;overflow:hidden;background:#0B1626\"><style>\n.hf-root{--ink:#F4F4F5;--soft:#D4D4D8;--mute:#A1A1AA;--card:rgba(24,24,27,.84);--line:rgba(244,244,245,.12);--accent:#F4F4F5;--font:\"Inter Display\",Inter,sans-serif}\n.cap{position:absolute;left:84px;right:84px;top:220px;opacity:0;color:var(--ink);font-family:var(--font);letter-spacing:-.02em}\n.cap.c{text-align:center}\n.cap .k{font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute);letter-spacing:0;margin-bottom:22px}\n.cap h2{margin:0;font-size:120px;line-height:.98;font-weight:600;letter-spacing:-.045em}\n.cap h2 em{font-style:normal;color:var(--accent)}\n.cap p{margin:18px 0 0;font-size:52px;line-height:1.18;font-weight:500;color:var(--soft)}\n.cap.hero h2{font-size:168px;letter-spacing:-.055em}\n.lbl{position:absolute;opacity:0;font:500 32px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.facts{position:absolute;left:96px;right:96px;display:grid;gap:20px}\n.fact{opacity:0;display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:26px 34px;border-radius:24px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-family:var(--font)}\n.fact span{font-size:40px;color:var(--mute)}.fact strong{font-size:56px;font-weight:600;letter-spacing:-.03em;text-align:right}\n.chip{position:absolute;left:0;right:0;text-align:center;opacity:0;font:500 46px/1.2 var(--font);color:var(--ink)}\n.brand{position:absolute;left:0;right:0;top:1330px;text-align:center;opacity:0;font:500 30px/1.5 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.word{position:absolute;left:0;right:0;top:640px;text-align:center;opacity:0;font-family:var(--font);color:var(--ink)}\n.word h1{margin:0;font-size:220px;line-height:1;font-weight:600;letter-spacing:-.06em}\n.word p{margin:22px 0 0;font-size:58px;font-weight:500;color:var(--soft);letter-spacing:-.02em}\n.cta{display:inline-block;margin-top:44px;padding:26px 56px;border-radius:999px;background:var(--accent);color:var(--on,#111);font:600 46px/1 var(--font);letter-spacing:-.02em}\n\n.hf-root{--ink:#ECF2FF;--soft:#C7D4F5;--mute:#8EA2D8;--accent:#FFD666;--on:#0A1638}\n.cap{top:140px}.cap h2{font-size:100px}\n.lbl{color:#C7D4F5}\n</style><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas>\n<div class=\"cap\" data-in=\"0.3\" data-out=\"2.7\"><div class=\"k\">Explainer · 4 steps</div><h2>How does a solar<br>panel work?</h2></div>\n<div class=\"cap\" data-in=\"2.8\" data-out=\"7\"><div class=\"k\">1 / 4</div><h2>Light hits<br><em>silicon</em></h2></div>\n<div class=\"cap\" data-in=\"7\" data-out=\"9.5\"><div class=\"k\">2 / 4</div><h2>Electrons<br>break free</h2></div>\n<div class=\"cap\" data-in=\"9.6\" data-out=\"14.2\"><div class=\"k\">3 / 4</div><h2>A field pushes<br>them one way</h2></div>\n<div class=\"lbl\" style=\"top:800px;left:560px\" data-in=\"10\" data-out=\"14.2\">electric field</div>\n<div class=\"cap\" data-in=\"14.3\" data-out=\"17.3\"><div class=\"k\">4 / 4</div><h2>Wires carry<br>the current home</h2></div>\n<div class=\"word\" style=\"top:620px\" data-in=\"17.4\" data-out=\"22.5\"><h1 style=\"font-size:150px\">Sunlight in.<br><span style=\"color:var(--accent)\">Power out.</span></h1></div>\n<div class=\"brand\" style=\"top:1060px;color:#C7D4F5\" data-in=\"18.4\" data-out=\"22.5\">A simplified cutaway of one silicon cell</div>\n<script>(function(){\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar sd=4707;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction cl(x){return x<0?0:x>1?1:x}\nfunction seg(t,a,b){return cl((t-a)/(b-a))}\nfunction eo(x){x=cl(x);return 1-Math.pow(1-x,3)}\nfunction eio(x){x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}\nfunction back(x){x=cl(x);var c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}\nfunction lerp(a,b,f){return a+(b-a)*f}\nfunction mix(c1,c2,f){return [Math.round(lerp(c1[0],c2[0],f)),Math.round(lerp(c1[1],c2[1],f)),Math.round(lerp(c1[2],c2[2],f))]}\nfunction rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+(a==null?1:a)+')'}\nfunction win(t,a,b,f){f=f||.4;return Math.min(seg(t,a,a+f),1-seg(t,b-f,b))}\nfunction rr(x,y,w,h,r,fill,stroke,lw){g.beginPath();g.roundRect(x,y,w,h,r);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||2;g.stroke()}ELEMENTS++}\nfunction circ(x,y,r,fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,Math.max(.1,r),0,6.283);g.fill();ELEMENTS++}\nfunction text(s,x,y,font,fill,align){g.font=font;g.fillStyle=fill;g.textAlign=align||'left';g.textBaseline='alphabetic';g.fillText(s,x,y);ELEMENTS++}\nvar ELEMENTS=0;\n\nvar BG=[10,22,56],BG2=[16,36,92],SUNC=[255,214,102],ATOM=[120,150,220],NL=[40,70,150],PL=[28,50,112],ELEC=[140,230,255],INK=[236,242,255],COPPER=[226,150,90];\nvar CX0=90,CX1=740,CY0=660,CJ=780,CY1=1180;\nvar LAT=[];for(var r=0;r<14;r++)for(var c=0;c<24;c++)LAT.push([CX0+30+c*(CX1-CX0-60)/23,CJ-80+r*((CY1-30)-(CJ-80))/13,R()*6.283]);\nvar PH=[];for(var i=0;i<780;i++)PH.push({x:R()*1200-100,ph:R(),sp:.5+R()*.5,hit:CY0+R()*(CY1-CY0-40)});\nvar EL=[];for(var i=0;i<180;i++){var a=LAT[Math.floor(R()*LAT.length)];EL.push({a:a,tb:4.8+R()*4,dx:(R()-.5)*40,up:.6+R()*.8,ph:R()})}\n/* the circuit: up from the top contact, across, down to the house, back under the cell */\nvar LOOP=[[700,CY0],[700,560],[900,560],[900,880],[900,1060],[900,1260],[400,1260],[400,CY1]];\nvar LL=[],tot=0;for(var i=1;i<LOOP.length;i++){var d=Math.hypot(LOOP[i][0]-LOOP[i-1][0],LOOP[i][1]-LOOP[i-1][1]);LL.push(d);tot+=d}\nfunction onLoop(u){var s=u*tot;for(var i=0;i<LL.length;i++){if(s<=LL[i]){var f=s/LL[i];return [lerp(LOOP[i][0],LOOP[i+1][0],f),lerp(LOOP[i][1],LOOP[i+1][1],f)]}s-=LL[i]}return LOOP[LOOP.length-1]}\nfunction cell(t){/* glass, n layer, junction, p layer, back contact */\n  rr(CX0,CY0-30,CX1-CX0,30,6,'rgba(190,220,255,.18)');\n  g.fillStyle=rgba(NL);g.fillRect(CX0,CY0,CX1-CX0,CJ-CY0);g.fillStyle=rgba(PL);g.fillRect(CX0,CJ,CX1-CX0,CY1-CJ);ELEMENTS+=2;\n  g.fillStyle=rgba(COPPER,.9);g.fillRect(CX0,CY1,CX1-CX0,14);for(var i=0;i<6;i++){g.fillRect(CX0+40+i*110,CY0-6,24,12);ELEMENTS++}ELEMENTS++;\n  g.strokeStyle='rgba(255,255,255,.25)';g.setLineDash([10,10]);g.lineWidth=2;g.beginPath();g.moveTo(CX0,CJ);g.lineTo(CX1,CJ);g.stroke();g.setLineDash([]);ELEMENTS++;\n  text('n-type',CX0+20,CY0+40,'500 26px \"JetBrains Mono\",monospace',rgba(INK,.55));text('p-type',CX0+20,CY1-20,'500 26px \"JetBrains Mono\",monospace',rgba(INK,.55));\n  for(var i=0;i<LAT.length;i++){var a=LAT[i];circ(a[0]+Math.sin(t*7+a[2])*2.2,a[1]+Math.cos(t*6+a[2])*2.2,6,rgba(ATOM,.55))}}\nfunction photons(t){for(var i=0;i<PH.length;i++){var p=PH[i];var u=(p.ph+t*p.sp)%1;var y=lerp(-80,p.hit,u),x=p.x+(y+80)*.35;if(x<CX0-60||x>CX1+40){y=lerp(-80,1440,u);x=p.x+(y+80)*.35}\n  g.strokeStyle=rgba(SUNC,(y<520?.22:.5)*Math.min(1,(1-u)*6));g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x-14,y-40);g.stroke();ELEMENTS++}}\nfunction electrons(t){for(var i=0;i<EL.length;i++){var e=EL[i];if(t<e.tb)continue;var a=e.a;var pop=seg(t,e.tb,e.tb+.4);\n  var ex=a[0]+e.dx*pop+Math.sin(t*5+i)*4,ey=a[1]-20*pop;var push=seg(t,9.6+e.ph*1.5,11.5+e.ph*2);ey=lerp(ey,CY0+14+e.ph*30,eio(push*e.up>1?1:push*e.up));\n  var gone=seg(t,14.3+e.ph,14.8+e.ph);circ(ex,ey,7,rgba(ELEC,.95*(1-gone)));\n  /* the hole left behind */g.strokeStyle=rgba([255,255,255],.5*pop*(1-gone));g.lineWidth=2;g.beginPath();g.arc(a[0],a[1],8,0,6.283);g.stroke();ELEMENTS++}}\nfunction field(t,a){if(a<=0)return;for(var i=0;i<7;i++){var x=CX0+60+i*90,y=CJ+30-((t*40+i*13)%40);g.strokeStyle=rgba([255,255,255],.7*a);g.lineWidth=4;g.beginPath();g.moveTo(x,y+30);g.lineTo(x,y-20);g.moveTo(x-12,y-6);g.lineTo(x,y-22);g.lineTo(x+12,y-6);g.stroke();ELEMENTS++}}\nfunction circuit(t,a,cur){if(a<=0)return;g.save();g.globalAlpha=a;g.strokeStyle=rgba(COPPER);g.lineWidth=8;g.lineJoin='round';g.beginPath();g.moveTo(LOOP[0][0],LOOP[0][1]);for(var i=1;i<LOOP.length;i++)g.lineTo(LOOP[i][0],LOOP[i][1]);g.stroke();ELEMENTS++;\n  for(var i=0;i<140;i++){var u=(i/140+t*.08)%1;var p=onLoop(u);circ(p[0],p[1],5,rgba(ELEC,.9*cur))}\n  /* the house and its bulb */var hx=900,hy=960;g.fillStyle=rgba(BG);g.strokeStyle=rgba(INK,.85);g.lineWidth=6;g.beginPath();g.moveTo(hx-110,hy-20);g.lineTo(hx,hy-120);g.lineTo(hx+110,hy-20);g.lineTo(hx+110,hy+100);g.lineTo(hx-110,hy+100);g.closePath();g.fill();g.stroke();ELEMENTS++;\n  var lit=seg(t,15.4,16)*cur;var bg2=g.createRadialGradient(hx,hy+20,4,hx,hy+20,120);bg2.addColorStop(0,rgba(SUNC,.8*lit));bg2.addColorStop(1,rgba(SUNC,0));g.fillStyle=bg2;g.beginPath();g.arc(hx,hy+20,120,0,6.283);g.fill();circ(hx,hy+20,22,rgba(lit>.1?SUNC:[90,100,130]));ELEMENTS++;g.restore()}\nfunction scene(t){var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,rgba(BG2));bg.addColorStop(1,rgba(BG));g.fillStyle=bg;g.fillRect(0,0,W,H);ELEMENTS++;\n  /* the sun, top left */var sg=g.createRadialGradient(-40,-40,10,-40,-40,520);sg.addColorStop(0,'rgba(255,214,102,.55)');sg.addColorStop(1,'rgba(255,214,102,0)');g.fillStyle=sg;g.fillRect(0,0,W,700);ELEMENTS++;\n  cell(t);circuit(t,seg(t,13.8,14.6),seg(t,14.3,15));electrons(t);field(t,win(t,9.6,14.6));photons(t);\n  var e=seg(t,17.3,18.1);if(e>0){g.fillStyle='rgba(10,22,56,'+(.7*e)+')';g.fillRect(0,0,W,H);ELEMENTS++}}\n\nvar CAP=[].slice.call(document.querySelectorAll('[data-in]'));\nvar CNT=[].slice.call(document.querySelectorAll('[data-count]'));\nfunction captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*30).toFixed(1)+'px)'});\n  CNT.forEach(function(el){var f=eo(seg(t,+el.dataset.a,+el.dataset.b));var v=lerp(+(el.dataset.from||0),+el.dataset.count,f);var dp=+(el.dataset.dp||0);el.textContent=v.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp})})}\nvar draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;scene(t);captions(t);window.__rfElements=ELEMENTS};\n\nfunction seek(t){draw(Math.max(0,Math.min(22,t)))}\nseek(0);\nwindow.__rfSeek=seek;\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
+        "notes": "agent-written hyperframes scene (flagship, canvas + DOM captions)"
       }
     ]
   }
