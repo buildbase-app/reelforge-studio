@@ -3,8 +3,9 @@
  *
  *   <slug>.<hash>.mp4    H.264 High, 720x1280, +faststart (CRF 20, raised until it fits the budget)
  *   <slug>.<hash>.webm   VP9, 720x1280 (same budget)
- * No audio, except for a narrated reel (meta.voice): its voice and music are
- * kept (AAC 80 kb/s in the MP4, Opus 64 kb/s in the WebM), inside the same budget.
+ * Audio is kept for a reel with music or a voice-over (meta.music, meta.voice)
+ * (AAC 80 kb/s in the MP4, Opus 64 kb/s in the WebM), inside the same budget;
+ * a reel with neither has no audio stream.
  *   poster.<hash>.avif / .jpg        720x1280
  *   poster-360.<hash>.avif / .jpg    360x640 for grid cards
  *
@@ -81,9 +82,9 @@ export async function transcodeOne(outDir: string, entry: GalleryEntry): Promise
   mkdirSync(dir, { recursive: true });
   const budget = budgetBytes(meta.durationSeconds, meta.featured);
   const scale = 'scale=720:1280:flags=lanczos';
-  const voiced = Boolean(meta.voice);
-  const mp4Audio = voiced ? ['-c:a', 'aac', '-b:a', '80k'] : ['-an'];
-  const webmAudio = voiced ? ['-c:a', 'libopus', '-b:a', '64k'] : ['-an'];
+  const audible = Boolean(meta.voice || meta.music);
+  const mp4Audio = audible ? ['-c:a', 'aac', '-b:a', '80k'] : ['-an'];
+  const webmAudio = audible ? ['-c:a', 'libopus', '-b:a', '64k'] : ['-an'];
   const mp4Tmp = join(dir, 'tmp.mp4');
   const mp4Crf = await encodeUnderBudget(
     (crf) => ['-i', src, '-vf', scale, ...mp4Audio, '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-g', '60'],

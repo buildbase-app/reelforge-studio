@@ -1,5 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildEntry, CV, R, X, type GalleryEntry } from '../src/catalog/build';
@@ -98,6 +99,10 @@ describe.skipIf(!hasBrowser)('gallery pipeline end to end (needs RENDERWELD_CHRO
       expect(m.mp4.bytes).toBeLessThanOrEqual(m.budgetBytes);
       expect(m.webm.bytes).toBeGreaterThan(0);
       expect(m.poster.avif.bytes).toBeGreaterThan(0);
+      // A reel with music keeps its audio on the web, voice-over or not.
+      const streams = (f: string) => execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', f], { encoding: 'utf8' });
+      if (meta.music) expect(streams(m.mp4.file)).toMatch(/audio/);
+      if (meta.music) expect(streams(m.webm.file)).toMatch(/audio/);
       entries[e.gallery.slug] = m;
     }
     expect(JSON.parse(readFileSync(join(out, 'e2e-two-engines', 'meta.json'), 'utf8')).toolsCalled).toEqual(expect.arrayContaining(['upload_asset', 'set_audio']));
