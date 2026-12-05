@@ -2,23 +2,105 @@
   "gallery": {
     "slug": "manual-vs-agent-editing",
     "title": "Manual vs agent editing",
-    "description": "Compare editing short videos by hand with letting an agent write the scene manifest and render it. Uses the optional Remotion engine, which needs your own Remotion licence.",
+    "description": "A split-screen comparison: a timeline where every cut is dragged by hand, against an agent that writes the scene file and renders a batch of twenty, then minutes per reel.",
     "category": "Comparison",
     "tags": [
       "comparison",
       "workflow",
       "agents"
     ],
-    "prompt": "Compare editing short videos by hand with letting an agent write the scene manifest and render it. A versus table, a bar chart of time spent per reel, and a closing line. Keep the claims general. Default theme, 16 seconds.",
-    "palette": "default",
-    "theme": "default",
+    "prompt": "A 24-second comparison of editing short videos by hand and letting an agent write the scene manifest and render it. Split screen: a timeline where a cursor drags clips while the minutes tick, against a scene file typing itself and a batch of twenty reels rendering at once; then minutes per reel as bars (45 by hand, 20 with a template tool, 6 with an agent, illustrative); end on \"Let the agent do the timeline\". Keep claims general, voice-over, music and sound effects.",
+    "palette": "midnight",
+    "theme": "midnight",
     "engines": [
-      "remotion",
-      "html"
+      "hyperframes"
     ],
     "featured": true,
-    "music": null,
-    "durationSeconds": 16
+    "music": "bright",
+    "durationSeconds": 24,
+    "sfx": [
+      {
+        "at": 0.3,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 3.6,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 4,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 4.6,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 5.2,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 7.4,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 11,
+        "kind": "riser",
+        "volume": 0.5
+      },
+      {
+        "at": 12,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 13,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 14.2,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 14.4,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 15,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 15.6,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 16,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 16.5,
+        "kind": "pop",
+        "volume": 0.6
+      }
+    ],
+    "counts": {
+      "htmlComponents": 1214,
+      "animations": 1038,
+      "soundEffects": 15,
+      "music": true
+    }
   },
   "manifest": {
     "schemaVersion": "0.2",
@@ -26,12 +108,12 @@
     "title": "Manual vs agent editing",
     "brief": {
       "title": "Manual vs agent editing",
-      "goal": "Compare editing short videos by hand with letting an agent write the scene manifest and render it. A versus table, a bar chart of time spent per reel, and a closing line. Keep the claims general. Default theme, 16 seconds.",
+      "goal": "A 24-second comparison of editing short videos by hand and letting an agent write the scene manifest and render it. Split screen: a timeline where a cursor drags clips while the minutes tick, against a scene file typing itself and a batch of twenty reels rendering at once; then minutes per reel as bars (45 by hand, 20 with a template tool, 6 with an agent, illustrative); end on \"Let the agent do the timeline\". Keep claims general, voice-over, music and sound effects.",
       "platform": "instagram-reels",
       "language": "en",
-      "targetSeconds": 16
+      "targetSeconds": 24
     },
-    "theme": "default",
+    "theme": "midnight",
     "output": {
       "width": 1080,
       "height": 1920,
@@ -40,37 +122,11 @@
     },
     "scenes": [
       {
-        "id": "s1-kinetic",
-        "engine": "remotion",
-        "durationSeconds": 2.5,
-        "template": "kinetic-title",
-        "props": {
-          "headline": "Editing by hand vs with an agent"
-        }
-      },
-      {
-        "id": "s2-versus",
-        "engine": "html",
-        "durationSeconds": 6,
-        "html": "<div class=\"bd\"><div class=\"bd-grid\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><h2><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.35s\">Same</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.4s\">reel,</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.45s\">two</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.5s\">ways</span></span></span></h2><div class=\"vh\"><span class=\"slide-l\" style=\"animation-delay:0.75s\">By hand</span><b class=\"pop\" style=\"animation-delay:0.95s\">VS</b><span class=\"slide-r hi\" style=\"animation-delay:0.75s\">Agent</span></div><div class=\"vr rise\" style=\"animation-delay:1.25s\"><span class=\"vm n pop\" style=\"animation-delay:1.4s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 8l16 16M24 8L8 24\"/></svg></span><span class=\"vl\">Repeatable</span><span class=\"vm y pop\" style=\"animation-delay:1.5s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 17l7 7L26 9\"/></svg></span></div><div class=\"vr rise\" style=\"animation-delay:1.65s\"><span class=\"vm y pop\" style=\"animation-delay:1.8s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 17l7 7L26 9\"/></svg></span><span class=\"vl\">Brand theme</span><span class=\"vm y pop\" style=\"animation-delay:1.9s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 17l7 7L26 9\"/></svg></span></div><div class=\"vr rise\" style=\"animation-delay:2.05s\"><span class=\"vm n pop\" style=\"animation-delay:2.2s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 8l16 16M24 8L8 24\"/></svg></span><span class=\"vl\">Batch of 20</span><span class=\"vm y pop\" style=\"animation-delay:2.3s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 17l7 7L26 9\"/></svg></span></div><div class=\"vr rise\" style=\"animation-delay:2.45s\"><span class=\"vm y pop\" style=\"animation-delay:2.6s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 17l7 7L26 9\"/></svg></span><span class=\"vl\">Your machine</span><span class=\"vm y pop\" style=\"animation-delay:2.7s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 17l7 7L26 9\"/></svg></span></div></div></div></div><div class=\"tx tx-out\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#3a3a52;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-fadein 0.5s ease-out both;}.cam{position:absolute;inset:0;animation:st-cam 6s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-grid{position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px),linear-gradient(90deg,color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px);background-size:108px 108px;background-position:-2px -2px}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx-out{transform:translateY(101%);animation:tx-out 0.5s cubic-bezier(.76,0,.24,1) 5.5s both}@keyframes tx-out{to{transform:translateY(0)}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}h2{margin:0 0 70px;font-size:90px;line-height:1;letter-spacing:-.04em;font-weight:var(--rf-heading-weight);text-align:center}\n.vh{display:flex;align-items:center;justify-content:space-between;margin-bottom:40px}\n.vh span{flex:1;text-align:center;font-size:44px;font-weight:600;padding:26px;border-radius:24px;background:color-mix(in srgb,var(--rf-text) 8%,transparent)}\n.vh span.hi{background:var(--rf-accent);color:var(--rf-bg)}\n.vh b{width:120px;text-align:center;font:600 40px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}\n.vr{display:flex;align-items:center;padding:28px 10px;border-bottom:2px solid color-mix(in srgb,var(--rf-text) 10%,transparent)}\n.vl{flex:1;text-align:center;font-size:40px;font-weight:600}\n.vm{width:90px;height:90px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}\n.vm.y{background:color-mix(in srgb,var(--rf-text) 8%,transparent);color:var(--rf-text)}\n.vm.n{background:color-mix(in srgb,var(--rf-text) 8%,transparent);color:color-mix(in srgb,var(--rf-text) 45%,transparent)}",
-        "notes": "agent-written html scene (versus)"
-      },
-      {
-        "id": "s3-bars",
-        "engine": "html",
-        "durationSeconds": 5,
-        "html": "<div class=\"bd\"><div class=\"bd-grid\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><h2><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.45s\">Minutes</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.5s\">per</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.55s\">reel</span></span></span></h2><div class=\"rows\"><div class=\"row\"><div class=\"rl slide-l\" style=\"animation-delay:0.85s\">By hand</div><div class=\"track\"><div class=\"fill\" style=\"width:100%;animation-delay:0.95s\"></div><div class=\"val fade\" style=\"animation-delay:1.05s\"><span class=\"cnt n25\"></span></div></div></div><div class=\"row\"><div class=\"rl slide-l\" style=\"animation-delay:1.03s\">Template tool</div><div class=\"track\"><div class=\"fill\" style=\"width:44%;animation-delay:1.13s\"></div><div class=\"val fade\" style=\"animation-delay:1.23s\"><span class=\"cnt n26\"></span></div></div></div><div class=\"row hi\"><div class=\"rl slide-l\" style=\"animation-delay:1.21s\">Agent + manifest</div><div class=\"track\"><div class=\"fill\" style=\"width:13%;animation-delay:1.31s\"></div><div class=\"val fade\" style=\"animation-delay:1.41s\"><span class=\"cnt n27\"></span></div></div></div></div><div class=\"src fade\" style=\"animation-delay:1.75s\">Illustrative, varies by reel</div></div></div></div><div class=\"tx tx-in\"></div><div class=\"tx tx-out\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#3a3a52;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-rise 0.8s cubic-bezier(.16,1,.3,1) both;}.cam{position:absolute;inset:0;animation:st-cam 5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-grid{position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px),linear-gradient(90deg,color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px);background-size:108px 108px;background-position:-2px -2px}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx-in{transform:translateY(0);animation:tx-in 0.55s cubic-bezier(.76,0,.24,1) both}@keyframes tx-in{to{transform:translateY(-101%)}}.tx-out{transform:translateY(101%);animation:tx-out 0.5s cubic-bezier(.76,0,.24,1) 4.5s both}@keyframes tx-out{to{transform:translateY(0)}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.eb{display:inline-block;font:500 32px/1.2 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}@property --n25{syntax:'<integer>';inherits:false;initial-value:0}\n.n25{counter-reset:n25 var(--n25);animation:n25-c 1.5s cubic-bezier(.16,1,.3,1) 0.95s both}\n.n25::after{content:counter(n25,decimal)}\n@keyframes n25-c{from{--n25:0}to{--n25:45}}@property --n26{syntax:'<integer>';inherits:false;initial-value:0}\n.n26{counter-reset:n26 var(--n26);animation:n26-c 1.5s cubic-bezier(.16,1,.3,1) 1.13s both}\n.n26::after{content:counter(n26,decimal)}\n@keyframes n26-c{from{--n26:0}to{--n26:20}}@property --n27{syntax:'<integer>';inherits:false;initial-value:0}\n.n27{counter-reset:n27 var(--n27);animation:n27-c 1.5s cubic-bezier(.16,1,.3,1) 1.31s both}\n.n27::after{content:counter(n27,decimal)}\n@keyframes n27-c{from{--n27:0}to{--n27:6}}.wrap>div:first-child{margin-bottom:40px}\nh2{margin:0 0 70px;font-size:92px;line-height:1;letter-spacing:-.035em;font-weight:var(--rf-heading-weight)}\n.row{margin-bottom:44px}\n.rl{font-size:40px;font-weight:600;color:var(--rf-muted);margin-bottom:16px}\n.track{position:relative;height:96px;border-radius:16px;background:color-mix(in srgb,var(--rf-text) 7%,transparent)}\n.fill{height:100%;border-radius:16px;background:color-mix(in srgb,var(--rf-text) 22%,transparent);transform-origin:left;animation:bf 1.5s cubic-bezier(.16,1,.3,1) both}\n.hi .fill{background:var(--rf-accent)}\n.hi .rl{color:var(--rf-text)}\n@keyframes bf{from{transform:scaleX(0)}to{transform:none}}\n.val{position:absolute;right:28px;top:0;bottom:0;display:flex;align-items:center;font:500 46px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-text)}\n.src{margin-top:30px;font:500 28px/1.3 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted);opacity:.8}",
-        "notes": "agent-written html scene (bars)"
-      },
-      {
-        "id": "s4-hero",
-        "engine": "html",
-        "durationSeconds": 2.5,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><div><div class=\"eb rise\" style=\"animation-delay:0.35s\">Takeaway</div></div><h1><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.5s\">Let</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.575s\">the</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.65s\">agent</span></span></span><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.725s\">do</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.8s\">the</span></span></span><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.875s\">timeline</span></span></span></h1></div></div></div><div class=\"tx tx-in\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#3a3a52;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-rise 0.8s cubic-bezier(.16,1,.3,1) both;}.cam{position:absolute;inset:0;animation:st-cam 2.5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx-in{transform:translateY(0);animation:tx-in 0.55s cubic-bezier(.76,0,.24,1) both}@keyframes tx-in{to{transform:translateY(-101%)}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}h1{margin:0;font-size:128px;line-height:.95;font-weight:var(--rf-heading-weight);letter-spacing:-.03em;color:var(--rf-text)}.sub{margin:44px 0 0;font-size:48px;line-height:1.25;font-weight:400;color:var(--rf-muted);max-width:860px}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.eb{display:inline-block;font:500 32px/1.2 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}.ctr{align-items:center;text-align:center}.ctr .sub{margin-left:auto;margin-right:auto}\n.wrap>div:first-child{margin-bottom:56px}\n.cta{display:inline-flex;align-items:center;gap:20px;margin-top:64px;align-self:flex-start;font-size:44px;font-weight:600;padding:30px 48px;border-radius:999px;background:var(--rf-text);color:var(--rf-bg)}\n.ctr .cta{align-self:center}\n",
-        "notes": "agent-written html scene (hero)"
+        "id": "s1-story",
+        "engine": "hyperframes",
+        "durationSeconds": 24,
+        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"24\" style=\"position:absolute;inset:0;overflow:hidden;background:#0B1626\"><style>\n.hf-root{--ink:#F4F4F5;--soft:#D4D4D8;--mute:#A1A1AA;--card:rgba(24,24,27,.84);--line:rgba(244,244,245,.12);--accent:#F4F4F5;--font:\"Inter Display\",Inter,sans-serif}\n.cap{position:absolute;left:84px;right:84px;top:220px;opacity:0;color:var(--ink);font-family:var(--font);letter-spacing:-.02em}\n.cap.c{text-align:center}\n.cap .k{font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute);letter-spacing:0;margin-bottom:22px}\n.cap h2{margin:0;font-size:120px;line-height:.98;font-weight:600;letter-spacing:-.045em}\n.cap h2 em{font-style:normal;color:var(--accent)}\n.cap p{margin:18px 0 0;font-size:52px;line-height:1.18;font-weight:500;color:var(--soft)}\n.cap.hero h2{font-size:168px;letter-spacing:-.055em}\n.lbl{position:absolute;opacity:0;font:500 32px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.facts{position:absolute;left:96px;right:96px;display:grid;gap:20px}\n.fact{opacity:0;display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:26px 34px;border-radius:24px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-family:var(--font)}\n.fact span{font-size:40px;color:var(--mute)}.fact strong{font-size:56px;font-weight:600;letter-spacing:-.03em;text-align:right}\n.chip{position:absolute;left:0;right:0;text-align:center;opacity:0;font:500 46px/1.2 var(--font);color:var(--ink)}\n.brand{position:absolute;left:0;right:0;top:1330px;text-align:center;opacity:0;font:500 30px/1.5 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.word{position:absolute;left:0;right:0;top:640px;text-align:center;opacity:0;font-family:var(--font);color:var(--ink)}\n.word h1{margin:0;font-size:220px;line-height:1;font-weight:600;letter-spacing:-.06em}\n.word p{margin:22px 0 0;font-size:58px;font-weight:500;color:var(--soft);letter-spacing:-.02em}\n.cta{display:inline-block;margin-top:44px;padding:26px 56px;border-radius:999px;background:var(--accent);color:var(--on,#111);font:600 46px/1 var(--font);letter-spacing:-.02em}\n\n.hf-root{--ink:#ECECF0;--soft:#C8C8D2;--mute:#787884;--accent:#7C9CFF;--on:#0A0F24}\n.cap{top:150px}.cap h2{font-size:96px}\n</style><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas>\n<div class=\"cap\" data-in=\"0.3\" data-out=\"3.5\"><div class=\"k\">Same reel, two ways</div><h2>By hand, or<br>with an <em>agent?</em></h2></div>\n<div class=\"cap\" data-in=\"3.6\" data-out=\"6.9\"><div class=\"k\">By hand</div><h2 style=\"font-size:84px\">Every cut, dragged</h2></div>\n<div class=\"cap\" data-in=\"7.4\" data-out=\"14.3\"><div class=\"k\">With an agent</div><h2 style=\"font-size:84px\">Write it. Render it.</h2><p style=\"font-size:40px\">Repeatable · on brand · 20 at once</p></div>\n<div class=\"cap\" data-in=\"14.4\" data-out=\"18.5\"><div class=\"k\">Minutes per reel</div><h2 style=\"font-size:84px\">45 → <em>6</em></h2></div>\n<div class=\"brand\" style=\"top:1220px\" data-in=\"15\" data-out=\"18.5\">Illustrative, varies by reel</div>\n<div class=\"word\" style=\"top:600px\" data-in=\"18.6\" data-out=\"24.5\"><h1 style=\"font-size:130px\">Let the agent<br>do the <span style=\"color:var(--accent)\">timeline</span></h1></div>\n<script>(function(){\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar sd=5717;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction cl(x){return x<0?0:x>1?1:x}\nfunction seg(t,a,b){return cl((t-a)/(b-a))}\nfunction eo(x){x=cl(x);return 1-Math.pow(1-x,3)}\nfunction eio(x){x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}\nfunction back(x){x=cl(x);var c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}\nfunction lerp(a,b,f){return a+(b-a)*f}\nfunction mix(c1,c2,f){return [Math.round(lerp(c1[0],c2[0],f)),Math.round(lerp(c1[1],c2[1],f)),Math.round(lerp(c1[2],c2[2],f))]}\nfunction rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+(a==null?1:a)+')'}\nfunction win(t,a,b,f){f=f||.4;return Math.min(seg(t,a,a+f),1-seg(t,b-f,b))}\nfunction rr(x,y,w,h,r,fill,stroke,lw){g.beginPath();g.roundRect(x,y,w,h,r);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||2;g.stroke()}ELEMENTS++}\nfunction circ(x,y,r,fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,Math.max(.1,r),0,6.283);g.fill();ELEMENTS++}\nfunction text(s,x,y,font,fill,align){g.font=font;g.fillStyle=fill;g.textAlign=align||'left';g.textBaseline='alphabetic';g.fillText(s,x,y);ELEMENTS++}\nvar ELEMENTS=0;\n\nvar BG=[17,17,19],PANEL=[26,26,30],INK=[236,236,240],MUTE=[120,120,132],ACC=[124,156,255],WARM=[230,150,90],CLIP=[[90,96,112],[110,100,140],[80,120,110]];\nvar MAN=[['{',MUTE],['  \"theme\": \"midnight\",',INK],['  \"scenes\": [',INK],['    { \"engine\": \"hyperframes\",',INK],['      \"seconds\": 6 },',INK],['    { \"engine\": \"remotion\",',INK],['      \"seconds\": 8 }',INK],['  ]',INK],['}',MUTE]];\nvar PIX=[];for(var k=0;k<20;k++){var hue=[[124,156,255],[255,160,110],[120,210,170],[240,200,100],[200,140,240]][k%5];for(var p=0;p<40;p++)PIX.push([k,p,R(),hue])}\nfunction panel(x,y,w,h,a,title){g.save();g.globalAlpha=a;rr(x,y,w,h,26,rgba(PANEL),'rgba(255,255,255,.07)',2);text(title,x+28,y+52,'600 34px \"Inter Display\",Inter,sans-serif',rgba(INK));g.restore()}\nfunction byHand(t,a){if(a<=0)return;panel(40,470,480,840,a,'By hand');g.save();g.globalAlpha=a;\n  /* tracks and clips, one being dragged back and forth */for(var r=0;r<3;r++){rr(64,560+r*92,432,72,12,'rgba(255,255,255,.04)');for(var c=0;c<4;c++){var x=70+c*108,w=96;if(r==1&&c==2){x+=Math.sin(t*2.6)*30*seg(t,3.6,4.4);w+=Math.sin(t*1.7)*12}rr(x,566+r*92,w,60,10,rgba(CLIP[r],.9))}}\n  var dx=70+2*108+Math.sin(t*2.6)*30*seg(t,3.6,4.4)+48,dy=566+92+30;g.fillStyle=rgba(INK);g.beginPath();g.moveTo(dx,dy);g.lineTo(dx,dy+40);g.lineTo(dx+11,dy+30);g.lineTo(dx+20,dy+48);g.lineTo(dx+27,dy+45);g.lineTo(dx+18,dy+27);g.lineTo(dx+32,dy+27);g.closePath();g.fill();ELEMENTS++;\n  /* waveform */for(var i=0;i<340;i++){var x=66+i*1.27;var h=6+Math.abs(Math.sin(i*.31-t*3)*Math.sin(i*.07-t*.4))*44;g.fillStyle=rgba(MUTE,.55);g.fillRect(x,900-h/2+0,1.2,h);ELEMENTS++}\n  var ph=66+((t*40)%430);g.fillStyle=rgba(WARM);g.fillRect(ph,548,3,380);ELEMENTS++;\n  /* the clock */var m=Math.floor(lerp(0,45,seg(t,3.6,13.6)));text(m+' min',64,1040,'600 72px \"Inter Display\",Inter,sans-serif',rgba(WARM));text('and counting',64,1086,'500 26px \"JetBrains Mono\",monospace',rgba(MUTE));\n  var L=['Drag every cut','Retime by eye','One reel at a time'];for(var i=0;i<3;i++){var la=seg(t,4+i*.6,4.4+i*.6);text('· '+L[i],64,1160+i*44,'500 30px \"Inter Display\",Inter,sans-serif',rgba(INK,.75*la))}g.restore()}\nfunction agent(t,a){if(a<=0)return;panel(560,470,480,840,a,'Agent');g.save();g.globalAlpha=a;\n  var n=Math.floor(seg(t,7.4,10.2)*9.99);for(var i=0;i<MAN.length;i++){if(i>n)break;text(MAN[i][0],584,560+i*30,'500 22px \"JetBrains Mono\",monospace',rgba(MAN[i][1],.85))}\n  for(var k=0;k<20;k++){var cx=584+(k%5)*88,cy=850+Math.floor(k/5)*110;var start=11+k*.15,f=seg(t,start,start+1.1);rr(cx,cy,80,100,10,'rgba(255,255,255,.05)');\n    for(var p=0;p<40;p++){var q=PIX[k*40+p];var px=cx+6+(p%5)*14,py=cy+6+Math.floor(p/5)*11.4;var on=(p/40)<f;var sh=.6+.4*Math.sin(t*3+q[2]*6);g.fillStyle=on?rgba(mix(q[3],[255,255,255],q[2]*.3),.55+.35*sh):rgba(MUTE,.14+.1*Math.sin(t*6+p+k));g.fillRect(px,py,11,8.6);ELEMENTS++}\n    if(f>=1){circ(cx+70,cy+10,9,rgba(ACC))}}\n  var done=Math.round(20*seg(t,11,14.2));text(done+' / 20 rendered',584,1290,'500 26px \"JetBrains Mono\",monospace',rgba(done==20?ACC:MUTE));g.restore()}\nfunction bars(t,a){if(a<=0)return;g.save();g.globalAlpha=a;var B=[['By hand',45,WARM],['Template tool',20,MUTE],['Agent + manifest',6,ACC]];\n  for(var i=0;i<3;i++){var y=640+i*190;var f=eo(seg(t,14.6+i*.5,15.8+i*.5));text(B[i][0],96,y,'500 38px \"Inter Display\",Inter,sans-serif',rgba(INK,.9));rr(96,y+26,Math.max(16,840*B[i][1]/45*f),56,14,rgba(B[i][2],i==1?.6:1));text(Math.round(B[i][1]*f)+' min',984,y,'600 44px \"Inter Display\",Inter,sans-serif',rgba(i==2?ACC:INK),'right')}g.restore()}\nfunction scene(t){g.fillStyle=rgba(BG);g.fillRect(0,0,W,H);ELEMENTS++;\n  var cols=1-.9*win(t,14.4,24,.6);byHand(t,lerp(.35,1,seg(t,.3,.9))*cols*(t<7.4?1:lerp(1,.55,seg(t,7.4,8))));agent(t,lerp(.35,1,seg(t,.3,.9))*cols*lerp(.4,1,seg(t,7.2,7.8)));bars(t,win(t,14.4,18.5,.5))}\n\nvar CAP=[].slice.call(document.querySelectorAll('[data-in]'));\nvar CNT=[].slice.call(document.querySelectorAll('[data-count]'));\nfunction captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*30).toFixed(1)+'px)'});\n  CNT.forEach(function(el){var f=eo(seg(t,+el.dataset.a,+el.dataset.b));var v=lerp(+(el.dataset.from||0),+el.dataset.count,f);var dp=+(el.dataset.dp||0);el.textContent=v.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp})})}\nvar draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;scene(t);captions(t);window.__rfElements=ELEMENTS};\n\nfunction seek(t){draw(Math.max(0,Math.min(24,t)))}\nseek(0);\nwindow.__rfSeek=seek;\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
+        "notes": "agent-written hyperframes scene (flagship, canvas + DOM captions)"
       }
     ]
   }
