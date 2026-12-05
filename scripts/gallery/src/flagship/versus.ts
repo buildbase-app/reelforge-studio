@@ -12,7 +12,7 @@
 import { BASE_CSS, script } from './base';
 import { composition, type FlagshipReel } from './kit';
 
-const DUR = 24;
+const DUR = 23;
 
 const BODY = String.raw`
 var BG=[17,17,19],PANEL=[26,26,30],INK=[236,236,240],MUTE=[120,120,132],ACC=[124,156,255],WARM=[230,150,90],CLIP=[[90,96,112],[110,100,140],[80,120,110]];
@@ -34,8 +34,9 @@ function agent(t,a){if(a<=0)return;panel(560,470,480,840,a,'Agent');g.save();g.g
   var done=Math.round(20*seg(t,11,14.2));text(done+' / 20 rendered',584,1290,'500 26px "JetBrains Mono",monospace',rgba(done==20?ACC:MUTE));g.restore()}
 function bars(t,a){if(a<=0)return;g.save();g.globalAlpha=a;var B=[['By hand',45,WARM],['Template tool',20,MUTE],['Agent + manifest',6,ACC]];
   for(var i=0;i<3;i++){var y=640+i*190;var f=eo(seg(t,14.6+i*.5,15.8+i*.5));text(B[i][0],96,y,'500 38px "Inter Display",Inter,sans-serif',rgba(INK,.9));rr(96,y+26,Math.max(16,840*B[i][1]/45*f),56,14,rgba(B[i][2],i==1?.6:1));text(Math.round(B[i][1]*f)+' min',984,y,'600 44px "Inter Display",Inter,sans-serif',rgba(i==2?ACC:INK),'right')}g.restore()}
+function strip(t,a){if(a<=0)return;g.save();g.globalAlpha=a;for(var k=0;k<14;k++){var x=((k*150-t*70)%2100+2100)%2100-150;var hue=PIX[(k%20)*40][3];rr(x,1010,130,190,16,rgba(hue,.18),rgba(hue,.6),2);for(var r=0;r<4;r++)rr(x+16,1040+r*36,98*(r==3?.5:.8),14,7,rgba(hue,.55))}rr(0,1240,W,6,3,'rgba(255,255,255,.08)');var ph=((t*90)%W);rr(ph,1226,4,34,2,rgba(ACC));g.restore()}
 function scene(t){g.fillStyle=rgba(BG);g.fillRect(0,0,W,H);ELEMENTS++;
-  var cols=1-.9*win(t,14.4,24,.6);byHand(t,lerp(.35,1,seg(t,.3,.9))*cols*(t<7.4?1:lerp(1,.55,seg(t,7.4,8))));agent(t,lerp(.35,1,seg(t,.3,.9))*cols*lerp(.4,1,seg(t,7.2,7.8)));bars(t,win(t,14.4,18.5,.5))}
+  var cols=1-.9*win(t,14.4,24,.6);byHand(t,lerp(.35,1,seg(t,.3,.9))*cols*(t<7.4?1:lerp(1,.55,seg(t,7.4,8))));agent(t,lerp(.35,1,seg(t,.3,.9))*cols*lerp(.4,1,seg(t,7.2,7.8)));bars(t,win(t,14.4,18.5,.5));strip(t,seg(t,18.6,19.4))}
 `;
 
 const CSS =
@@ -51,7 +52,7 @@ const HTML = `
 <div class="cap" data-in="7.4" data-out="14.3"><div class="k">With an agent</div><h2 style="font-size:84px">Write it. Render it.</h2><p style="font-size:40px">Repeatable · on brand · 20 at once</p></div>
 <div class="cap" data-in="14.4" data-out="18.5"><div class="k">Minutes per reel</div><h2 style="font-size:84px">45 → <em>6</em></h2></div>
 <div class="brand" style="top:1220px" data-in="15" data-out="18.5">Illustrative, varies by reel</div>
-<div class="word" style="top:600px" data-in="18.6" data-out="24.5"><h1 style="font-size:130px">Let the agent<br>do the <span style="color:var(--accent)">timeline</span></h1></div>
+<div class="word" style="top:600px" data-in="18.6" data-out="23.5"><h1 style="font-size:130px">Let the agent<br>do the <span style="color:var(--accent)">timeline</span></h1></div>
 `;
 
 export const VERSUS: FlagshipReel = {
@@ -61,7 +62,7 @@ export const VERSUS: FlagshipReel = {
   tags: ['comparison', 'workflow', 'agents'],
   description: 'A split-screen comparison: a timeline where every cut is dragged by hand, against an agent that writes the scene file and renders a batch of twenty, then minutes per reel.',
   prompt:
-    'A 24-second comparison of editing short videos by hand and letting an agent write the scene manifest and render it. Split screen: a timeline where a cursor drags clips while the minutes tick, against a scene file typing itself and a batch of twenty reels rendering at once; then minutes per reel as bars (45 by hand, 20 with a template tool, 6 with an agent, illustrative); end on "Let the agent do the timeline". Keep claims general, voice-over, music and sound effects.',
+    'A 23-second comparison of editing short videos by hand and letting an agent write the scene manifest and render it. Split screen: a timeline where a cursor drags clips while the minutes tick, against a scene file typing itself and a batch of twenty reels rendering at once; then minutes per reel as bars (45 by hand, 20 with a template tool, 6 with an agent, illustrative); end on "Let the agent do the timeline". Keep claims general, voice-over, music and sound effects.',
   duration: DUR,
   music: 'bright',
   sfx: [
