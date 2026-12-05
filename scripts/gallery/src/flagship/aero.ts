@@ -31,13 +31,17 @@ var COLS=30,ROWS=40,PTS=[];
 for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++)PTS.push({c:c,r:r,x:18+c*36.6,y:24+r*48,p:R()*6.283,q:R()*6.283,f:.8+R()*2.4,a:R()});
 function field(t,noise,ring,dim){
   var calm=1-noise;
+  /* the noise steps ten times a second, like static */
+  var tn=Math.floor(t*10)/10;
+  /* the waves travel slower behind the middle scenes, so the product reads first */
+  var tw=t<3.8?t*1.6:t<19.6?3.8*1.6+(t-3.8)*.5:3.8*1.6+15.8*.5+(t-19.6)*1.6;
   for(var i=0;i<PTS.length;i++){var P=PTS[i];
-    var nx=Math.sin(t*9*P.f+P.p)*26+Math.sin(t*23+P.q)*10,ny=Math.cos(t*11*P.f+P.q)*26;
-    var wy=Math.sin(P.x/150-t*1.6+P.r*.35)*18;
-    var x=P.x+nx*noise,y=P.y+ny*noise+wy*calm;
+    var nx=Math.sin(tn*9*P.f+P.p)*26+Math.sin(tn*23+P.q)*10,ny=Math.cos(tn*11*P.f+P.q)*26;
+    var wy=Math.sin(P.x/150-tw+P.r*.35)*18;
+    var x=P.x+nx*noise,y=P.y+(ny-t*8)*noise+wy*calm;
     if(ring>0){var ang=i/PTS.length*6.283*3+t*.12,rad=330+(i%3)*26+Math.sin(ang*5+t*2)*8;var rx=540+Math.cos(ang)*rad,ry=820+Math.sin(ang)*rad;var e=eio(ring);x=lerp(x,rx,e);y=lerp(y,ry,e)}
-    var size=lerp(3,3.4+1.4*Math.sin(P.x/90-t*2+P.r*.3),calm);
-    var al=(lerp(.16+P.a*.5,.32+.28*Math.sin(P.x/120-t*1.6+P.r*.35+1),calm))*dim;
+    var size=lerp(3,3.4+1.4*Math.sin(P.x/90-tw*1.25+P.r*.3),calm);
+    var al=(lerp(.16+P.a*.5,.32+.28*Math.sin(P.x/120-tw+P.r*.35+1),calm))*dim;
     g.fillStyle=grey(236,Math.max(.05,al));g.beginPath();g.arc(x,y,Math.max(1.2,size),0,6.283);g.fill();ELEMENTS++}}
 
 /* ---------- Aero, drawn front on; turn squeezes it like a slow 3D spin ---------- */
@@ -82,7 +86,7 @@ var draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);
   g.fillStyle='#0C0C0D';g.fillRect(0,0,W,H);
   var noise=1-eio(seg(t,1.9,3.8));
   var ring2=seg(t,19.6,21.4);
-  var dim=t<3.8?1:t<19.6?.55:1;
+  var dim=t<3.8?.85:t<19.6?.55-.25*seg(t,3.8,5.2)+.25*seg(t,18.6,19.6):1;
   field(t,noise,ring2,dim);
   /* Act 1 (0-3.8): one big line of sound, jagged, then smoothed to a calm sine */
   if(t<4.4){var o1=1-seg(t,3.6,4.4);g.save();g.globalAlpha=o1;
