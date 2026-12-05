@@ -2,23 +2,100 @@
   "gallery": {
     "slug": "sunny-loft-listing",
     "title": "Sunny loft listing",
-    "description": "A real estate listing reel for a fictional two-bed loft: hook, floor plan drawing with price and specs, a feature grid, and a viewing CTA. Uses the optional Remotion engine, which needs your own Remotion licence.",
+    "description": "A listing reel drawn as a floor plan: the walls draw on, sun falls through windows on three sides and swings across the rooms, then the price, the balcony and the river.",
     "category": "Real estate",
     "tags": [
       "real-estate",
       "listing",
       "home"
     ],
-    "prompt": "A real estate listing reel for a fictional two-bed loft: hook, floor plan drawing with price and specs, a feature grid, and a viewing CTA. Sand palette, 17 seconds.",
-    "palette": "sand",
-    "theme": "default + inline tokens (Sand)",
+    "prompt": "A 23-second real estate reel for a fictional two-bed riverside loft, drawn as an architect's floor plan on warm sand. Walls draw on and sunlight falls through west, south and east windows and moves with the sun (\"Light from three sides\"); then top floor, 2 bed, 1 bath, 78 m² and a $420,000 price; south-facing with a 9 m² balcony and the river a 5-minute walk away; end on \"Book a viewing, open house Saturday\". Voice-over, music and sound effects; no social prompts.",
+    "palette": "midnight",
+    "theme": "midnight",
     "engines": [
-      "html",
-      "remotion"
+      "hyperframes"
     ],
     "featured": true,
-    "music": null,
-    "durationSeconds": 17
+    "music": "ambient",
+    "durationSeconds": 23,
+    "sfx": [
+      {
+        "at": 0.3,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 0.8,
+        "kind": "riser",
+        "volume": 0.5
+      },
+      {
+        "at": 2.4,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 4.6,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 6.2,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 7.4,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 8.6,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 10.2,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 10.3,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 12,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 13,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 14.1,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 15.9,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 19.3,
+        "kind": "chime",
+        "volume": 0.6
+      }
+    ],
+    "counts": {
+      "htmlComponents": 1183,
+      "animations": 1075,
+      "soundEffects": 14,
+      "music": true
+    }
   },
   "manifest": {
     "schemaVersion": "0.2",
@@ -26,26 +103,12 @@
     "title": "Sunny loft listing",
     "brief": {
       "title": "Sunny loft listing",
-      "goal": "A real estate listing reel for a fictional two-bed loft: hook, floor plan drawing with price and specs, a feature grid, and a viewing CTA. Sand palette, 17 seconds.",
+      "goal": "A 23-second real estate reel for a fictional two-bed riverside loft, drawn as an architect's floor plan on warm sand. Walls draw on and sunlight falls through west, south and east windows and moves with the sun (\"Light from three sides\"); then top floor, 2 bed, 1 bath, 78 m² and a $420,000 price; south-facing with a 9 m² balcony and the river a 5-minute walk away; end on \"Book a viewing, open house Saturday\". Voice-over, music and sound effects; no social prompts.",
       "platform": "instagram-reels",
       "language": "en",
-      "targetSeconds": 17
+      "targetSeconds": 23
     },
-    "theme": {
-      "base": "default",
-      "tokens": {
-        "colors": {
-          "background": "#efe8dc",
-          "surface": "#f8f3ea",
-          "text": "#2a2119",
-          "mutedText": "#6e6153",
-          "accent": "#b4471b",
-          "accent2": "#8c8172"
-        },
-        "fontFamily": "\"Inter Display\", Inter, \"Noto Sans\", \"DejaVu Sans\", Arial, sans-serif",
-        "headingWeight": 600
-      }
-    },
+    "theme": "midnight",
     "output": {
       "width": 1080,
       "height": 1920,
@@ -54,38 +117,11 @@
     },
     "scenes": [
       {
-        "id": "s1-hero",
-        "engine": "html",
-        "durationSeconds": 2.5,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><div><div class=\"eb rise\" style=\"animation-delay:0.15s\">Just listed</div></div><h1><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.3s\">Light</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.375s\">from</span></span></span><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.45s\">three</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.525s\">sides</span></span></span></h1><p class=\"sub rise\" style=\"animation-delay:0.95s\">A riverside loft</p></div></div></div>",
-        "css": "#rf-root,.hf-root{--x3:#d3c8b7;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-pushout 0.5s cubic-bezier(.76,0,.24,1) 2s both;}.cam{position:absolute;inset:0;animation:st-cam 2.5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}h1{margin:0;font-size:156px;line-height:.95;font-weight:var(--rf-heading-weight);letter-spacing:-.03em;color:var(--rf-text)}.sub{margin:44px 0 0;font-size:48px;line-height:1.25;font-weight:400;color:var(--rf-muted);max-width:860px}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.eb{display:inline-block;font:500 32px/1.2 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}.ctr{align-items:center;text-align:center}.ctr .sub{margin-left:auto;margin-right:auto}\n.wrap>div:first-child{margin-bottom:56px}\n.cta{display:inline-flex;align-items:center;gap:20px;margin-top:64px;align-self:flex-start;font-size:44px;font-weight:600;padding:30px 48px;border-radius:999px;background:var(--rf-text);color:var(--rf-bg)}\n.ctr .cta{align-self:center}\n",
-        "notes": "agent-written html scene (hero)"
-      },
-      {
-        "id": "s2-listing",
-        "engine": "html",
-        "durationSeconds": 6.5,
-        "html": "<div class=\"bd\"><div class=\"bd-grid\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"ls-hd\"><div class=\"ls-pl rise\" style=\"animation-delay:0.35s\"><svg class=\"ic\" width=\"40\" height=\"40\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 29s9-8.5 9-15a9 9 0 00-18 0c0 6.5 9 15 9 15z\"/><circle cx=\"16\" cy=\"14\" r=\"3.5\"/></svg> Riverside (fictional)</div><div class=\"ls-t\"><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.45s\">Sunny</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.51s\">riverside</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.57s\">loft</span></span></span></div></div><div class=\"plan\"><svg viewBox=\"0 0 900 740\"><path d=\"M40 40 H860 V700 H40 Z\" pathLength=\"1\" class=\"wl\" style=\"animation-delay:0.65s\"/><path d=\"M40 360 H380 M380 40 V520 M380 520 H560 M560 360 V700 M560 360 H860 M640 40 V240 M640 240 H860\" pathLength=\"1\" class=\"wl\" style=\"animation-delay:1.05s\"/><rect x=\"70\" y=\"70\" width=\"280\" height=\"260\" class=\"rm\" style=\"animation-delay:2.75s\"/><rect x=\"590\" y=\"390\" width=\"240\" height=\"280\" class=\"rm\" style=\"animation-delay:2.95s\"/></svg><span class=\"lb\" style=\"left:12%;top:24%;animation-delay:2.75s\">Living</span><span class=\"lb\" style=\"left:70%;top:68%;animation-delay:2.95s\">Bedroom</span><span class=\"lb\" style=\"left:74%;top:16%;animation-delay:3.05s\">Bath</span></div><div class=\"price pop\" style=\"animation-delay:1.79s\">$420,000</div><div class=\"specs\"><span class=\"sp rise\" style=\"animation-delay:2.09s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 24V9M3 18h26v6M29 18v-3a4 4 0 00-4-4H14v7\"/><circle cx=\"8.5\" cy=\"14\" r=\"2.5\"/></svg>2 bed</span><span class=\"sp rise\" style=\"animation-delay:2.21s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 16h24v3a7 7 0 01-7 7H11a7 7 0 01-7-7zM8 16V7a3 3 0 016 0\"/></svg>1 bath</span><span class=\"sp rise\" style=\"animation-delay:2.33s\"><svg class=\"ic\" width=\"44\" height=\"44\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 5h22v22H5zM5 12h7v-7M27 20h-7v7\"/></svg>78 m²</span></div></div></div>",
-        "css": "#rf-root,.hf-root{--x3:#d3c8b7;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-pushin 0.55s cubic-bezier(.76,0,.24,1) both,st-pushout 0.5s cubic-bezier(.76,0,.24,1) 6s both;}.cam{position:absolute;inset:0;animation:st-cam 6.5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-grid{position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px),linear-gradient(90deg,color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px);background-size:108px 108px;background-position:-2px -2px}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.ls-hd{position:absolute;left:90px;right:90px;top:230px}\n.ls-pl{display:flex;align-items:center;gap:14px;font:500 34px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}\n.ls-t{margin-top:26px;font-size:92px;font-weight:var(--rf-heading-weight);letter-spacing:-.04em;line-height:.98}\n.plan{position:absolute;left:90px;right:90px;top:620px;height:600px;border-radius:36px;background:color-mix(in srgb,var(--rf-surface) 80%,transparent);border:2px solid color-mix(in srgb,var(--rf-text) 10%,transparent);padding:20px}\n.plan svg{width:100%;height:100%}\n.wl{fill:none;stroke:var(--rf-text);stroke-width:12;stroke-linecap:square;stroke-dasharray:1;stroke-dashoffset:1;animation:ld 1.68s cubic-bezier(.76,0,.24,1) both}\n@keyframes ld{to{stroke-dashoffset:0}}\n.rm{fill:color-mix(in srgb,var(--rf-accent) 22%,transparent);opacity:0;animation:k-fade .6s ease-out both}\n.lb{position:absolute;font:600 28px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted);animation:k-fade .6s ease-out both}\n.price{position:absolute;left:90px;top:1270px;font-size:130px;font-weight:600;letter-spacing:-.05em;transform-origin:left}\n.specs{position:absolute;left:90px;right:90px;top:1440px;display:flex;gap:18px}\n.sp{display:flex;align-items:center;gap:14px;font-size:36px;font-weight:600;padding:20px 28px;border-radius:22px;background:color-mix(in srgb,var(--rf-text) 8%,transparent)}\n.sp .ic{color:var(--rf-muted)}",
-        "notes": "agent-written html scene (listing)"
-      },
-      {
-        "id": "s3-feature-grid",
-        "engine": "html",
-        "durationSeconds": 5,
-        "html": "<div class=\"bd\"><div class=\"bd-grid\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><h2><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.35s\">Why</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.41s\">you&#39;ll</span></span></span><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.47s\">love</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.53s\">it</span></span></span></h2><div class=\"fg\"><div class=\"tile\" style=\"animation-delay:0.95s\"><span class=\"ti\"><svg class=\"ic\" width=\"64\" height=\"64\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"16\" cy=\"16\" r=\"6\"/><path d=\"M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3\"/></svg></span><b>South-facing</b><small>all-day light</small></div><div class=\"tile\" style=\"animation-delay:1.13s\"><span class=\"ti\"><svg class=\"ic\" width=\"64\" height=\"64\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 15L16 4l12 11M7 13v15h18V13M13 28v-8h6v8\"/></svg></span><b>Top floor</b><small>no neighbours above</small></div><div class=\"tile\" style=\"animation-delay:1.31s\"><span class=\"ti\"><svg class=\"ic\" width=\"64\" height=\"64\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 26C6 12 14 5 27 5c0 13-7 21-21 21zM6 26l12-12\"/></svg></span><b>Balcony</b><small>9 m²</small></div><div class=\"tile\" style=\"animation-delay:1.49s\"><span class=\"ti\"><svg class=\"ic\" width=\"64\" height=\"64\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 29s9-8.5 9-15a9 9 0 00-18 0c0 6.5 9 15 9 15z\"/><circle cx=\"16\" cy=\"14\" r=\"3.5\"/></svg></span><b>Riverside</b><small>5 min walk</small></div></div></div></div></div>",
-        "css": "#rf-root,.hf-root{--x3:#d3c8b7;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-pushin 0.55s cubic-bezier(.76,0,.24,1) both,st-fadeout 0.5s ease-in 4.5s both;}.cam{position:absolute;inset:0;animation:st-cam 5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-grid{position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px),linear-gradient(90deg,color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px);background-size:108px 108px;background-position:-2px -2px}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}h2{margin:0 0 70px;font-size:104px;line-height:.95;letter-spacing:-.045em;font-weight:var(--rf-heading-weight)}\n.fg{display:grid;grid-template-columns:1fr 1fr;gap:28px}\n.tile{display:flex;flex-direction:column;gap:22px;padding:44px 40px;min-height:380px;border-radius:40px;background:var(--rf-surface);border:2px solid color-mix(in srgb,var(--rf-text) 8%,transparent);animation:tl .9s cubic-bezier(.16,1,.3,1) both}\n.tile:nth-child(2){background:var(--rf-accent);color:var(--rf-bg)}.tile:nth-child(2) .ti{background:var(--rf-bg);color:var(--rf-accent)}.tile:nth-child(2) small{color:color-mix(in srgb,var(--rf-bg) 75%,transparent)}\n@keyframes tl{from{transform:translateY(60px);opacity:0}}\n.ti{width:110px;height:110px;border-radius:24px;background:color-mix(in srgb,var(--rf-text) 8%,transparent);color:var(--rf-text);display:flex;align-items:center;justify-content:center}\n.tile b{font-size:50px;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin-top:auto}\n.tile small{font-size:32px;font-weight:500;line-height:1.3;color:var(--rf-muted)}",
-        "notes": "agent-written html scene (featureGrid)"
-      },
-      {
-        "id": "s4-kinetic",
-        "engine": "remotion",
-        "durationSeconds": 3,
-        "template": "kinetic-title",
-        "props": {
-          "headline": "Book a viewing",
-          "subline": "Open house Saturday"
-        }
+        "id": "s1-story",
+        "engine": "hyperframes",
+        "durationSeconds": 23,
+        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"23\" style=\"position:absolute;inset:0;overflow:hidden;background:#0B1626\"><style>\n.hf-root{--ink:#F4F4F5;--soft:#D4D4D8;--mute:#A1A1AA;--card:rgba(24,24,27,.84);--line:rgba(244,244,245,.12);--accent:#F4F4F5;--font:\"Inter Display\",Inter,sans-serif}\n.cap{position:absolute;left:84px;right:84px;top:220px;opacity:0;color:var(--ink);font-family:var(--font);letter-spacing:-.02em}\n.cap.c{text-align:center}\n.cap .k{font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute);letter-spacing:0;margin-bottom:22px}\n.cap h2{margin:0;font-size:120px;line-height:.98;font-weight:600;letter-spacing:-.045em}\n.cap h2 em{font-style:normal;color:var(--accent)}\n.cap p{margin:18px 0 0;font-size:52px;line-height:1.18;font-weight:500;color:var(--soft)}\n.cap.hero h2{font-size:168px;letter-spacing:-.055em}\n.lbl{position:absolute;opacity:0;font:500 32px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.facts{position:absolute;left:96px;right:96px;display:grid;gap:20px}\n.fact{opacity:0;display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:26px 34px;border-radius:24px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-family:var(--font)}\n.fact span{font-size:40px;color:var(--mute)}.fact strong{font-size:56px;font-weight:600;letter-spacing:-.03em;text-align:right}\n.chip{position:absolute;left:0;right:0;text-align:center;opacity:0;font:500 46px/1.2 var(--font);color:var(--ink)}\n.brand{position:absolute;left:0;right:0;top:1330px;text-align:center;opacity:0;font:500 30px/1.5 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.word{position:absolute;left:0;right:0;top:640px;text-align:center;opacity:0;font-family:var(--font);color:var(--ink)}\n.word h1{margin:0;font-size:220px;line-height:1;font-weight:600;letter-spacing:-.06em}\n.word p{margin:22px 0 0;font-size:58px;font-weight:500;color:var(--soft);letter-spacing:-.02em}\n.cta{display:inline-block;margin-top:44px;padding:26px 56px;border-radius:999px;background:var(--accent);color:var(--on,#111);font:600 46px/1 var(--font);letter-spacing:-.02em}\n\n.hf-root{--ink:#2B2620;--soft:#5A5046;--mute:#8C7E6C;--card:#FFFDF8;--line:rgba(43,38,32,.12);--accent:#C2603A;--on:#fff}\n.cap{top:140px}.cap h2{font-size:104px}\n.specs{position:absolute;left:96px;right:96px;top:1300px;display:flex;gap:16px;justify-content:center}\n.sp{opacity:0;padding:18px 26px;border-radius:18px;background:var(--card);border:2px solid var(--line);font:500 36px/1 var(--font);color:var(--ink)}\n.tag{position:absolute;opacity:0;padding:14px 22px;border-radius:16px;background:#FFFDF8;border:2px solid rgba(194,96,58,.4);font:500 32px/1 var(--font);color:var(--ink)}\n.end{background:rgba(255,253,248,.92);left:120px;right:120px;padding:60px 0;border-radius:40px}\n</style><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas>\n<div class=\"cap\" data-in=\"0.3\" data-out=\"2.3\"><div class=\"k\">Just listed</div><h2>Light from<br>three sides</h2></div>\n<div class=\"cap\" data-in=\"2.4\" data-out=\"10.1\"><div class=\"k\">Just listed · Riverside</div><h2 style=\"font-size:96px\">Sunny loft,<br>top floor</h2></div>\n<div class=\"cap\" data-in=\"10.2\" data-out=\"12.9\"><div class=\"k\">Asking price</div><h2>$<span data-count=\"420000\" data-from=\"400000\" data-a=\"10.3\" data-b=\"12\">400,000</span></h2></div>\n<div class=\"specs\"><div class=\"sp\" data-in=\"6.2\" data-out=\"12.9\">2 bed</div><div class=\"sp\" data-in=\"7.4\" data-out=\"12.9\">1 bath</div><div class=\"sp\" data-in=\"8.6\" data-out=\"12.9\">78 m²</div><div class=\"sp\" data-in=\"4.6\" data-out=\"12.9\">Top floor</div></div>\n<div class=\"cap\" data-in=\"13\" data-out=\"18.1\"><div class=\"k\">Why you'll love it</div><h2 style=\"font-size:92px\">South-facing,<br>by the river</h2></div>\n<div class=\"tag\" style=\"top:1210px;left:720px\" data-in=\"14.1\" data-out=\"18.1\">Balcony · 9 m²</div>\n<div class=\"tag\" style=\"top:1380px;left:96px\" data-in=\"15.9\" data-out=\"18.1\">River · 5 min walk</div>\n<div class=\"word end\" style=\"top:620px\" data-in=\"18.2\" data-out=\"23.5\"><h1 style=\"font-size:120px\">Book a viewing</h1><p>Open house Saturday</p></div>\n<div class=\"brand\" style=\"top:1100px;color:#5A5046\" data-in=\"19.3\" data-out=\"23.5\">Riverside (fictional) · 78 m² · $420,000</div>\n<script>(function(){\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar sd=4606;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction cl(x){return x<0?0:x>1?1:x}\nfunction seg(t,a,b){return cl((t-a)/(b-a))}\nfunction eo(x){x=cl(x);return 1-Math.pow(1-x,3)}\nfunction eio(x){x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}\nfunction back(x){x=cl(x);var c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}\nfunction lerp(a,b,f){return a+(b-a)*f}\nfunction mix(c1,c2,f){return [Math.round(lerp(c1[0],c2[0],f)),Math.round(lerp(c1[1],c2[1],f)),Math.round(lerp(c1[2],c2[2],f))]}\nfunction rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+(a==null?1:a)+')'}\nfunction win(t,a,b,f){f=f||.4;return Math.min(seg(t,a,a+f),1-seg(t,b-f,b))}\nfunction rr(x,y,w,h,r,fill,stroke,lw){g.beginPath();g.roundRect(x,y,w,h,r);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||2;g.stroke()}ELEMENTS++}\nfunction circ(x,y,r,fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,Math.max(.1,r),0,6.283);g.fill();ELEMENTS++}\nfunction text(s,x,y,font,fill,align){g.font=font;g.fillStyle=fill;g.textAlign=align||'left';g.textBaseline='alphabetic';g.fillText(s,x,y);ELEMENTS++}\nvar ELEMENTS=0;\n\nvar BG=[239,231,218],WALL=[43,38,32],SUN=[255,206,120],ACC=[194,96,58],RIVER=[111,163,184],SOFT=[120,108,92];\nvar X0=140,Y0=470,X1=940,Y1=1190;\n/* walls as segments, drawn on in order */\nvar WALLS=[[X0,Y0,X1,Y0],[X1,Y0,X1,Y1],[X1,Y1,X0,Y1],[X0,Y1,X0,Y0],[560,Y0,560,760],[560,820,560,900],[560,900,X1,900],[760,900,760,Y1-120],[X0+300,Y0,X0+300,700]];\n/* windows: west, south, east (start, end, inward direction) */\nvar WINS=[[[X0,560],[X0,860],[1,0]],[[260,Y1],[700,Y1],[0,-1]],[[X1,560],[X1,820],[-1,0]]];\nvar GR=[];for(var i=0;i<1100;i++)GR.push([X0+R()*(X1-X0),Y0+R()*(Y1-Y0),R()*6.283,.2+R()*.5,1+R()*2.4]);\nfunction sunAng(t){return lerp(-.5,.5,seg(t,0,DUR_))}\nvar DUR_=23;\nfunction shaft(w,t){var a=w[0],b=w[1],n=w[2];var sk=sunAng(t)*260;var dx=n[0]*400+(n[1]!=0?sk:0),dy=n[1]*400+(n[0]!=0?sk*n[0]:0);return [a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]]}\nfunction inPoly(x,y,P){var c=false;for(var i=0,j=P.length-1;i<P.length;j=i++){if(((P[i][1]>y)!=(P[j][1]>y))&&(x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0]))c=!c}return c}\nfunction plan(t,draw,lab,dim){\n  /* floor */g.fillStyle=rgba([248,243,234],draw);g.fillRect(X0,Y0,X1-X0,Y1-Y0);ELEMENTS++;\n  /* sun shafts */var S=[];var sa=seg(t,.8,2)*dim;for(var k=0;k<3;k++){var P=shaft(WINS[k],t);S.push(P);g.fillStyle=rgba(SUN,.32*sa);g.beginPath();g.moveTo(P[0][0],P[0][1]);for(var i=1;i<4;i++)g.lineTo(P[i][0],P[i][1]);g.closePath();g.save();g.beginPath();g.rect(X0,Y0,X1-X0,Y1-Y0);g.clip();var mx=(P[0][0]+P[1][0])/2,my=(P[0][1]+P[1][1])/2,ex=(P[2][0]+P[3][0])/2,ey=(P[2][1]+P[3][1])/2;var lg=g.createLinearGradient(mx,my,ex,ey);lg.addColorStop(0,rgba(SUN,.55*sa));lg.addColorStop(1,rgba(SUN,0));g.fillStyle=lg;g.beginPath();g.moveTo(P[0][0],P[0][1]);for(var i=1;i<4;i++)g.lineTo(P[i][0],P[i][1]);g.closePath();g.fill();g.restore();ELEMENTS++}\n  /* light grains */for(var i=0;i<GR.length;i++){var q=GR[i];var x=q[0]+Math.sin(t*q[3]+q[2])*24,y=q[1]+Math.cos(t*q[3]*.8+q[2])*24;var lit=0;for(var k=0;k<3;k++)if(inPoly(x,y,S[k])){lit=1;break}\n    circ(x,y,q[4]*(lit?1.3:1),rgba(lit?[255,236,190]:SOFT,(lit?.75:.08)*draw))}\n  /* balcony hatch */var ba=lab*win(t,13.9,18.1);g.save();g.beginPath();g.rect(260,Y1,440,90);g.clip();g.strokeStyle=rgba(ACC,.25+.5*ba);g.lineWidth=3;for(var i=-10;i<30;i++){g.beginPath();g.moveTo(260+i*24,Y1);g.lineTo(260+i*24+90,Y1+90);g.stroke();ELEMENTS++}g.restore();\n  g.strokeStyle=rgba(WALL,draw);g.lineWidth=4;g.strokeRect(260,Y1,440,90);ELEMENTS++;\n  /* walls */g.strokeStyle=rgba(WALL);g.lineCap='square';for(var k=0;k<WALLS.length;k++){var f=cl(draw*WALLS.length-k);if(f<=0)break;var s=WALLS[k];g.lineWidth=k<4?16:10;g.beginPath();g.moveTo(s[0],s[1]);g.lineTo(lerp(s[0],s[2],f),lerp(s[1],s[3],f));g.stroke();ELEMENTS++}\n  /* windows */for(var k=0;k<3;k++){var w=WINS[k];g.strokeStyle=rgba([150,200,220],draw);g.lineWidth=16;g.beginPath();g.moveTo(w[0][0],w[0][1]);g.lineTo(w[1][0],w[1][1]);g.stroke();g.strokeStyle='#fff';g.lineWidth=4;g.stroke();ELEMENTS+=2}\n  /* rooms */if(lab>0){var L=[['Living + kitchen',750,690],['Bedroom',300,610],['Bedroom',300,980],['Bath',850,1000]];for(var k=0;k<4;k++)text(L[k][0],L[k][1],L[k][2],'500 30px \"Inter Display\",Inter,sans-serif',rgba(SOFT,lab*seg(t,3.4+k*.3,3.9+k*.3)),'center')}}\nfunction compass(t,a){if(a<=0)return;g.save();g.globalAlpha=a;g.translate(900,380);circ(0,0,46,'#FFFDF8');g.strokeStyle=rgba(WALL,.3);g.lineWidth=2;g.beginPath();g.arc(0,0,46,0,6.283);g.stroke();\n  g.rotate(Math.PI);g.fillStyle=rgba(ACC);g.beginPath();g.moveTo(0,-34);g.lineTo(12,6);g.lineTo(-12,6);g.closePath();g.fill();g.restore();text('S',900,460,'600 26px \"Inter Display\",Inter,sans-serif',rgba(ACC,a),'center');ELEMENTS+=2}\nfunction river(t,a){if(a<=0)return;g.save();g.globalAlpha=a;var y=1320;g.fillStyle=rgba(RIVER,.9);g.beginPath();g.moveTo(0,y);for(var x=0;x<=W;x+=20)g.lineTo(x,y+Math.sin(x/120+t)*8);g.lineTo(W,y+120);g.lineTo(0,y+120);g.closePath();g.fill();ELEMENTS++;\n  for(var i=0;i<40;i++){var x=((i*97+t*60)%1180)-50,yy=y+30+(i%4)*20;g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=3;g.beginPath();g.moveTo(x,yy);g.lineTo(x+40,yy);g.stroke();ELEMENTS++}g.restore()}\nfunction scene(t){g.fillStyle=rgba(BG);g.fillRect(0,0,W,H);ELEMENTS++;\n  var draw=eo(seg(t,.2,2.2)),lab=seg(t,3.2,3.8);var dim=1-.6*seg(t,18.1,18.9);\n  g.save();g.globalAlpha=dim;plan(t,draw,lab,1);compass(t,win(t,13,18.2,.4));river(t,seg(t,15.8,16.4)*(1-seg(t,18.1,18.9)*.6));g.restore()}\n\nvar CAP=[].slice.call(document.querySelectorAll('[data-in]'));\nvar CNT=[].slice.call(document.querySelectorAll('[data-count]'));\nfunction captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*30).toFixed(1)+'px)'});\n  CNT.forEach(function(el){var f=eo(seg(t,+el.dataset.a,+el.dataset.b));var v=lerp(+(el.dataset.from||0),+el.dataset.count,f);var dp=+(el.dataset.dp||0);el.textContent=v.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp})})}\nvar draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;scene(t);captions(t);window.__rfElements=ELEMENTS};\n\nfunction seek(t){draw(Math.max(0,Math.min(23,t)))}\nseek(0);\nwindow.__rfSeek=seek;\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
+        "notes": "agent-written hyperframes scene (flagship, canvas + DOM captions)"
       }
     ]
   }

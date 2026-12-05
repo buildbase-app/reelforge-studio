@@ -2,23 +2,105 @@
   "gallery": {
     "slug": "kinetic-lyric-run-all-night",
     "title": "Kinetic lyrics: Run all night",
-    "description": "A lyric video for an original demo hook, \"we run all night, we run till the light\": one word per beat with colour changes and an equalizer, then a radial visualiser.",
+    "description": "A lyric video for an original demo hook: one word per beat over a night road while the sky turns to dawn, an equaliser on the horizon, then a radial visualiser.",
     "category": "Music",
     "tags": [
       "music",
       "lyrics",
       "kinetic-type"
     ],
-    "prompt": "A lyric video for an original demo hook, \"we run all night, we run till the light\": one word per beat with colour changes and an equalizer, then a radial visualiser. Sunset palette, 14 seconds.",
-    "palette": "sunset",
-    "theme": "default + inline tokens (Clay)",
+    "prompt": "A 16-second lyric video for an original demo hook, \"we run all night, we run till the light\": one word per beat at 120 bpm with a pop, over a night road running to the horizon while the sky turns from night to dawn and the stars fade; an equaliser on the horizon, then a radial visualiser around the title \"Run All Night\" (original demo, fictional artist). Music only, no voice-over.",
+    "palette": "midnight",
+    "theme": "midnight",
     "engines": [
-      "html",
       "hyperframes"
     ],
     "featured": true,
     "music": "drive",
-    "durationSeconds": 14
+    "durationSeconds": 16,
+    "sfx": [
+      {
+        "at": 0.5,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 1,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 1.5,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 2,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 4,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 4.5,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 5,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 5.5,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 6,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 7.8,
+        "kind": "riser",
+        "volume": 0.5
+      },
+      {
+        "at": 8.4,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 9.4,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 10,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 12,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 14,
+        "kind": "pop",
+        "volume": 0.6
+      }
+    ],
+    "counts": {
+      "htmlComponents": 1175,
+      "animations": 1024,
+      "soundEffects": 15,
+      "music": true
+    }
   },
   "manifest": {
     "schemaVersion": "0.2",
@@ -26,26 +108,12 @@
     "title": "Kinetic lyrics: Run all night",
     "brief": {
       "title": "Kinetic lyrics: Run all night",
-      "goal": "A lyric video for an original demo hook, \"we run all night, we run till the light\": one word per beat with colour changes and an equalizer, then a radial visualiser. Sunset palette, 14 seconds.",
+      "goal": "A 16-second lyric video for an original demo hook, \"we run all night, we run till the light\": one word per beat at 120 bpm with a pop, over a night road running to the horizon while the sky turns from night to dawn and the stars fade; an equaliser on the horizon, then a radial visualiser around the title \"Run All Night\" (original demo, fictional artist). Music only, no voice-over.",
       "platform": "instagram-reels",
       "language": "en",
-      "targetSeconds": 14
+      "targetSeconds": 16
     },
-    "theme": {
-      "base": "default",
-      "tokens": {
-        "colors": {
-          "background": "#171211",
-          "surface": "#231c1a",
-          "text": "#f7efeb",
-          "mutedText": "#b9aaa4",
-          "accent": "#f2765a",
-          "accent2": "#8f817b"
-        },
-        "fontFamily": "\"Inter Display\", Inter, \"Noto Sans\", \"DejaVu Sans\", Arial, sans-serif",
-        "headingWeight": 600
-      }
-    },
+    "theme": "midnight",
     "output": {
       "width": 1080,
       "height": 1920,
@@ -54,19 +122,11 @@
     },
     "scenes": [
       {
-        "id": "s1-lyric",
-        "engine": "html",
-        "durationSeconds": 7,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"ly\"><div class=\"lw a\" style=\"animation-delay:0.05s;animation-duration:0.907s\"><span class=\"lt\" style=\"animation-delay:0s\">W</span><span class=\"lt\" style=\"animation-delay:0s\">e</span></div><div class=\"lw b\" style=\"animation-delay:0.957s;animation-duration:0.907s\"><span class=\"lt\" style=\"animation-delay:0s\">r</span><span class=\"lt\" style=\"animation-delay:0s\">u</span><span class=\"lt\" style=\"animation-delay:0s\">n</span></div><div class=\"lw c\" style=\"animation-delay:1.864s;animation-duration:0.907s\"><span class=\"lt\" style=\"animation-delay:0s\">a</span><span class=\"lt\" style=\"animation-delay:0s\">l</span><span class=\"lt\" style=\"animation-delay:0s\">l</span></div><div class=\"lw d\" style=\"animation-delay:2.771s;animation-duration:0.907s\"><span class=\"lt\" style=\"animation-delay:0s\">n</span><span class=\"lt\" style=\"animation-delay:0s\">i</span><span class=\"lt\" style=\"animation-delay:0s\">g</span><span class=\"lt\" style=\"animation-delay:0s\">h</span><span class=\"lt\" style=\"animation-delay:0s\">t</span></div><div class=\"lw a\" style=\"animation-delay:3.679s;animation-duration:0.907s\"><span class=\"lt\" style=\"animation-delay:0s\">t</span><span class=\"lt\" style=\"animation-delay:0s\">i</span><span class=\"lt\" style=\"animation-delay:0s\">l</span><span class=\"lt\" style=\"animation-delay:0s\">l</span></div><div class=\"lw b\" style=\"animation-delay:4.586s;animation-duration:0.907s\"><span class=\"lt\" style=\"animation-delay:0s\">t</span><span class=\"lt\" style=\"animation-delay:0s\">h</span><span class=\"lt\" style=\"animation-delay:0s\">e</span></div><div class=\"lw c last\" style=\"animation-delay:5.493s;animation-duration:1.507s\"><span class=\"lt\" style=\"animation-delay:0s\">l</span><span class=\"lt\" style=\"animation-delay:0s\">i</span><span class=\"lt\" style=\"animation-delay:0s\">g</span><span class=\"lt\" style=\"animation-delay:0s\">h</span><span class=\"lt\" style=\"animation-delay:0s\">t</span></div></div><div class=\"eq\"><i style=\"animation-delay:-0.00s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.14s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.27s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.41s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.55s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.69s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.82s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.96s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.10s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.23s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.37s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.51s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.64s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.78s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.92s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.06s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.19s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.33s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.47s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.60s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.74s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.88s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.01s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.15s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.29s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.43s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.56s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.70s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.84s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.97s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.11s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.25s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.38s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.52s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.66s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.79s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.93s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.07s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.21s;animation-duration:1.814s\"></i><i style=\"animation-delay:-0.34s;animation-duration:1.814s\"></i></div><div class=\"ft fade\" style=\"animation-delay:0.05s\"><svg class=\"ic\" width=\"36\" height=\"36\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 24V6l16-3v18\"/><circle cx=\"8\" cy=\"24\" r=\"4\"/><circle cx=\"24\" cy=\"21\" r=\"4\"/></svg> Original demo</div></div></div><div class=\"tx tx-iris-out\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#5b4e49;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;}.cam{position:absolute;inset:0;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx.tx-iris-out{inset:auto;background:transparent;box-shadow:0 0 0 2400px var(--rf-surface);border-radius:50%;width:2400px;height:2400px;left:calc(50% - 1200px);top:calc(50% - 1200px);animation:tx-iris-out 0.5s cubic-bezier(.76,0,.24,1) 6.5s both;opacity:0}@keyframes tx-iris-out{from{opacity:1}to{opacity:1;width:0;height:0;left:50%;top:50%}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.lt{display:inline-block;animation:lt-pop 0.6s cubic-bezier(.16,1,.3,1) both}\n@keyframes lt-pop{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:none}}.ly{position:absolute;inset:0}\n.lw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 60px;font-size:230px;font-weight:600;letter-spacing:-.05em;line-height:.9;opacity:0;animation-name:lw;animation-fill-mode:both;animation-timing-function:linear}\n.lw .lt{animation:none}\n.lw.a{color:var(--rf-text)}.lw.b{color:var(--rf-text)}.lw.c{color:var(--rf-muted)}.lw.d{color:var(--rf-accent)}\n@keyframes lw{0%{opacity:0;transform:translateY(80px)}14%{opacity:1;transform:none}86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-50px)}}\n.lw.last{animation-name:lwl}@keyframes lwl{0%{opacity:0;transform:translateY(80px)}14%{opacity:1;transform:none}100%{opacity:1;transform:scale(1.04)}}\n.eq{position:absolute;left:90px;right:90px;bottom:330px;height:140px;display:flex;align-items:flex-end;gap:8px}\n.eq i{flex:1;height:100%;border-radius:4px;background:color-mix(in srgb,var(--rf-text) 28%,transparent);transform-origin:bottom;animation:eq ease-in-out infinite alternate both}\n@keyframes eq{from{transform:scaleY(.12)}to{transform:scaleY(1)}}\n.ft{position:absolute;left:0;right:0;top:260px;display:flex;justify-content:center;align-items:center;gap:14px;font:600 32px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}",
-        "notes": "agent-written html scene (lyric)"
-      },
-      {
-        "id": "s2-equalizer",
+        "id": "s1-story",
         "engine": "hyperframes",
-        "durationSeconds": 7,
-        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"7\" style=\"position:absolute;inset:0;overflow:hidden\"><style>#rf-root,.hf-root{--x3:#5b4e49;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;}.cam{position:absolute;inset:0;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx.tx-iris-in{inset:auto;background:transparent;box-shadow:0 0 0 2400px var(--rf-surface);border-radius:50%;left:50%;top:50%;width:0;height:0;animation:tx-iris-in 0.55s cubic-bezier(.76,0,.24,1) both}@keyframes tx-iris-in{to{width:2400px;height:2400px;left:calc(50% - 1200px);top:calc(50% - 1200px)}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.ov{position:absolute;left:90px;right:90px;text-align:center;z-index:5}\n.ov-e{display:inline-block;font:500 32px/1.2 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted);margin-bottom:36px}\n.ov h1{margin:0;font-size:120px;line-height:.96;font-weight:var(--rf-heading-weight);letter-spacing:-.035em}\n.ov p{margin:40px auto 0;max-width:820px;font-size:46px;line-height:1.25;font-weight:400;color:var(--rf-muted)}</style><div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas><div class=\"ov\" style=\"top:260px\"><h1><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.6s\">Run</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.67s\">All</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.74s\">Night</span></span></span></h1><p class=\"rise\" style=\"animation-delay:1.15s\">Original demo · fictional artist</p></div></div></div><div class=\"tx tx-iris-in\"></div><script>(function(){\nvar E=function(x){return 1-Math.pow(2,-10*Math.min(1,Math.max(0,x)))};\nvar cnts=[].slice.call(document.querySelectorAll('.cnt'));\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar cs=getComputedStyle(document.documentElement);function V(n){return (cs.getPropertyValue(n)||'#fff').trim()}\nvar BG=V('--rf-bg'),TX=V('--rf-text'),A1=V('--rf-accent'),A2=V('--rf-accent2'),SF=V('--rf-surface');\nvar A3=getComputedStyle(document.querySelector('.hf-root')).getPropertyValue('--x3').trim()||A2;\nvar sd=3216537066;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction rgba(hex,a){hex=hex.replace('#','');var n=parseInt(hex,16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}\nfunction ease(x){x=Math.min(1,Math.max(0,x));return 1-Math.pow(2,-10*x)}\nvar N=96,F=[];for(var i=0;i<N;i++)F.push([R()*6.28,1+R()*3,R()]);var BEAT=60/120;\nvar draw=function(t){g.fillStyle=BG;g.fillRect(0,0,W,H);var cx=540,cy=1180;var ph=(t%BEAT)/BEAT,kick=Math.exp(-ph*6);\nvar r0=210+kick*30;for(var i=0;i<N;i++){var f=F[i];var a=i/N*6.283-1.5708;var h=40+(Math.sin(t*f[1]*2+f[0])*.5+.5)*120*(.5+f[2])+kick*90*(i%4==0?1:.4);h*=ease(t*1.2);\ng.strokeStyle=i%4==0?A1:rgba(TX,.55);g.lineWidth=11;g.lineCap='round';g.beginPath();g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);g.lineTo(cx+Math.cos(a)*(r0+h),cy+Math.sin(a)*(r0+h));g.stroke()}\ng.fillStyle=SF;g.beginPath();g.arc(cx,cy,r0-26,0,6.283);g.fill();\ng.fillStyle=A1;g.beginPath();g.moveTo(cx-40,cy-60);g.lineTo(cx+60,cy);g.lineTo(cx-40,cy+60);g.closePath();g.fill()};\nfunction seek(t){cnts.forEach(function(c){var a=+c.dataset.at,l=+c.dataset.len,f=+c.dataset.from,o=+c.dataset.to,p=+c.dataset.pad;var v=Math.round(f+(o-f)*E((t-a)/l));c.textContent=String(v).padStart(p,'0')});draw(t)}\nseek(0);\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
-        "notes": "agent-written hyperframes scene (equalizer)"
+        "durationSeconds": 16,
+        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"16\" style=\"position:absolute;inset:0;overflow:hidden;background:#0B1626\"><style>\n.hf-root{--ink:#F4F4F5;--soft:#D4D4D8;--mute:#A1A1AA;--card:rgba(24,24,27,.84);--line:rgba(244,244,245,.12);--accent:#F4F4F5;--font:\"Inter Display\",Inter,sans-serif}\n.cap{position:absolute;left:84px;right:84px;top:220px;opacity:0;color:var(--ink);font-family:var(--font);letter-spacing:-.02em}\n.cap.c{text-align:center}\n.cap .k{font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute);letter-spacing:0;margin-bottom:22px}\n.cap h2{margin:0;font-size:120px;line-height:.98;font-weight:600;letter-spacing:-.045em}\n.cap h2 em{font-style:normal;color:var(--accent)}\n.cap p{margin:18px 0 0;font-size:52px;line-height:1.18;font-weight:500;color:var(--soft)}\n.cap.hero h2{font-size:168px;letter-spacing:-.055em}\n.lbl{position:absolute;opacity:0;font:500 32px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.facts{position:absolute;left:96px;right:96px;display:grid;gap:20px}\n.fact{opacity:0;display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:26px 34px;border-radius:24px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-family:var(--font)}\n.fact span{font-size:40px;color:var(--mute)}.fact strong{font-size:56px;font-weight:600;letter-spacing:-.03em;text-align:right}\n.chip{position:absolute;left:0;right:0;text-align:center;opacity:0;font:500 46px/1.2 var(--font);color:var(--ink)}\n.brand{position:absolute;left:0;right:0;top:1330px;text-align:center;opacity:0;font:500 30px/1.5 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:var(--mute)}\n.word{position:absolute;left:0;right:0;top:640px;text-align:center;opacity:0;font-family:var(--font);color:var(--ink)}\n.word h1{margin:0;font-size:220px;line-height:1;font-weight:600;letter-spacing:-.06em}\n.word p{margin:22px 0 0;font-size:58px;font-weight:500;color:var(--soft);letter-spacing:-.02em}\n.cta{display:inline-block;margin-top:44px;padding:26px 56px;border-radius:999px;background:var(--accent);color:var(--on,#111);font:600 46px/1 var(--font);letter-spacing:-.02em}\n\n.hf-root{--ink:#FFF4EC;--soft:#FFD9C8;--mute:#FFB89A;--accent:#FFD678}\n.vt{position:absolute;left:0;right:0;top:630px;text-align:center;opacity:0;color:var(--ink);font-family:var(--font)}\n.vt h1{margin:0;font-size:92px;line-height:1;font-weight:600;letter-spacing:-.04em}\n.vt p{margin:16px 0 0;font:500 28px/1.4 \"JetBrains Mono\",monospace;color:var(--soft)}\n</style><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas>\n<div class=\"vt\" style=\"top:610px\" data-in=\"8.4\" data-out=\"16.5\"><h1>Run<br>All Night</h1></div>\n<div class=\"vt\" style=\"top:1070px\" data-in=\"8.8\" data-out=\"16.5\"><p>Original demo · fictional artist</p></div>\n<div class=\"brand\" style=\"top:1210px;color:#FFD9C8\" data-in=\"9.4\" data-out=\"16.5\">we run all night, we run till the light</div>\n<script>(function(){\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar sd=5414;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction cl(x){return x<0?0:x>1?1:x}\nfunction seg(t,a,b){return cl((t-a)/(b-a))}\nfunction eo(x){x=cl(x);return 1-Math.pow(1-x,3)}\nfunction eio(x){x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}\nfunction back(x){x=cl(x);var c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}\nfunction lerp(a,b,f){return a+(b-a)*f}\nfunction mix(c1,c2,f){return [Math.round(lerp(c1[0],c2[0],f)),Math.round(lerp(c1[1],c2[1],f)),Math.round(lerp(c1[2],c2[2],f))]}\nfunction rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+(a==null?1:a)+')'}\nfunction win(t,a,b,f){f=f||.4;return Math.min(seg(t,a,a+f),1-seg(t,b-f,b))}\nfunction rr(x,y,w,h,r,fill,stroke,lw){g.beginPath();g.roundRect(x,y,w,h,r);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||2;g.stroke()}ELEMENTS++}\nfunction circ(x,y,r,fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,Math.max(.1,r),0,6.283);g.fill();ELEMENTS++}\nfunction text(s,x,y,font,fill,align){g.font=font;g.fillStyle=fill;g.textAlign=align||'left';g.textBaseline='alphabetic';g.fillText(s,x,y);ELEMENTS++}\nvar ELEMENTS=0;\n\nvar NIGHT=[11,10,36],DUSK=[60,24,80],DAWN=[255,138,91],GOLD=[255,214,120],PINK=[255,92,150],INK=[255,244,236];\nvar STARS=[];for(var i=0;i<1060;i++)STARS.push([R()*W,R()*1120,R()*6.283,1+R()*1.6,R()]);\nvar WORDS=[['We',.5,PINK],['run',1,INK],['all',1.5,INK],['night',2,GOLD],['we',4,PINK],['run',4.5,INK],['till',5,INK],['the',5.5,INK],['light',6,GOLD]];\nvar BEAT=.5;function beat(t){var p=(t%BEAT)/BEAT;return Math.pow(1-p,3)}\nfunction level(i,t){return .35+.3*Math.sin(i*.7+t*5)+.25*Math.sin(i*1.9-t*7)+.4*beat(t)*Math.max(0,Math.sin(i*.33+1))}\nvar HZ=1150;\nfunction scene(t){var day=eio(seg(t,1,16.6))*.96;var top=mix(NIGHT,mix(DUSK,[90,60,120],day),day),hor=mix(DUSK,DAWN,day);\n  var sg=g.createLinearGradient(0,0,0,HZ);sg.addColorStop(0,rgba(top));sg.addColorStop(1,rgba(hor));g.fillStyle=sg;g.fillRect(0,0,W,HZ);ELEMENTS++;\n  /* the sun coming up */var su=seg(t,8,16);if(su>0){var sy=HZ+120-su*220;var gl=g.createRadialGradient(540,sy,10,540,sy,420);gl.addColorStop(0,rgba(GOLD,.85*su));gl.addColorStop(1,rgba(GOLD,0));g.fillStyle=gl;g.fillRect(0,0,W,HZ);circ(540,sy,110,rgba([255,226,160],su));ELEMENTS++}\n  for(var i=0;i<STARS.length;i++){var s=STARS[i];var tw=.5+.5*Math.sin(t*(1.5+s[4]*3)+s[2]);circ(s[0],s[1],s[3],rgba(INK,(1-day*.7)*(.2+.6*tw)*(1-s[1]/HZ*.6)))}\n  /* road */g.fillStyle='#120E1E';g.fillRect(0,HZ,W,H-HZ);ELEMENTS++;\n  g.fillStyle='#1E1830';g.beginPath();g.moveTo(520,HZ);g.lineTo(560,HZ);g.lineTo(1080,H);g.lineTo(0,H);g.closePath();g.fill();ELEMENTS++;\n  for(var k=0;k<14;k++){var u=((k/14)+t*.9)%1;var z=Math.pow(u,2.2);var y=HZ+z*(H-HZ),w2=4+z*30,h2=6+z*90;g.fillStyle=rgba(GOLD,.85*u);g.fillRect(540-w2/2,y,w2,h2);ELEMENTS++}\n  for(var s=-1;s<=1;s+=2){for(var k=0;k<20;k++){var u=((k/20)+t*1.2)%1;var z=Math.pow(u,2);var x=540+s*(20+z*620),y=HZ+z*(H-HZ);circ(x,y,1+z*6,rgba(s<0?PINK:GOLD,.7*u))}}\n  /* equaliser on the horizon */for(var i=0;i<48;i++){var h=level(i,t)*90*(1-seg(t,7.6,8.4)*.5);var x=40+i*21;rr(x,HZ-h,12,h,4,rgba(mix(PINK,GOLD,i/47),.75))}\n  /* radial visualiser, second half */var rv=seg(t,7.8,8.6);if(rv>0){for(var i=0;i<120;i++){var a=i/120*6.283-Math.PI/2;var l=20+level(i,t)*110;var r0=230;g.strokeStyle=rgba(mix(PINK,GOLD,(Math.sin(a)+1)/2),.9*rv);g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(540+Math.cos(a)*r0,700+Math.sin(a)*r0);g.lineTo(540+Math.cos(a)*(r0+l),700+Math.sin(a)*(r0+l));g.stroke();ELEMENTS++}\n    circ(540,700,210+beat(t)*8,rgba([20,14,34],.85*rv))}\n  /* the words, one per beat */for(var i=0;i<WORDS.length;i++){var w=WORDS[i];var t0=w[1],t1=i<WORDS.length-1?WORDS[i+1][1]:7.6;if(i==3)t1=3.8;if(t<t0||t>t1+.25)continue;\n    var pop=back(seg(t,t0,t0+.18)),out=seg(t,t1,t1+.25);var big=w[0]=='night'||w[0]=='light';g.save();g.translate(540,640);g.scale(pop*(1+out*.3),pop*(1+out*.3));g.globalAlpha=1-out;\n    text(w[0],0,big?90:70,'600 '+(big?300:240)+'px \"Inter Display\",Inter,sans-serif',rgba(w[2]),'center');g.restore()}}\n\nvar CAP=[].slice.call(document.querySelectorAll('[data-in]'));\nvar CNT=[].slice.call(document.querySelectorAll('[data-count]'));\nfunction captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*30).toFixed(1)+'px)'});\n  CNT.forEach(function(el){var f=eo(seg(t,+el.dataset.a,+el.dataset.b));var v=lerp(+(el.dataset.from||0),+el.dataset.count,f);var dp=+(el.dataset.dp||0);el.textContent=v.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp})})}\nvar draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;scene(t);captions(t);window.__rfElements=ELEMENTS};\n\nfunction seek(t){draw(Math.max(0,Math.min(16,t)))}\nseek(0);\nwindow.__rfSeek=seek;\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
+        "notes": "agent-written hyperframes scene (flagship, canvas + DOM captions)"
       }
     ]
   }

@@ -2,23 +2,125 @@
   "gallery": {
     "slug": "aero-headphones-reveal",
     "title": "Aero headphones reveal",
-    "description": "Create a minimal black-and-white reveal reel for Aero, fictional noise-cancelling headphones. Uses the optional Remotion engine, which needs your own Remotion licence.",
+    "description": "A black-and-white launch for Aero, fictional headphones: 1,200 points of sound calm from noise into waves, then noise cancelling drawn as noise plus anti-noise.",
     "category": "Product launch",
     "tags": [
       "launch",
       "audio",
       "reveal"
     ],
-    "prompt": "Create a minimal black-and-white reveal reel for Aero, fictional noise-cancelling headphones. Kinetic headline, a slow 3D product turn with spec callouts, a feature grid, and a clean end card. 15 seconds, no colour except greys.",
-    "palette": "mono",
-    "theme": "default + inline tokens (Mono)",
+    "prompt": "Make a 24-second vertical launch reel for Aero, fictional noise-cancelling headphones. Black and white only. Open on visual noise that calms when the headphones arrive, show noise cancelling as noise plus inverted noise equals silence, a 40-hour battery ring with a fast-charge line, the build (250 g, recycled aluminium, graphite or silver), and end on the Aero wordmark with \"Hear what matters\". Voice-over, music bed and sound effects; no social prompts.",
+    "palette": "midnight",
+    "theme": "midnight",
     "engines": [
-      "html",
-      "remotion"
+      "hyperframes"
     ],
     "featured": true,
     "music": "pulse",
-    "durationSeconds": 15
+    "durationSeconds": 24,
+    "sfx": [
+      {
+        "at": 0.15,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 1.9,
+        "kind": "riser",
+        "volume": 0.5
+      },
+      {
+        "at": 2.1,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 3.8,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 4.2,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 6.8,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 7,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 7.7,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 8.5,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 9.4,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 10.5,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 12.6,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 15.3,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 15.6,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 16.1,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 16.8,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 17.4,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 21.2,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 21.4,
+        "kind": "chime",
+        "volume": 0.6
+      }
+    ],
+    "counts": {
+      "htmlComponents": 1243,
+      "animations": 1116,
+      "soundEffects": 19,
+      "music": true
+    }
   },
   "manifest": {
     "schemaVersion": "0.2",
@@ -26,26 +128,12 @@
     "title": "Aero headphones reveal",
     "brief": {
       "title": "Aero headphones reveal",
-      "goal": "Create a minimal black-and-white reveal reel for Aero, fictional noise-cancelling headphones. Kinetic headline, a slow 3D product turn with spec callouts, a feature grid, and a clean end card. 15 seconds, no colour except greys.",
+      "goal": "Make a 24-second vertical launch reel for Aero, fictional noise-cancelling headphones. Black and white only. Open on visual noise that calms when the headphones arrive, show noise cancelling as noise plus inverted noise equals silence, a 40-hour battery ring with a fast-charge line, the build (250 g, recycled aluminium, graphite or silver), and end on the Aero wordmark with \"Hear what matters\". Voice-over, music bed and sound effects; no social prompts.",
       "platform": "instagram-reels",
       "language": "en",
-      "targetSeconds": 15
+      "targetSeconds": 24
     },
-    "theme": {
-      "base": "default",
-      "tokens": {
-        "colors": {
-          "background": "#121212",
-          "surface": "#1d1d1d",
-          "text": "#f2f2f2",
-          "mutedText": "#a3a3a3",
-          "accent": "#f2f2f2",
-          "accent2": "#6e6e6e"
-        },
-        "fontFamily": "\"Inter Display\", Inter, \"Noto Sans\", \"DejaVu Sans\", Arial, sans-serif",
-        "headingWeight": 600
-      }
-    },
+    "theme": "midnight",
     "output": {
       "width": 1080,
       "height": 1920,
@@ -54,38 +142,11 @@
     },
     "scenes": [
       {
-        "id": "s1-manifesto",
-        "engine": "html",
-        "durationSeconds": 3,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"mbs\"><div class=\"mb b1\" style=\"animation-delay:0s;z-index:1\"><span style=\"animation-delay:0.12s\">Less</span></div><div class=\"mb b2\" style=\"animation-delay:0.9s;z-index:2\"><span style=\"animation-delay:1.02s\">noise</span></div><div class=\"mb b3\" style=\"animation-delay:1.8s;z-index:3\"><span style=\"animation-delay:1.92s\">More you</span></div></div></div></div>",
-        "css": "#rf-root,.hf-root{--x3:#3a3a3a;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-zoomout 0.5s cubic-bezier(.7,0,.84,0) 2.5s both;}.cam{position:absolute;inset:0;animation:st-cam 3s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.mbs{position:absolute;inset:0}\n.mb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 70px;text-align:center;clip-path:inset(100% 0 0 0);animation:mb-in .5s cubic-bezier(.76,0,.24,1) both}\n.mb:first-child{clip-path:none;animation:none}\n@keyframes mb-in{to{clip-path:inset(0 0 0 0)}}\n.mb span{font-size:200px;font-weight:600;letter-spacing:-.055em;line-height:.9;animation:mb-t .8s cubic-bezier(.16,1,.3,1) both}\n@keyframes mb-t{from{transform:translateY(60px);opacity:0}}\n.b1{background:var(--rf-bg);color:var(--rf-text)}.b2{background:var(--rf-surface);color:var(--rf-text)}.b3{background:var(--rf-text);color:var(--rf-bg)}.b4{background:var(--rf-accent);color:var(--rf-bg)}\n.mf{position:absolute;left:0;right:0;bottom:380px;z-index:99;text-align:center;font:500 30px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;mix-blend-mode:difference;color:#fff}",
-        "notes": "agent-written html scene (manifesto)"
-      },
-      {
-        "id": "s2-product",
-        "engine": "html",
-        "durationSeconds": 5,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"pr-hd\"><div class=\"pr-n\"><span class=\"lt\" style=\"animation-delay:0.35s\">A</span><span class=\"lt\" style=\"animation-delay:0.385s\">e</span><span class=\"lt\" style=\"animation-delay:0.42s\">r</span><span class=\"lt\" style=\"animation-delay:0.455s\">o</span></div><div class=\"pr-t rise\" style=\"animation-delay:0.85s\">Silence, <em class=\"acc\">rebuilt</em></div></div><div class=\"pr-stage\"><div class=\"pr-obj\"><div class=\"pr-hp\"><i class=\"band\"></i><i class=\"cup l\"></i><i class=\"cup r\"></i></div></div><div class=\"pr-shadow\"></div></div><div class=\"pr-spec pop\" style=\"left:80px;top:1200px;animation-delay:1.35s\"><i></i>40 h battery</div><div class=\"pr-spec pop\" style=\"left:620px;top:1270px;animation-delay:1.55s\"><i></i>Adaptive ANC</div><div class=\"pr-spec pop\" style=\"left:140px;top:1400px;animation-delay:1.75s\"><i></i>250 g</div></div></div>",
-        "css": "#rf-root,.hf-root{--x3:#3a3a3a;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-zoomin 0.7s cubic-bezier(.16,1,.3,1) both,st-zoomout 0.5s cubic-bezier(.7,0,.84,0) 4.5s both;}.cam{position:absolute;inset:0;animation:st-cam 5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.lt{display:inline-block;animation:lt-pop 0.6s cubic-bezier(.16,1,.3,1) both}\n@keyframes lt-pop{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:none}}.acc{color:var(--rf-accent);font-style:normal}.pr-hd{position:absolute;left:80px;right:80px;top:230px;text-align:center}\n.pr-n{font-size:136px;font-weight:600;letter-spacing:-.05em;line-height:1}\n.pr-t{margin-top:20px;font-size:46px;font-weight:600;color:var(--rf-muted)}\n.pr-stage{position:absolute;left:0;right:0;top:520px;height:640px}\n.pr-obj{position:absolute;left:50%;top:0;width:480px;height:600px;margin-left:-240px;animation:po-in 1.2s cubic-bezier(.16,1,.3,1) 0.55s both}\n@keyframes po-in{from{transform:translateY(120px);opacity:0}}\n.pr-shadow{position:absolute;left:50%;bottom:-30px;width:420px;height:60px;margin-left:-210px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent)}\n.pr-dev{position:absolute;inset:0 60px;border-radius:70px;overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--rf-text) 55%,var(--rf-surface)),var(--rf-surface) 55%,#000);box-shadow:inset 0 0 0 6px color-mix(in srgb,var(--rf-text) 30%,transparent),0 50px 100px -30px rgba(0,0,0,.8)}\n.pr-dev .scr{position:absolute;inset:26px;border-radius:50px;background:radial-gradient(60% 40% at 30% 30%,var(--rf-accent),transparent 70%),radial-gradient(60% 50% at 80% 80%,var(--rf-accent2),transparent 70%),#05050a}\n.pr-dev .cam{position:absolute;top:44px;left:50%;width:90px;height:26px;margin-left:-45px;border-radius:14px;background:#000}\n.pr-bottle{position:absolute;inset:0 120px}\n.pr-bottle .cap{position:absolute;left:30%;right:30%;top:0;height:80px;border-radius:20px;background:var(--rf-text)}\n.pr-bottle .body{position:absolute;left:0;right:0;top:70px;bottom:0;border-radius:90px 90px 60px 60px;background:linear-gradient(90deg,color-mix(in srgb,var(--rf-accent) 70%,#000),var(--rf-accent) 40%,color-mix(in srgb,var(--rf-accent) 60%,#fff) 55%,color-mix(in srgb,var(--rf-accent) 70%,#000))}\n.pr-bottle .label{position:absolute;left:0;right:0;top:250px;height:180px;background:color-mix(in srgb,var(--rf-bg) 85%,transparent)}\n.pr-hp{position:absolute;inset:0}\n.pr-hp .band{position:absolute;left:60px;right:60px;top:40px;height:440px;border-radius:220px 220px 0 0;border:46px solid color-mix(in srgb,var(--rf-text) 80%,var(--rf-surface));border-bottom:0}\n.pr-hp .cup{position:absolute;top:330px;width:170px;height:240px;border-radius:70px;background:linear-gradient(160deg,var(--rf-accent),color-mix(in srgb,var(--rf-accent) 50%,#000))}\n.pr-hp .cup.l{left:20px}.pr-hp .cup.r{right:20px}\n.pr-watch{position:absolute;inset:0}\n.pr-watch .strap{position:absolute;left:150px;right:150px;top:0;bottom:0;border-radius:40px;background:linear-gradient(90deg,color-mix(in srgb,var(--rf-accent2) 60%,#000),var(--rf-accent2),color-mix(in srgb,var(--rf-accent2) 60%,#000))}\n.pr-watch .face{position:absolute;left:70px;right:70px;top:120px;height:360px;border-radius:90px;background:#05050a;box-shadow:inset 0 0 0 14px color-mix(in srgb,var(--rf-text) 60%,#000)}\n.pr-watch .face b{position:absolute;inset:70px;border-radius:50%;border:16px solid var(--rf-accent);border-right-color:transparent;animation:wf 5s linear both}\n@keyframes wf{to{transform:rotate(200deg)}}\n.pr-spec{position:absolute;display:flex;align-items:center;gap:16px;padding:18px 28px;border-radius:16px;font-size:36px;font-weight:500;background:var(--rf-surface);border:2px solid color-mix(in srgb,var(--rf-text) 8%,transparent)}\n.pr-spec i{width:14px;height:14px;border-radius:50%;background:var(--rf-muted)}",
-        "notes": "agent-written html scene (product)"
-      },
-      {
-        "id": "s3-feature-grid",
-        "engine": "html",
-        "durationSeconds": 4,
-        "html": "<div class=\"bd\"><div class=\"bd-grid\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><h2><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.35s\">Made</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.41s\">for</span></span></span><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.47s\">long</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.53s\">days</span></span></span></h2><div class=\"fg\"><div class=\"tile\" style=\"animation-delay:0.95s\"><span class=\"ti\"><svg class=\"ic\" width=\"64\" height=\"64\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"16\" cy=\"16\" r=\"12\"/><path d=\"M16 9v7l5 3\"/></svg></span><b>40 hours</b><small>per charge</small></div><div class=\"tile\" style=\"animation-delay:1.13s\"><span class=\"ti\"><svg class=\"ic\" width=\"64\" height=\"64\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 16c3-8 6-8 9 0s6 8 9 0 5-8 8-2\"/></svg></span><b>Adaptive</b><small>noise control</small></div><div class=\"tile\" style=\"animation-delay:1.31s\"><span class=\"ti\"><svg class=\"ic\" width=\"64\" height=\"64\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 3L6 18h9l-1 11 12-16h-9z\"/></svg></span><b>10 min</b><small>= 5 h play</small></div><div class=\"tile\" style=\"animation-delay:1.49s\"><span class=\"ti\"><svg class=\"ic\" width=\"64\" height=\"64\" viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 26C6 12 14 5 27 5c0 13-7 21-21 21zM6 26l12-12\"/></svg></span><b>Recycled</b><small>aluminium</small></div></div></div></div></div>",
-        "css": "#rf-root,.hf-root{--x3:#3a3a3a;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-zoomin 0.7s cubic-bezier(.16,1,.3,1) both,st-fadeout 0.5s ease-in 3.5s both;}.cam{position:absolute;inset:0;animation:st-cam 4s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-grid{position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px),linear-gradient(90deg,color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px);background-size:108px 108px;background-position:-2px -2px}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}h2{margin:0 0 70px;font-size:104px;line-height:.95;letter-spacing:-.045em;font-weight:var(--rf-heading-weight)}\n.fg{display:grid;grid-template-columns:1fr 1fr;gap:28px}\n.tile{display:flex;flex-direction:column;gap:22px;padding:44px 40px;min-height:380px;border-radius:40px;background:var(--rf-surface);border:2px solid color-mix(in srgb,var(--rf-text) 8%,transparent);animation:tl .9s cubic-bezier(.16,1,.3,1) both}\n.tile:nth-child(2){background:var(--rf-accent);color:var(--rf-bg)}.tile:nth-child(2) .ti{background:var(--rf-bg);color:var(--rf-accent)}.tile:nth-child(2) small{color:color-mix(in srgb,var(--rf-bg) 75%,transparent)}\n@keyframes tl{from{transform:translateY(60px);opacity:0}}\n.ti{width:110px;height:110px;border-radius:24px;background:color-mix(in srgb,var(--rf-text) 8%,transparent);color:var(--rf-text);display:flex;align-items:center;justify-content:center}\n.tile b{font-size:50px;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin-top:auto}\n.tile small{font-size:32px;font-weight:500;line-height:1.3;color:var(--rf-muted)}",
-        "notes": "agent-written html scene (featureGrid)"
-      },
-      {
-        "id": "s4-kinetic",
-        "engine": "remotion",
-        "durationSeconds": 3,
-        "template": "kinetic-title",
-        "props": {
-          "headline": "Aero. Hear what matters",
-          "subline": "Available in two finishes"
-        }
+        "id": "s1-story",
+        "engine": "hyperframes",
+        "durationSeconds": 24,
+        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"24\" style=\"position:absolute;inset:0;overflow:hidden;background:#0B1626\"><style>\n.cap{position:absolute;left:84px;right:84px;opacity:0;color:#F4F4F5;font-family:\"Inter Display\",Inter,sans-serif;letter-spacing:-.02em;text-align:center}\n.cap.top{top:240px}\n.cap .k{font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#A1A1A6;letter-spacing:0;margin-bottom:22px}\n.cap h2{margin:0;font-size:132px;line-height:.96;font-weight:600;letter-spacing:-.045em}\n.cap p{margin:0;font-size:56px;line-height:1.16;font-weight:500;color:#D4D4D8}\n.hero h2{font-size:200px;letter-spacing:-.055em}\n.lbl{position:absolute;left:100px;opacity:0;font:500 32px/1 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#A1A1A6}\n.facts{position:absolute;left:96px;right:96px;top:1040px;display:grid;gap:20px}\n.fact{opacity:0;display:flex;justify-content:space-between;align-items:baseline;padding:26px 34px;border-radius:24px;background:rgba(24,24,27,.82);border:2px solid rgba(244,244,245,.12);color:#F4F4F5;font-family:\"Inter Display\",Inter,sans-serif}\n.fact span{font-size:40px;color:#A1A1A6}.fact strong{font-size:60px;font-weight:600;letter-spacing:-.03em}\n.sw{display:inline-block;width:34px;height:34px;border-radius:50%;margin-left:14px;vertical-align:-4px;border:2px solid rgba(255,255,255,.3)}\n.chip{position:absolute;left:0;right:0;text-align:center;opacity:0;font:500 46px/1.2 \"Inter Display\",Inter,sans-serif;color:#F4F4F5}\n.brand{position:absolute;left:0;right:0;top:1300px;text-align:center;opacity:0;font:500 30px/1.5 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#8E8E93}\n.word{position:absolute;left:0;right:0;top:700px;text-align:center;opacity:0;font-family:\"Inter Display\",Inter,sans-serif;color:#F4F4F5}\n.word h1{margin:0;font-size:240px;line-height:1;font-weight:600;letter-spacing:-.06em}\n.word p{margin:18px 0 0;font-size:58px;font-weight:500;color:#D4D4D8;letter-spacing:-.02em}\n</style><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas>\n<div class=\"cap top hero\" data-in=\"0.15\" data-out=\"2.1\"><h2>Less noise.</h2></div>\n<div class=\"cap top hero\" data-in=\"2.1\" data-out=\"3.9\"><h2>More you.</h2></div>\n<div class=\"cap top\" data-in=\"4.2\" data-out=\"6.7\"><div class=\"k\">Aero · over-ear</div><h2>Silence, rebuilt</h2></div>\n<div class=\"cap top\" data-in=\"6.8\" data-out=\"10.3\"><div class=\"k\">Adaptive noise control</div><p>Aero plays the room back<br><b style=\"color:#fff\">inverted</b>, so it cancels out</p></div>\n<div class=\"lbl\" style=\"top:920px\" data-in=\"7\" data-out=\"10.3\">The room</div>\n<div class=\"lbl\" style=\"top:1070px\" data-in=\"7.7\" data-out=\"10.3\">Aero, inverted</div>\n<div class=\"lbl\" style=\"top:1240px\" data-in=\"8.5\" data-out=\"10.3\">What you hear</div>\n<div class=\"cap top\" data-in=\"10.5\" data-out=\"14.9\"><div class=\"k\">On one charge</div><h2><span id=\"n40\">0</span> hours</h2></div>\n<div class=\"chip\" style=\"top:1380px\" data-in=\"12.7\" data-out=\"14.9\">10 min plugged in = 5 h of play</div>\n<div class=\"cap top\" data-in=\"15.3\" data-out=\"19.5\"><div class=\"k\">The build</div><h2 style=\"font-size:104px\">Made to last</h2></div>\n<div class=\"facts\">\n <div class=\"fact\" data-in=\"15.6\" data-out=\"19.5\"><span>Weight</span><strong>250 g</strong></div>\n <div class=\"fact\" data-in=\"16.1\" data-out=\"19.5\"><span>Frame</span><strong>Recycled aluminium</strong></div>\n <div class=\"fact\" data-in=\"16.8\" data-out=\"19.5\"><span>Finishes</span><strong>Graphite<i class=\"sw\" style=\"background:#2E2E30\"></i> Silver<i class=\"sw\" style=\"background:#D6D6D6\"></i></strong></div>\n</div>\n<div class=\"word\" data-in=\"20.4\" data-out=\"24.5\"><h1>Aero</h1><p>Hear what matters</p></div>\n<div class=\"brand\" data-in=\"21.4\" data-out=\"24.5\">Fictional brand · rendered with RenderWeld</div>\n<script>(function(){\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar sd=20;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction cl(x){return x<0?0:x>1?1:x}\nfunction seg(t,a,b){return cl((t-a)/(b-a))}\nfunction eo(x){x=cl(x);return 1-Math.pow(1-x,3)}\nfunction eio(x){x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}\nfunction lerp(a,b,f){return a+(b-a)*f}\nfunction grey(v,a){return 'rgba('+v+','+v+','+v+','+a+')'}\nvar ELEMENTS=0;\n\n/* ---------- the field: 30 x 40 points of sound ---------- */\nvar COLS=30,ROWS=40,PTS=[];\nfor(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++)PTS.push({c:c,r:r,x:18+c*36.6,y:24+r*48,p:R()*6.283,q:R()*6.283,f:.8+R()*2.4,a:R()});\nfunction field(t,noise,ring,dim){\n  var calm=1-noise;\n  /* the noise steps ten times a second, like static */\n  var tn=Math.floor(t*10)/10;\n  /* the waves travel slower behind the middle scenes, so the product reads first */\n  var tw=t<3.8?t*1.6:t<19.6?3.8*1.6+(t-3.8)*.5:3.8*1.6+15.8*.5+(t-19.6)*1.6;\n  for(var i=0;i<PTS.length;i++){var P=PTS[i];\n    var nx=Math.sin(tn*9*P.f+P.p)*26+Math.sin(tn*23+P.q)*10,ny=Math.cos(tn*11*P.f+P.q)*26;\n    var wy=Math.sin(P.x/150-tw+P.r*.35)*18;\n    var x=P.x+nx*noise,y=P.y+(ny-t*8)*noise+wy*calm;\n    if(ring>0){var ang=i/PTS.length*6.283*3+t*.12,rad=330+(i%3)*26+Math.sin(ang*5+t*2)*8;var rx=540+Math.cos(ang)*rad,ry=820+Math.sin(ang)*rad;var e=eio(ring);x=lerp(x,rx,e);y=lerp(y,ry,e)}\n    var size=lerp(3,3.4+1.4*Math.sin(P.x/90-tw*1.25+P.r*.3),calm);\n    var al=(lerp(.16+P.a*.5,.32+.28*Math.sin(P.x/120-tw+P.r*.35+1),calm))*dim;\n    g.fillStyle=grey(236,Math.max(.05,al));g.beginPath();g.arc(x,y,Math.max(1.2,size),0,6.283);g.fill();ELEMENTS++}}\n\n/* ---------- Aero, drawn front on; turn squeezes it like a slow 3D spin ---------- */\nfunction headphones(x,y,s,turn,fin){\n  var body=fin==null?0:fin; /* 0 graphite, 1 silver */\n  var shell=lerp(46,214,body),edge=lerp(90,246,body),pad=lerp(24,58,body);\n  g.save();g.translate(x,y);g.scale(s*turn,s);\n  /* band */\n  g.lineCap='round';g.strokeStyle=grey(Math.round(lerp(30,170,body)),1);g.lineWidth=54;g.beginPath();g.arc(0,40,250,Math.PI*1.08,Math.PI*1.92);g.stroke();\n  var bg=g.createLinearGradient(-250,-210,250,-210);bg.addColorStop(0,grey(Math.round(edge*.7),1));bg.addColorStop(.5,grey(edge,1));bg.addColorStop(1,grey(Math.round(edge*.6),1));\n  g.strokeStyle=bg;g.lineWidth=30;g.beginPath();g.arc(0,40,250,Math.PI*1.1,Math.PI*1.9);g.stroke();\n  /* sliders */\n  for(var k=-1;k<=1;k+=2){g.fillStyle=grey(Math.round(lerp(120,200,body)),1);g.beginPath();g.roundRect(k*236-12,10,24,150,12);g.fill();ELEMENTS++;\n    /* cup */\n    var cg=g.createLinearGradient(k*220-90,120,k*220+90,420);cg.addColorStop(0,grey(Math.min(255,shell+40),1));cg.addColorStop(.55,grey(shell,1));cg.addColorStop(1,grey(Math.max(10,shell-34),1));\n    g.fillStyle=cg;g.beginPath();g.roundRect(k*226-96,150,192,270,90);g.fill();\n    g.fillStyle=grey(pad,1);g.beginPath();g.roundRect(k*226-(k<0?-60:96),178,36,214,18);g.fill();\n    g.strokeStyle=grey(255,.18);g.lineWidth=3;g.beginPath();g.roundRect(k*226-90,156,180,258,84);g.stroke();\n    /* highlight */g.fillStyle=grey(255,.16+.1*body);g.beginPath();g.ellipse(k*226-38,220,22,60,-.2,0,6.283);g.fill();ELEMENTS+=5}\n  g.restore();\n  /* floor shadow */g.fillStyle=grey(0,.5);g.beginPath();g.ellipse(x,y+460*s,300*s*turn,26*s,0,0,6.283);g.fill();ELEMENTS+=3}\n\n/* ---------- noise + anti-noise = what you hear ---------- */\nfunction wave(y0,amp,t,sign,shade,width,reveal,flat){\n  g.strokeStyle=grey(shade,1);g.lineWidth=width;g.beginPath();\n  for(var i=0;i<=120;i++){var x=100+i*7.333;if(i/120>reveal)break;\n    var v=Math.sin(i*.31+t*7)*.6+Math.sin(i*.83-t*11)*.3+Math.sin(i*1.9+t*5)*.18;\n    var y=y0+sign*v*amp*(1-flat);if(i==0)g.moveTo(x,y);else g.lineTo(x,y);ELEMENTS++}\n  g.stroke()}\n\n/* ---------- battery ring ---------- */\nfunction ring(t,f){var cx=540,cy=820,r=300;\n  g.lineWidth=30;g.strokeStyle=grey(255,.1);g.beginPath();g.arc(cx,cy,r,0,6.283);g.stroke();\n  for(var i=0;i<80;i++){var a=-Math.PI/2+i/80*6.283;if(i/80>f)break;g.strokeStyle=grey(244,.92);g.lineWidth=30;g.beginPath();g.arc(cx,cy,r,a,a+6.283/80*.8);g.stroke();ELEMENTS++}\n  for(var i=0;i<40;i++){var a=-Math.PI/2+i/40*6.283;g.strokeStyle=grey(255,i/40<=f?.5:.14);g.lineWidth=4;g.beginPath();g.moveTo(cx+Math.cos(a)*(r+34),cy+Math.sin(a)*(r+34));g.lineTo(cx+Math.cos(a)*(r+52),cy+Math.sin(a)*(r+52));g.stroke();ELEMENTS++}}\n\nvar CAP=[].slice.call(document.querySelectorAll('[data-in]'));\nfunction captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*30).toFixed(1)+'px)'});\n  var h=document.getElementById('n40');if(h)h.textContent=Math.round(40*eo(seg(t,10.4,12.6))).toString();}\n\nvar draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);\n  g.fillStyle='#0C0C0D';g.fillRect(0,0,W,H);\n  var noise=1-eio(seg(t,1.9,3.8));\n  var ring2=seg(t,19.6,21.4);\n  var dim=t<3.8?.85:t<19.6?.55-.25*seg(t,3.8,5.2)+.25*seg(t,18.6,19.6):1;\n  field(t,noise,ring2,dim);\n  /* Act 1 (0-3.8): one big line of sound, jagged, then smoothed to a calm sine */\n  if(t<4.4){var o1=1-seg(t,3.6,4.4);g.save();g.globalAlpha=o1;\n    for(var L=0;L<5;L++){g.strokeStyle=grey(244,L==0?.95:.18);g.lineWidth=L==0?8:3;g.beginPath();\n      for(var i=0;i<=180;i++){var x=-20+i*6.2;var jag=Math.sin(i*.9+t*13+L)*.5+Math.sin(i*2.3-t*17)*.35+Math.sin(i*.37+t*6)*.4;\n        var sm=Math.sin(i*.07-t*2.2+L*.4)*.8;var v=lerp(jag,sm,eio(seg(t,1.9,3.6)));\n        var y=900+L*26-50+v*(L==0?170:120)*(1-.3*L/5);if(i==0)g.moveTo(x,y);else g.lineTo(x,y);ELEMENTS++}\n      g.stroke()}g.restore()}\n  /* Act 2 (3.6-11): Aero arrives, then noise cancelling */\n  if(t>=3.6&&t<15.2){var a2=eo(seg(t,3.6,5.2)),out=seg(t,9.9,10.5);\n    var hy=lerp(1100,700,a2)-out*60,sc=lerp(.82,1,a2)*(1-.25*seg(t,6.6,7.6));\n    if(t<10.5){g.save();g.globalAlpha=1-out;headphones(540,hy-(seg(t,6.6,7.6))*60,sc,.86+.14*Math.cos(t*.9),0);g.restore()}\n    var w=seg(t,6.8,7.6);if(w>0&&t<10.6){var ga=w*(1-out);g.save();g.globalAlpha=ga;\n      wave(1030,64,t,1,150,5,seg(t,6.9,7.9),0);\n      wave(1180,64,t,-1,90,5,seg(t,7.6,8.6),0);\n      wave(1350,64,t,1,250,8,seg(t,8.4,9.4),1);\n      g.restore()}}\n  /* Act 3 (10.2-15): forty hours */\n  if(t>=10.2&&t<15.4){var a3=seg(t,10.2,10.7),o3=seg(t,14.8,15.4);g.save();g.globalAlpha=a3*(1-o3);ring(t,eo(seg(t,10.4,12.6)));\n    /* charge bolt fills during the second line */\n    var b=eo(seg(t,12.6,13.6));g.translate(540,1290);g.fillStyle=grey(244,.25+.75*b);g.beginPath();g.moveTo(-26,-54);g.lineTo(18,-54);g.lineTo(2,-10);g.lineTo(34,-10);g.lineTo(-22,58);g.lineTo(-6,8);g.lineTo(-36,8);g.closePath();g.fill();ELEMENTS++;g.restore()}\n  /* Act 4 (15-19.6): build and finishes */\n  if(t>=15&&t<20){var a4=eo(seg(t,15,16.2)),o4=seg(t,19.4,20);var fin=eio(seg(t,17.4,18.4));\n    g.save();g.globalAlpha=a4*(1-o4);headphones(540,640,.82,.9+.1*Math.cos(t*.8),fin);g.restore()}\n  /* Act 5 (19.6-24): the end card, the field gathers into a ring */\n  captions(t);window.__rfElements=ELEMENTS};\n\nfunction seek(t){draw(Math.max(0,Math.min(24,t)))}\nseek(0);\nwindow.__rfSeek=seek;\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
+        "notes": "agent-written hyperframes scene (flagship, canvas + DOM captions)"
       }
     ]
   }

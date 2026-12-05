@@ -87,8 +87,9 @@ the whole catalog is about 15,000 characters.
 The narration is part of a reel's identity: `meta.json` records it under
 `voice` (provider, voice id, model, text, captions), the render's idempotency
 keys include it, and a reel rendered without it (or with another voice or
-line) is rendered again. `transcode` keeps the audio of a narrated reel (AAC
-80 kb/s in the MP4, Opus 64 kb/s in the WebM) inside the same budget.
+line) is rendered again. `transcode` keeps the audio of every reel with music or
+a voice-over (AAC 80 kb/s in the MP4, Opus 64 kb/s in the WebM) inside the same
+budget.
 
 ## Add a reel
 
@@ -179,7 +180,7 @@ records the last run.
 
 ## Transcode
 
-720×1280, no audio: H.264 High (`-preset slow`, CRF from 20 up in steps of 2
+720×1280, with audio when the reel has music or a voice-over: H.264 High (`-preset slow`, CRF from 20 up in steps of 2
 until it fits), `+faststart`, keyframe every 2 s; VP9 WebM (CRF from 31); AVIF
 and JPEG posters at 720×1280 and 360×640. Budgets (§B.6): 800 KB for a reel up
 to 15 s, scaled with length above that (at most 1.2 MB), 1.5 MB for featured

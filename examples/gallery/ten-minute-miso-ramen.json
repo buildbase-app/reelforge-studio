@@ -2,23 +2,110 @@
   "gallery": {
     "slug": "ten-minute-miso-ramen",
     "title": "Ten-minute miso ramen",
-    "description": "A cosy recipe reel for ten-minute miso ramen: a hook, the bowl with ingredients and a timer, three numbered steps, and a closing title. Uses the optional Remotion engine, which needs your own Remotion licence.",
+    "description": "A warm recipe reel: the finished bowl steaming, a simmering pot, noodles falling in under a timer, and 300 toppings landing one by one.",
     "category": "Recipe",
     "tags": [
       "recipe",
       "food",
       "quick"
     ],
-    "prompt": "A cosy recipe reel for ten-minute miso ramen: a hook, the bowl with ingredients and a timer, three numbered steps, and a closing title. Warm ember palette, 17 seconds.",
-    "palette": "ember",
-    "theme": "default + inline tokens (Kiln)",
+    "prompt": "Make a 22-second cosy recipe reel for ten-minute miso ramen. Open on the finished bowl from above with steam, then three numbered steps: stock and miso at a simmer, noodles in with a three-minute timer, toppings landing (soft egg, nori, scallion, sesame, chilli oil). End on the dish title with time, ingredients and servings. Warm kitchen palette, voice-over, music and sound effects; no social prompts.",
+    "palette": "midnight",
+    "theme": "midnight",
     "engines": [
-      "remotion",
-      "html"
+      "hyperframes"
     ],
     "featured": true,
     "music": "lofi",
-    "durationSeconds": 17
+    "durationSeconds": 22,
+    "sfx": [
+      {
+        "at": 0.15,
+        "kind": "thump",
+        "volume": 0.8
+      },
+      {
+        "at": 3.7,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 5.4,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 7.8,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 8.1,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 10.8,
+        "kind": "chime",
+        "volume": 0.6
+      },
+      {
+        "at": 11.5,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 12.1,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 12.2,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 12.9,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 13.5,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 13.6,
+        "kind": "pop",
+        "volume": 0.6
+      },
+      {
+        "at": 14.3,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 15,
+        "kind": "tick",
+        "volume": 0.45
+      },
+      {
+        "at": 16.3,
+        "kind": "whoosh",
+        "volume": 0.5
+      },
+      {
+        "at": 17.6,
+        "kind": "chime",
+        "volume": 0.6
+      }
+    ],
+    "counts": {
+      "htmlComponents": 1455,
+      "animations": 1146,
+      "soundEffects": 16,
+      "music": true
+    }
   },
   "manifest": {
     "schemaVersion": "0.2",
@@ -26,26 +113,12 @@
     "title": "Ten-minute miso ramen",
     "brief": {
       "title": "Ten-minute miso ramen",
-      "goal": "A cosy recipe reel for ten-minute miso ramen: a hook, the bowl with ingredients and a timer, three numbered steps, and a closing title. Warm ember palette, 17 seconds.",
+      "goal": "Make a 22-second cosy recipe reel for ten-minute miso ramen. Open on the finished bowl from above with steam, then three numbered steps: stock and miso at a simmer, noodles in with a three-minute timer, toppings landing (soft egg, nori, scallion, sesame, chilli oil). End on the dish title with time, ingredients and servings. Warm kitchen palette, voice-over, music and sound effects; no social prompts.",
       "platform": "instagram-reels",
       "language": "en",
-      "targetSeconds": 17
+      "targetSeconds": 22
     },
-    "theme": {
-      "base": "default",
-      "tokens": {
-        "colors": {
-          "background": "#16110e",
-          "surface": "#231b17",
-          "text": "#f5efe9",
-          "mutedText": "#b5a89c",
-          "accent": "#ff7a3d",
-          "accent2": "#8c7f74"
-        },
-        "fontFamily": "\"Inter Display\", Inter, \"Noto Sans\", \"DejaVu Sans\", Arial, sans-serif",
-        "headingWeight": 600
-      }
-    },
+    "theme": "midnight",
     "output": {
       "width": 1080,
       "height": 1920,
@@ -54,38 +127,11 @@
     },
     "scenes": [
       {
-        "id": "s1-kinetic",
-        "engine": "remotion",
-        "durationSeconds": 2.5,
-        "template": "kinetic-title",
-        "props": {
-          "headline": "Ramen in ten minutes",
-          "subline": "Weeknight miso"
-        }
-      },
-      {
-        "id": "s2-recipe",
-        "engine": "html",
-        "durationSeconds": 5.5,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"rc-hd\"><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.35s\">Ten-minute</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.41s\">miso</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.47s\">ramen</span></span></span></div><div class=\"bowl\"><div class=\"plate\"></div><div class=\"food\"><i style=\"left:132px;top:172px;width:105px;height:93px;background:#f4a261;animation-delay:0.75s;border-radius:47% 53%\"></i><i style=\"left:73px;top:125px;width:109px;height:98px;background:#e9c46a;animation-delay:0.81s;border-radius:58% 44%\"></i><i style=\"left:263px;top:182px;width:113px;height:134px;background:#2a9d8f;animation-delay:0.87s;border-radius:50% 59%\"></i><i style=\"left:339px;top:111px;width:95px;height:108px;background:#f1faee;animation-delay:0.93s;border-radius:52% 57%\"></i><i style=\"left:314px;top:107px;width:60px;height:60px;background:#e76f51;animation-delay:0.99s;border-radius:54% 44%\"></i><i style=\"left:180px;top:186px;width:50px;height:44px;background:#f4a261;animation-delay:1.05s;border-radius:44% 47%\"></i><i style=\"left:278px;top:290px;width:89px;height:106px;background:#e9c46a;animation-delay:1.11s;border-radius:52% 41%\"></i><i style=\"left:145px;top:240px;width:84px;height:70px;background:#2a9d8f;animation-delay:1.17s;border-radius:48% 45%\"></i><i style=\"left:255px;top:219px;width:75px;height:53px;background:#f1faee;animation-delay:1.23s;border-radius:55% 48%\"></i><i style=\"left:221px;top:80px;width:96px;height:82px;background:#e76f51;animation-delay:1.29s;border-radius:40% 52%\"></i><i style=\"left:345px;top:119px;width:99px;height:93px;background:#f4a261;animation-delay:1.35s;border-radius:49% 56%\"></i><i style=\"left:232px;top:106px;width:104px;height:114px;background:#e9c46a;animation-delay:1.41s;border-radius:46% 59%\"></i><i style=\"left:178px;top:161px;width:92px;height:69px;background:#2a9d8f;animation-delay:1.47s;border-radius:47% 45%\"></i><i style=\"left:333px;top:111px;width:116px;height:92px;background:#f1faee;animation-delay:1.53s;border-radius:54% 47%\"></i></div><div class=\"steam\"><b></b><b></b><b></b></div></div><div class=\"tm pop\" style=\"animation-delay:0.85s\"><svg viewBox=\"-60 -60 120 120\"><circle r=\"50\" class=\"tt\"/><circle r=\"50\" class=\"tv\" pathLength=\"100\"/></svg><div><b><span class=\"cnt n73\"></span></b><small>min</small></div></div><div class=\"igs\"><span class=\"ig pop\" style=\"animation-delay:1.25s\">Noodles</span><span class=\"ig pop\" style=\"animation-delay:1.4s\">White miso</span><span class=\"ig pop\" style=\"animation-delay:1.55s\">Soft egg</span><span class=\"ig pop\" style=\"animation-delay:1.7s\">Scallion</span><span class=\"ig pop\" style=\"animation-delay:1.85s\">Chilli oil</span></div></div></div><div class=\"tx tx-out\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#5a4f47;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-fadein 0.5s ease-out both;}.cam{position:absolute;inset:0;animation:st-cam 5.5s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx-out{transform:translateY(101%);animation:tx-out 0.5s cubic-bezier(.76,0,.24,1) 5s both}@keyframes tx-out{to{transform:translateY(0)}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}@property --n73{syntax:'<integer>';inherits:false;initial-value:0}\n.n73{counter-reset:n73 var(--n73);animation:n73-c 1.4s cubic-bezier(.16,1,.3,1) 0.95s both}\n.n73::after{content:counter(n73,decimal)}\n@keyframes n73-c{from{--n73:0}to{--n73:10}}.rc-hd{position:absolute;left:90px;right:90px;top:260px;font-size:100px;font-weight:var(--rf-heading-weight);letter-spacing:-.04em;line-height:.98}\n.bowl{position:absolute;left:50%;top:580px;width:640px;height:640px;margin-left:-320px}\n.plate{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff,#e9e6df 60%,#cfc9bd);box-shadow:0 40px 80px -30px rgba(0,0,0,.5),inset 0 0 0 40px rgba(255,255,255,.55);animation:k-pop .8s cubic-bezier(.16,1,.3,1) 0.45s both}\n.food{position:absolute;left:60px;top:60px;width:500px;height:500px}\n.food i{position:absolute;box-shadow:inset -10px -12px 0 rgba(0,0,0,.12);animation:k-pop .6s cubic-bezier(.16,1,.3,1) both}\n.steam{position:absolute;left:0;right:0;top:-220px;height:240px;display:flex;justify-content:center;gap:70px}\n.steam b{width:26px;height:200px;border-radius:30px;background:linear-gradient(transparent,color-mix(in srgb,var(--rf-text) 30%,transparent));animation:sm 2.2s ease-in-out infinite both}\n.steam b:nth-child(2){animation-delay:-.7s}.steam b:nth-child(3){animation-delay:-1.4s}\n@keyframes sm{0%{transform:translateY(60px) scaleY(.6);opacity:0}50%{opacity:.8}100%{transform:translateY(-60px) scaleY(1.1);opacity:0}}\n.tm{position:absolute;right:80px;top:1100px;width:230px;height:230px;border-radius:50%;background:var(--rf-surface);border:2px solid color-mix(in srgb,var(--rf-text) 8%,transparent)}\n.tm svg{position:absolute;inset:15px;transform:rotate(-90deg)}\n.tt{fill:none;stroke:color-mix(in srgb,var(--rf-text) 12%,transparent);stroke-width:10}\n.tv{fill:none;stroke:var(--rf-accent);stroke-width:10;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:tvv 4.4s linear 0.85s both}\n@keyframes tvv{to{stroke-dashoffset:20}}\n.tm div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}\n.tm b{font:600 76px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace}.tm small{font:600 24px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted);}\n.igs{position:absolute;left:80px;right:80px;top:1320px;display:flex;flex-wrap:wrap;gap:18px}\n.ig{font-size:38px;font-weight:500;padding:20px 30px;border-radius:20px;background:var(--rf-surface);border:2px solid color-mix(in srgb,var(--rf-text) 12%,transparent)}",
-        "notes": "agent-written html scene (recipe)"
-      },
-      {
-        "id": "s3-checklist",
-        "engine": "html",
-        "durationSeconds": 6,
-        "html": "<div class=\"bd\"><div class=\"bd-grid\"></div></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><h2><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.45s\">Three</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.5s\">steps</span></span></span></h2><ul><li class=\"slide-l\" style=\"animation-delay:1.05s\"><span class=\"mk2\"><b>01</b></span><span>Whisk miso into hot stock</span></li><li class=\"slide-l\" style=\"animation-delay:1.6s\"><span class=\"mk2\"><b>02</b></span><span>Cook noodles <em class=\"acc\">3 minutes</em></span></li><li class=\"slide-l\" style=\"animation-delay:2.15s\"><span class=\"mk2\"><b>03</b></span><span>Top and slurp</span></li></ul></div></div></div><div class=\"tx tx-in\"></div><div class=\"tx tx-out\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#5a4f47;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-rise 0.8s cubic-bezier(.16,1,.3,1) both;}.cam{position:absolute;inset:0;animation:st-cam 6s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.bd-grid{position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px),linear-gradient(90deg,color-mix(in srgb,var(--rf-text) 6%,transparent) 2px,transparent 2px);background-size:108px 108px;background-position:-2px -2px}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx-in{transform:translateY(0);animation:tx-in 0.55s cubic-bezier(.76,0,.24,1) both}@keyframes tx-in{to{transform:translateY(-101%)}}.tx-out{transform:translateY(101%);animation:tx-out 0.5s cubic-bezier(.76,0,.24,1) 5.5s both}@keyframes tx-out{to{transform:translateY(0)}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.eb{display:inline-block;font:500 32px/1.2 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}.acc{color:var(--rf-accent);font-style:normal}.wrap>div:first-child{margin-bottom:40px}\nh2{margin:0 0 64px;font-size:96px;line-height:1;letter-spacing:-.04em;font-weight:var(--rf-heading-weight)}\nul{list-style:none;margin:0;padding:0}\nli{display:flex;align-items:center;gap:36px;font-size:52px;line-height:1.15;font-weight:500;padding:32px 36px;margin-bottom:24px;border-radius:28px;background:var(--rf-surface);border:2px solid color-mix(in srgb,var(--rf-text) 8%,transparent)}\n.mk2{flex:0 0 88px;height:88px;border-radius:20px;background:color-mix(in srgb,var(--rf-text) 8%,transparent);display:flex;align-items:center;justify-content:center;color:var(--rf-accent)}\n.mk2.x{color:var(--rf-muted)}\n.mk2 b{font:600 40px/1 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace}\n.mk2 svg{width:58px;height:58px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}\n.mk2 path{stroke-dasharray:1;stroke-dashoffset:1;animation:ck .45s cubic-bezier(.16,1,.3,1) both}\n@keyframes ck{to{stroke-dashoffset:0}}",
-        "notes": "agent-written html scene (checklist)"
-      },
-      {
-        "id": "s4-hero",
-        "engine": "html",
-        "durationSeconds": 3,
-        "html": "<div class=\"bd\"></div><div class=\"stage\"><div class=\"cam\"><div class=\"wrap\"><div><div class=\"eb rise\" style=\"animation-delay:0.35s\">Recipe</div></div><h1><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.5s\">Save</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.575s\">it</span></span> <span class=\"mk-w\"><span style=\"animation-delay:0.65s\">for</span></span></span><span class=\"mk-l\"><span class=\"mk-w\"><span style=\"animation-delay:0.725s\">Tuesday</span></span></span></h1></div></div></div><div class=\"tx tx-in\"></div>",
-        "css": "#rf-root,.hf-root{--x3:#5a4f47;font-family:var(--rf-font);color:var(--rf-text)}.stage{position:absolute;inset:0;animation:st-rise 0.8s cubic-bezier(.16,1,.3,1) both;}.cam{position:absolute;inset:0;animation:st-cam 3s linear both;}@keyframes st-cam{from{transform:scale(1)}to{transform:scale(1.02)}}.bd{position:absolute;inset:0;overflow:hidden;background:var(--rf-bg)}.tx{position:absolute;inset:0;background:var(--rf-surface);z-index:50}.tx-in{transform:translateY(0);animation:tx-in 0.55s cubic-bezier(.76,0,.24,1) both}@keyframes tx-in{to{transform:translateY(-101%)}}@keyframes st-rise{from{transform:translateY(120px)}to{transform:none}}\n@keyframes st-pushin{from{transform:translateX(100%)}to{transform:none}}\n@keyframes st-pushout{to{transform:translateX(-100%)}}\n@keyframes st-zoomin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}\n@keyframes st-zoomout{to{transform:scale(1.08);opacity:0}}\n@keyframes st-fadein{from{opacity:0}to{opacity:1}}\n@keyframes st-fadeout{to{opacity:0}}.rise{animation:k-rise .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}\n.pop{animation:k-pop .7s cubic-bezier(.16,1,.3,1) both}@keyframes k-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}\n.slide-l{animation:k-sl .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sl{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}\n.slide-r{animation:k-sr .8s cubic-bezier(.16,1,.3,1) both}@keyframes k-sr{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}\n.fade{animation:k-fade .8s ease-out both}@keyframes k-fade{from{opacity:0}to{opacity:1}}.wrap{position:absolute;left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}h1{margin:0;font-size:156px;line-height:.95;font-weight:var(--rf-heading-weight);letter-spacing:-.03em;color:var(--rf-text)}.sub{margin:44px 0 0;font-size:48px;line-height:1.25;font-weight:400;color:var(--rf-muted);max-width:860px}.mk-l{display:block}.mk-w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .08em;margin-bottom:-.08em}\n.mk-w>span{display:inline-block;animation:mk-up 0.9s cubic-bezier(.16,1,.3,1) both}\n@keyframes mk-up{from{transform:translateY(105%)}to{transform:none}}.eb{display:inline-block;font:500 32px/1.2 \"JetBrains Mono\", \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;color:var(--rf-muted)}.ctr{align-items:center;text-align:center}.ctr .sub{margin-left:auto;margin-right:auto}\n.wrap>div:first-child{margin-bottom:56px}\n.cta{display:inline-flex;align-items:center;gap:20px;margin-top:64px;align-self:flex-start;font-size:44px;font-weight:600;padding:30px 48px;border-radius:999px;background:var(--rf-text);color:var(--rf-bg)}\n.ctr .cta{align-self:center}\n",
-        "notes": "agent-written html scene (hero)"
+        "id": "s1-story",
+        "engine": "hyperframes",
+        "durationSeconds": 22,
+        "html": "<div class=\"clip hf-root\" data-start=\"0\" data-duration=\"22\" style=\"position:absolute;inset:0;overflow:hidden;background:#0B1626\"><style>\n.cap{position:absolute;left:84px;right:84px;opacity:0;color:#FAEED6;font-family:\"Inter Display\",Inter,sans-serif;letter-spacing:-.02em;text-align:center}\n.cap.top{top:220px}\n.cap .k{font:500 34px/1.2 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#E9B86A;letter-spacing:0;margin-bottom:20px}\n.cap h2{margin:0;font-size:112px;line-height:.98;font-weight:600;letter-spacing:-.045em}\n.cap p{margin:0;font-size:54px;line-height:1.16;font-weight:500}\n.cap b{color:#FFBC28;font-weight:600}\n.step{display:inline-flex;align-items:center;gap:18px;font:500 38px/1 \"Inter Display\",Inter,sans-serif;color:#FAEED6;padding:18px 30px;border-radius:999px;background:rgba(34,22,16,.78);border:2px solid rgba(250,238,214,.16)}\n.step i{font-style:normal;font:500 30px/1 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#E9B86A}\n.tm{position:absolute;left:720px;top:520px;width:240px;text-align:center;opacity:0;font:600 64px/1 \"Inter Display\",Inter,sans-serif;color:#FAEED6;font-variant-numeric:tabular-nums}\n.lbl{position:absolute;opacity:0;font:500 34px/1 \"Inter Display\",Inter,sans-serif;color:#FAEED6;padding:12px 20px;border-radius:14px;background:rgba(34,22,16,.82);border:2px solid rgba(250,238,214,.14)}\n.meta{position:absolute;left:0;right:0;top:1230px;text-align:center;opacity:0;font:500 40px/1.3 \"Inter Display\",Inter,sans-serif;color:#FAEED6}\n.meta span{color:#E9B86A;margin:0 14px}\n.brand{position:absolute;left:0;right:0;top:1330px;text-align:center;opacity:0;font:500 30px/1.5 \"JetBrains Mono\",\"DejaVu Sans Mono\",monospace;color:#B79B7E}\n</style><canvas id=\"cv\" width=\"1080\" height=\"1920\" style=\"position:absolute;inset:0;width:1080px;height:1920px\"></canvas>\n<div class=\"cap top\" data-in=\"0.15\" data-out=\"3.5\"><div class=\"k\">Weeknight miso ramen</div><h2>Ten minutes,<br>start to slurp</h2></div>\n<div class=\"cap top\" data-in=\"3.7\" data-out=\"7.6\"><div class=\"step\"><i>01</i> Stock + a spoon of miso</div><p style=\"margin-top:34px\">Simmer, then <b>whisk</b></p></div>\n<div class=\"cap top\" data-in=\"7.8\" data-out=\"11.3\"><div class=\"step\"><i>02</i> Noodles in</div><p style=\"margin-top:34px\">Three minutes, <b>no more</b></p></div>\n<div class=\"tm\" id=\"tm\" data-in=\"7.9\" data-out=\"11.3\">3:00</div>\n<div class=\"cap top\" data-in=\"11.5\" data-out=\"16\"><div class=\"step\"><i>03</i> Top it</div></div>\n<div class=\"lbl\" style=\"left:640px;top:520px\" data-in=\"12.1\" data-out=\"16\">Soft egg</div>\n<div class=\"lbl\" style=\"left:120px;top:560px\" data-in=\"12.9\" data-out=\"16\">Nori</div>\n<div class=\"lbl\" style=\"left:110px;top:1290px\" data-in=\"13.5\" data-out=\"16\">Scallion</div>\n<div class=\"lbl\" style=\"left:560px;top:1300px\" data-in=\"14.3\" data-out=\"16\">Sesame + chilli oil</div>\n<div class=\"cap top\" data-in=\"16.3\" data-out=\"22.5\"><div class=\"k\">Recipe</div><h2>Ten-minute<br>miso ramen</h2></div>\n<div class=\"meta\" data-in=\"17\" data-out=\"22.5\">10 min<span>·</span>6 ingredients<span>·</span>serves 1</div>\n<div class=\"brand\" data-in=\"17.6\" data-out=\"22.5\">Fictional kitchen · rendered with RenderWeld</div>\n<script>(function(){\nvar cv=document.getElementById('cv'),g=cv.getContext('2d'),W=1080,H=1920;\nvar sd=1010;function R(){sd=(sd+0x6d2b79f5)>>>0;var t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}\nfunction cl(x){return x<0?0:x>1?1:x}\nfunction seg(t,a,b){return cl((t-a)/(b-a))}\nfunction eo(x){x=cl(x);return 1-Math.pow(1-x,3)}\nfunction eio(x){x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}\nfunction lerp(a,b,f){return a+(b-a)*f}\nfunction rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}\nvar WOOD=[34,22,16],WOOD2=[48,32,22],BROTH=[214,140,58],BROTH2=[236,176,92],CREAM=[250,238,214],NOODLE=[246,214,140],EGG=[255,188,40],WHITE=[252,248,240],GREEN=[96,170,84],GREEN2=[160,214,120],NORI=[24,36,28],CHILLI=[200,62,34],CERAMIC=[232,226,214],CERAMIC2=[180,168,150];\nvar ELEMENTS=0;\n\n/* ---------- the counter: planks and grain ---------- */\nvar GRAIN=[];for(var i=0;i<260;i++)GRAIN.push([R()*W,R()*H,60+R()*260,R()]);\nfunction counter(){g.fillStyle=rgba(WOOD,1);g.fillRect(0,0,W,H);\n  for(var p=0;p<7;p++){g.fillStyle=rgba(p%2?WOOD2:WOOD,1);g.fillRect(0,p*290-40,W,286);ELEMENTS++}\n  g.strokeStyle=rgba([70,48,32],.5);g.lineWidth=2;for(var i=0;i<GRAIN.length;i++){var q=GRAIN[i];g.beginPath();g.moveTo(q[0],q[1]);g.quadraticCurveTo(q[0]+q[2]/2,q[1]+8*(q[3]-.5),q[0]+q[2],q[1]);g.stroke();ELEMENTS++}}\n\n/* ---------- steam: 520 wisps rising, each a soft dot on a curling path ---------- */\nvar STEAM=[];for(var i=0;i<1000;i++)STEAM.push({x:(R()-.5)*420,ph:R(),sp:.18+R()*.22,cu:R()*6.283,r:6+R()*16});\nfunction steam(cx,cy,t,amt){if(amt<=0)return;for(var i=0;i<STEAM.length;i++){var s=STEAM[i];var life=(s.ph+t*s.sp)%1;\n  var x=cx+s.x*(1-life*.4)+Math.sin(life*7+s.cu+t)*50*life,y=cy-life*360;var a=Math.sin(life*Math.PI)*.06*amt;\n  g.fillStyle=rgba(WHITE,a);g.beginPath();g.arc(x,y,s.r*(1+life*1.2),0,6.283);g.fill();ELEMENTS++}}\n\n/* ---------- the bowl from above ---------- */\nvar STRANDS=[];for(var i=0;i<90;i++)STRANDS.push({a:R()*6.283,r:R()*170,len:1.5+R()*2.5,w:R()});\nvar SESAME=[];for(var i=0;i<220;i++){var a=R()*6.283,r=Math.sqrt(R())*230;SESAME.push([Math.cos(a)*r,Math.sin(a)*r,R()*3.14,R()<.7])}\nvar SCAL=[];for(var i=0;i<46;i++){var a=R()*6.283,r=40+R()*180;SCAL.push([Math.cos(a)*r,Math.sin(a)*r])}\nfunction bowl(cx,cy,s,t,top,turn){g.save();g.translate(cx,cy);g.rotate(turn);g.scale(s,s);\n  /* shadow, rim, inside */\n  g.fillStyle=rgba([0,0,0],.4);g.beginPath();g.arc(16,26,350,0,6.283);g.fill();\n  var rg=g.createRadialGradient(-60,-60,40,0,0,350);rg.addColorStop(0,rgba(CERAMIC,1));rg.addColorStop(1,rgba(CERAMIC2,1));g.fillStyle=rg;g.beginPath();g.arc(0,0,340,0,6.283);g.fill();\n  g.strokeStyle=rgba([150,64,44],.9);g.lineWidth=10;g.beginPath();g.arc(0,0,322,0,6.283);g.stroke();\n  var br=g.createRadialGradient(-40,-40,20,0,0,290);br.addColorStop(0,rgba(BROTH2,1));br.addColorStop(1,rgba(BROTH,1));g.fillStyle=br;g.beginPath();g.arc(0,0,290,0,6.283);g.fill();ELEMENTS+=4;\n  /* oil droplets on the broth */\n  for(var i=0;i<60;i++){var a=i*2.39996+t*.15,r=Math.sqrt(i/60)*270;g.fillStyle=rgba([255,214,120],.35);g.beginPath();g.arc(Math.cos(a)*r,Math.sin(a)*r,4+((i*7)%9),0,6.283);g.fill();ELEMENTS++}\n  /* noodles */\n  if(top.noodles>0){g.strokeStyle=rgba(NOODLE,top.noodles);g.lineWidth=9;g.lineCap='round';\n    for(var i=0;i<STRANDS.length;i++){var st=STRANDS[i];g.beginPath();for(var k=0;k<=14;k++){var f=k/14;var a=st.a+f*st.len+Math.sin(t*.6+i)*.03;var r=Math.min(260,st.r+Math.sin(f*9+i)*30);var x=Math.cos(a)*r,y=Math.sin(a)*r;if(k==0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke();ELEMENTS++}}\n  /* egg halves */\n  if(top.egg>0){for(var e=0;e<2;e++){var land=eo(cl(top.egg*1.4-e*.4));g.save();g.translate(110+e*70,-90+e*120-(1-land)*300);g.rotate(.4+e*.5);g.globalAlpha=cl(land*2);\n    g.fillStyle=rgba(WHITE,1);g.beginPath();g.ellipse(0,0,70,52,0,0,6.283);g.fill();g.fillStyle=rgba(EGG,1);g.beginPath();g.ellipse(4,2,38,30,0,0,6.283);g.fill();g.fillStyle=rgba([255,226,140],.8);g.beginPath();g.ellipse(-6,-6,12,8,0,0,6.283);g.fill();g.restore();ELEMENTS+=3}}\n  /* nori */\n  if(top.nori>0){var ln=eo(top.nori);g.save();g.translate(-150,-120-(1-ln)*260);g.rotate(-.35);g.globalAlpha=cl(ln*2);g.fillStyle=rgba(NORI,1);g.fillRect(-60,-110,120,220);g.strokeStyle=rgba([60,84,64],.8);g.lineWidth=2;for(var k=0;k<6;k++){g.beginPath();g.moveTo(-60,-110+k*40);g.lineTo(60,-100+k*40);g.stroke();ELEMENTS++}g.restore()}\n  /* scallions */\n  if(top.scal>0){for(var i=0;i<SCAL.length;i++){var land=eo(cl(top.scal*1.6-i/SCAL.length*.6));if(land<=0)continue;var p=SCAL[i];g.globalAlpha=cl(land*2);g.strokeStyle=rgba(i%3?GREEN:GREEN2,1);g.lineWidth=7;g.beginPath();g.arc(p[0],p[1]-(1-land)*200,13,0,6.283);g.stroke();ELEMENTS++}g.globalAlpha=1}\n  /* sesame */\n  if(top.sesame>0){for(var i=0;i<SESAME.length;i++){var land=eo(cl(top.sesame*1.5-i/SESAME.length*.5));if(land<=0)continue;var p=SESAME[i];g.save();g.translate(p[0],p[1]-(1-land)*160);g.rotate(p[2]);g.fillStyle=rgba(p[3]?[250,240,214]:[40,30,24],cl(land*2));g.beginPath();g.ellipse(0,0,7,4,0,0,6.283);g.fill();g.restore();ELEMENTS++}}\n  /* chilli oil swirl */\n  if(top.chilli>0){g.strokeStyle=rgba(CHILLI,.85*top.chilli);g.lineWidth=6;g.beginPath();for(var k=0;k<=60;k++){var f=k/60;var a=f*9;var r=40+f*170;var x=Math.cos(a)*r,y=Math.sin(a)*r;if(k==0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke();ELEMENTS++}\n  g.restore()}\n\n/* ---------- the pot from the side, with a simmer ---------- */\nvar BUB=[];for(var i=0;i<260;i++)BUB.push({x:(R()-.5)*560,ph:R(),sp:.6+R()*1.2,r:4+R()*12});\nvar FALL=[];for(var i=0;i<70;i++)FALL.push({x:(R()-.5)*300,d:R()*.3,w:R()});\nfunction pot(cx,cy,t,sim,miso,noodle){\n  /* hob glow */g.fillStyle=rgba([255,110,40],.12+.06*Math.sin(t*3));g.beginPath();g.ellipse(cx,cy+330,360,40,0,0,6.283);g.fill();\n  /* body */var pg=g.createLinearGradient(cx-330,0,cx+330,0);pg.addColorStop(0,'#3b3d42');pg.addColorStop(.4,'#8a8f98');pg.addColorStop(.6,'#a9afb8');pg.addColorStop(1,'#33353a');g.fillStyle=pg;g.beginPath();g.roundRect(cx-320,cy-120,640,440,[0,0,60,60]);g.fill();\n  g.fillStyle='#24262a';g.fillRect(cx-380,cy-90,60,26);g.fillRect(cx+320,cy-90,60,26);\n  /* surface */var c=[Math.round(lerp(200,226,miso)),Math.round(lerp(120,150,miso)),Math.round(lerp(60,70,miso))];g.fillStyle=rgba(c,1);g.beginPath();g.ellipse(cx,cy-120,320,58,0,0,6.283);g.fill();ELEMENTS+=5;\n  /* miso swirl */if(miso>0&&miso<1.01){g.strokeStyle=rgba(CREAM,.9*(1-miso*.5));g.lineWidth=10;g.beginPath();for(var k=0;k<=40;k++){var f=k/40,a=f*10+t*4;var r=f*220*miso+10;var x=cx+Math.cos(a)*r,y=cy-120+Math.sin(a)*r*.18;if(k==0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke();ELEMENTS++}\n  /* bubbles */for(var i=0;i<BUB.length;i++){var b=BUB[i];var life=(b.ph+t*b.sp)%1;var x=cx+b.x*.95,y=cy-120+Math.sin(b.x)*30*.5;var r=b.r*Math.sin(life*Math.PI)*sim;if(r<.5)continue;g.strokeStyle=rgba(CREAM,.55);g.lineWidth=2;g.beginPath();g.ellipse(x,y,r,r*.5,0,0,6.283);g.stroke();ELEMENTS++}\n  /* noodles falling in */if(noodle>0){g.strokeStyle=rgba(NOODLE,1);g.lineWidth=8;g.lineCap='round';for(var i=0;i<FALL.length;i++){var f=FALL[i];var p=eio(cl((noodle-f.d)/.7));var y0=lerp(cy-330,cy-130,p);g.beginPath();for(var k=0;k<=10;k++){var q=k/10;var x=cx+f.x+Math.sin(q*6+f.w*6+t*2)*18;var y=y0-(1-p)*q*150-q*30*(1-p);if(k==0)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke();ELEMENTS++}}}\n\n/* ---------- a kitchen timer ---------- */\nfunction timer(cx,cy,f,label){g.lineWidth=22;g.strokeStyle=rgba(CREAM,.15);g.beginPath();g.arc(cx,cy,120,0,6.283);g.stroke();\n  g.strokeStyle=rgba(EGG,1);g.beginPath();g.arc(cx,cy,120,-Math.PI/2,-Math.PI/2+6.283*(1-f));g.stroke();ELEMENTS+=2}\n\nvar CAP=[].slice.call(document.querySelectorAll('[data-in]'));\nfunction captions(t){CAP.forEach(function(el){var a=+el.dataset.in,b=+el.dataset.out;var o=Math.min(seg(t,a,a+.45),1-seg(t,b-.35,b));el.style.opacity=o.toFixed(3);el.style.transform='translateY('+((1-eo(seg(t,a,a+.6)))*30).toFixed(1)+'px)'});\n  var m=document.getElementById('tm');if(m){var left=Math.max(0,180-Math.round(180*seg(t,7.8,10.8)));m.textContent=Math.floor(left/60)+':'+('0'+left%60).slice(-2)}}\n\nvar draw=function(t){ELEMENTS=0;g.setTransform(1,0,0,1,0,0);counter();\n  var FULL={noodles:1,egg:1,nori:1,scal:1,sesame:1,chilli:1};\n  /* Act 1 (0-3.4): the finished bowl, steaming */\n  if(t<3.8){var o=1-seg(t,3.2,3.8);g.save();g.globalAlpha=o;bowl(540,980,lerp(1.12,1.02,eo(seg(t,0,3.4))),t,FULL,t*.04);steam(540,860,t,1);g.restore()}\n  /* Act 2 (3.4-7.8): stock and miso, Act 3 (7.8-11.4): noodles */\n  if(t>=3.4&&t<11.8){var a=eo(seg(t,3.4,4.2)),o=seg(t,11.2,11.8);g.save();g.globalAlpha=a*(1-o);\n    pot(540,1020,t,eo(seg(t,3.6,5)),seg(t,5.4,7.6),seg(t,7.9,9.2));steam(540,860,t,.7);\n    if(t>=7.6){timer(840,560,seg(t,7.8,10.8))}g.restore()}\n  /* Act 4 (11.4-16): toppings land */\n  if(t>=11.4&&t<16.6){var a=eo(seg(t,11.4,12.2)),o=seg(t,16,16.6);g.save();g.globalAlpha=a*(1-o);\n    bowl(540,920,1.02,t,{noodles:1,egg:seg(t,12,13.2),nori:seg(t,12.8,13.6),scal:seg(t,13.4,14.6),sesame:seg(t,14.2,15.4),chilli:seg(t,14.8,15.8)},.1);steam(540,800,t,.5);g.restore()}\n  /* Act 5 (16-22): the end card */\n  if(t>=16){var a=eo(seg(t,16,17));g.save();g.globalAlpha=a;bowl(540,860,lerp(.8,.86,seg(t,16,22)),t,FULL,t*.03);steam(540,760,t,.8);g.restore()}\n  captions(t);window.__rfElements=ELEMENTS};\n\nfunction seek(t){draw(Math.max(0,Math.min(22,t)))}\nseek(0);\nwindow.__rfSeek=seek;\nwindow.__hfAnime=(window.__hfAnime||[]).concat([{seek:function(ms){seek(ms/1000)},pause:function(){},play:function(){}}]);\n})();</script></div>",
+        "notes": "agent-written hyperframes scene (flagship, canvas + DOM captions)"
       }
     ]
   }
