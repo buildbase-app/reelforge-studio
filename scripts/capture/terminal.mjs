@@ -86,9 +86,9 @@ body{padding:20px 20px ${vertical ? 46 : 30}px;height:100vh;overflow:hidden;font
 .foot{position:fixed;left:20px;right:20px;bottom:6px;color:var(--muted);font-size:${vertical ? 12 : 13}px;text-align:right}
 .caret::after{content:"▍";color:var(--accent)}
 </style></head><body>
-<div class="wrap"><div class="term"><div class="bar"><b>Claude Code → RenderWeld over MCP</b><span>recorded ${esc(when)} · ${esc(fixture.model ?? '')}</span></div><div class="body" id="log"></div></div>
+<div class="wrap"><div class="term"><div class="bar"><b>${esc(fixture.agent ?? 'Claude Code')} → RenderWeld over MCP</b><span>${fixture.scripted ? 'run' : 'recorded'} ${esc(when)}${fixture.model ? ` · ${esc(fixture.model)}` : ''}</span></div><div class="body" id="log"></div></div>
 <div class="reel"><div class="wait" id="wait">waiting for the render…</div><video id="v" src="${esc(reelSrc)}" muted playsinline preload="auto"></video><div class="facts" id="facts" hidden>${esc(facts)}</div></div></div>
-<div class="foot">Replay of a recorded session: real prompt, tool calls, results and reel; waits shortened (the real run took ${fixture.durationSeconds} s).</div>
+<div class="foot">${fixture.scripted ? `Scripted agent, real RenderWeld: the tool calls, results and reel are real; waits shortened (the run took ${fixture.durationSeconds} s).` : `Replay of a recorded session: real prompt, tool calls, results and reel; waits shortened (the real run took ${fixture.durationSeconds} s).`}</div>
 <script>
 const D = ${JSON.stringify(data).replace(/</g, "\\u003c")};
 const log = document.getElementById('log');
