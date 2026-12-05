@@ -158,6 +158,8 @@ export async function prebuildMotionCanvas(viteCacheDir: string): Promise<string
   return viteBuild(PREBUILT_MOTION_CANVAS_DIR, resolve(viteCacheDir), sourceHash());
 }
 
+const BUILD_TARGET = 'es2022';
+
 async function viteBuild(outDir: string, viteCacheDir: string, hash: string): Promise<string> {
   const { build } = await import('vite');
   const motionCanvasModule = (await import('@motion-canvas/vite-plugin')).default;
@@ -183,10 +185,13 @@ async function viteBuild(outDir: string, viteCacheDir: string, hash: string): Pr
       {
         // The Motion Canvas plugin adds every project as a build entry. We only
         // want our runtime entry, which imports the projects itself.
+        // It also sets build.target to 'modules', which Vite 7+ (Rolldown)
+        // rejects, so put our own target back.
         name: 'reelforge:single-entry',
         enforce: 'post',
         config(config) {
           config.build ??= {};
+          config.build.target = BUILD_TARGET;
           config.build.rollupOptions ??= {};
           config.build.rollupOptions.input = { runtime: join(scenesDir, 'runtime.ts') };
         },
@@ -196,7 +201,7 @@ async function viteBuild(outDir: string, viteCacheDir: string, hash: string): Pr
       outDir,
       emptyOutDir: true,
       minify: false,
-      target: 'es2022',
+      target: BUILD_TARGET,
       rollupOptions: {
         output: { entryFileNames: '[name].js', chunkFileNames: 'chunk-[hash].js' },
       },
