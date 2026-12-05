@@ -154,7 +154,7 @@ async function galleryBody(site) {
 }
 
 /** (e) The replay of a recorded agent session, then the reel it rendered. */
-async function agentSession(run, browser) {
+export async function agentSession(run, browser) {
   const fixture = JSON.parse(readFileSync(join(REPO_ROOT, FIXTURE), 'utf8'));
   const reel = run.args.reel ? resolve(run.args.reel) : join(run.out, 'inputs', 'agent-session.mp4');
   if (!existsSync(reel)) {
@@ -164,9 +164,10 @@ async function agentSession(run, browser) {
   const work = join(run.out, 'work', 'agent-session');
   mkdirSync(work, { recursive: true });
   await toPlayableWebm(reel, join(work, 'reel.webm'));
-  const proves = `An agent (Claude Code, ${fixture.model}) drives the studio over MCP from one prompt: list_templates, create_project, validate_project, render_project, get_job until done, get_render_output, and the studio renders a ${fixture.render.durationSeconds} s reel with ${fixture.render.engines.length} engines (${fixture.render.engines.join(', ')}).`;
+  const who = fixture.scripted ? 'A scripted agent (no language model; the tool calls, results and reel are real)' : `An agent (${fixture.agent ?? 'Claude Code'}, ${fixture.model})`;
+  const proves = `${who} drives the studio over MCP from one prompt: list_templates, create_project, validate_project, render_project, get_job until done, get_render_output, and the studio renders a ${fixture.render.durationSeconds} s reel with ${fixture.render.engines.length} engines (${fixture.render.engines.join(', ')}).`;
   const steps = [
-    { text: 'Claude Code starts with only the renderweld MCP tools allowed and the prompt' },
+    { text: fixture.scripted ? 'The scripted agent connects to RenderWeld over MCP with the prompt' : `${fixture.agent ?? 'Claude Code'} starts with only the renderweld MCP tools allowed and the prompt` },
     ...fixture.tools.filter((t) => t.name).map((t) => ({ text: `${t.name}${t.input ? ` (${t.input.slice(0, 80)}${t.input.length > 80 ? '…' : ''})` : ''} → ${t.result}` })),
     { text: `The reel plays: ${fixture.render.width}x${fixture.render.height}, ${fixture.render.frames} frames, rendered in ${fixture.render.renderSeconds} s` },
   ];
