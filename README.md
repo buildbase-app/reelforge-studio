@@ -8,6 +8,9 @@ you create. The agent decides the scenes; the server validates, renders with
 licence) **Remotion**, assembles
 one MP4 with FFmpeg and checks it. No AI provider is required.
 
+The code is open: every line is public in this repository, under a
+source-available licence (see [Licensing](#licensing-read-before-you-sell-or-deploy) below for what that allows).
+
 > **Status: RenderWeld 1.0.** Tested on Linux x64; the release image is also
 > built and tested on Linux arm64 in CI. macOS and Windows are not tested yet.
 > What is done, partial and missing: `docs/AGENT_PLATFORM.md` (STATUS).
@@ -128,7 +131,8 @@ databases and running the studio next to the store site
 - No fonts, music or footage are bundled. Templates use system fonts.
 - Full inventory: `LICENSES/THIRD_PARTY.md`. Network egress: `docs/PRIVACY.md`.
 
-RenderWeld itself is **source-available**, not open source (`LICENSING.md`):
+RenderWeld itself is **source-available** (open code), not open source
+(`LICENSING.md`):
 
 - Noncommercial use (hobby, study, research, noncommercial organisations) is
   free under the **PolyForm Noncommercial License 1.0.0** (`LICENSE.md`). The
