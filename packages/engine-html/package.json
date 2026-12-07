@@ -15,7 +15,7 @@
     "@renderweld/core": "workspace:*",
     "@renderweld/media-pipeline": "workspace:*",
     "@renderweld/project-schema": "workspace:*",
-    "playwright-core": "^1.57.0"
+    "playwright-core": "^1.65.2"
   },
   "devDependencies": {
     "parse5": "8.1.1"
