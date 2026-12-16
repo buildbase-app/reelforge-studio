@@ -6,7 +6,8 @@ import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
 import { COMPONENT_TEMPLATES, builtinTheme, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
-import { HTML_COMPONENTS, htmlEngine, niceTicks, odometer, renderHtmlScene, type DigitColumn } from '../src/index';
+import { chromium } from 'playwright-core';
+import { HTML_COMPONENTS, buildDocument, htmlEngine, niceTicks, odometer, renderHtmlScene, type DigitColumn } from '../src/index';
 
 /**
  * The motion component templates (#382) on the html engine: builders (no
@@ -55,6 +56,9 @@ describe('builders', () => {
       HTML_COMPONENTS.checklist!({ title: bad, items: [{ text: bad }, { text: bad, done: false }] }, ctx),
       HTML_COMPONENTS.timeline!({ title: bad, steps: [{ label: '<img src=x>', title: bad }, { label: 'b', title: 'b' }] }, ctx),
       HTML_COMPONENTS['section-divider']!({ number: '<b>', kicker: bad, title: bad }, ctx),
+      HTML_COMPONENTS.countdown!({ from: 2, caption: bad, label: '<img src=x>' }, ctx),
+      HTML_COMPONENTS['before-after']!({ title: bad, before: { label: '<img src=x>', text: bad }, after: { text: bad } }, ctx),
+      HTML_COMPONENTS['cta-end-card']!({ headline: bad, action: bad }, ctx),
     ];
     for (const d of doms) {
       expect(d.html).not.toMatch(/<img|<b>|<i>/);
@@ -153,6 +157,42 @@ describe('checklist, timeline, section-divider', () => {
     expect(HTML_COMPONENTS['section-divider']!(p, { ...ctx, width: 1080, height: 1080 }).html).toContain('rfc-sd-down');
     const dom = HTML_COMPONENTS['section-divider']!(p, ctx);
     expect(dom.html).toContain('>02<');
+    expect(dom.css.match(/var\(--rf-accent\)/g)).toHaveLength(1);
+  });
+});
+
+describe('countdown, before-after, cta-end-card', () => {
+  const wide = { ...ctx, width: 1920, height: 1080 };
+
+  it('countdown: one cell per value, each shown for one whole second of scene time from its second; the end value stays', () => {
+    const html = HTML_COMPONENTS.countdown!({ from: 3, label: 'Go' }, ctx).html;
+    const cells = [...html.matchAll(/class="rfc-cd-cell[^"]*" style="animation:rfc-cd-on ([\d.]+)s linear ([\d.]+)s( forwards)?[^"]*">([^<]+)</g)].map((m) => [m[4], m[1], m[2], Boolean(m[3])]);
+    expect(cells).toEqual([['3', '1', '0', false], ['2', '1', '1', false], ['1', '1', '2', false], ['Go', '1', '3', true]]);
+    // Real seconds whatever the theme speed: the clock does not scale with motionSpeed, only the entrances do.
+    expect(HTML_COMPONENTS.countdown!({ from: 3, label: 'Go' }, { ...ctx, speed: 4 }).html).toBe(html);
+    expect(HTML_COMPONENTS.countdown!({ from: 2 }, ctx).html).toContain('forwards">0<');
+  });
+
+  it('before-after: the before layer is clipped to the divider as it slides in, side by side on wide frames, stacked on tall', () => {
+    const p = COMPONENT_TEMPLATES['before-after'].examples[0];
+    const across = HTML_COMPONENTS['before-after']!(p, wide);
+    expect(across.html).toContain('rfc-ba-across');
+    const clip = /rfc-ba-before" style="animation:rfc-ba-clip-x ([\d.]+s \S+ [\d.]+s)/.exec(across.html)![1];
+    const slide = /rfc-ba-slide" style="animation:rfc-ba-slide-x ([\d.]+s \S+ [\d.]+s)/.exec(across.html)![1];
+    expect(clip).toBe(slide);
+    expect(HTML_COMPONENTS['before-after']!(p, ctx).html).toContain('rfc-ba-clip-y');
+    // A picture is drawn only when the renderer staged it.
+    const withPic = { ...p, before: { ...p.before, media: { asset: 'pic' } } };
+    expect(HTML_COMPONENTS['before-after']!(withPic, ctx).html).not.toContain('<img');
+    const layer = () => ({ url: 'asset-url', fit: 'cover' as const, dim: 0.45, tag: 'img' as const });
+    expect(HTML_COMPONENTS['before-after']!(withPic, { ...ctx, media: { layer } }).html).toMatch(/rfc-ba-before"[^>]*><div class="rf-media"><img class="rf-media-fg" src="asset-url"/);
+  });
+
+  it('cta-end-card: the mark is drawn when staged, at its size; the rule is the only accent', () => {
+    const p = { headline: 'h', action: 'example.org', mark: { asset: 'brand', size: 20 } };
+    expect(HTML_COMPONENTS['cta-end-card']!(p, ctx).html).not.toContain('<img');
+    const dom = HTML_COMPONENTS['cta-end-card']!(p, { ...ctx, media: { image: (id) => (id === 'brand' ? 'mark-url' : undefined) } });
+    expect(dom.html).toContain('<img class="rfc-cta-mark" src="mark-url" alt="" style="height:calc(var(--rf-unit)*20)">');
     expect(dom.css.match(/var\(--rf-accent\)/g)).toHaveLength(1);
   });
 });
@@ -330,4 +370,31 @@ describe.skipIf(!hasBrowser)('golden-frame repeat check: two renders give the sa
       expect(differ, `${id}: frames that differ between two renders`).toEqual([]);
     }, 180_000);
   }
+});
+
+describe.skipIf(!hasBrowser)('countdown: the number changes exactly on whole seconds of scene time (#382)', () => {
+  it('seeked to just before and at each whole second, the page shows the value of that second', async () => {
+    const output: OutputSettings = { width: 270, height: 480, fps: 30, format: 'mp4' };
+    const dom = HTML_COMPONENTS.countdown!({ from: 3, label: 'Go' }, { ...ctx, seconds: 4.5, width: 270, height: 480 });
+    const doc = buildDocument({ html: dom.html, css: dom.css, theme, output, durationSeconds: 4.5 });
+    const b = await chromium.launch({ executablePath: browser!, headless: true });
+    try {
+      const page = await b.newPage({ viewport: { width: 270, height: 480 } });
+      await page.setContent(doc, { waitUntil: 'load' });
+      const shown = async (ms: number) =>
+        page.evaluate((ms) => {
+          for (const a of document.getAnimations()) {
+            a.pause();
+            a.currentTime = ms;
+          }
+          return [...document.querySelectorAll('.rfc-cd-cell')].filter((el) => getComputedStyle(el).visibility === 'visible').map((el) => el.textContent);
+        }, ms);
+      const at = [0, 999, 1000, 1999, 2000, 2999, 3000, 4400];
+      const seen: Array<string | null>[] = [];
+      for (const ms of at) seen.push(await shown(ms));
+      expect(seen).toEqual([['3'], ['3'], ['2'], ['2'], ['1'], ['1'], ['Go'], ['Go']]);
+    } finally {
+      await b.close();
+    }
+  }, 60_000);
 });

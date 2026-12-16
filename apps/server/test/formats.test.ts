@@ -243,6 +243,31 @@ const COMPONENT_STRESS: Array<{ template: string; seconds: number; settled: numb
     selectors: ['.rfc-sd-num', '.rfc-sd-kicker', '.rfc-sd-title'],
     props: { number: 'XXVIII', kicker: 'A kicker at the forty character limit ok', title: 'Internationalisation-and-localisation: sixty characters long' },
   },
+  {
+    template: 'countdown',
+    seconds: 3,
+    settled: 0.5,
+    selectors: ['.rfc-cd-caption', '.rfc-cd-num'],
+    props: { from: 60, caption: 'A caption at the sixty character limit of the schema; wraps', label: 'Internationalisation' },
+  },
+  {
+    template: 'before-after',
+    seconds: 4,
+    settled: 0.9,
+    selectors: ['.rfc-ba-title', '.rfc-ba-text', '.rfc-ba-label', '.rfc-ba-line'],
+    props: {
+      title: 'Internationalisation-and-localisation compared, sixty chars',
+      before: { label: 'A label of 24 characters', text: 'Pneumonoultramicroscopicsilicovolcanoconiosis, sixty chars' },
+      after: { label: 'Internationalisation-ok', text: 'An after line at the sixty character limit of the schema ok' },
+    },
+  },
+  {
+    template: 'cta-end-card',
+    seconds: 3,
+    settled: 0.8,
+    selectors: ['.rfc-cta-head', '.rfc-cta-action'],
+    props: { headline: 'Internationalisation-and-localisation, sixty characters long', action: 'example.org/a-long-path/to-the-sign-up-page-ok' },
+  },
 ];
 
 describe.skipIf(!hasBrowser)('motion component templates at real sizes: text inside the safe area, nothing overflows (#382, #287)', () => {

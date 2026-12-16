@@ -119,6 +119,40 @@ describe.skipIf(!hasBrowser)('ASSET-HTML html engine renders the project\'s imag
     expect(readBars(p, { x: 0, y: 200, width: 320, height: 40 })).toBe(12);
   }, 180_000);
 
+  it('before-after (#382): the before picture fills the box, then the after picture is revealed behind the divider; cta-end-card draws its mark', async () => {
+    const solid = async (name: string, c: string) => {
+      const file = join(dir, `${name}.png`);
+      await run(tools.ffmpeg, ['-hide_banner', '-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=${c}:s=160x120`, '-frames:v', '1', file], 'fixture');
+      return { id: name, file, mediaType: 'image' as const };
+    };
+    const extra = new Map([...assets, ['red', await solid('red', '0xd02020')], ['blue', await solid('blue', '0x2040d0')]]);
+    const res = await render(
+      'ba',
+      { template: 'before-after', durationFrames: 90, props: { before: { media: { asset: 'red', dim: 0 } }, after: { media: { asset: 'blue', dim: 0 } } } },
+      { assets: extra }
+    );
+    // 320x320 is square: stacked, before on top. Read the right side, away from the labels.
+    const l = frameLayout(320, 320);
+    const x = l.box.x + l.box.width * 0.85;
+    const top = l.box.y + l.box.height * 0.3;
+    const bottom = l.box.y + l.box.height * 0.6;
+    // 0.5 s: the box has faded in, the divider has not started (0.6 s).
+    const first = await readPicture(tools.ffmpeg, res.out, 15, output);
+    expect(colorDistance(meanColor(first, x, top), [208, 32, 32]), 'before, top').toBeLessThan(30);
+    expect(colorDistance(meanColor(first, x, bottom), [208, 32, 32]), 'before still covers the bottom').toBeLessThan(30);
+    const settled = await readPicture(tools.ffmpeg, res.out, 75, output);
+    expect(colorDistance(meanColor(settled, x, top), [208, 32, 32]), 'before, top').toBeLessThan(30);
+    expect(colorDistance(meanColor(settled, x, bottom), [32, 64, 208]), 'after revealed, bottom').toBeLessThan(30);
+
+    const cta = await render('cta', { template: 'cta-end-card', durationFrames: 60, props: { headline: 'Hi', action: 'example.org', mark: { asset: 'quad', size: 20 } } });
+    expect(cta.assetRequests).toContain('quad.png');
+    // The 2:1 picture is contained left in a box 20 units tall: its top-left colour at the box's top-left quarter.
+    const p = await readPicture(tools.ffmpeg, cta.out, 50, output);
+    const markLeft = l.box.x;
+    const pics = [...Array(320).keys()].filter((y) => colorDistance(meanColor(p, markLeft + 5, y, 1), QUAD.tl) < 30);
+    expect(pics.length, 'the mark is drawn').toBeGreaterThan(5);
+  }, 180_000);
+
   it('a 29.97 fps clip in a 29.97 fps scene (exact 30000/1001 output, D-119): picture k at frame k, from an in-point, no drift over 10 s', async () => {
     const ntsc = join(dir, 'ntsc.mp4');
     await makeNumberedClip(tools.ffmpeg, ntsc, { fps: '30000/1001', frames: 400 });

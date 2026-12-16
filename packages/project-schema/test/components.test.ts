@@ -12,6 +12,9 @@ import {
   timelineProps,
   checklistProps,
   sectionDividerProps,
+  beforeAfterProps,
+  countdownProps,
+  ctaEndCardProps,
   formatNumber,
   localeDigits,
   lowerThirdProps,
@@ -36,7 +39,7 @@ describe('motion component templates (#382)', () => {
   const ids = Object.keys(COMPONENT_TEMPLATES);
 
   it('are in the built-in catalogue on the html engine', () => {
-    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider']);
+    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card']);
     for (const id of ids) expect(TEMPLATES[id as keyof typeof TEMPLATES].engine).toBe('html');
   });
 
@@ -75,6 +78,27 @@ describe('motion component templates (#382)', () => {
     const steps = [{ label: 'May', title: 'a' }, { label: 'June', title: 'b' }];
     expect(timelineProps.safeParse({ steps, current: 2 }).success).toBe(true);
     expect(timelineProps.safeParse({ steps, current: 3 }).error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`)).toEqual(['current: current is 3, but there are 2 steps']);
+  });
+
+  it('countdown, before-after and cta-end-card: strict props, pane defaults, and pictures only from image assets', () => {
+    expect(countdownProps.safeParse({ from: 0 }).success).toBe(false);
+    expect(countdownProps.safeParse({ from: 61 }).success).toBe(false);
+    expect(countdownProps.safeParse({ from: 2.5 }).success).toBe(false);
+    const ba = beforeAfterProps.parse({ before: { text: 'a' }, after: { text: 'b' } });
+    expect([ba.before.label, ba.after.label]).toEqual(['Before', 'After']);
+    expect(beforeAfterProps.safeParse({ before: { label: 'Then' }, after: { text: 'b' } }).error?.issues.map((i) => i.path.join('.'))).toEqual(['before']);
+    expect(ctaEndCardProps.safeParse({ headline: 'h' }).success).toBe(false);
+    expect(ctaEndCardProps.parse({ headline: 'h', action: 'a', mark: { asset: 'brand' } }).mark?.size).toBe(14);
+    // The pictures a scene places are checked against the manifest's assets: images only.
+    const assets = [{ id: 'pic', uri: 'project://a.png', mediaType: 'image' }, { id: 'clip', uri: 'project://a.mp4', mediaType: 'video' }];
+    const issues = (template: string, props: Record<string, unknown>) => {
+      const r = parseProject({ ...projectWith(template, props), assets });
+      return r.ok ? [] : r.issues.map((i) => `${i.path}: ${i.message}`);
+    };
+    expect(issues('before-after', { before: { media: { asset: 'pic' } }, after: { media: { asset: 'pic' }, text: 'b' } })).toEqual([]);
+    expect(issues('before-after', { before: { media: { asset: 'clip' } }, after: { media: { asset: 'nope' } } }).join('\n')).toMatch(/before\.media\.asset.*is video; expected image[\s\S]*after\.media\.asset.*unknown asset id "nope"/);
+    expect(issues('cta-end-card', { headline: 'h', action: 'a', mark: { asset: 'pic' } })).toEqual([]);
+    expect(issues('cta-end-card', { headline: 'h', action: 'a', mark: { asset: 'clip' } }).join()).toMatch(/mark\.asset.*is video; expected image/);
   });
 
   it('the props JSON Schema carries field roles and length guidance (#381)', () => {

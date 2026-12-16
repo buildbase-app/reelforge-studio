@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { builtinMediaRefs, templateMediaProps } from './assetRefs';
-import { hexColor } from './common';
+import { builtinMediaRefs, mediaRef, templateMediaProps, type PropAssetRef } from './assetRefs';
+import { hexColor, slugId } from './common';
 import { checkMapping, columnIndex, dataTable, isNumericColumn, numberFormatProps } from './data-input';
 import { numberLocale } from './number-format';
 import type { TemplateDefinition, ThemeTokenName } from './templates';
@@ -198,6 +198,71 @@ export const sectionDividerProps = z
   })
   .strict();
 
+export const countdownProps = z
+  .object({
+    from: z.number().int().min(1).max(60).meta(field('content', 'Whole seconds to count down from; the number changes on each whole second of the scene, so make the scene this long plus a second', { example: 5 })),
+    label: z.string().max(24).optional().meta(field('content', 'Shown in place of 0 when the count ends, e.g. "Live now"', { maxChars: 16 })),
+    caption: z.string().max(60).optional().meta(field('content', 'A line above the number, e.g. "The session starts in"', { maxChars: 36 })),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+
+/** One side of a before-after split: a label, a line of text and/or a picture. */
+const comparePane = (side: string, label: string) =>
+  z
+    .object({
+      label: z.string().min(1).max(24).default(label).meta(field('content', `The small label of the ${side} side`, { maxChars: 12, example: label })),
+      text: z.string().max(60).optional().meta(field('content', `What the ${side} state is, in a line`, { maxChars: 36 })),
+      media: mediaRef.optional().meta(field('content', `A picture of the ${side} state: the id of an image in the manifest's assets, its fit, focus and dim`)),
+    })
+    .strict()
+    .refine((p) => p.text !== undefined || p.media !== undefined, { message: 'give the side a `text`, a `media` picture or both' });
+
+export const beforeAfterProps = z
+  .object({
+    title: z.string().max(60).optional().meta(field('content', 'Heading above the comparison', { maxChars: 40, example: 'The workshop, a year apart' })),
+    before: comparePane('before', 'Before'),
+    after: comparePane('after', 'After'),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+
+/** Asset references of a before-after scene: the pictures of both sides, then the scene's own media and logo. */
+function beforeAfterMediaRefs(props: unknown): PropAssetRef[] {
+  const p = (props ?? {}) as Record<string, { media?: { asset?: unknown } } | undefined>;
+  const out: PropAssetRef[] = [];
+  for (const side of ['before', 'after'] as const) {
+    const a = p[side]?.media?.asset;
+    if (typeof a === 'string') out.push({ path: [side, 'media', 'asset'], asset: a, mediaTypes: ['image'] });
+  }
+  return [...out, ...builtinMediaRefs(props)];
+}
+
+export const ctaEndCardProps = z
+  .object({
+    headline: z.string().min(1).max(60).meta(field('content', 'What to do next, as a short sentence', { maxChars: 40, example: 'Book a seat at the next workshop' })),
+    action: z.string().min(1).max(48).meta(field('content', 'Where to do it: a URL, a handle or a place, printed as written', { maxChars: 32, example: 'example.org/workshop' })),
+    mark: z
+      .object({
+        asset: slugId.describe("Id of an image in the manifest's assets (PNG, JPEG, WebP, GIF or SVG)"),
+        size: z.number().min(6).max(40).default(14).describe('Height of the logo in layout units (1 % of the shorter side)'),
+      })
+      .strict()
+      .optional()
+      .meta(field('content', 'A logo drawn above the headline, part of the card (unlike `logo`, which sits in a corner)')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+
+/** Asset references of a call-to-action end card: its mark, then the scene's own media and logo. */
+function ctaMediaRefs(props: unknown): PropAssetRef[] {
+  const a = ((props ?? {}) as { mark?: { asset?: unknown } }).mark?.asset;
+  return [...(typeof a === 'string' ? [{ path: ['mark', 'asset'], asset: a, mediaTypes: ['image'] as const }] : []), ...builtinMediaRefs(props)];
+}
+
 export type LowerThirdProps = z.infer<typeof lowerThirdProps>;
 export type NumberedStepsProps = z.infer<typeof numberedStepsProps>;
 export type BigNumberProps = z.infer<typeof bigNumberProps>;
@@ -208,6 +273,9 @@ export type StatGridProps = z.infer<typeof statGridProps>;
 export type ChecklistProps = z.infer<typeof checklistProps>;
 export type TimelineProps = z.infer<typeof timelineProps>;
 export type SectionDividerProps = z.infer<typeof sectionDividerProps>;
+export type CountdownProps = z.infer<typeof countdownProps>;
+export type BeforeAfterProps = z.infer<typeof beforeAfterProps>;
+export type CtaEndCardProps = z.infer<typeof ctaEndCardProps>;
 
 const TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight', 'motionSpeed', 'motion.ease', 'motion.exitEase'] as const satisfies readonly ThemeTokenName[];
 const MEDIA = ' Optional `media` (a background image or video) and `logo`.';
@@ -425,6 +493,54 @@ export const COMPONENT_TEMPLATES = {
     examples: [
       { number: '02', kicker: 'Part two', title: 'Setting up the workshop' },
       { number: '3', title: 'What we learned' },
+    ],
+  },
+  countdown: {
+    engine: 'html',
+    title: 'Countdown',
+    jobs: ['hook', 'transition'],
+    tags: ['countdown', 'timer', 'launch', 'live'],
+    description:
+      'Counts down from `from` whole seconds: the number changes on each whole second of the scene (not wall-clock time), an accent rule under it runs down over the count, and at zero `label` (if given) takes the number\'s place. An optional caption above. Make the scene `from` + 1 seconds long to see the end. 2-65 s.' + MEDIA,
+    props: countdownProps,
+    minSeconds: 2,
+    maxSeconds: 65,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [{ from: 5, caption: 'The live session starts in', label: 'Live now' }, { from: 3 }],
+  },
+  'before-after': {
+    engine: 'html',
+    title: 'Before and after',
+    jobs: ['compare'],
+    tags: ['before', 'after', 'comparison', 'split', 'reveal'],
+    description:
+      'Two states of one thing, each with a label, a line of text and/or a picture (`media`, an image asset). The before side fills the frame, then an accent divider slides in from the far edge to the middle and reveals the after side. Side by side on wide frames, stacked on square and tall ones. 3-15 s.' + MEDIA,
+    props: beforeAfterProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: beforeAfterMediaRefs,
+    examples: [
+      { title: 'Filing the paperwork', before: { text: 'Paper forms in four folders' }, after: { text: 'One shared, searchable sheet' } },
+      { before: { label: 'Draft', text: 'Twelve slides, three ideas' }, after: { label: 'Final', text: 'Five slides, one idea' } },
+    ],
+  },
+  'cta-end-card': {
+    engine: 'html',
+    title: 'Call to action end card',
+    jobs: ['end-card'],
+    tags: ['cta', 'call to action', 'end card', 'outro', 'link'],
+    description:
+      'The closing card: an optional logo (`mark`, an image asset), a headline that says what to do next, and the action line (a URL, a handle or a place) with an accent rule drawing under it. Left aligned; the headline shrinks to fit. 2-10 s.' + MEDIA,
+    props: ctaEndCardProps,
+    minSeconds: 2,
+    maxSeconds: 10,
+    themeTokens: TOKENS,
+    mediaAssets: ctaMediaRefs,
+    examples: [
+      { headline: 'Book a seat at the next workshop', action: 'example.org/workshop' },
+      { headline: 'The full checklist is in the description', action: 'example.com/checklist' },
     ],
   },
 } as const satisfies Record<string, TemplateDefinition>;

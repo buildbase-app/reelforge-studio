@@ -39,6 +39,9 @@ them `available: false` and names the templates to use instead. [Add the Remotio
 | `checklist` | `html` | 3-15 s | list | An optional heading and 2-6 items with a box each; the items rise in, then a tick draws in each box in order and the item turns from muted to full text. An item with `done: false` keeps an empty box and muted text. One column on tall and square frames, two on wide frames for 4-6 items; text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 | `timeline` | `html` | 3-15 s | list, explain | An optional heading and 2-6 dated or labelled steps along a line. The steps appear in order as an accent line draws through them up to `current` (default the last step), which gets a ring; steps after it stay muted on a hairline. Across the frame on wide frames, down it on square and tall ones; text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 | `section-divider` | `html` | 1.5-8 s | transition, title | A chapter card: the section number large in the accent, a hairline that draws beside it (under it on square and tall frames), an optional kicker and the title. The title shrinks to fit. 1.5-8 s. Optional `media` (a background image or video) and `logo`. |
+| `countdown` | `html` | 2-65 s | hook, transition | Counts down from `from` whole seconds: the number changes on each whole second of the scene (not wall-clock time), an accent rule under it runs down over the count, and at zero `label` (if given) takes the number's place. An optional caption above. Make the scene `from` + 1 seconds long to see the end. 2-65 s. Optional `media` (a background image or video) and `logo`. |
+| `before-after` | `html` | 3-15 s | compare | Two states of one thing, each with a label, a line of text and/or a picture (`media`, an image asset). The before side fills the frame, then an accent divider slides in from the far edge to the middle and reveals the after side. Side by side on wide frames, stacked on square and tall ones. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `cta-end-card` | `html` | 2-10 s | end-card | The closing card: an optional logo (`mark`, an image asset), a headline that says what to do next, and the action line (a URL, a handle or a place) with an accent rule drawing under it. Left aligned; the headline shrinks to fit. 2-10 s. Optional `media` (a background image or video) and `logo`. |
 
 Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,
 below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).
@@ -153,6 +156,42 @@ Tags: chapter, section, divider, part.
 
 ```json
 {"number":"3","title":"What we learned"}
+```
+
+### Countdown (`countdown`)
+
+Tags: countdown, timer, launch, live.
+
+```json
+{"from":5,"caption":"The live session starts in","label":"Live now"}
+```
+
+```json
+{"from":3}
+```
+
+### Before and after (`before-after`)
+
+Tags: before, after, comparison, split, reveal.
+
+```json
+{"title":"Filing the paperwork","before":{"text":"Paper forms in four folders"},"after":{"text":"One shared, searchable sheet"}}
+```
+
+```json
+{"before":{"label":"Draft","text":"Twelve slides, three ideas"},"after":{"label":"Final","text":"Five slides, one idea"}}
+```
+
+### Call to action end card (`cta-end-card`)
+
+Tags: cta, call to action, end card, outro, link.
+
+```json
+{"headline":"Book a seat at the next workshop","action":"example.org/workshop"}
+```
+
+```json
+{"headline":"The full checklist is in the description","action":"example.com/checklist"}
 ```
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and

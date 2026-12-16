@@ -215,6 +215,31 @@ export const SAMPLES: Sample[] = [
     settled: 0.75,
     props: { number: '04', kicker: 'Part four of the course', title: 'Finishing, oiling and caring for hand-cut joints' },
   },
+  {
+    template: 'countdown',
+    engine: 'html',
+    seconds: 5,
+    settled: 0.85,
+    props: { from: 3, caption: 'The open workshop on joinery starts in', label: 'Doors open' },
+  },
+  {
+    template: 'before-after',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: {
+      title: 'The tool wall, before and after the weekend',
+      before: { label: 'Friday', text: 'Saws and chisels in three crates under the bench' },
+      after: { label: 'Sunday', text: 'Every tool on its own hook, in reach of the bench' },
+    },
+  },
+  {
+    template: 'cta-end-card',
+    engine: 'html',
+    seconds: 3,
+    settled: 0.8,
+    props: { headline: 'Book a seat at the next joinery workshop', action: 'example.org/workshops/joinery' },
+  },
 ];
 
 export const THEME: ThemeTokens = builtinTheme('midnight')!.tokens;
