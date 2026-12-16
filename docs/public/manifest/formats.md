@@ -474,16 +474,18 @@ below, a picture when 98 % of it is). They run in one pass over the assembled
 picture: the MP4, or the master the other formats are packaged from. The
 settings are runtime settings (`update_config`, `PATCH /v1/config`) and apply to
 the next render. The tests cover a 5 Hz strobe, a red
-strobe, a small flashing box, a gentle pulse, and exactly three flashes a second. They cover a black
+strobe, red against blue and against a dimmer red, a small flashing box, a gentle pulse, and exactly three flashes a second. They cover a black
 opening and a frozen stretch measured to the second, a still scene named with
 its times, a preview checked on its own, and `fail` and `off`.
 
 **Flashes (WCAG 2.2 SC 2.3.1).** More than three flashes in any one second
 fails. A flash is a pair of opposing changes of at least 0.1 in relative
-luminance, with the darker side below 0.80. For saturated red (R/(R+G+B) ≥ 0.8),
-it's a change of more than 20 in (R − G − B) × 320, WCAG 2.0's working
-definition. WCAG 2.1 and 2.2 replaced it with a CIE 1976 u′v′ change above 0.2,
-which RenderWeld doesn't measure yet.
+luminance, with the darker side below 0.80. For red, it's a move of more than
+0.2 in the CIE 1976 u′v′ chromaticity diagram to or from saturated red
+(R/(R+G+B) ≥ 0.8), WCAG 2.1 and 2.2's working definition; WCAG 2.0's older
+(R − G − B) × 320 measure is no longer used. A cell darker than 0.005 relative
+luminance counts as neutral black, so red against black is a red flash and
+encoding noise near black isn't.
 ITU-R BT.1702-3 and Ofcom use the same SDR numbers (20 cd/m² below 160 cd/m²
 at a 200 cd/m² white). Only flashing that covers a quarter of the picture or
 more counts. Each frame is measured as an 8 × 8
@@ -491,8 +493,8 @@ grid of area-averaged cells (relative luminance from linearised sRGB), so a
 small flashing element passes and a full-frame strobe doesn't. The thresholds
 are fixed by the standard, not settings. Sustained flashing, two to three
 flashes a second held for 5 s or more (EA IRIS's "extended failure"), is reported
-too, as a `video.flash` issue with `extended: true`. Not yet covered: stripe
-patterns. Video for broadcast should still go through a dedicated analyser such
+too, as a `video.flash` issue with `extended: true`. Not covered: stripe
+patterns (docs/QA.md says why). Video for broadcast should still go through a dedicated analyser such
 as EA IRIS.
 
 **Motion and loops.** Each frame is also scaled to a 32 × 32 grid of
