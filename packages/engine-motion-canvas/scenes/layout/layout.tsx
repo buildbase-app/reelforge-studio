@@ -7,6 +7,7 @@ import {
   clearOfLowerThird,
   fitMedia,
   frameLayout,
+  layoutMotion,
   layoutPanes,
   lowerThirdBox,
   type LayoutSpec,
@@ -14,6 +15,7 @@ import {
   type Rect as Box,
 } from '@renderweld/project-schema/layout';
 import { mediaKey, mediaUrlAt, type FitMode, type SceneMedia } from '@renderweld/project-schema/media';
+import type { MotionTokens } from '@renderweld/project-schema/motion';
 
 /**
  * Template "motion-canvas-layout" (#287): split screen, picture-in-picture,
@@ -44,6 +46,7 @@ interface ThemeVars {
   colors: { background: string; surface: string; text: string; mutedText: string; accent: string };
   fontFamily: string;
   headingWeight: number;
+  motion?: MotionTokens;
 }
 
 interface PaneMediaVar {
@@ -85,7 +88,6 @@ const FALLBACK: ThemeVars = {
 };
 
 const S = LAYOUT_STYLE;
-const M = S.motion;
 
 /** Img's shared picture cache (one entry per src); video pictures are dropped from it once shown. */
 const imgPool = (Img as unknown as { pool: Record<string, HTMLImageElement> }).pool;
@@ -112,6 +114,8 @@ export default makeScene2D(function* (view) {
   const scene = useScene();
   const vars = scene.variables;
   const theme = (vars.get('theme', null)() as ThemeVars | null) ?? FALLBACK;
+  // The theme motion tokens replace the entrance and exit curves (D-154, #946), as --rf-ease does in the DOM engines.
+  const M = layoutMotion(theme.motion);
   const props = vars.get('props', null)() as PropsVar | null;
   const spec = vars.get('spec', null)() as LayoutSpec | null;
   if (!props || !spec) throw new Error('motion-canvas-layout renders only through the RenderWeld renderer (no props)');

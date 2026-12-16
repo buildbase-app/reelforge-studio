@@ -118,6 +118,25 @@ describe.skipIf(!hasBrowser)('renderHtmlScene (needs RENDERWELD_CHROMIUM_PATH)',
     expect(a.yMax - b.yMax).toBeGreaterThan(50);
   }, 120_000);
 
+  it('html-layout: the theme motion.ease replaces the entrance curves (#946); settled frames agree', async () => {
+    const tools = resolveTools();
+    const props = { layout: { type: 'split' }, panes: [{ label: 'Before', headline: 'Slow builds', body: 'Twenty minutes' }, { label: 'After', headline: 'Fast builds', body: 'Two minutes' }], lowerThird: { name: 'Sam Lee', title: 'Engineer' } };
+    const layoutScene = { id: 'layout-ease', engine: 'html', template: 'html-layout', durationFrames: 60, props, assets: [] } as RenderScene;
+    const own = join(dir, 'layout-ease-own.mp4');
+    const late = join(dir, 'layout-ease-late.mp4');
+    await renderHtmlScene({ scene: layoutScene, output: output, theme: theme, out: own, ffmpeg: tools.ffmpeg });
+    await renderHtmlScene({ scene: layoutScene, output: output, theme: { ...theme, motion: { ease: [1, 0, 1, 0] } }, out: late, ffmpeg: tools.ffmpeg });
+    // Measured at 360 x 640 (html and Motion Canvas agree within 0.05): frame 8, the cards are nearly in with the
+    // layout's own curves (luma mean 43.9, peak 201) and barely started with the theme curve (42.0, 45); frame 24, both 45.0.
+    const a = await frameStats(tools.ffmpeg, own, 8);
+    const b = await frameStats(tools.ffmpeg, late, 8);
+    expect(a.yAvg - b.yAvg).toBeGreaterThan(1);
+    expect(a.yMax - b.yMax).toBeGreaterThan(100);
+    const a2 = await frameStats(tools.ffmpeg, own, 24);
+    const b2 = await frameStats(tools.ffmpeg, late, 24);
+    expect(Math.abs(a2.yAvg - b2.yAvg)).toBeLessThan(0.2);
+  }, 120_000);
+
   it('seeks CSS animations deterministically (frame N shows the animation at N/fps)', async () => {
     // A white box whose opacity goes 0 -> 1 linearly over 1 s on a black page.
     const scene: RenderScene = {

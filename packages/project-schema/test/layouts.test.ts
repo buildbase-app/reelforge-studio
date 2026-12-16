@@ -5,6 +5,8 @@ import {
   animationProgress,
   cubicBezier,
   layoutMediaRefs,
+  layoutMotion,
+  TEMPLATES,
   layoutSceneDom,
   autoGrid,
   fitMedia,
@@ -295,10 +297,31 @@ describe('layouts on every engine (#287): one props schema, shared style and tim
     const props = layoutSceneProps.parse({ layout: { type: 'pip' }, panes: [{ color: '#112233' }, { label: 'Cam', headline: 'Hi', body: 'There' }], lowerThird: { name: 'Sam' } });
     const dom = layoutSceneDom({ props, width: 1000, height: 1000, durationSeconds: 3, picture: () => '' });
     const m = LAYOUT_STYLE.motion;
-    expect(dom.css).toContain(`rfl-pop ${m.inset.duration}s cubic-bezier(${m.inset.ease.join(',')}) ${m.inset.delay}s both`);
-    expect(dom.css).toContain(`rfl-in ${m.card.duration}s cubic-bezier(${m.card.ease.join(',')}) ${m.card.delay}s both`);
-    expect(dom.css).toContain(`rfl-out ${m.lowerThirdOut.duration}s cubic-bezier(${m.lowerThirdOut.ease.join(',')}) ${(3 - m.lowerThirdOut.lead).toFixed(3)}s both`);
+    expect(dom.css).toContain(`rfl-pop ${m.inset.duration}s var(--rf-ease,cubic-bezier(${m.inset.ease.join(',')})) ${m.inset.delay}s both`);
+    expect(dom.css).toContain(`rfl-in ${m.card.duration}s var(--rf-ease,cubic-bezier(${m.card.ease.join(',')})) ${m.card.delay}s both`);
+    expect(dom.css).toContain(`rfl-out ${m.lowerThirdOut.duration}s var(--rf-ease-exit,cubic-bezier(${m.lowerThirdOut.ease.join(',')})) ${(3 - m.lowerThirdOut.lead).toFixed(3)}s both`);
     expect(dom.css).toContain(`font-size:${LAYOUT_STYLE.card.size * 10}px`);
     expect(dom.html).toContain(`data-rf-fit-tol="${LAYOUT_STYLE.fitInk}"`);
+  });
+
+  it('theme motion tokens replace the entrance and exit curves on every engine (#946)', () => {
+    // No tokens: the shared spec as it is.
+    expect(layoutMotion()).toEqual(LAYOUT_STYLE.motion);
+    expect(layoutMotion({})).toEqual(LAYOUT_STYLE.motion);
+    // motion.ease replaces every entrance, motion.exitEase the exit; timings and distances stay.
+    const m = layoutMotion({ ease: [0.1, 0.2, 0.3, 0.4], exitEase: 'linear' });
+    for (const k of ['label', 'card', 'inset', 'lowerThirdIn'] as const) {
+      expect(m[k].ease, k).toEqual([0.1, 0.2, 0.3, 0.4]);
+      expect(m[k].delay, k).toBe(LAYOUT_STYLE.motion[k].delay);
+      expect(m[k].duration, k).toBe(LAYOUT_STYLE.motion[k].duration);
+    }
+    expect(m.lowerThirdOut.ease).toEqual([0, 0, 1, 1]);
+    expect(m.inset.from).toBe(LAYOUT_STYLE.motion.inset.from);
+    expect(layoutMotion({ exitEase: 'linear' }).card.ease).toEqual(LAYOUT_STYLE.motion.card.ease);
+    // The DOM builder reaches the same curves through --rf-ease / --rf-ease-exit, with the spec as the fallback.
+    const props = layoutSceneProps.parse({ layout: { type: 'pip' }, panes: [{ color: '#112233' }, { label: 'Cam', headline: 'Hi', body: 'There' }], lowerThird: { name: 'Sam' } });
+    const css = layoutSceneDom({ props, width: 1000, height: 1000, durationSeconds: 3, picture: () => '' }).css;
+    expect(css.replace(/var\(--rf-ease(-exit)?,cubic-bezier\([^)]*\)\)/g, '')).not.toMatch(/cubic-bezier\(/);
+    for (const id of ['html-layout', 'hyperframes-layout', 'remotion-layout', 'motion-canvas-layout'] as const) expect(TEMPLATES[id]!.themeTokens, id).toEqual(expect.arrayContaining(['motion.ease', 'motion.exitEase']));
   });
 });

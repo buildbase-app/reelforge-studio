@@ -24,7 +24,7 @@
  * - content: per side, the larger of title safe and ui. Built-in templates keep
  *   all text inside it.
  */
-import { cubicBezier } from './motion';
+import { cubicBezier, easeBezier, type MotionTokens } from './motion';
 
 export interface Insets {
   top: number;
@@ -566,6 +566,27 @@ export const LAYOUT_STYLE = {
     lowerThirdOut: { lead: 0.45, duration: 0.4, ease: [0.42, 0, 1, 1] },
   },
 } as const;
+
+type LayoutMotion = { -readonly [K in keyof typeof LAYOUT_STYLE.motion]: Omit<(typeof LAYOUT_STYLE.motion)[K], 'ease'> & { ease: readonly number[] } };
+
+/**
+ * The layout templates' motion with the theme motion tokens applied (D-154, #946): `motion.ease` replaces the curve
+ * of every entrance (label, card, inset, lower third in), `motion.exitEase` the lower third's exit. Without tokens it
+ * is LAYOUT_STYLE.motion. The DOM builder gets the same result from --rf-ease and --rf-ease-exit, which fall back to
+ * these curves; the Motion Canvas scene calls this.
+ */
+export function layoutMotion(m?: MotionTokens): LayoutMotion {
+  const M = LAYOUT_STYLE.motion;
+  const enter = m?.ease ? easeBezier(m.ease) : undefined;
+  const exit = m?.exitEase ? easeBezier(m.exitEase) : undefined;
+  return {
+    label: { ...M.label, ease: enter ?? M.label.ease },
+    card: { ...M.card, ease: enter ?? M.card.ease },
+    inset: { ...M.inset, ease: enter ?? M.inset.ease },
+    lowerThirdIn: { ...M.lowerThirdIn, ease: enter ?? M.lowerThirdIn.ease },
+    lowerThirdOut: { ...M.lowerThirdOut, ease: exit ?? M.lowerThirdOut.ease },
+  };
+}
 
 /** A CSS `cubic-bezier(x1, y1, x2, y2)` timing function; it lives with the other motion primitives (motion.ts). */
 export { cubicBezier };
