@@ -297,7 +297,10 @@ describe('layouts on every engine (#287): one props schema, shared style and tim
     const props = layoutSceneProps.parse({ layout: { type: 'pip' }, panes: [{ color: '#112233' }, { label: 'Cam', headline: 'Hi', body: 'There' }], lowerThird: { name: 'Sam' } });
     const dom = layoutSceneDom({ props, width: 1000, height: 1000, durationSeconds: 3, picture: () => '' });
     const m = LAYOUT_STYLE.motion;
-    expect(dom.css).toContain(`rfl-pop ${m.inset.duration}s var(--rf-ease,cubic-bezier(${m.inset.ease.join(',')})) ${m.inset.delay}s both`);
+    // The inset's scale takes the theme spring when there is one (D-155); its fade keeps the entrance curve.
+    expect(dom.css).toContain(`rfl-pop var(--rf-spring-duration,${m.inset.duration}s) var(--rf-spring,var(--rf-ease,cubic-bezier(${m.inset.ease.join(',')}))) ${m.inset.delay}s both`);
+    expect(dom.css).toContain(`rfl-fade ${m.inset.duration}s var(--rf-ease,cubic-bezier(${m.inset.ease.join(',')})) ${m.inset.delay}s both`);
+    expect(dom.css).toMatch(/@keyframes rfl-pop\{from\{transform:scale\([\d.]+\)\}to\{transform:none\}\}/);
     expect(dom.css).toContain(`rfl-in ${m.card.duration}s var(--rf-ease,cubic-bezier(${m.card.ease.join(',')})) ${m.card.delay}s both`);
     expect(dom.css).toContain(`rfl-out ${m.lowerThirdOut.duration}s var(--rf-ease-exit,cubic-bezier(${m.lowerThirdOut.ease.join(',')})) ${(3 - m.lowerThirdOut.lead).toFixed(3)}s both`);
     expect(dom.css).toContain(`font-size:${LAYOUT_STYLE.card.size * 10}px`);
@@ -317,6 +320,11 @@ describe('layouts on every engine (#287): one props schema, shared style and tim
     }
     expect(m.lowerThirdOut.ease).toEqual([0, 0, 1, 1]);
     expect(m.inset.from).toBe(LAYOUT_STYLE.motion.inset.from);
+    // motion.spring drives only the inset's scale (Motion Canvas springAt, the DOM's --rf-spring; D-155).
+    expect(m.inset.spring).toBeUndefined();
+    const sprung = layoutMotion({ spring: { dampingRatio: 0.5, frequency: 2 } });
+    expect(sprung.inset.spring).toEqual({ dampingRatio: 0.5, frequency: 2 });
+    expect({ ...sprung, inset: { ...sprung.inset, spring: undefined } }).toEqual(LAYOUT_STYLE.motion);
     expect(layoutMotion({ exitEase: 'linear' }).card.ease).toEqual(LAYOUT_STYLE.motion.card.ease);
     // The DOM builder reaches the same curves through --rf-ease / --rf-ease-exit, with the spec as the fallback.
     const props = layoutSceneProps.parse({ layout: { type: 'pip' }, panes: [{ color: '#112233' }, { label: 'Cam', headline: 'Hi', body: 'There' }], lowerThird: { name: 'Sam' } });

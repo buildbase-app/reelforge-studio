@@ -114,7 +114,8 @@ function themeVars(theme: ThemeTokens, output: OutputSettings, platform?: string
  * Any size (#287): sizes are multiples of the layout unit (1 % of the shorter
  * side), the text stays inside the content safe area (`frameLayout`), the
  * headline shrinks to fit (an inline FIT_TEXT_SCRIPT, `data-rf-fit`), and on
- * landscape frames the line length is capped.
+ * landscape frames the line length is capped. With a theme spring (D-155)
+ * the accent line pops in on it; the headline and subline keep their curves.
  */
 export function hyperframesTitle(props: HyperframesTitleProps, output: OutputSettings, seconds: number, platform?: string, media: { bg?: DomMediaLayer; logo?: DomLogo } = {}): string {
   const layers = mediaLayersHtml(media.bg, media.logo);
@@ -132,7 +133,7 @@ export function hyperframesTitle(props: HyperframesTitleProps, output: OutputSet
 #hf-wrap{${accent}${bg}position:absolute;inset:0;background:var(--rf-bg);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:${px(c.top)} ${side(c.right)} ${px(c.bottom)} ${side(c.left)};font-family:var(--rf-font)}
 #hf-wrap>*{flex-shrink:0;${measure}}
 #hf-head{flex-shrink:1;min-height:0;width:100%;color:var(--rf-text);font-size:${px(l.type.display)};font-weight:var(--rf-heading-weight);line-height:1.05;margin:0;animation:hf-in .8s var(--rf-ease,cubic-bezier(.2,.8,.2,1)) both, hf-out ${exitLen}s var(--rf-ease-exit,ease-in) ${exitAt}s both}
-#hf-line{height:${px(1.4 * u)};width:45%;background:var(--rf-accent);border-radius:999px;margin-top:${px(3.5 * u)};transform-origin:left;animation:hf-grow .9s var(--rf-ease,cubic-bezier(.3,.8,.2,1)) .2s both, hf-out ${exitLen}s var(--rf-ease-exit,ease-in) ${exitAt}s both}
+#hf-line{height:${px(1.4 * u)};width:45%;background:var(--rf-accent);border-radius:999px;margin-top:${px(3.5 * u)};transform-origin:left;animation:hf-grow var(--rf-spring-duration,.9s) var(--rf-spring,var(--rf-ease,cubic-bezier(.3,.8,.2,1))) .2s both, hf-out ${exitLen}s var(--rf-ease-exit,ease-in) ${exitAt}s both}
 #hf-sub{color:var(--rf-muted);text-wrap:pretty;font-size:${px(l.type.caption)};margin:${px(4 * u)} 0 0;animation:hf-fade .6s var(--rf-ease,ease-out) .45s both, hf-out ${exitLen}s var(--rf-ease-exit,ease-in) ${exitAt}s both}
 @keyframes hf-in{from{opacity:.35;transform:translateX(${px(-6 * u)})}to{opacity:1;transform:none}}
 @keyframes hf-grow{from{transform:scaleX(.15)}to{transform:scaleX(1)}}
