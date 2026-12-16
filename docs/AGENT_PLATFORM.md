@@ -245,7 +245,7 @@ that was run; "partial" says what is missing.
 | §2.1 API first, MCP and REST over the same handlers | done | `RenderWeldService`; `test/parity.test.ts` checks every REST route has an MCP tool with the same scope |
 | §2.2 Plugin interfaces + registry (`packages/core/src/plugins.ts`) | done | EnginePlugin, ProviderPlugin, RenderBackend, StorageDriver; unknown ids rejected with the installed list |
 | §2.4 No telemetry; egress documented | done | docs/PRIVACY.md; HyperFrames telemetry disabled by env (env construction tested, CLI silence not independently verified) |
-| §2.5 Deterministic core | partial | Same inputs give the same frames for html/hyperframes (seeked time) and Remotion/MC; provider results cached by content hash. No bit-exact repeat-render test yet |
+| §2.5 Deterministic core | done (D-153) | The same project and settings on one image give the same file, byte for byte, in every format (html frames by `HeadlessExperimental.beginFrame`, WebM UIDs from the content, audio FFmpeg held to SSE4.2 on x86-64); provider results cached by content hash. Tests: `apps/server/test/determinism.e2e.test.ts` (DET-1..3), `packages/media-pipeline/test/determinism.test.ts`. Chromium raster across CPUs and arm64 not measured |
 | §2.6 Honest capabilities | done | engines report availability (browser), providers `configured`, backends `implemented` |
 | §3 Engine: remotion | done | `kinetic-title`; render tests + e2e |
 | §3 Engine: motion-canvas | done | `animated-explainer`, layout scales with size, text wraps; render tests + e2e |

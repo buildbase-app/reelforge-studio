@@ -1,6 +1,6 @@
 import { rm, writeFile } from 'node:fs/promises';
 import { mixGraph } from './audio';
-import { filterThreadArgs, h264Args, inputThreadArgs, PipelineError, run } from './ffmpeg';
+import { filterThreadArgs, h264Args, inputThreadArgs, matroskaBitexact, PipelineError, run, runAudio } from './ffmpeg';
 import type { MasterEncoding } from './formats';
 import { probe } from './probe';
 import { rateArg, rateValue, type Rate } from './rate';
@@ -123,6 +123,7 @@ export async function assemble(opts: AssembleOptions): Promise<AssembleResult> {
     '-an',
     '-t',
     exactSeconds(totalSeconds),
+    ...matroskaBitexact(videoOut),
     videoOut
   );
 
@@ -202,9 +203,10 @@ async function muxAudio(o: AudioOptions & { ffmpeg: string; video: string; out: 
     exactSeconds(o.totalSeconds),
     // movflags is an option of the MP4/MOV muxers only; the WebM muxer refuses it.
     ...(isMovFamily(o.out) ? ['-movflags', '+faststart'] : []),
+    ...matroskaBitexact(o.out),
     o.out,
   ];
-  await run(o.ffmpeg, args, 'assemble:audio', { signal: o.signal });
+  await runAudio(o.ffmpeg, args, 'assemble:audio', { signal: o.signal });
   return args;
 }
 
@@ -308,7 +310,7 @@ export async function concatClips(opts: ConcatOptions): Promise<AssembleResult> 
     '+faststart',
     opts.out,
   ];
-  await run(opts.ffmpeg, args, 'join', { signal: opts.signal });
+  await runAudio(opts.ffmpeg, args, 'join', { signal: opts.signal });
   return { out: opts.out, totalFrames, args };
 }
 
@@ -348,7 +350,7 @@ export async function encodeAudioOnly(opts: EncodeAudioOptions): Promise<{ out: 
     ...(isMovFamily(opts.out) ? ['-movflags', '+faststart'] : []),
     opts.out,
   ];
-  await run(opts.ffmpeg, args, 'assemble:audio', { signal: opts.signal });
+  await runAudio(opts.ffmpeg, args, 'assemble:audio', { signal: opts.signal });
   return { out: opts.out, args };
 }
 

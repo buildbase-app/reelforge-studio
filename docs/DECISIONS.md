@@ -3532,3 +3532,49 @@ template and which cannot be swapped; row objects keyed by column name (longer, 
 the defaults, would be lost); a charting library in the page (the engine's pages run no scripts).
 *Not built:* `dataAsset` (a stored CSV or JSON file, waits for stored data assets, #434); a project-wide locale
 (#431); pie, table and the other templates of #437.
+
+### D-153 --- Same project, same settings, same image: the same file, byte for byte
+
+**Status:** DECIDED (reversible), issue #311. Makes §2.5 of docs/AGENT_PLATFORM.md
+("deterministic core") a tested guarantee; follows D-097 (fan-out) and D-149 (transitions).\
+**Decision:** rendering the same project version with the same settings on the same image gives the same output
+file, byte for byte, in every output format. Across x86-64 hosts with SSE4.2 the FFmpeg side is verified by
+emulation (an SSE4.2-only FFmpeg on an AVX-512 host gives the same audio and pictures); Chromium's raster on another
+CPU, and arm64 hosts, are not measured (VERIFY). Measured
+on 2026-12-16 (FFmpeg 6.1.1, Chrome Headless Shell 1243): a 4-engine project with music, burned captions and
+crossfades, rendered three times to each of MP4, MOV (ProRes 422 HQ and 4444), WebM (VP9, AV1), GIF, PNG sequence,
+M4A and WAV, gave one hash per format. On `main` it did not: html frames and WebM bytes differed every run, and the
+audio differed between a host with AVX2 and one without. Three causes, each fixed where it starts:
+(1) **html frames.** `page.screenshot` copies whatever the compositor drew last; after the page's animations were
+moved to a frame's time, that draw was sometimes still the previous frame (under load, one run in three: every
+animated frame off by a step, PSNR 36 to 50 dB against another run; computed styles were identical, only the picture
+lagged). Chrome Headless Shell now starts with `--deterministic-mode` and each frame is
+`HeadlessExperimental.beginFrame({ screenshot })`, which draws the page as it is now and returns that picture. A
+Chromium without that call (a full Chrome) falls back to screenshots and the render log says frames may differ.
+The html and Motion Canvas engines also share fixed raster switches (`DETERMINISTIC_CHROMIUM_ARGS`: software
+raster, no hinting, sRGB, greyscale text, Skia's baseline CPU code). (2) **Matroska.** WebM (and the GIF/PNG
+masters) carried random segment and track UIDs: `-fflags +bitexact` derives them from the content. (3) **Audio
+across CPUs.** FFmpeg's float audio code picks AVX2/FMA3 when the CPU has them, and those give different samples
+than SSE. Every command that makes or measures audio (mix, ducking analysis, loudness measurement and
+normalisation, the AAC/Opus/PCM mux, the fan-out join) runs with `-cpuflags` held to the x86-64-v2 sets
+(SSE4.2, no AVX) when the host has them all; the flags only ever remove sets.
+*Not causes:* container metadata (no creation time is written; encoder strings are fixed per image), x264 threads
+(the decoded pictures are the same for any `render.encoderThreads`; only x264's settings note in the stream
+differs, so a different value gives different bytes, not different pictures), random seeds or wall-clock time in
+the built-in templates (none). Remotion, HyperFrames and Motion Canvas renders were already the same run to run.
+**Limits, stated:** the guarantee is per image: another FFmpeg, x264, Chrome or engine version gives other bytes.
+Different `render.encoderThreads` or `render.encoderLookahead` values give different bytes (lookahead: different
+pictures). An x86-64 host without SSE4.2 may make different audio. amd64 and arm64 images differ from each other
+(SIMD and Skia differ by architecture). Picture code is not held to the baseline: its output measured the same with
+and without AVX2, and with the flags FFmpeg 5.1 and 6.1 made a 10-bit crossfade (ProRes 422 HQ) that changed from
+run to run (a race on the middle row with two filter threads). Remotion encodes with its own FFmpeg, which is not
+held to the baseline (same host verified only). A fan-out render with chunks is the same file every time, but not
+the same file as one worker's render: each chunk is its own H.264 encode. Its pictures match one worker's within
+encoding noise (42 to 44 dB PSNR at the chunk boundaries at 360x640, against 29 to 41 dB one frame shifted).
+*Tests:* `apps/server/test/determinism.e2e.test.ts` (DET-1 MP4 with every engine, DET-2 WebM, DET-3 fan-out
+chunks), `packages/engine-html/test/html.test.ts` (four renders of one scene at once, one hash),
+`packages/media-pipeline/test/determinism.test.ts` (the audio chain against an SSE4.2-only FFmpeg; the flag rules).
+*Rejected:* `-cpuflags` on every FFmpeg command (the crossfade race above); waiting for two animation frames before
+a screenshot, `--run-all-compositor-stages-before-draw` alone, or `--disable-threaded-animation` alone (each tried:
+renders still differed under load); `-sws_flags +bitexact` (no picture difference between CPUs to remove once the
+audio is pinned); dropping container metadata with `-map_metadata -1` (nothing in it varied).
