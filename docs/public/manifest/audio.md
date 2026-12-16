@@ -263,6 +263,19 @@ ITU-R BT.1359-1 puts the detectability of a sound/picture offset at about
 +45 ms (sound early) to -125 ms (sound late); one frame (33 ms at 30 fps) is
 inside it. A mismatch fails the render (`checks.avSync`).
 
+## Silent stretches
+
+When the mix has music or a voice, the final file is checked for silence:
+under -60 dB on every channel for 2 s or more (FFmpeg `silencedetect` at its
+defaults). Each stretch is an `audio.silence` warning with its start and end
+in seconds, never a failure, since a pause can be deliberate. A track of sound
+effects alone is not checked.
+
+```json
+{ "rule": "audio.silence", "severity": "warn", "startSeconds": 2, "endSeconds": 5.02,
+  "message": "the audio is silent (under -60 dB) for 3.02 s, from 2.00 s to 5.02 s: ..." }
+```
+
 ## FFmpeg versions
 
 The audio pipeline runs on FFmpeg 5.1 (Debian bookworm, the release image) and
@@ -279,5 +292,6 @@ when one reaches its frame limit, which would cut the audio short.
 windows), `loudness` (`preset`, `target`,
 `input` as measured before normalisation, `normalisation`, `gainDb`, `limiter`, `measured`
 after the final encode), `avSync`, `sfxAudibility` (each sound effect against its
-bed) and `qa` (`ok`, `mode`, `issues`). `checks` has `avSync`, `loudness` and
+bed), `silence` (the silent stretches, with the threshold) and `qa` (`ok`,
+`mode`, `issues`). `checks` has `avSync`, `loudness` and
 `sfx`. `get_render_output` repeats the essentials as `audio`.

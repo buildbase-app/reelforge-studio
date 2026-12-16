@@ -107,6 +107,17 @@ export const sceneCaptions = z
   })
   .strict();
 
+/** Quality checks of one scene (#294). */
+export const sceneQa = z
+  .object({
+    /**
+     * A deliberate still (a title card, a slide, a held end frame): pictures that freeze or barely move inside this
+     * scene are not reported (render.qa.freezeSeconds, render.qa.lowMotionSeconds). Black and flashes still are.
+     */
+    hold: z.boolean().optional(),
+  })
+  .strict();
+
 export const scene = z
   .object({
     id,
@@ -133,6 +144,8 @@ export const scene = z
     /** How the picture changes from the previous scene (#119, transitions.ts); unset: a cut. The timeline does not change. */
     transitionIn: transitionIn.optional(),
     captions: sceneCaptions.optional(),
+    /** Quality checks of this scene (#294): { hold: true } for a deliberate still. */
+    qa: sceneQa.optional(),
     /** Free text for the agent or a human reviewer; ignored by renderers. */
     notes: z.string().max(2000).optional(),
   })

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { detectVideoIssues, parseVideoQa, resolveTools, run } from '@renderweld/media-pipeline';
-import { PluginRegistry, RenderWeldService, createMemoryRepositories, lowMotionOutsideFreezes, sceneTimes, seekSamples, videoQaIssues, type VideoQaManifest } from '../src/index';
+import { PluginRegistry, RenderWeldService, createMemoryRepositories, lowMotionOutsideFreezes, outsideHolds, sceneTimes, seekSamples, videoQaIssues, type VideoQaManifest } from '../src/index';
 import { fakeEngine, tempDir } from './helpers';
 
 /**
@@ -159,6 +159,24 @@ describe('renders', () => {
     // The same pictures are not reported a second time as barely moving.
     expect(manifest!.checks.motion).toBe('pass');
     expect((await svc.getRender(done.result!.renderId as string)).videoQa?.issues).toHaveLength(1);
+  }, 120_000);
+
+  it('VQA-12 a scene marked qa.hold is a deliberate still: its freeze is measured but not reported; only the part of a stretch outside it counts', async () => {
+    // Manifest v0.2 (scene qa is not part of v0.1).
+    await svc.createProject({ ...project('held', [scene('hook', 'remotion', 60), { ...scene('still', 'motion-canvas', 150), qa: { hold: true } }, scene('outro', 'remotion', 45)]), schemaVersion: '0.2', audio: undefined });
+    await svc.setTheme('held', { base: 'default', tokens: { colors: { background: '#f2f0ea' } } });
+    const { done, manifest } = await render('held');
+    expect(done.status, JSON.stringify(done.error)).toBe('succeeded');
+    expect(manifest!.checks).toMatchObject({ freeze: 'pass', motion: 'pass' });
+    expect(manifest!.videoQa!.holds).toEqual(['still']);
+    expect(manifest!.videoQa!.freezes).toHaveLength(1); // measured all the same
+    expect(manifest!.videoQa!.issues).toEqual([]);
+    // Only the part outside the held scenes counts: a freeze from 1 s to 6 s over a hold from 2 s to 5 s leaves 1 s
+    // either side, under 3 s; one that runs on to 9 s leaves 4 s after the hold.
+    const holes = [{ start: 2, end: 5 }];
+    expect(outsideHolds([{ startSeconds: 1, endSeconds: 6, durationSeconds: 5 }], holes, 3)).toEqual([]);
+    expect(outsideHolds([{ startSeconds: 1, endSeconds: 9, durationSeconds: 8 }], holes, 3)).toEqual([{ startSeconds: 5, endSeconds: 9, durationSeconds: 4 }]);
+    expect(outsideHolds([{ startSeconds: 1, endSeconds: 9, durationSeconds: 8, peakMotion: 0.2 }], [], 3)).toEqual([{ startSeconds: 1, endSeconds: 9, durationSeconds: 8, peakMotion: 0.2 }]);
   }, 120_000);
 
   it('VQA-05 a black opening is reported with the thumbnail warning; a preview of one scene is checked on its own', async () => {
