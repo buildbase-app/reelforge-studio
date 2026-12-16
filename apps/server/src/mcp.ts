@@ -274,7 +274,7 @@ export const TOOLS: ToolDef[] = [
     name: 'add_scene',
     title: 'Add a scene',
     description:
-      'Adds a scene at index (default: the end). Scene: { id, engine, template, props, durationSeconds | durationFrames } or for the html engine { id, engine: "html", html, css, durationSeconds }. Scenes play back to back with hard cuts; timing is exact to the frame.',
+      'Adds a scene at index (default: the end). Scene: { id, engine, template, props, durationSeconds | durationFrames } or for the html engine { id, engine: "html", html, css, durationSeconds }. Scenes play back to back, with a cut unless the scene has transitionIn ({ type: crossfade|fade|wipe|push|slide|zoom, durationFrames?, easing?, direction?, color? }; see get_capabilities transitions); timing is exact to the frame and a transition does not change it.',
     scope: 'write',
     input: {
       projectId,
@@ -1310,7 +1310,9 @@ done with tools; there is no UI.
    fix every issue and call again.
 4. Edit: add_scene / update_scene (JSON merge patch) / remove_scene /
    reorder_scenes. Timing per scene: durationSeconds (rounded to frames) or
-   durationFrames. Scenes play back to back with hard cuts. Every edit returns
+   durationFrames. Scenes play back to back, with a cut unless a scene sets
+   transitionIn (crossfade, fade, wipe, push, slide or zoom; the timeline keeps
+   its length). Every edit returns
    "timing" (start frame and duration of every scene).
 5. Look: set_theme ("midnight" or { base, tokens: { colors: { accent: "#ff8800" } } }),
    create_theme for a brand.

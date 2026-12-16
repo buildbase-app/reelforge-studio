@@ -65,6 +65,23 @@ describe('chunk planning (pure)', () => {
     expect(planChunks(p, policy({ chunkFrames: 240, minSceneFrames: 2 }))).toEqual({});
   });
 
+  it('FAN-41b planChunks: the frames of a transition into a scene (#119) stay in its first chunk', () => {
+    const p = project([
+      { id: 'a', engine: 'remotion', frames: 240 },
+      { id: 'b', engine: 'remotion', frames: 240 },
+      { id: 'c', engine: 'remotion', frames: 240 },
+    ]);
+    (p.scenes[1] as any).transitionIn = { type: 'crossfade', durationFrames: 100 };
+    (p.scenes[2] as any).transitionIn = { type: 'push', durationFrames: 60 };
+    expect(planChunks(p, policy())).toEqual({
+      '0': [[0, 59], [60, 119], [120, 179], [180, 239]],
+      // 100 frames do not fit in a 60-frame chunk: the first two chunks are one.
+      '1': [[0, 119], [120, 179], [180, 239]],
+      // 60 frames fit the first chunk exactly.
+      '2': [[0, 59], [60, 119], [120, 179], [180, 239]],
+    });
+  });
+
   it('FAN-42 unitSpecs: one unit per chunk (frames, range) and per whole scene, longest first, chunks of a scene in order', () => {
     const p = project([
       { id: 'a', engine: 'remotion', frames: 45 },

@@ -23,7 +23,8 @@ export const fakeFrameLuma = (n: number) => 16 + (n % 40) * 5;
 export function fakeEngine(
   id: string,
   /** impure: claims frame ranges but paints a range from its own start, as a scene with state kept between frames does. */
-  opts: { delayPerFrameMs?: number; fail?: boolean; frameRanges?: boolean; alpha?: boolean; impure?: boolean } = {}
+  /** sceneColor: paint the scene's `props.background` (a hex colour) instead of the theme's, so scenes can be told apart. */
+  opts: { delayPerFrameMs?: number; fail?: boolean; frameRanges?: boolean; alpha?: boolean; impure?: boolean; sceneColor?: boolean } = {}
 ): EnginePlugin & { renders: RenderScene[]; ranges: Array<readonly [number, number] | null> } {
   const renders: RenderScene[] = [];
   const ranges: Array<readonly [number, number] | null> = [];
@@ -56,7 +57,7 @@ export function fakeEngine(
       const size = `size=${ctx.output.width}x${ctx.output.height}:rate=${ctx.output.fps}`;
       const source = opts.frameRanges
         ? `nullsrc=${size},format=yuv420p,geq=lum='16+mod(N+${opts.impure ? 0 : first}\\,40)*5':cb=128:cr=128`
-        : `color=c=${ctx.theme.colors.background.replace('#', '0x')}:${size}`;
+        : `color=c=${(opts.sceneColor && typeof scene.props.background === 'string' ? scene.props.background : ctx.theme.colors.background).replace('#', '0x')}:${size}`;
       if (ctx.alpha) {
         if (!opts.alpha) throw new Error('fake engine without alpha was asked for it');
         // Transparent background with an opaque box in the theme's accent (ProRes 4444, as the real engines write).

@@ -195,12 +195,14 @@ describe('manifest v0.2', () => {
     expect(r.ok && r.warnings.some((w) => w.path === 'assets.0.uri')).toBe(true);
   });
 
-  it('accepts only "cut" transitions for now', () => {
+  it('accepts "cut" and the transitions of #119, and names the list for an unknown one', () => {
     const m = v02();
     m.scenes[1].transitionIn = { type: 'cut' };
     expect(parseProject(m).ok).toBe(true);
     m.scenes[1].transitionIn = { type: 'crossfade' };
-    expect(issuesOf(m).some((i) => i.message.includes('only "cut"'))).toBe(true);
+    expect(parseProject(m).ok).toBe(true);
+    m.scenes[1].transitionIn = { type: 'spin' };
+    expect(issuesOf(m).some((i) => i.path === 'scenes.1.transitionIn.type' && i.message.includes('cut, crossfade, fade, wipe, push, slide, zoom'))).toBe(true);
   });
 
   it('accepts a brief and warns when the timing misses the target', () => {

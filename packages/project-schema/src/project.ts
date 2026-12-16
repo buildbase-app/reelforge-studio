@@ -29,6 +29,7 @@ import { themeId, themeTokensPatch } from './themes';
 import { MAX_CAPTION_LANGUAGES, captionWord, isLanguageTag, projectCaptions, sameLanguage, type CaptionCue } from './captions';
 import { audioBusGains, audioToggles, loudnessPreset, musicDucking, musicSfxDucking } from './audio';
 import { assetRefsInMarkup } from './assetRefs';
+import { transitionIn, transitionIssues } from './transitions';
 
 /**
  * Manifest v0.2: the agent-facing contract (docs/AGENT_PLATFORM.md §5).
@@ -129,11 +130,8 @@ export const scene = z
     durationSeconds: z.number().positive().max(MAX_PROJECT_SECONDS).optional(),
     props: z.record(z.string(), z.unknown()).default({}),
     assets: z.array(id).default([]),
-    /** Only "cut" exists in v0.2 (scenes play back to back, D-009). */
-    transitionIn: z
-      .object({ type: z.enum(['cut'], { error: 'only "cut" is supported in manifest v0.2' }) })
-      .strict()
-      .optional(),
+    /** How the picture changes from the previous scene (#119, transitions.ts); unset: a cut. The timeline does not change. */
+    transitionIn: transitionIn.optional(),
     captions: sceneCaptions.optional(),
     /** Free text for the agent or a human reviewer; ignored by renderers. */
     notes: z.string().max(2000).optional(),
@@ -299,6 +297,9 @@ function checkProject(p: Shape, ctx: z.RefinementCtx, catalog: TemplateCatalog) 
 
   const sceneIds = new Set<string>();
   let cursor = 0;
+  // Transitions (#119): some output (the project's own or a variant's) keeps a transparent background.
+  const anyAlpha = p.output.alpha === true || (p.variants ?? []).some((v) => variantOutput(p.output, v).alpha === true);
+  let previousFrames: number | null = null;
   p.scenes.forEach((s, i) => {
     if (sceneIds.has(s.id)) add(['scenes', i, 'id'], `duplicate scene id "${s.id}"`);
     sceneIds.add(s.id);
@@ -317,6 +318,10 @@ function checkProject(p: Shape, ctx: z.RefinementCtx, catalog: TemplateCatalog) 
       add(['scenes', i, 'startFrame'], `scenes play back to back: expected startFrame ${cursor}, got ${s.startFrame}`);
     }
     cursor += frames;
+    if (s.transitionIn) {
+      for (const issue of transitionIssues(s.transitionIn, { index: i, previousFrames, frames, alpha: anyAlpha })) add(['scenes', i, 'transitionIn', ...issue.path], issue.message);
+    }
+    previousFrames = frames;
 
     s.assets.forEach((ref, j) => {
       if (!assetById.has(ref)) add(['scenes', i, 'assets', j], `unknown asset id "${ref}"`);

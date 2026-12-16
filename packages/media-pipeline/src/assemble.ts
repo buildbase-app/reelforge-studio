@@ -4,6 +4,7 @@ import { filterThreadArgs, h264Args, inputThreadArgs, PipelineError, run } from 
 import type { MasterEncoding } from './formats';
 import { probe } from './probe';
 import { rateArg, rateValue, type Rate } from './rate';
+import { transitionFilters, type ClipTransition } from './transitions';
 
 /**
  * A duration for FFmpeg's -t and atrim, to the microsecond: NTSC timelines
@@ -17,6 +18,11 @@ export interface ClipInput {
   file: string;
   /** Exact number of frames this scene must occupy in the final video. */
   frames: number;
+  /**
+   * A transition from the previous clip (#119, transitions.ts) over this clip's first `frames` frames, with the
+   * previous clip's last frame held under it. The total length does not change.
+   */
+  transitionIn?: ClipTransition;
 }
 
 export interface AssembleOptions {
@@ -94,13 +100,15 @@ export async function assemble(opts: AssembleOptions): Promise<AssembleResult> {
   const args: string[] = ['-hide_banner', '-y', ...filterThreadArgs()];
   for (const clip of clips) args.push(...inputThreadArgs(), '-i', clip.file);
 
+  const pixFmt = enc?.pixFmt ?? 'yuv420p';
   const filters: string[] = clips.map(
     (clip, i) =>
       `[${i}:v]scale=${width}:${height}:force_original_aspect_ratio=decrease,` +
       `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=${enc?.padColor ?? 'black'},setsar=1,` +
-      `fps=${rateArg(fps)},format=${enc?.pixFmt ?? 'yuv420p'},trim=end_frame=${clip.frames},setpts=PTS-STARTPTS[v${i}]`
+      `fps=${rateArg(fps)},format=${pixFmt},trim=end_frame=${clip.frames},setpts=PTS-STARTPTS[v${i}]`
   );
-  filters.push(`${clips.map((_, i) => `[v${i}]`).join('')}concat=n=${clips.length}:v=1:a=0[vout]`);
+  const segments = clips.some((c) => c.transitionIn) ? transitionSegments(clips, filters, fps, pixFmt) : clips.map((_, i) => `[v${i}]`);
+  filters.push(`${segments.join('')}concat=n=${segments.length}:v=1:a=0[vout]`);
 
   args.push(
     '-filter_complex',
@@ -127,6 +135,45 @@ export async function assemble(opts: AssembleOptions): Promise<AssembleResult> {
   } finally {
     await rm(videoOut, { force: true });
   }
+}
+
+/**
+ * The segments to concatenate when clips have transitions (#119): each clip's
+ * frames outside its incoming transition, and between two clips the
+ * transition's frames (the previous clip's last frame held, mixed with this
+ * clip's first frames). Adds the split, trim and transition filters to
+ * `filters` and returns the labels in timeline order; the frame count is the
+ * sum of the clips' frames, as without transitions.
+ */
+function transitionSegments(clips: ClipInput[], filters: string[], fps: Rate, pixFmt: string): string[] {
+  const segments: string[] = [];
+  clips.forEach((clip, i) => {
+    const t = clip.transitionIn;
+    const headFrames = t?.frames ?? 0;
+    if (t) {
+      if (i === 0) throw new PipelineError('assemble', `scene "${clip.sceneId}" is the first clip and cannot have a transition from a previous one`);
+      if (headFrames > clip.frames || headFrames > clips[i - 1]!.frames) {
+        throw new PipelineError('assemble', `the ${headFrames}-frame transition into scene "${clip.sceneId}" is longer than a neighbouring clip (${clips[i - 1]!.frames} and ${clip.frames} frames)`);
+      }
+    }
+    const next = clips[i + 1]?.transitionIn;
+    const outs: string[] = [];
+    if (t) outs.push(`[v${i}head]`);
+    if (headFrames < clip.frames) outs.push(`[v${i}body]`);
+    if (next) outs.push(`[v${i}last]`);
+    filters.push(outs.length === 1 ? `[v${i}]null${outs[0]}` : `[v${i}]split=${outs.length}${outs.join('')}`);
+    if (t) {
+      filters.push(`[v${i}head]trim=end_frame=${headFrames},setpts=PTS-STARTPTS[v${i}h]`);
+      filters.push(...transitionFilters({ held: `v${i - 1}held`, head: `v${i}h`, out: `t${i}`, t, fps, pixFmt, id: `x${i}` }));
+      segments.push(`[t${i}]`);
+    }
+    if (headFrames < clip.frames) {
+      filters.push(`[v${i}body]trim=start_frame=${headFrames},setpts=PTS-STARTPTS[v${i}b]`);
+      segments.push(`[v${i}b]`);
+    }
+    if (next) filters.push(`[v${i}last]trim=start_frame=${clip.frames - 1},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=${next.frames - 1}[v${i}held]`);
+  });
+  return segments;
 }
 
 /**

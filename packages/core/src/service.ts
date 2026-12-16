@@ -51,6 +51,7 @@ import {
   glossaryPrompt,
   restoreGlossaryTerms,
   spokenText,
+  transitionCapabilities,
 } from '@renderweld/project-schema';
 import { BUNDLED_FONTS } from './fonts';
 import { CONTACT_SHEET_FILE, FRAMES_DEFAULT_WIDTH, FRAMES_MAX_WIDTH, FRAMES_MIN_WIDTH, framesCacheDir, framesImageWithinBudget, planFrames, sceneSpans, type ContactSheetManifest, type FramesRequest, type PlannedTile } from './frames';
@@ -971,6 +972,8 @@ export class RenderWeldService {
       })),
       captions: this.captionCapabilities(),
       outputFormats: this.outputFormatCapabilities(),
+      // Scene transitions (#119): a scene's transitionIn, made by FFmpeg at assembly, so every engine and format has them.
+      transitions: transitionCapabilities(),
       storage: [{ id: this.storage.driver.id, active: true, downloads: this.storage.downloads }],
       limits: this.limitsSummary(),
       licence: this.licence.summary(),
