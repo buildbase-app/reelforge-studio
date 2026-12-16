@@ -695,7 +695,7 @@ describe.skipIf(!hasBrowser)('title-over-media: the scrim keeps the text on the 
             c.height = img.height;
             const g = c.getContext('2d')!;
             g.drawImage(img, 0, 0);
-            return pts.map(([x, y]) => [...g.getImageData(x, y, 1, 1).data.slice(0, 3)]);
+            return pts.map(([x, y]) => [...g.getImageData(x!, y!, 1, 1).data.slice(0, 3)]);
           }, { data: shot.toString('base64'), pts: [[Math.round((head.l + head.r) / 2), Math.round((head.t + head.b) / 2)], [Math.round(width / 2), 4]] });
           await p2.close();
           return read;
