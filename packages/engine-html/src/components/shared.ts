@@ -58,6 +58,9 @@ export function timeScale(ctx: ComponentContext, entrySeconds: number, share = 0
   return Math.min(1 / ctx.speed, room / Math.max(entrySeconds, 1e-6));
 }
 
+/** A drawn line that structures a card (a box, a track, a divider): the text colour, pulled most of the way to the background. */
+export const LINE = 'color-mix(in srgb,var(--rf-text) 34%,var(--rf-bg))';
+
 /** `animation` shorthand: name, duration, easing, delay, fill both. */
 export const anim = (name: string, dur: number, ease: string, delay: number) => `${name} ${s3(dur)} ${ease} ${s3(delay)} both`;
 

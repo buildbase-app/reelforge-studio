@@ -36,6 +36,9 @@ them `available: false` and names the templates to use instead. [Add the Remotio
 | `bar-chart` | `html` | 3-15 s | data, compare | Horizontal bars from one label column and one number column of `data` (up to 10 rows), growing from a shared baseline in order, each with its value at the tip; `highlight` picks one bar out in the accent. Negative values grow left of the baseline. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 | `line-chart` | `html` | 3-15 s | data | One to three number columns of `data` as lines over an x column (2-24 rows), drawn left to right on light gridlines with a few axis values; the first series is in the accent with its last value labelled, the others in text and muted colours with a legend. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 | `stat-grid` | `html` | 3-15 s | data, compare | Two to six stats from `data`, one per row: a value, its label and an optional comparison, in a grid that reflows by frame shape (one row on wide frames for up to 4, two columns on square and tall ones); each tile rises in under an accent rule. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `checklist` | `html` | 3-15 s | list | An optional heading and 2-6 items with a box each; the items rise in, then a tick draws in each box in order and the item turns from muted to full text. An item with `done: false` keeps an empty box and muted text. One column on tall and square frames, two on wide frames for 4-6 items; text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `timeline` | `html` | 3-15 s | list, explain | An optional heading and 2-6 dated or labelled steps along a line. The steps appear in order as an accent line draws through them up to `current` (default the last step), which gets a ring; steps after it stay muted on a hairline. Across the frame on wide frames, down it on square and tall ones; text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `section-divider` | `html` | 1.5-8 s | transition, title | A chapter card: the section number large in the accent, a hairline that draws beside it (under it on square and tall frames), an optional kicker and the title. The title shrinks to fit. 1.5-8 s. Optional `media` (a background image or video) and `logo`. |
 
 Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,
 below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).
@@ -114,6 +117,42 @@ Tags: stats, kpi, numbers, grid.
 
 ```json
 {"title":"The shop in numbers","data":{"columns":["Stat","Value","Change"],"rows":[["Orders",18240,"+12% vs last year"],["Customers",6310,null],["Average basket","€27",null],["Countries shipped to",14,"+3"]]},"context":"Change","source":"Example data"}
+```
+
+### Checklist (`checklist`)
+
+Tags: checklist, to-do, requirements, progress.
+
+```json
+{"title":"Before you go live","items":[{"text":"Back up the database"},{"text":"Turn on error alerts"},{"text":"Check the DNS records"},{"text":"Write the status page note","done":false}]}
+```
+
+```json
+{"items":[{"text":"Flour, water and salt"},{"text":"A starter fed last night"},{"text":"Twelve hours to rest"}]}
+```
+
+### Timeline (`timeline`)
+
+Tags: timeline, progress, roadmap, milestones, history.
+
+```json
+{"title":"From idea to launch","steps":[{"label":"March","title":"Interviews with twelve shops"},{"label":"May","title":"First prototype"},{"label":"July","title":"Closed beta"},{"label":"October","title":"Public launch"}],"current":3}
+```
+
+```json
+{"steps":[{"label":"Step 1","title":"Order placed"},{"label":"Step 2","title":"Packed"},{"label":"Step 3","title":"On its way"}]}
+```
+
+### Section divider (`section-divider`)
+
+Tags: chapter, section, divider, part.
+
+```json
+{"number":"02","kicker":"Part two","title":"Setting up the workshop"}
+```
+
+```json
+{"number":"3","title":"What we learned"}
 ```
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and

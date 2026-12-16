@@ -144,6 +144,60 @@ export const statGridProps = z
     checkMapping(p.data, refs, ctx);
   });
 
+export const checklistProps = z
+  .object({
+    title: z.string().max(60).optional().meta(field('content', 'Heading above the list', { maxChars: 40, example: 'Before you go live' })),
+    items: z
+      .array(
+        z
+          .object({
+            text: z.string().min(1).max(60).meta(field('content', 'The item, as a short line', { maxChars: 36, example: 'Back up the database' })),
+            done: z.boolean().default(true).meta(field('content', 'Ticked (true, the default) or still open (false): an open item keeps an empty box and muted text')),
+          })
+          .strict()
+      )
+      .min(2)
+      .max(6)
+      .meta(field('content', '2-6 items, ticked in order')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+
+export const timelineProps = z
+  .object({
+    title: z.string().max(60).optional().meta(field('content', 'Heading above the timeline', { maxChars: 40, example: 'From idea to launch' })),
+    steps: z
+      .array(
+        z
+          .object({
+            label: z.string().min(1).max(24).meta(field('content', 'A date or a short marker, as written', { maxChars: 12, example: 'March 2026' })),
+            title: z.string().min(1).max(48).meta(field('content', 'What happened or happens at this point', { maxChars: 28, example: 'First prototype' })),
+          })
+          .strict()
+      )
+      .min(2)
+      .max(6)
+      .meta(field('content', '2-6 steps in order along the line')),
+    current: z.number().int().min(1).max(6).optional().meta(field('content', 'The step you are at, 1 to n (default: the last); the line is filled up to it and the steps after it stay muted')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.current !== undefined && p.current > p.steps.length) ctx.addIssue({ code: 'custom', path: ['current'], message: `current is ${p.current}, but there are ${p.steps.length} steps` });
+  });
+
+export const sectionDividerProps = z
+  .object({
+    number: z.string().min(1).max(6).meta(field('content', 'The section number as it should print, e.g. 03, 3 or IV', { maxChars: 4, example: '03' })),
+    title: z.string().min(1).max(60).meta(field('content', 'The section title', { maxChars: 36, example: 'Pricing and plans' })),
+    kicker: z.string().max(40).optional().meta(field('content', 'A short line above the title, e.g. "Part two"', { maxChars: 24 })),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+
 export type LowerThirdProps = z.infer<typeof lowerThirdProps>;
 export type NumberedStepsProps = z.infer<typeof numberedStepsProps>;
 export type BigNumberProps = z.infer<typeof bigNumberProps>;
@@ -151,6 +205,9 @@ export type QuoteCardProps = z.infer<typeof quoteCardProps>;
 export type BarChartProps = z.infer<typeof barChartProps>;
 export type LineChartProps = z.infer<typeof lineChartProps>;
 export type StatGridProps = z.infer<typeof statGridProps>;
+export type ChecklistProps = z.infer<typeof checklistProps>;
+export type TimelineProps = z.infer<typeof timelineProps>;
+export type SectionDividerProps = z.infer<typeof sectionDividerProps>;
 
 const TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight', 'motionSpeed', 'motion.ease', 'motion.exitEase'] as const satisfies readonly ThemeTokenName[];
 const MEDIA = ' Optional `media` (a background image or video) and `logo`.';
@@ -299,6 +356,75 @@ export const COMPONENT_TEMPLATES = {
         context: 'Change',
         source: 'Example data',
       },
+    ],
+  },
+  checklist: {
+    engine: 'html',
+    title: 'Checklist',
+    jobs: ['list'],
+    tags: ['checklist', 'to-do', 'requirements', 'progress'],
+    description:
+      'An optional heading and 2-6 items with a box each; the items rise in, then a tick draws in each box in order and the item turns from muted to full text. An item with `done: false` keeps an empty box and muted text. One column on tall and square frames, two on wide frames for 4-6 items; text shrinks to fit. 3-15 s.' + MEDIA,
+    props: checklistProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        title: 'Before you go live',
+        items: [{ text: 'Back up the database' }, { text: 'Turn on error alerts' }, { text: 'Check the DNS records' }, { text: 'Write the status page note', done: false }],
+      },
+      { items: [{ text: 'Flour, water and salt' }, { text: 'A starter fed last night' }, { text: 'Twelve hours to rest' }] },
+    ],
+  },
+  timeline: {
+    engine: 'html',
+    title: 'Timeline',
+    jobs: ['list', 'explain'],
+    tags: ['timeline', 'progress', 'roadmap', 'milestones', 'history'],
+    description:
+      'An optional heading and 2-6 dated or labelled steps along a line. The steps appear in order as an accent line draws through them up to `current` (default the last step), which gets a ring; steps after it stay muted on a hairline. Across the frame on wide frames, down it on square and tall ones; text shrinks to fit. 3-15 s.' + MEDIA,
+    props: timelineProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        title: 'From idea to launch',
+        steps: [
+          { label: 'March', title: 'Interviews with twelve shops' },
+          { label: 'May', title: 'First prototype' },
+          { label: 'July', title: 'Closed beta' },
+          { label: 'October', title: 'Public launch' },
+        ],
+        current: 3,
+      },
+      {
+        steps: [
+          { label: 'Step 1', title: 'Order placed' },
+          { label: 'Step 2', title: 'Packed' },
+          { label: 'Step 3', title: 'On its way' },
+        ],
+      },
+    ],
+  },
+  'section-divider': {
+    engine: 'html',
+    title: 'Section divider',
+    jobs: ['transition', 'title'],
+    tags: ['chapter', 'section', 'divider', 'part'],
+    description:
+      'A chapter card: the section number large in the accent, a hairline that draws beside it (under it on square and tall frames), an optional kicker and the title. The title shrinks to fit. 1.5-8 s.' + MEDIA,
+    props: sectionDividerProps,
+    minSeconds: 1.5,
+    maxSeconds: 8,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      { number: '02', kicker: 'Part two', title: 'Setting up the workshop' },
+      { number: '3', title: 'What we learned' },
     ],
   },
 } as const satisfies Record<string, TemplateDefinition>;
