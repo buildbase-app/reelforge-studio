@@ -436,9 +436,9 @@ frames rendered again on their own and compared with the video. The results are 
 and in `get_render_output` / `GET /v1/renders/:id`:
 
 - `checks.freeze`, `checks.black`, `checks.flash`, `checks.motion`,
-  `checks.loop` and `checks.seek`: `pass`, `warn`, or `skipped` (when the
-  check is off, the output is audio only, or, for black, the output is
-  transparent).
+  `checks.loop` and `checks.seek`: `pass`, `warn`, `fail` (with
+  `render.qa.video: fail`), or `skipped` (when the check is off, the output is
+  audio only, or, for black, the output is transparent).
   `checks.motion` is skipped when `render.qa.lowMotionSeconds` is 0, and
   `checks.loop` unless the project sets `output.loop` and the render covers
   every scene. `checks.seek` is skipped for previews, transparent output,
@@ -450,10 +450,14 @@ and in `get_render_output` / `GET /v1/renders/:id`:
   frame checked, with its scene, its difference or the error that stopped it)
   and one issue per stretch. Each issue names the scenes it overlaps and what to change. A
   black opening also says that platforms will show a black thumbnail.
+- `qaFailure` (only on a render that missed a check set to `fail`): `failures`,
+  each with its `gate` (`video`, `loudness` or `sfxMasking`), `rule` and
+  `message`. The job failed with `qa_failed`; the render is kept so you can see
+  what failed.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `render.qa.video` | `warn` | `warn` records the issues; `fail` fails the render with them; `off` skips the pass |
+| `render.qa.video` | `warn` | `warn` records the issues; `fail` fails the render with them (job error `qa_failed`) and keeps its files for inspection; `off` skips the pass. One render overrides it with `render_project`'s `qa: { video }` ([quality policy](../../QA.md#quality-policy)) |
 | `render.qa.freezeSeconds` | `3` | A picture that doesn't change for this long is reported (0.5 to 3600). Raise it for slides or other deliberate holds |
 | `render.qa.blackSeconds` | `0.5` | Black lasting this long is reported (0.1 to 3600); a fade through black is shorter |
 | `render.qa.lowMotionSeconds` | `3` | A picture that barely moves for this long is reported (0 turns the report off; motion is still measured) |

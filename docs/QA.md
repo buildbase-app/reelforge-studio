@@ -12,6 +12,26 @@ The checks report; they do not rewrite the video. Each one either warns, recordi
 and the API answer, or fails the render, as the "On a miss" column says. Settings named below change at runtime
 (`update_config`, `PATCH /v1/config`; docs/CONFIG.md).
 
+## Quality policy
+
+Every gate records what it measured in the render manifest and `get_render_output`, whatever its mode. What a miss
+does is set per gate on the server and can be overridden for one render (#294):
+
+- picture (frozen, black, flashes, motion, loop, seek, text): `render.qa.video` (`off`, `warn` by default, `fail`);
+  `qa.video` for one render;
+- loudness after the final encode: `render.audio.loudnessQa` (`warn` by default, `fail`); `qa.loudness`;
+- masked sound effects: `render.audio.sfxMaskingQa` (`warn` by default, `fail`); `qa.sfxMasking`.
+
+`render_project` (`POST /v1/projects/:id/renders`, MCP `render_project`) takes `qa: { mode, video, loudness,
+sfxMasking }`: `mode` (`warn` or `fail`) sets every gate, and a gate named on its own wins over it, so
+`{ "mode": "fail", "video": "warn" }` fails on sound only. The override is stored on the job, so `retry_job` uses it
+again. `warn` delivers the video with the issues listed (it is what #294 calls `report`: the numbers are recorded
+either way). `fail` fails the job with `qa_failed` (webhook `render.qa_failed`) and keeps the finished render for
+inspection: `get_render_output` with the job's `params.runId` returns it, its files, its contact sheet and
+`qaFailure.failures` (gate, rule, message), and the manifest's `checks` say `fail` for the gate. `retry_job` renders
+the same run again and replaces the kept files. A broken file (metadata, decode, A/V sync) is a different failure,
+`render_failed`, and is not kept. Captions are never a gate: their rules are warnings (below).
+
 ## Captions
 
 Checked by `validate_project` (warnings, with the cue's path), by `get_captions` and `update_captions` (`qa`), and in
@@ -33,7 +53,7 @@ author's call. Details: [CAPTIONS.md](CAPTIONS.md#quality-rules).
 ## Loudness
 
 Measured on the final file after the encode (ITU-R BS.1770, FFmpeg `ebur128`).
-Results are in `audio.qa`. On a miss: `render.audio.loudnessQa`, `warn` by default or `fail`. Rules: `loudness.integrated` is the target plus or minus the
+Results are in `audio.qa`. On a miss: `render.audio.loudnessQa`, `warn` by default or `fail` (kept for inspection, [policy](#quality-policy)). Rules: `loudness.integrated` is the target plus or minus the
 tolerance; `loudness.truePeak` is the ceiling; `loudness.lra` is reported and never enforced, because EBU R 128 does not
 recommend Loudness Range for programmes under one minute. Details:
 [public/manifest/audio.md](public/manifest/audio.md#loudness-presets).
@@ -61,7 +81,7 @@ Checked on every render with sound (`checks.avSync`). On a miss: the render fail
 ## Picture
 
 Every finished render and preview is decoded once more (#294). Results: `checks.freeze`, `checks.black`,
-`checks.flash`, `checks.motion`, `checks.loop`, `checks.seek` and `videoQa`. On a miss: `render.qa.video`, `warn` by default, `fail`, or `off`. Details:
+`checks.flash`, `checks.motion`, `checks.loop`, `checks.seek` and `videoQa`. On a miss: `render.qa.video`, `warn` by default, `fail` (kept for inspection, [policy](#quality-policy)), or `off`. Details:
 [public/manifest/formats.md](public/manifest/formats.md#picture-checks).
 
 | Rule | Threshold | Setting | Source | Checked |
