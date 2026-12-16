@@ -1,0 +1,223 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
+import { COMPONENT_TEMPLATES, builtinTheme, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
+import { HTML_COMPONENTS, htmlEngine, niceTicks, odometer, renderHtmlScene, type DigitColumn } from '../src/index';
+
+/**
+ * The motion component templates (#382) on the html engine: builders (no
+ * browser) and real renders of every catalogue example (skipped without a
+ * browser, like the other engine tests).
+ */
+
+const browser = process.env.RENDERWELD_CHROMIUM_PATH;
+const hasBrowser = Boolean(browser && existsSync(browser));
+const dir = mkdtempSync(join(tmpdir(), 'renderweld-components-'));
+afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+const theme = builtinTheme('midnight')!.tokens;
+const ctx = { seconds: 4, width: 1080, height: 1920, speed: 1 };
+
+const columns = (cells: Array<string | DigitColumn>) => cells.filter((c): c is DigitColumn => typeof c !== 'string');
+
+describe('builders', () => {
+  it('the html engine offers every component template', () => {
+    const ids = htmlEngine().templates().map((t) => t.id);
+    for (const id of Object.keys(COMPONENT_TEMPLATES)) expect(ids).toContain(id);
+    expect(Object.keys(HTML_COMPONENTS).sort()).toEqual(Object.keys(COMPONENT_TEMPLATES).sort());
+  });
+
+  it('draw with theme variables only: no colour literal unless a prop overrides it', () => {
+    for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+      for (const ex of t.examples) {
+        const dom = HTML_COMPONENTS[id]!(ex, ctx);
+        expect(dom.html + dom.css, id).not.toMatch(/(?<!&)#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+        expect(dom.html + dom.css, id).toContain('var(--rf-accent)');
+      }
+    }
+    const dom = HTML_COMPONENTS['quote-card']!({ quote: 'q', author: 'a', accent: '#123456', background: '#000000' }, ctx);
+    expect(dom.html).toContain('--rf-accent:#123456;--rf-bg:#000000;background:var(--rf-bg)');
+  });
+
+  it('escape every text prop', () => {
+    const bad = '<img src=x onerror=alert(1)>';
+    const doms = [
+      HTML_COMPONENTS['lower-third']!({ name: bad, title: bad }, ctx),
+      HTML_COMPONENTS['numbered-steps']!({ title: bad, steps: [{ title: bad, body: bad }, { title: 'b' }] }, ctx),
+      HTML_COMPONENTS['big-number']!({ value: 1, prefix: '<b>', suffix: '<i>', label: bad, context: bad }, ctx),
+      HTML_COMPONENTS['quote-card']!({ quote: bad, author: bad, source: bad }, ctx),
+      HTML_COMPONENTS['bar-chart']!({ title: bad, source: bad, data: { columns: [bad, 'v'], rows: [[bad, 1]] }, format: { prefix: '<b>' } }, ctx),
+      HTML_COMPONENTS['line-chart']!({ data: { columns: ['x', bad, 'b'], rows: [[bad, 1, 2], ['y', 2, 3]] } }, ctx),
+      HTML_COMPONENTS['stat-grid']!({ data: { columns: ['s', 'v'], rows: [[bad, bad], ['b', 2]] }, format: { suffix: '<i>' } }, ctx),
+    ];
+    for (const d of doms) {
+      expect(d.html).not.toMatch(/<img|<b>|<i>/);
+      expect(d.html).toContain('&lt;');
+    }
+  });
+
+  it('animate only with CSS animations: no script, no network URL, no GSAP', () => {
+    for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+      const dom = HTML_COMPONENTS[id]!(t.examples[0], ctx);
+      expect(dom.html + dom.css, id).not.toMatch(/<script|https?:|url\(|gsap/i);
+      expect(dom.css, id).toMatch(/@keyframes/);
+    }
+  });
+
+  it('numbered-steps: side by side on wide frames, two columns for 4-5 steps there, one column on tall frames', () => {
+    const three = COMPONENT_TEMPLATES['numbered-steps'].examples[0];
+    const five = { steps: Array.from({ length: 5 }, (_, i) => ({ title: `Step ${i + 1}` })) };
+    const wide = { ...ctx, width: 1920, height: 1080 };
+    expect(HTML_COMPONENTS['numbered-steps']!(three, wide).html).toContain('rfc-st-row');
+    const two = HTML_COMPONENTS['numbered-steps']!(five, wide).html;
+    expect(two).toContain('rfc-st-two');
+    expect(two).toContain('<ol start="4">');
+    // Lines join 1-2, 2-3 and 4-5: none from the bottom of the first column to the top of the second.
+    expect(two.match(/class="rfc-rail"/g)).toHaveLength(3);
+    expect(HTML_COMPONENTS['numbered-steps']!(three, ctx).html).toContain('rfc-st-stack');
+    expect(HTML_COMPONENTS['numbered-steps']!(five, ctx).html.match(/class="rfc-rail"/g)).toHaveLength(4);
+  });
+
+  it('time entrances to the scene: a short scene and a slow theme still settle before the exit', () => {
+    // The latest animation delay (seconds) in the markup and styles, ignoring the exit.
+    const latest = (d: { html: string; css: string }) =>
+      Math.max(...[...(d.html + d.css).matchAll(/(rfc-[a-z-]+) ([\d.]+)s \S+ ([\d.]+)s both/g)].filter((m) => m[1] !== 'rfc-exit').map((m) => Number(m[2]) + Number(m[3])));
+    for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+      for (const seconds of [t.minSeconds, 6]) {
+        for (const speed of [0.25, 1, 4]) {
+          const d = HTML_COMPONENTS[id]!(t.examples[0], { ...ctx, seconds, speed });
+          const exitAt = Number(/rfc-exit [\d.]+s \S+ ([\d.]+)s/.exec(d.css)![1]);
+          expect(latest(d), `${id} ${seconds}s speed ${speed}`).toBeLessThanOrEqual(exitAt + 1e-6);
+        }
+      }
+    }
+  });
+});
+
+describe('odometer (big-number)', () => {
+  it('one column per digit of the formatted value; grouping and decimal signs stay still', () => {
+    const cells = odometer({ value: 48210, from: 0, decimals: 0 });
+    expect(cells.filter((c) => typeof c === 'string')).toEqual([',']);
+    const cols = columns(cells);
+    expect(cols).toHaveLength(5);
+    expect(cols.map((c) => c.cells.at(-1)).join('')).toBe('48210');
+  });
+
+  it('starts blank where the start value has no digit, and lands on the right digit after at most two turns', () => {
+    const cols = columns(odometer({ value: 48210, from: 0, decimals: 0 }));
+    expect(cols[0]!.cells[0]).toBe('');
+    expect(cols[4]!.cells[0]).toBe('0');
+    for (const c of cols) expect(c.cells.length).toBeLessThanOrEqual(2 * 10 + 10);
+    // The ones column of 0 -> 48210 would pass 48210 digits; it makes two turns and lands on 0.
+    expect(cols[4]!.cells).toHaveLength(21);
+    // The ten-thousands column passes 1, 2, 3 on its way to 4.
+    expect(cols[0]!.cells).toEqual(['', '1', '2', '3', '4']);
+  });
+
+  it('counts down as well as up, and keeps a column still when its digit does not change', () => {
+    const cols = columns(odometer({ value: 120, from: 150, decimals: 0 }));
+    expect(cols.map((c) => c.cells)).toEqual([['1'], ['5', '4', '3', '2'], ['0', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0'].slice(0, 21)]);
+  });
+
+  it('uses the locale digits and grouping (de-DE, hi-IN, ar-EG)', () => {
+    const final = (locale: string, value: number, decimals = 1) =>
+      odometer({ value, from: 0, decimals, locale })
+        .map((c) => (typeof c === 'string' ? c : c.cells.at(-1)))
+        .join('');
+    expect(final('de-DE', 1234567.5)).toBe('1.234.567,5');
+    expect(final('hi-IN', 1234567.5)).toBe('12,34,567.5');
+    expect(final('ar-EG', 1234567.5)).toBe('١٬٢٣٤٬٥٦٧٫٥');
+    expect(final('en-US', -42, 0)).toBe('-42');
+  });
+});
+
+describe('charts on the shared data input (#437)', () => {
+  const wide = { ...ctx, width: 1920, height: 1080 };
+  const square = { ...ctx, width: 1080, height: 1080 };
+  const data = { columns: ['Day', 'Loaves', 'Note'], rows: [['Mon', 130, 'x'], ['Tue', -65, null], ['Wed', null, 'y'], ['Thu', 65, 'z']] as Array<Array<string | number | null>> };
+
+  it('bar-chart: bars scale from one zero baseline, negatives grow left, highlight keeps the accent, missing values print a dash', () => {
+    const html = HTML_COMPONENTS['bar-chart']!({ data, highlight: 'Thu', format: { suffix: '%' } }, ctx).html;
+    // Domain -65..130: zero at a third, Mon spans two thirds, Tue a third to the left of zero.
+    expect(html).toContain('--rfc-z:33.333%');
+    expect(html).toMatch(/rfc-bc-bar" style="left:33.333%;width:66.667%;background:color-mix/);
+    expect(html).toMatch(/rfc-bc-bar rfc-bc-neg" style="left:0%;width:33.333%/);
+    expect(html).toMatch(/left:33.333%;width:33.333%;background:var\(--rf-accent\)/);
+    expect(html.match(/rfc-bc-bar/g)).toHaveLength(3);
+    expect(html).toContain('>–<');
+    expect(html).toContain('>-65%<');
+  });
+
+  it('line-chart: round ticks, a null breaks the line, a legend only for two or more series, the story labelled at its end', () => {
+    expect(niceTicks(1200, 4050, 4)).toEqual([1000, 2000, 3000, 4000, 5000]);
+    expect(niceTicks(-3, 7, 4)).toEqual([-5, -2.5, 0, 2.5, 5, 7.5]);
+    expect(niceTicks(5, 5)).toEqual([2, 4, 6, 8]);
+    const one = HTML_COMPONENTS['line-chart']!({ data: { columns: ['x', 'y'], rows: [['a', 1], ['b', null], ['c', 3], ['d', 4]] } }, ctx).html;
+    expect(one.match(/<polyline/g)).toHaveLength(2);
+    expect(one).not.toContain('rfc-lc-legend');
+    expect(one.match(/rfc-lc-end/g)).toHaveLength(1);
+    const two = HTML_COMPONENTS['line-chart']!(COMPONENT_TEMPLATES['line-chart'].examples[1], wide).html;
+    expect(two).toContain('rfc-lc-legend');
+    expect(two.match(/rfc-lc-dot/g)).toHaveLength(2);
+    expect(two).toContain('>$61,200<');
+    expect(two).toContain('>$70K<');
+  });
+
+  it('line-chart: x labels thin out to what fits and always include the last row', () => {
+    const rows = Array.from({ length: 24 }, (_, i) => [`Week ${i + 1}`, i * i]);
+    const x = (c: typeof ctx) => [...HTML_COMPONENTS['line-chart']!({ data: { columns: ['w', 'v'], rows } }, c).html.matchAll(/<span style="left:[\d.]+%;transform:[^"]+">([^<]+)</g)].map((m) => m[1]);
+    const tall = x(ctx);
+    expect(tall.length).toBeGreaterThanOrEqual(2);
+    expect(tall.length).toBeLessThan(x(wide).length + 1);
+    expect(tall.at(-1)).toBe('Week 24');
+    expect(x(wide).length).toBeLessThanOrEqual(6);
+  });
+
+  it('stat-grid: reflows by frame shape, prints numbers with the format and text as written', () => {
+    const stats = (n: number, v = 10.5) => ({ data: { columns: ['s', 'v'], rows: Array.from({ length: n }, (_, i) => [`S${i}`, i * v]) }, format: { decimals: 1, locale: 'de-DE' } });
+    const cols = (p: object, c: typeof ctx) => Number(/--rfc-cols:(\d)/.exec(HTML_COMPONENTS['stat-grid']!(p, c).html)![1]);
+    expect([cols(stats(4), wide), cols(stats(6), wide), cols(stats(3), ctx), cols(stats(4), ctx), cols(stats(3), square)]).toEqual([4, 3, 1, 2, 2]);
+    // Long values take fewer, wider columns, but never more rows than the frame holds.
+    expect([cols(stats(4, 1e7), wide), cols(stats(6, 1e7), wide), cols(stats(6, 1e7), ctx)]).toEqual([2, 3, 2]);
+    expect(HTML_COMPONENTS['stat-grid']!(stats(3, 1000.5), ctx).html).toContain('>2.001,0<');
+    const ex = HTML_COMPONENTS['stat-grid']!(COMPONENT_TEMPLATES['stat-grid'].examples[0], ctx).html;
+    expect(ex).toContain('>18,240<');
+    expect(ex).toContain('>€27<');
+    expect(ex).toContain('>+12% vs last year<');
+  });
+});
+
+describe('browser requirement', () => {
+  it.runIf(process.env.RENDERWELD_REQUIRE_BROWSER === '1')('RENDERWELD_REQUIRE_BROWSER=1: a browser must be configured', () => {
+    expect(hasBrowser).toBe(true);
+  });
+});
+
+describe.skipIf(!hasBrowser)('every example renders (needs RENDERWELD_CHROMIUM_PATH)', () => {
+  const tools = hasBrowser ? resolveTools() : (null as never);
+  const output: OutputSettings = { width: 270, height: 480, fps: 30, format: 'mp4' };
+
+  for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+    t.examples.forEach((example, n) => {
+      it(`${id} example ${n + 1}: exact frames, visible from the first frame, moving, no text overflow`, async () => {
+        const seconds = Math.max(3, t.minSeconds);
+        const frames = seconds * 30;
+        const scene: RenderScene = { id: `${id}-${n}`, engine: 'html', template: id, durationFrames: frames, props: example as Record<string, unknown> };
+        const out = join(dir, `${scene.id}.mp4`);
+        const res = await renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg, textCheck: true });
+        expect(res.frames).toBe(frames);
+        expect(checkExpectation(await probe(tools.ffprobe, out), { width: 270, height: 480, fps: 30, frames, audio: false })).toEqual([]);
+        // Something is on screen early (the first element enters at once), the scene settles, and it moves in between.
+        const early = await frameStats(tools.ffmpeg, out, 6);
+        const settled = await frameStats(tools.ffmpeg, out, Math.round(frames * 0.75));
+        expect(early.yMax - early.yMin, 'early frame shows something').toBeGreaterThan(30);
+        expect(settled.yMax - settled.yMin, 'settled frame shows something').toBeGreaterThan(60);
+        expect(Math.abs(settled.yAvg - early.yAvg), 'the picture changes as it animates').toBeGreaterThan(0.2);
+        // No text cut by the frame or a clipping box, or out of its box, for as long as the text check reports.
+        const long = (res.text?.runs ?? []).filter((r) => r.endFrame - r.startFrame >= 30);
+        expect(long, JSON.stringify(res.text?.runs)).toEqual([]);
+      }, 120_000);
+    });
+  }
+});

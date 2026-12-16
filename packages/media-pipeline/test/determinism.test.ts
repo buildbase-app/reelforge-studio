@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { X86_CPU_BASELINE, cpuBaselineArgs, encodeAudioOnly, hostCpuArgs, matroskaBitexact, measureLoudness, mixAudio, normaliseLoudness, resolveTools, run, type Tools } from '../src/index';
 
 /**
- * Determinism of the FFmpeg side (#311, D-150): the CPU baseline for audio commands, and Matroska's random UIDs.
+ * Determinism of the FFmpeg side (#311, D-153): the CPU baseline for audio commands, and Matroska's random UIDs.
  * The cross-host case is emulated on this host: a wrapper starts FFmpeg with only the SSE4.2 baseline, as on a CPU
  * without AVX2 and FMA3, and the audio must come out the same as FFmpeg run normally here. On a CI host that has no
  * AVX2 the two runs are the same code either way and the comparison proves nothing (it still passes).
@@ -22,7 +22,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('hex');
 const FLAGS = 'fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology cpuid pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm abm avx2';
 
-describe('CPU baseline for audio (D-150)', () => {
+describe('CPU baseline for audio (D-153)', () => {
   it('holds an x86-64 host with every SSE4.2-level set to exactly those sets', () => {
     expect(cpuBaselineArgs(`processor\t: 0\nflags\t\t: ${FLAGS}\n`, 'x64')).toEqual(['-cpuflags', X86_CPU_BASELINE]);
     expect(X86_CPU_BASELINE).not.toMatch(/avx|fma/);
@@ -63,7 +63,7 @@ describe('CPU baseline for audio (D-150)', () => {
   }, 60_000);
 });
 
-describe('Matroska and WebM (D-150)', () => {
+describe('Matroska and WebM (D-153)', () => {
   it('derives the UIDs from the content: no random bytes in WebM or MKV, nothing added to MP4 or MOV', () => {
     expect(matroskaBitexact('/x/final.webm')).toEqual(['-fflags', '+bitexact']);
     expect(matroskaBitexact('master.mkv')).toEqual(['-fflags', '+bitexact']);

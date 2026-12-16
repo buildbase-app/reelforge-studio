@@ -181,13 +181,41 @@ export function mergeWindows(windows: Array<[number, number]>, gap: number): Arr
 }
 
 /**
+ * Silent stretches of a finished file (#294): FFmpeg `silencedetect` at its own defaults, under -60 dB (an amplitude
+ * of 0.001) for 2 s or more on every channel at once (docs/QA.md#silence). A stretch that runs to the end has no
+ * `silence_end` in FFmpeg's log; `durationSeconds` closes it.
+ */
+export const SILENCE_DETECT = { noiseDb: -60, minSeconds: 2 } as const;
+
+export async function silentStretches(ffmpeg: string, file: string, opts: { durationSeconds: number; signal?: AbortSignal }): Promise<Array<{ startSeconds: number; endSeconds: number; durationSeconds: number }>> {
+  const { stderr } = await run(
+    ffmpeg,
+    ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', `silencedetect=n=${SILENCE_DETECT.noiseDb}dB:d=${SILENCE_DETECT.minSeconds}`, '-f', 'null', '-'],
+    'qa:silence',
+    { signal: opts.signal }
+  );
+  return parseSilences(stderr, opts.durationSeconds);
+}
+
+/** The stretches in silencedetect's log, rounded to the millisecond. */
+export function parseSilences(log: string, durationSeconds: number): Array<{ startSeconds: number; endSeconds: number; durationSeconds: number }> {
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  const starts = [...log.matchAll(/silence_start: (-?[\d.]+)/g)].map((m) => Math.max(0, Number(m[1])));
+  const ends = [...log.matchAll(/silence_end: ([\d.]+)/g)].map((m) => Number(m[1]));
+  return starts.map((start, i) => {
+    const end = Math.min(ends[i] ?? durationSeconds, durationSeconds);
+    return { startSeconds: r3(start), endSeconds: r3(end), durationSeconds: r3(end - start) };
+  }).filter((x) => x.durationSeconds >= SILENCE_DETECT.minSeconds - 0.001);
+}
+
+/**
  * Where a voice file has speech: FFmpeg silencedetect (pauses of at least
  * `minPauseSeconds` below `thresholdDb`), inverted. Seconds from the file start.
  */
 export async function speechSegments(ffmpeg: string, file: string, opts: { thresholdDb: number; minPauseSeconds?: number; signal?: AbortSignal }): Promise<Array<[number, number]>> {
   const { stderr } = await runAudio(
     ffmpeg,
-    ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', `aformat=channel_layouts=mono,silencedetect=n=${opts.thresholdDb}dB:d=${opts.minPauseSeconds ?? 0.2}`, '-f', 'null', '-'],
+    ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', `silencedetect=n=${opts.thresholdDb}dB:d=${opts.minPauseSeconds ?? 0.2}`, '-f', 'null', '-'],
     'audio:speech',
     { signal: opts.signal }
   );

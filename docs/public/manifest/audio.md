@@ -53,7 +53,9 @@ This page covers what you can set and why the defaults are what they are.
 LUFS and LKFS are the same unit (ITU-R BS.1770). The **QA rule** checks the
 delivered file: integrated loudness within ±1 LU of the target and true peak at
 or under the ceiling. By default a miss is a warning in the render manifest
-(`audio.qa`); with `render.audio.loudnessQa: fail` it fails the render. The
+(`audio.qa`); with `render.audio.loudnessQa: fail` (or `render_project`'s
+`qa: { loudness: "fail" }`) it fails the render, which is kept for inspection
+([quality policy](../../QA.md#quality-policy)). The
 loudness range is only ever a warning and is never compressed to meet the
 guidance: EBU R 128 itself does not recommend LRA for programmes under one
 minute, which most reels are.
@@ -146,8 +148,9 @@ both RMS over the cue's first half second (or all of it when shorter, at least
 
 A cue less than `render.audio.sfxMaskingDb` (default 3 dB) over the bed gets an
 issue in `audio.qa.issues`. By default it is a warning and the render still
-succeeds; with `render.audio.sfxMaskingQa: fail` the render fails with the same
-message:
+succeeds; with `render.audio.sfxMaskingQa: fail` (or `render_project`'s
+`qa: { sfxMasking: "fail" }`) the render fails with the same message and is kept
+for inspection:
 
 ```json
 { "rule": "sfx.masked", "severity": "warn", "cue": 0, "asset": "whoosh", "atSeconds": 2.5,
@@ -260,6 +263,19 @@ ITU-R BT.1359-1 puts the detectability of a sound/picture offset at about
 +45 ms (sound early) to -125 ms (sound late); one frame (33 ms at 30 fps) is
 inside it. A mismatch fails the render (`checks.avSync`).
 
+## Silent stretches
+
+When the mix has music or a voice, the final file is checked for silence:
+under -60 dB on every channel for 2 s or more (FFmpeg `silencedetect` at its
+defaults). Each stretch is an `audio.silence` warning with its start and end
+in seconds, never a failure, since a pause can be deliberate. A track of sound
+effects alone is not checked.
+
+```json
+{ "rule": "audio.silence", "severity": "warn", "startSeconds": 2, "endSeconds": 5.02,
+  "message": "the audio is silent (under -60 dB) for 3.02 s, from 2.00 s to 5.02 s: ..." }
+```
+
 ## FFmpeg versions
 
 The audio pipeline runs on FFmpeg 5.1 (Debian bookworm, the release image) and
@@ -276,5 +292,6 @@ when one reaches its frame limit, which would cut the audio short.
 windows), `loudness` (`preset`, `target`,
 `input` as measured before normalisation, `normalisation`, `gainDb`, `limiter`, `measured`
 after the final encode), `avSync`, `sfxAudibility` (each sound effect against its
-bed) and `qa` (`ok`, `mode`, `issues`). `checks` has `avSync`, `loudness` and
+bed), `silence` (the silent stretches, with the threshold) and `qa` (`ok`,
+`mode`, `issues`). `checks` has `avSync`, `loudness` and
 `sfx`. `get_render_output` repeats the essentials as `audio`.

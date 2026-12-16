@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { levelEnvelope, measureEbur128, probe, resolveTools, run, windowLevelDb } from '@renderweld/media-pipeline';
+import { levelEnvelope, measureEbur128, parseSilences, probe, resolveTools, run, windowLevelDb } from '@renderweld/media-pipeline';
 import { parseProject, resolveSfxDucking, SFX_DUCKING_DEFAULTS } from '@renderweld/project-schema';
 import { AUDIO_DEFAULTS, PluginRegistry, RenderWeldService, createMemoryRepositories, resolveAudioPlan, sfxMaskingIssues, verifyAudio, type AudioManifest } from '../src/index';
 import { fakeEngine, tempDir } from './helpers';
@@ -381,4 +381,28 @@ describe('audio plan and QA rule', () => {
     expect(fail.manifest.qa!.issues.find((i) => i.rule === 'loudness.lra')?.severity ?? 'warn').toBe('warn');
     expect(fail.syncProblems).toEqual([]);
   }, 240_000);
+
+  it('AUD-30 a silent stretch of 2 s or more in the delivered file is an audio.silence warning, never a failure; sound effects alone are not checked', async () => {
+    // A tone, 3 s of digital silence, the tone again: 7 s of AAC.
+    const file = join(dir, 'gap.m4a');
+    await run(tools.ffmpeg, ['-hide_banner', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'aevalsrc=0.5*sin(2*PI*440*t)*(lt(t\\,2)+gte(t\\,5)):s=48000:d=7', '-c:a', 'aac', file], 'fixture');
+    const manifest = (music: boolean): AudioManifest => ({
+      music: music ? { asset: 'bed', volume: 1 } : null, voice: null, sfx: [], track: 'mixed', toggles: { mute: false, voice: true, music: true, sfx: true }, gainDb: { voice: 0, music: 0, sfx: 0 }, ducking: null,
+      loudness: { preset: 'off', target: null, input: null, normalisation: 'none' },
+    });
+    const r = await verifyAudio(tools, file, 30, manifest(true), 'fail', undefined, { sync: false, durationSeconds: 7 });
+    expect(r.failures).toEqual([]);
+    expect(r.manifest.silence).toMatchObject({ thresholdDb: -60, minSeconds: 2 });
+    const [gap, ...more] = r.manifest.silence!.stretches;
+    expect(more).toEqual([]);
+    expect(gap!.startSeconds).toBeCloseTo(2, 1);
+    expect(gap!.endSeconds).toBeCloseTo(5, 1);
+    const issue = r.manifest.qa!.issues.find((i) => i.rule === 'audio.silence')!;
+    expect(issue).toMatchObject({ severity: 'warn', startSeconds: gap!.startSeconds, endSeconds: gap!.endSeconds });
+    expect(issue.message).toMatch(/^the audio is silent \(under -60 dB\) for [\d.]+ s, from 2\.\d\d s to [45]\.\d\d s: a gap that long sounds like a dropout/);
+    // No music and no voice: the gaps between sound effects are the design, so nothing is measured.
+    expect((await verifyAudio(tools, file, 30, manifest(false), 'warn', undefined, { sync: false, durationSeconds: 7 })).manifest.silence).toBeUndefined();
+    // silencedetect's log, including a stretch that runs to the end (no silence_end) and one under 2 s.
+    expect(parseSilences('silence_start: 1.5\nsilence_end: 2.9 | silence_duration: 1.4\nsilence_start: 6.2\n', 9)).toEqual([{ startSeconds: 6.2, endSeconds: 9, durationSeconds: 2.8 }]);
+  }, 120_000);
 });

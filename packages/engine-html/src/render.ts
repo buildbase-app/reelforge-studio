@@ -39,6 +39,8 @@ import {
   mediaKey,
   rewriteAssetRefs,
   type DomLogo,
+  type LogoRef,
+  type MediaRef,
   type DomMediaLayer,
   type ClipTextCheck,
   type OutputSettings,
@@ -48,6 +50,7 @@ import {
 } from '@renderweld/project-schema';
 import { chromium, type Browser } from 'playwright-core';
 import { frameDataUrl, layoutSource } from './media';
+import { HTML_COMPONENTS } from './components';
 import { buildDocument, htmlTitle } from './page';
 
 export interface HtmlRenderOptions {
@@ -106,7 +109,14 @@ export function resolveHtmlBrowser(explicit?: string): string {
 }
 
 /** The html + css to render for a scene: agent source, or a built-in template; `asset:` references point at `assetBase`. */
-export function sceneSource(scene: RenderScene, durationSeconds: number, staged?: StagedSceneAssets, assetBase = ''): { html: string; css: string } {
+export function sceneSource(
+  scene: RenderScene,
+  durationSeconds: number,
+  staged?: StagedSceneAssets,
+  assetBase = '',
+  /** Output size, platform and theme motion speed: the motion component templates (#382) lay out and time from them. */
+  opts?: { output: OutputSettings; platform?: string; speed: number }
+): { html: string; css: string } {
   const url = (key: string) => {
     const it = staged?.items.get(key);
     return it ? assetBase + it.name : undefined;
@@ -119,17 +129,24 @@ export function sceneSource(scene: RenderScene, durationSeconds: number, staged?
     // Clips became <img data-rf-video>: rules that select `video` by tag select those too (#448).
     return { html, css: html.includes('data-rf-video=') ? videoSelectorsAsImages(css) : css };
   }
-  if (scene.template === 'html-title') {
-    const props = htmlTitleProps.parse(scene.props);
-    const bgKey = props.media ? mediaKey(props.media.asset, props.media.start) : undefined;
-    const bgItem = bgKey ? staged?.items.get(bgKey) : undefined;
+  // Background media and logo of a built-in template (#299), from this scene's staged files.
+  const media = (props: { media?: MediaRef | undefined; logo?: LogoRef | undefined }): { bg?: DomMediaLayer; logo?: DomLogo } => {
+    const bgItem = props.media ? staged?.items.get(mediaKey(props.media.asset, props.media.start)) : undefined;
     const bg: DomMediaLayer | undefined =
       props.media && bgItem
         ? { url: assetBase + bgItem.name, fit: props.media.fit, ...(props.media.focus ? { focus: props.media.focus } : {}), dim: props.media.dim, tag: 'img', ...(bgItem.frames ? { videoKey: bgItem.key } : {}) }
         : undefined;
     const logoItem = props.logo ? staged?.items.get(props.logo.asset) : undefined;
     const logo: DomLogo | undefined = props.logo && logoItem ? { url: assetBase + logoItem.name, corner: props.logo.corner, size: props.logo.size } : undefined;
-    return htmlTitle(props, durationSeconds, { ...(bg ? { bg } : {}), ...(logo ? { logo } : {}) });
+    return { ...(bg ? { bg } : {}), ...(logo ? { logo } : {}) };
+  };
+  if (scene.template === 'html-title') {
+    const props = htmlTitleProps.parse(scene.props);
+    return htmlTitle(props, durationSeconds, media(props));
+  }
+  const component = scene.template ? HTML_COMPONENTS[scene.template] : undefined;
+  if (component && opts) {
+    return component(scene.props, { seconds: durationSeconds, width: opts.output.width, height: opts.output.height, ...(opts.platform ? { platform: opts.platform } : {}), speed: opts.speed, media: media((scene.props ?? {}) as { media?: MediaRef; logo?: LogoRef }) });
   }
   throw new PipelineError(`render:${scene.id}`, `unknown html template "${scene.template}"`);
 }
@@ -229,7 +246,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
       if (st.items.size || st.fonts.length) staged = st;
     }
     for (const [k, it] of staged?.items ?? []) if (it.frames) videos[k] = it.frames.names.map((n) => assetBase + n);
-    source = sceneSource(scene, durationSeconds, staged, assetBase);
+    source = sceneSource(scene, durationSeconds, staged, assetBase, { output, ...(opts.platform ? { platform: opts.platform } : {}), speed: theme.motionSpeed });
   }
   const fontCss = staged?.fonts.length ? fontFaceCss(staged.fontFaces(assetBase)) : undefined;
   // Inlined pictures (html-layout) are not scene source; only agent and template markup counts.
@@ -274,7 +291,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
         '--hide-scrollbars',
         '--mute-audio',
         ...DETERMINISTIC_CHROMIUM_ARGS,
-        // Chrome Headless Shell draws only on HeadlessExperimental.beginFrame (capture.ts, D-150); other builds ignore it.
+        // Chrome Headless Shell draws only on HeadlessExperimental.beginFrame (capture.ts, D-153); other builds ignore it.
         '--deterministic-mode',
         '--disable-quic',
         '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
@@ -390,7 +407,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
       // Text overflow (#386): the page is laid out at this frame already, so a sample is one DOM walk.
       if (text && f % textStep === 0) text.add(f, (await page.evaluate(TEXT_SAMPLE_SCRIPT)) as TextSample[]);
       const png = await capture.shoot();
-      if (f === 0 && capture.deterministic === false) opts.log?.('html: frames are screenshots and may differ between runs: this Chromium build has no HeadlessExperimental.beginFrame that returns pictures (Chrome Headless Shell has) (D-150)');
+      if (f === 0 && capture.deterministic === false) opts.log?.('html: frames are screenshots and may differ between runs: this Chromium build has no HeadlessExperimental.beginFrame that returns pictures (Chrome Headless Shell has) (D-153)');
       await encoder.write(png);
       opts.onProgress?.(f + 1, frames);
     }

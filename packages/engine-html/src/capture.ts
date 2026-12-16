@@ -1,7 +1,7 @@
 import type { BrowserContext, CDPSession, Page } from 'playwright-core';
 
 /**
- * Frame capture for the html engine (#311, D-150).
+ * Frame capture for the html engine (#311, D-153).
  *
  * A screenshot (Page.captureScreenshot) is taken from whatever the compositor drew last. After the page's animations
  * were moved to a frame's time, that draw was sometimes still the previous frame's picture: under load, two renders of

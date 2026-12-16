@@ -77,13 +77,13 @@ export function toolVersionAsync(bin: string): Promise<string | null> {
   });
 }
 
-/** The x86-64 instruction sets FFmpeg may use when the host has them all (#311, D-150): x86-64-v2, no AVX. */
+/** The x86-64 instruction sets FFmpeg may use when the host has them all (#311, D-153): x86-64-v2, no AVX. */
 export const X86_CPU_BASELINE = 'mmx+mmxext+sse+sse2+sse3+ssse3+sse4.1+sse4.2+cmov';
 /** /proc/cpuinfo names of X86_CPU_BASELINE's sets (mmxext is part of SSE; sse3 is called pni). */
 const X86_BASELINE_CPUINFO = ['mmx', 'sse', 'sse2', 'pni', 'ssse3', 'sse4_1', 'sse4_2', 'cmov'];
 
 /**
- * `-cpuflags` for the FFmpeg commands that make or measure audio (#311, D-150). FFmpeg picks SIMD code for the host's
+ * `-cpuflags` for the FFmpeg commands that make or measure audio (#311, D-153). FFmpeg picks SIMD code for the host's
  * CPU, and its float audio code (mixing, resampling, fades, limiting, loudness measurement, the AAC and Opus input)
  * gives different samples with AVX2 and FMA3 than with SSE: two hosts of one image made different audio from the
  * same project. On an x86-64 host that has every set of X86_CPU_BASELINE these commands are held to exactly those
@@ -159,7 +159,7 @@ export function run(
   });
 }
 
-/** run() for a command that makes or measures audio: hostCpuArgs() first (#311, D-150). */
+/** run() for a command that makes or measures audio: hostCpuArgs() first (#311, D-153). */
 export function runAudio(bin: string, args: string[], stage: string, opts: Parameters<typeof run>[3] = {}): Promise<RunResult> {
   return run(bin, [...hostCpuArgs(), ...args], stage, opts);
 }
@@ -216,7 +216,7 @@ export function encoderThreadArgs(s: EncoderSettings = encoder): string[] {
 
 /**
  * Matroska and WebM files carry a random segment UID and random track UIDs, so two muxes of the same streams
- * differed in a few bytes (#311, D-150). `-fflags +bitexact` derives them from the content instead (and writes the
+ * differed in a few bytes (#311, D-153). `-fflags +bitexact` derives them from the content instead (and writes the
  * muxer's name without its version); MP4 and MOV have no random fields.
  */
 export function matroskaBitexact(out: string): string[] {

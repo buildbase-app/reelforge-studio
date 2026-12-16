@@ -337,7 +337,7 @@ export async function renderMotionCanvasScene(
       // Chromium's own sandbox unless RENDERWELD_CHROMIUM_NO_SANDBOX=1 or root (same rule as every engine).
       chromiumSandbox: chromiumSandbox(),
       env: renderChildEnv(), // no server secrets in the browser's environment (D-086)
-      // Same pixels on every run and host (D-150): software raster, no hinting, sRGB, Skia's baseline CPU code.
+      // Same pixels on every run and host (D-153): software raster, no hinting, sRGB, Skia's baseline CPU code.
       args: ['--disable-dev-shm-usage', '--hide-scrollbars', '--mute-audio', ...DETERMINISTIC_CHROMIUM_ARGS, '--disable-quic', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
       // The server owns shutdown (a worker hands running jobs back on SIGTERM); the job's abort signal closes the browser.
       handleSIGINT: false,

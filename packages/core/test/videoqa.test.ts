@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { detectVideoIssues, parseVideoQa, resolveTools, run } from '@renderweld/media-pipeline';
-import { PluginRegistry, RenderWeldService, createMemoryRepositories, lowMotionOutsideFreezes, sceneTimes, seekSamples, videoQaIssues, type VideoQaManifest } from '../src/index';
+import { PluginRegistry, RenderWeldService, createMemoryRepositories, lowMotionOutsideFreezes, outsideHolds, sceneTimes, seekSamples, videoQaIssues, type VideoQaManifest } from '../src/index';
 import { fakeEngine, tempDir } from './helpers';
 
 /**
@@ -161,6 +161,24 @@ describe('renders', () => {
     expect((await svc.getRender(done.result!.renderId as string)).videoQa?.issues).toHaveLength(1);
   }, 120_000);
 
+  it('VQA-12 a scene marked qa.hold is a deliberate still: its freeze is measured but not reported; only the part of a stretch outside it counts', async () => {
+    // Manifest v0.2 (scene qa is not part of v0.1).
+    await svc.createProject({ ...project('held', [scene('hook', 'remotion', 60), { ...scene('still', 'motion-canvas', 150), qa: { hold: true } }, scene('outro', 'remotion', 45)]), schemaVersion: '0.2', audio: undefined });
+    await svc.setTheme('held', { base: 'default', tokens: { colors: { background: '#f2f0ea' } } });
+    const { done, manifest } = await render('held');
+    expect(done.status, JSON.stringify(done.error)).toBe('succeeded');
+    expect(manifest!.checks).toMatchObject({ freeze: 'pass', motion: 'pass' });
+    expect(manifest!.videoQa!.holds).toEqual(['still']);
+    expect(manifest!.videoQa!.freezes).toHaveLength(1); // measured all the same
+    expect(manifest!.videoQa!.issues).toEqual([]);
+    // Only the part outside the held scenes counts: a freeze from 1 s to 6 s over a hold from 2 s to 5 s leaves 1 s
+    // either side, under 3 s; one that runs on to 9 s leaves 4 s after the hold.
+    const holes = [{ start: 2, end: 5 }];
+    expect(outsideHolds([{ startSeconds: 1, endSeconds: 6, durationSeconds: 5 }], holes, 3)).toEqual([]);
+    expect(outsideHolds([{ startSeconds: 1, endSeconds: 9, durationSeconds: 8 }], holes, 3)).toEqual([{ startSeconds: 5, endSeconds: 9, durationSeconds: 4 }]);
+    expect(outsideHolds([{ startSeconds: 1, endSeconds: 9, durationSeconds: 8, peakMotion: 0.2 }], [], 3)).toEqual([{ startSeconds: 1, endSeconds: 9, durationSeconds: 8, peakMotion: 0.2 }]);
+  }, 120_000);
+
   it('VQA-05 a black opening is reported with the thumbnail warning; a preview of one scene is checked on its own', async () => {
     const { manifest } = await render('dark');
     const black = manifest!.videoQa!.issues.find((i) => i.rule === 'video.black')!;
@@ -225,4 +243,39 @@ describe('renders', () => {
     expect(issues[0]!.message).toContain('frame 38 of scene "hook" (1.27 s into the video) is not the same picture when the engine starts at it as in the full render: up to ');
     expect(manifest.videoQa!.seek!.frames[0]!.maxDiff).toBeGreaterThan(200);
   }, 120_000);
+
+  it('VQA-11 render_project qa: a gate set to fail fails the job with qa_failed and keeps the render for inspection; retry_job replaces it; warn overrides the server for one render', async () => {
+    const job = (await svc.renderProject('stuck', { qa: { video: 'fail' } })).job;
+    expect(job.params).toMatchObject({ qa: { video: 'fail' } });
+    const failed = await svc.jobs.waitFor(job.id, 120_000);
+    expect(failed.status).toBe('failed');
+    expect(failed.error).toMatchObject({ code: 'qa_failed' });
+    const runId = (failed.params as { runId: string }).runId;
+    expect(failed.error!.message).toContain(`its files are kept for inspection (get_render_output ${runId})`);
+    expect(failed.error!.message).toContain('a still that long reads as a frozen video');
+    // The render is there to inspect: the video, the poster, the manifest with the reason and the checks.
+    const kept = await svc.getRender(runId);
+    expect(kept.qaFailure!.failures).toEqual([expect.objectContaining({ gate: 'video', rule: 'video.freeze' })]);
+    expect(kept.files).toEqual(expect.arrayContaining(['final.mp4', 'poster.png', 'render-manifest.json']));
+    expect(kept.videoQa!.issues[0]).toMatchObject({ rule: 'video.freeze', severity: 'error' });
+    const manifest = (await svc.getRenderManifest(runId)) as { checks: Record<string, string>; qaFailure?: unknown };
+    expect(manifest.checks.freeze).toBe('fail');
+    expect((await svc.listRenders('stuck')).find((r) => r.renderId === runId)?.qaFailure).toBeDefined();
+    // retry_job keeps the run id: it renders again, the kept files make way, and the same gate fails it the same way.
+    const retried = await svc.jobs.waitFor((await svc.retryJob(failed.id)).id, 120_000);
+    expect(retried).toMatchObject({ status: 'failed', retryOf: failed.id, error: { code: 'qa_failed' } });
+    expect((await svc.jobLogs(retried.id)).join('\n')).toContain('its files are replaced by this render');
+    expect((await svc.getRender(runId)).qaFailure).toBeDefined();
+    // The server says fail; this render says warn: it is delivered, with the warning.
+    await svc.updateConfig({ 'render.qa.video': 'fail' });
+    try {
+      const warned = await svc.jobs.waitFor((await svc.renderProject('stuck', { qa: { mode: 'warn' } })).job.id, 120_000);
+      expect(warned.status, JSON.stringify(warned.error)).toBe('succeeded');
+      expect((await svc.getRender(warned.result!.renderId as string)).qaFailure).toBeUndefined();
+    } finally {
+      await svc.updateConfig({ 'render.qa.video': null });
+    }
+    // An unknown mode is refused before anything is queued.
+    await expect(svc.renderProject('stuck', { qa: { mode: 'report' } })).rejects.toMatchObject({ code: 'bad_request' });
+  }, 360_000);
 });

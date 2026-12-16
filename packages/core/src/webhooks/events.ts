@@ -36,7 +36,7 @@ export const EVENT_DESCRIPTIONS: Record<EventType, string> = {
   'render.failed': 'a render or preview failed: typed error code, message, stage and an excerpt of the engine log (terminal)',
   'render.cancelled': 'a render or preview was cancelled (terminal)',
   'render.timeout': 'a render or preview ran longer than render.timeoutSeconds and was stopped (terminal)',
-  'render.qa_failed': 'a render or preview was refused by an output quality gate (terminal; reserved for the QA gates of #294)',
+  'render.qa_failed': 'a render or preview missed a quality check set to fail (terminal; render.qa.video, render.audio.loudnessQa, render.audio.sfxMaskingQa or render_project qa); its files are kept for inspection',
   'render.blocked': 'a render was refused before it ran: the licence does not allow renders (moderation later); terminal',
   'licence.state_changed': 'the licence status changed (valid, grace, invalid, unlicensed)',
   'key.created': 'an API key was created (never the secret)',

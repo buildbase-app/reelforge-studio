@@ -1,9 +1,9 @@
 /**
- * Determinism (#311, D-150) with the real engines: the same project and settings give the same bytes.
+ * Determinism (#311, D-153) with the real engines: the same project and settings give the same bytes.
  *
  * DET-1 an MP4 with every engine available here (html, HyperFrames, Motion Canvas; Remotion when installed), music,
  * burned captions and crossfades, rendered twice: the same file, byte for byte. The html engine's frames used to
- * differ between runs (screenshots of a compositor frame that lagged; D-150), which broke hash checks and caching.
+ * differ between runs (screenshots of a compositor frame that lagged; D-153), which broke hash checks and caching.
  * DET-2 WebM: the same file twice (Matroska wrote random segment and track UIDs).
  * DET-3 render fan-out with chunks (Remotion only, the engine that renders frame ranges): two fanned-out renders are
  * the same file, and every frame on either side of a chunk boundary matches the single-worker render within H.264
@@ -106,7 +106,7 @@ afterAll(async () => {
   cleanup();
 });
 
-describe.runIf(hasBrowser)('determinism (#311, D-150)', () => {
+describe.runIf(hasBrowser)('determinism (#311, D-153)', () => {
   it('DET-1 the same project rendered twice is the same MP4, byte for byte (every engine here, music, burned captions, crossfades)', async () => {
     expect(engines).toEqual(expect.arrayContaining(['html', 'hyperframes', 'motion-canvas']));
     const scenes = engines.map((e, i) => scene(`s${i}`, e, 60, `Scene ${i + 1}`, i > 0));

@@ -41,7 +41,7 @@ describe('document builder', () => {
     const e = htmlEngine();
     expect(e.id).toBe('html');
     expect(e.acceptsSource).toBe(true);
-    expect(e.templates().map((t) => t.id)).toEqual(['html-title', 'html-layout']);
+    expect(e.templates().map((t) => t.id)).toEqual(['html-title', 'html-layout', 'lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid']);
   });
 });
 
@@ -125,7 +125,7 @@ describe.skipIf(!hasBrowser)('renderHtmlScene (needs RENDERWELD_CHROMIUM_PATH)',
     expect(b.yAvg).toBeGreaterThan(220);
   }, 120_000);
 
-  it('renders the same scene to the same bytes, run after run, also several at once (#311, D-150)', async () => {
+  it('renders the same scene to the same bytes, run after run, also several at once (#311, D-153)', async () => {
     // Screenshots used to show whatever the compositor drew last: under load a frame was sometimes still the one
     // before, so renders of one scene differed (PSNR about 49 dB). Frames come from HeadlessExperimental.beginFrame.
     const scene: RenderScene = { id: 'same', engine: 'html', template: 'html-title', durationFrames: 40, props: { headline: 'The same bytes', subline: 'every time', kicker: 'HTML' } };

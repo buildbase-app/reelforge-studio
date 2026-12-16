@@ -840,7 +840,7 @@ Engines say so in `capabilities()` (`EngineCapabilities.frameRanges`;
 Scenes of the other engines stay one unit each under `scenes+chunks`.
 
 Two fanned-out renders of the same project and settings are the same file, byte for byte; against one worker's
-render the pictures match within encoding noise, since each chunk is its own encode (D-150, DET-3 in
+render the pictures match within encoding noise, since each chunk is its own encode (D-153, DET-3 in
 `apps/server/test/determinism.e2e.test.ts`: 42 to 44 dB PSNR at the chunk boundaries).
 
 A chunk renders only its frames and is normalised like any unit: its own IDR

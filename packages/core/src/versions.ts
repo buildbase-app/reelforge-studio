@@ -59,7 +59,7 @@ export function chromiumSandbox(env: NodeJS.ProcessEnv = process.env): boolean {
 
 /**
  * Chromium switches for the engines that start Chromium and capture its frames themselves (html, Motion Canvas;
- * #311, D-150), so the same scene gives the same pixels on every run and on every host of one CPU architecture:
+ * #311, D-153), so the same scene gives the same pixels on every run and on every host of one CPU architecture:
  * software raster (no GPU or driver in the picture), no font hinting, the sRGB colour profile whatever the host's
  * display says, greyscale text antialiasing, and Skia's baseline CPU code instead of the paths it picks for the
  * host's CPU (no pixel change measured on the development host; that it removes a difference between CPUs is not
