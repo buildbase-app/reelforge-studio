@@ -238,10 +238,15 @@ RUN ln -s /opt/chrome-headless-shell/chrome-headless-shell /usr/local/bin/chrome
 # major version: a key covers one major version (D-142), so a release image accepts
 # only keys bought for these items. Required from 1.0.0 (the build fails without it);
 # put the new major's items here when the major version changes.
+# LICENCE_PUBLIC_KEYS (comma-separated `<kid>:<base64url Ed25519 public key>`) are the
+# keys offline licences (RWL1.…) may be signed with; fixed here so an operator cannot add
+# their own. Empty: this image refuses offline licences. Public keys only: the private key
+# stays with the seller (scripts/licence/).
 ARG RENDERWELD_EDITION=release
 ARG LICENCE_SERVER_URL=https://api.console.buildbase.app
 ARG LICENCE_ORG_ID=6b01478bb42d2c444e99fcd8
 ARG LICENCE_ITEM_IDS=
+ARG LICENCE_PUBLIC_KEYS=
 ARG RENDERWELD_VERSION=0.1.0
 ARG VCS_REF=unknown
 # The public image name the docker-compose.yml from `renderweld init` points at, with this
@@ -257,7 +262,7 @@ RUN set -e; \
     case "$RENDERWELD_EDITION" in release|dev) ;; *) echo "RENDERWELD_EDITION must be release or dev" >&2; exit 1 ;; esac; \
     if [ "$RENDERWELD_EDITION" = release ]; then \
       OFFICIAL_LICENCE_SERVER_URL=https://api.console.buildbase.app OFFICIAL_LICENCE_ORG_ID=6b01478bb42d2c444e99fcd8 \
-      node -e 'const e = process.env; const custom = e.LICENCE_SERVER_URL !== e.OFFICIAL_LICENCE_SERVER_URL || e.LICENCE_ORG_ID !== e.OFFICIAL_LICENCE_ORG_ID; process.stdout.write(JSON.stringify({ edition: "release", ...(custom ? { custom: true } : {}), version: e.RENDERWELD_VERSION, revision: e.VCS_REF, locked: { "licence.mode": "required", "licence.serverUrl": e.LICENCE_SERVER_URL, "licence.orgId": e.LICENCE_ORG_ID, "licence.itemIds": (e.LICENCE_ITEM_IDS || "").split(",").map((s) => s.trim()).filter(Boolean) } }, null, 2) + "\n")' \
+      node -e 'const e = process.env; const custom = e.LICENCE_SERVER_URL !== e.OFFICIAL_LICENCE_SERVER_URL || e.LICENCE_ORG_ID !== e.OFFICIAL_LICENCE_ORG_ID; process.stdout.write(JSON.stringify({ edition: "release", ...(custom ? { custom: true } : {}), version: e.RENDERWELD_VERSION, revision: e.VCS_REF, locked: { "licence.mode": "required", "licence.serverUrl": e.LICENCE_SERVER_URL, "licence.orgId": e.LICENCE_ORG_ID, "licence.itemIds": (e.LICENCE_ITEM_IDS || "").split(",").map((s) => s.trim()).filter(Boolean), "licence.publicKeys": (e.LICENCE_PUBLIC_KEYS || "").split(",").map((s) => s.trim()).filter(Boolean) } }, null, 2) + "\n")' \
         > /app/packages/core/build-info.json; \
     fi; \
     chmod -R a+rX,go-w /app; \

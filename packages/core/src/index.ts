@@ -40,6 +40,7 @@ export * from './secrets';
 export * from './import-v01';
 export * from './config/index';
 export * from './licence';
+export * from './licence-offline';
 export * from './telemetry';
 export * from './webhooks/index';
 export * from './limits';

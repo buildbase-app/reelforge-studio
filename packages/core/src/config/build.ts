@@ -48,7 +48,7 @@ export const DEV_BUILD: BuildInfo = Object.freeze({ edition: 'dev', locked: Obje
 export const BUILD_INFO_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../../build-info.json');
 
 /** Only start-up settings of the licence group may be fixed by a build. */
-export const LOCKABLE_SETTINGS: readonly string[] = ['licence.mode', 'licence.serverUrl', 'licence.orgId', 'licence.itemIds'];
+export const LOCKABLE_SETTINGS: readonly string[] = ['licence.mode', 'licence.serverUrl', 'licence.orgId', 'licence.itemIds', 'licence.publicKeys'];
 
 /** Settings every release build must fix (`licence.itemIds` only from 1.0.0, see parseBuildInfo). */
 const REQUIRED_LOCKS: readonly string[] = ['licence.mode', 'licence.serverUrl', 'licence.orgId'];
