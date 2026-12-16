@@ -44,12 +44,24 @@ description: Easing, durations in frames, staggering, springs and holds, so anim
   computed from frames (frames ÷ fps). `--rf-speed` is the theme's speed
   multiplier (`motionSpeed`); multiply durations by it if you honour it.
   `var(--rf-ease, <your curve>)` and `var(--rf-ease-exit, <your curve>)`
-  are the theme's easings when it sets them.
+  are the theme's easings when it sets them. A theme spring arrives as
+  `--rf-spring` (a `linear()` easing within 0.001 of the exact spring) and
+  `--rf-spring-duration` (when it has settled): use both together, only
+  on a transform (scale or position) that may overshoot, e.g.
+  `animation: pop var(--rf-spring-duration, .5s) var(--rf-spring, <your curve>)`.
+  Opacity and text reveals keep an ease.
 - Built-in templates have their own timing; change their pace with the
   theme's `motionSpeed`, not by stretching the scene. Rule 11's curves are
   the theme's `motion` tokens: `ease` (entrances and moves), `exitEase` and
   `spring` (`dampingRatio` 1 for no overshoot, `frequency` in Hz). The
-  templates that read them list `motion.*` in `list_templates`.
+  templates that read them list `motion.*` in `list_templates`; in the
+  html, hyperframes and layout templates the spring pops only accent bars
+  and the picture-in-picture inset.
+- Squash and stretch (rule 1) for playful and cartoon brands only, never
+  on interface elements, text or logos: `squashStretch(velocity)` from
+  `@renderweld/project-schema/motion` gives `scaleX`/`scaleY` that keep
+  the area (stretch 0.1 per size/s of speed, at most 30 %; `squash: true`
+  on the frames of an impact); feed it `springVelocity` for a spring.
 - Look at the motion before the final render: `preview_scene` renders one
   scene at low resolution.
 

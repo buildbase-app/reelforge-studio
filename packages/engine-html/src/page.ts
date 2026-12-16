@@ -75,7 +75,9 @@ export function buildDocument(opts: {
  * Built-in template "html-title": kicker, headline (words rise in one by
  * one), accent bar and subline, with an exit in the last 12%. The first
  * frame already shows the background shapes and a faint headline, so
- * thumbnails are never blank.
+ * thumbnails are never blank. With a theme spring (D-155) the accent bar
+ * pops in on it (--rf-spring over --rf-spring-duration); the words and
+ * fades keep their curves.
  *
  * Any size (#287): everything is in --rf-unit (1 % of the shorter side) and
  * sits inside the --rf-safe-* insets. The card is a flex column as tall as the
@@ -110,7 +112,7 @@ export function htmlTitle(props: HtmlTitleProps, durationSeconds: number, media:
 .rf-kicker{display:inline-block;font-size:calc(var(--rf-unit)*4);font-weight:700;letter-spacing:.12em;color:var(--rf-bg);background:var(--rf-accent);padding:.35em .7em;border-radius:calc(var(--rf-radius)*.4em);margin-bottom:calc(var(--rf-unit)*4);animation:rf-fade calc(.5s / var(--rf-speed)) var(--rf-ease,ease-out) both}
 .rf-card>h1{flex-shrink:1;min-height:0;width:100%;margin:0;font-size:calc(var(--rf-unit)*10.5);line-height:1.05;font-weight:var(--rf-heading-weight);letter-spacing:-.02em;color:var(--rf-text);overflow-wrap:normal}
 h1 span{display:inline-block;animation:rf-rise calc(.7s / var(--rf-speed)) var(--rf-ease,cubic-bezier(.16,1,.3,1)) both}
-.rf-bar{height:calc(var(--rf-unit)*1.4);background:var(--rf-accent);border-radius:999px;margin-top:calc(var(--rf-unit)*3.5);transform-origin:left center;animation:rf-bar calc(.8s / var(--rf-speed)) var(--rf-ease,cubic-bezier(.3,.8,.2,1)) calc(.25s / var(--rf-speed)) both;width:45%}
+.rf-bar{height:calc(var(--rf-unit)*1.4);background:var(--rf-accent);border-radius:999px;margin-top:calc(var(--rf-unit)*3.5);transform-origin:left center;animation:rf-bar calc(var(--rf-spring-duration,.8s) / var(--rf-speed)) var(--rf-spring,var(--rf-ease,cubic-bezier(.3,.8,.2,1))) calc(.25s / var(--rf-speed)) both;width:45%}
 p{margin:calc(var(--rf-unit)*4) 0 0;max-width:100%;text-wrap:pretty;font-size:calc(var(--rf-unit)*4.8);font-weight:500;color:var(--rf-muted);animation:rf-fade calc(.6s / var(--rf-speed)) var(--rf-ease,ease-out) calc(.5s / var(--rf-speed)) both}
 @keyframes rf-rise{from{opacity:.3;transform:translateY(.45em) scale(.94)}to{opacity:1;transform:none}}
 @keyframes rf-fade{from{opacity:0;transform:translateY(.6em)}to{opacity:1;transform:none}}
