@@ -152,7 +152,7 @@ export type BarChartProps = z.infer<typeof barChartProps>;
 export type LineChartProps = z.infer<typeof lineChartProps>;
 export type StatGridProps = z.infer<typeof statGridProps>;
 
-const TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight', 'motionSpeed'] as const satisfies readonly ThemeTokenName[];
+const TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight', 'motionSpeed', 'motion.ease', 'motion.exitEase'] as const satisfies readonly ThemeTokenName[];
 const MEDIA = ' Optional `media` (a background image or video) and `logo`.';
 
 export const COMPONENT_TEMPLATES = {
