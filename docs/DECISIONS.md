@@ -3610,3 +3610,36 @@ change); adjective tokens such as "snappy" (vague; a strict mode that rejects th
 *Not built:* the layout templates (remotion-, motion-canvas-, html-, hyperframes-layout) keep `LAYOUT_STYLE.motion`
 and do not read the tokens; html and hyperframes templates do not read `motion.spring` (CSS has no spring; a
 sampled `linear()` easing would be the way).
+
+### D-155 --- The theme spring in DOM engines: a sampled `linear()` easing, only on pop entrances
+
+**Status:** DECIDED (reversible), issue #311. Number assigned at merge. Builds what D-154 left out (html and
+hyperframes templates did not read `motion.spring`).\
+**Decision:** `springCss(config)` (`motion.ts`) turns the exact spring (`springAt`) into a CSS `linear()` easing and
+an animation duration. The duration is the settle time (`springSettle`: the last time the exact curve is more than
+0.0005 from 1, rounded up to whole milliseconds), so it is finite and the curve ends at exactly 1. Points are placed
+greedily so the easing is never more than 0.001 of the move from the exact spring (each segment checked at 32 points
+with a 20 % margin; tests check every allowed ζ and frequency at 20,000 points: worst 0.0008). A theme spring costs
+27 points (ζ ≥ 0.7) to 185 points (ζ 0.1), at most 3 kB of CSS. When a theme sets `motion.spring`, `motionCssVars`
+adds `--rf-spring` and `--rf-spring-duration` to the page root of every DOM engine (html, HyperFrames, Remotion
+layout pages). **Which entrances:** overshoot suits only transforms of shapes, never opacity (it clips at 1, so the
+fade would just end sooner), text reveals or anything that encodes data. So: the accent bar of html-title and the
+accent line of hyperframes-title (scaleX), and the picture-in-picture inset of the four layout templates (scale;
+its fade became a separate animation that keeps `motion.ease`). The motion-canvas-layout scene springs the inset
+with `springAt` from `layoutMotion(tokens).inset.spring`, so all four layout engines agree (inset pixels at the peak
+frame: html 55,237, Remotion 55,237, Motion Canvas 55,243). Each use is
+`var(--rf-spring-duration, <own duration>) var(--rf-spring, var(--rf-ease, <own curve>))`: a theme without a
+spring renders the same decoded frames as before (md5 of the frames of the six templates on `default` and
+`midnight`, and with an ease-only theme, measured against main). Not changed: words, kickers, sublines, cards and
+lower thirds (text and fades), and the component templates: their bars and lines draw values (`bar-chart`,
+`line-chart`, `numbered-steps`, the `big-number` roll), the `lower-third` bar is clipped by its plate, and their
+entrances are squeezed to fit short scenes (`timeScale`), which a spring's own duration does not allow. The
+decorative rules of `big-number` and `stat-grid` could take it later.
+**Squash and stretch:** `squashStretch(velocity, { gain, max, axis, squash })` gives scaleX and scaleY whose product
+is 1 (area kept exactly), stretched along the motion by speed and clamped (default 0.1 per size/s, at most 30 %);
+`springVelocity` is the spring's exact speed to feed it. It is a primitive for template authors; no built-in
+template uses it.
+*Rejected:* scaling the template's own duration onto the spring curve (it would change the spring's frequency);
+a fixed number of evenly spaced points (several times more points for the same error); applying the spring to
+opacity-and-transform keyframes as they were (the fade would be cut short by the overshoot); shortening a slow spring
+to fit a short scene (it would no longer be the theme's spring: a slow spring simply settles later).

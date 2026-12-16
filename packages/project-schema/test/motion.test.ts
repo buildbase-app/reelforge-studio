@@ -21,13 +21,33 @@ import {
   spring,
   springAt,
   springParams,
+  springCss,
   springPhysics,
   springRatio,
+  springSettle,
+  springVelocity,
+  squashStretch,
   stagger,
   type SpringConfig,
 } from '../src/motion';
 
 const grid = (n: number, f: (t: number) => number) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+
+/** The CSS `linear()` easing function (stops with one position each, as springCss writes them), as a function of progress. */
+function linearCss(css: string): (u: number) => number {
+  const stops = css.slice('linear('.length, -1).split(',').map((p, i, all) => {
+    const [y, at] = p.split(' ');
+    return [at ? Number.parseFloat(at) / 100 : i === 0 ? 0 : i === all.length - 1 ? 1 : Number.NaN, Number(y)] as const;
+  });
+  return (u) => {
+    for (let i = 1; i < stops.length; i++) {
+      const [u0, y0] = stops[i - 1]!;
+      const [u1, y1] = stops[i]!;
+      if (u <= u1) return y0 + ((y1 - y0) * (u - u0)) / (u1 - u0);
+    }
+    return stops.at(-1)![1];
+  };
+}
 
 describe('motion primitives (#311)', () => {
   it('easings: end points and known values', () => {
@@ -164,6 +184,77 @@ describe('motion primitives (#311)', () => {
   });
 });
 
+describe('springs for DOM engines and squash and stretch (#311, D-155)', () => {
+  const springs: SpringConfig[] = [0.1, 0.25, 0.4, 0.5, 0.7, 0.9, 0.999, 1, 1.5, 4].flatMap((dampingRatio) => [0.1, 1.5, 10].map((frequency) => ({ dampingRatio, frequency })));
+
+  it('springCss: a linear() easing within 0.001 of the exact spring, ending at exactly 1 once it has settled', () => {
+    for (const c of [...springs, { stiffness: 170, damping: 26 }, { dampingRatio: 0.5, frequency: 2, velocity: 6 }]) {
+      const { easing: css, duration } = springCss(c);
+      expect(css, JSON.stringify(c)).toMatch(/^linear\(0,(-?[\d.]+ [\d.]+%,)+1\)$/);
+      expect(Math.round(duration * 1000)).toBe(duration * 1000);
+      // The animation ends when the spring has stayed within 0.0005 of 1 (the default epsilon).
+      expect(duration).toBeGreaterThanOrEqual(springSettle(c));
+      for (let t = duration; t < duration * 3; t += duration / 97) expect(Math.abs(springAt(t, c) - 1), JSON.stringify(c)).toBeLessThanOrEqual(5e-4);
+      const curve = linearCss(css);
+      let worst = 0;
+      for (let i = 0; i <= 20000; i++) worst = Math.max(worst, Math.abs(curve(i / 20000) - springAt((i / 20000) * duration, c)));
+      expect(worst, JSON.stringify(c)).toBeLessThanOrEqual(1e-3);
+      expect(curve(0)).toBe(0);
+      expect(curve(1)).toBe(1);
+    }
+    // A tighter tolerance takes more points; every theme spring stays short enough to inline (ζ 0.1: 185 points, 3 kB).
+    const loose = springCss({ dampingRatio: 0.5, frequency: 2 });
+    const tight = springCss({ dampingRatio: 0.5, frequency: 2 }, { tolerance: 1e-4 });
+    expect(tight.easing.split(',').length).toBeGreaterThan(loose.easing.split(',').length * 2);
+    for (const c of springs) expect(springCss(c).easing.length).toBeLessThan(4000);
+    // Overshoot of an underdamped spring is e^(-πζ/√(1-ζ²)), and the CSS curve shows it.
+    const peak = Math.max(...grid(4000, linearCss(springCss({ dampingRatio: 0.5, frequency: 2 }).easing)));
+    expect(peak - 1).toBeCloseTo(Math.exp((-Math.PI * 0.5) / Math.sqrt(0.75)), 2);
+  });
+
+  it('settle time falls as damping rises to about 0.8, then grows (overdamped springs creep)', () => {
+    const at = (z: number) => springSettle({ dampingRatio: z, frequency: 1 });
+    const bouncy = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map(at);
+    const slow = [0.9, 1, 1.2, 1.5, 2, 3, 4].map(at);
+    for (let i = 1; i < bouncy.length; i++) expect(bouncy[i]).toBeLessThan(bouncy[i - 1]!);
+    for (let i = 1; i < slow.length; i++) expect(slow[i]).toBeGreaterThan(slow[i - 1]!);
+    // Twice the frequency settles in half the time; a looser epsilon settles sooner.
+    expect(springSettle({ dampingRatio: 0.5, frequency: 2 })).toBeCloseTo(at(0.5) / 2, 3);
+    expect(springSettle({ dampingRatio: 0.5, frequency: 1 }, 0.01)).toBeLessThan(at(0.5));
+    // Critically damped from rest: 1 - e^(-wt)(1 + wt) = 1 - epsilon.
+    const t = springSettle({ dampingRatio: 1, frequency: 1 }, 1e-3);
+    expect(Math.exp(-2 * Math.PI * t) * (1 + 2 * Math.PI * t)).toBeCloseTo(1e-3, 6);
+  });
+
+  it('springVelocity is the derivative of springAt', () => {
+    for (const c of [...springs, { dampingRatio: 0.3, frequency: 1, velocity: -4 }, { dampingRatio: 1, frequency: 2, velocity: 3 }, { dampingRatio: 2, frequency: 1, velocity: 1 }] as SpringConfig[]) {
+      expect(springVelocity(0, c)).toBe(0);
+      const { omega } = springParams(c);
+      for (const t of [0.01, 0.1, 0.4, 1.3].map((k) => k * (2 * Math.PI / omega))) {
+        const h = 1e-6 / omega;
+        expect(springVelocity(t, c), JSON.stringify(c)).toBeCloseTo((springAt(t + h, c) - springAt(t - h, c)) / (2 * h), 3);
+      }
+    }
+  });
+
+  it('squashStretch keeps the area, stretches along the motion by speed and clamps', () => {
+    expect(squashStretch(0)).toEqual({ scaleX: 1, scaleY: 1 });
+    for (const v of [0.5, 1, 2, -2, 10, 100]) {
+      for (const o of [{}, { axis: 'x' as const }, { squash: true }, { gain: 0.3, max: 0.5 }]) {
+        const s = squashStretch(v, o);
+        expect(s.scaleX * s.scaleY).toBeCloseTo(1, 12);
+      }
+    }
+    expect(squashStretch(2).scaleY).toBeCloseTo(1.2, 12); // gain 0.1 per size/s along y
+    expect(squashStretch(-2)).toEqual(squashStretch(2));
+    expect(squashStretch(2, { axis: 'x' }).scaleX).toBeCloseTo(1.2, 12);
+    expect(squashStretch(2, { squash: true }).scaleY).toBeCloseTo(1 / 1.2, 12);
+    expect(squashStretch(50).scaleY).toBeCloseTo(1.3, 12); // clamped at max 0.3
+    expect(squashStretch(50, { max: 0.1 }).scaleY).toBeCloseTo(1.1, 12);
+    expect(squashStretch(1).scaleY).toBeLessThan(squashStretch(2).scaleY);
+  });
+});
+
 describe('theme motion tokens (#311)', () => {
   const base = BUILTIN_THEMES[0]!.tokens;
 
@@ -195,12 +286,22 @@ describe('theme motion tokens (#311)', () => {
     const css = domThemeCss({ ...base, motion: { ease: 'out-expo', exitEase: [0.42, 0, 1, 1] } }, { width: 1080, height: 1920 }, 3);
     expect(css).toContain('--rf-ease:cubic-bezier(0.16,1,0.3,1);');
     expect(css).toContain('--rf-ease-exit:cubic-bezier(0.42,0,1,1);');
+    expect(css).not.toContain('--rf-spring');
+  });
+
+  it('a spring reaches DOM scenes as --rf-spring (a linear() easing) and --rf-spring-duration (D-155)', () => {
+    const spring = { dampingRatio: 0.5, frequency: 2 };
+    const { easing: css, duration } = springCss(spring);
+    expect(motionCssVars({ spring })).toBe(`--rf-spring:${css};--rf-spring-duration:${duration}s;`);
+    expect(motionCssVars({ ease: 'out-expo', spring })).toBe(`--rf-ease:cubic-bezier(0.16,1,0.3,1);--rf-spring:${css};--rf-spring-duration:${duration}s;`);
+    expect(domThemeCss({ ...base, motion: { spring } }, { width: 1080, height: 1920 }, 3)).toContain(`--rf-spring:${css};--rf-spring-duration:${duration}s;`);
   });
 
   it('the animating templates list the motion tokens they read', () => {
     expect(TEMPLATES['kinetic-title'].themeTokens).toEqual(expect.arrayContaining(['motion.ease', 'motion.exitEase', 'motion.spring']));
-    expect(TEMPLATES['html-title'].themeTokens).toEqual(expect.arrayContaining(['motion.ease', 'motion.exitEase', 'motionSpeed']));
-    expect(TEMPLATES['hyperframes-title'].themeTokens).toEqual(expect.arrayContaining(['motion.ease', 'motion.exitEase']));
+    expect(TEMPLATES['html-title'].themeTokens).toEqual(expect.arrayContaining(['motion.ease', 'motion.exitEase', 'motion.spring', 'motionSpeed']));
+    expect(TEMPLATES['hyperframes-title'].themeTokens).toEqual(expect.arrayContaining(['motion.ease', 'motion.exitEase', 'motion.spring']));
+    for (const id of ['html-layout', 'hyperframes-layout', 'remotion-layout', 'motion-canvas-layout'] as const) expect(TEMPLATES[id].themeTokens, id).toContain('motion.spring');
     expect(TEMPLATES['animated-explainer'].themeTokens).toEqual(expect.arrayContaining(['motion.ease']));
   });
 });

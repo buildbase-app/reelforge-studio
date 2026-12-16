@@ -58,6 +58,11 @@ const bez = (e: readonly number[]) => `cubic-bezier(${e.join(',')})`;
 /** An entrance or exit curve that the theme motion tokens replace (D-154, #946); the template's own is the fallback, as in layoutMotion(). */
 const enter = (e: readonly number[]) => `var(--rf-ease,${bez(e)})`;
 const leave = (e: readonly number[]) => `var(--rf-ease-exit,${bez(e)})`;
+/**
+ * A "pop" (scale) entrance: the theme spring when it sets one (--rf-spring, a linear() easing over its settle time
+ * --rf-spring-duration, D-155), else the entrance curve. Only transforms take it: opacity never overshoots.
+ */
+const pop = (a: { duration: number; ease: readonly number[] }) => `var(--rf-spring-duration,${a.duration}s) var(--rf-spring,${enter(a.ease)})`;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
@@ -139,7 +144,7 @@ export function layoutSceneDom(o: LayoutDomOptions): LayoutDom {
     `.rfl-pane{position:absolute;overflow:hidden;background:var(--rf-surface)}` +
     `.rfl-pic{position:absolute;inset:0;width:100%;height:100%;display:block}` +
     (inset
-      ? `.rfl-inset{border-radius:${px(S.inset.radius * u)};outline:${px(S.inset.outline * u)} solid var(--rf-bg);animation:rfl-pop ${M.inset.duration}s ${enter(M.inset.ease)} ${M.inset.delay}s both}`
+      ? `.rfl-inset{border-radius:${px(S.inset.radius * u)};outline:${px(S.inset.outline * u)} solid var(--rf-bg);animation:rfl-pop ${pop(M.inset)} ${M.inset.delay}s both,rfl-fade ${M.inset.duration}s ${enter(M.inset.ease)} ${M.inset.delay}s both}`
       : '') +
     `.rfl-text{position:absolute;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:${px(S.textGap * u)}}` +
     `.rfl-text.rfl-top{justify-content:flex-start}` +
@@ -152,7 +157,8 @@ export function layoutSceneDom(o: LayoutDomOptions): LayoutDom {
     `.rfl-card>p{margin:0;font-size:${S.card.bodyEm}em;line-height:${S.card.bodyLineHeight};color:var(--rf-muted);text-wrap:pretty}` +
     `.rfl-card>h2+p{margin-top:${S.card.bodyGapEm}em}` +
     `@keyframes rfl-in{from{opacity:0;transform:translateY(${px(M.card.rise * u)})}to{opacity:1;transform:none}}` +
-    `@keyframes rfl-pop{from{opacity:0;transform:scale(${M.inset.from})}to{opacity:1;transform:none}}` +
+    `@keyframes rfl-pop{from{transform:scale(${M.inset.from})}to{transform:none}}` +
+    `@keyframes rfl-fade{from{opacity:0}to{opacity:1}}` +
     `@keyframes rfl-out{to{opacity:0}}` +
     lt.css;
   return { html, css, layout };
