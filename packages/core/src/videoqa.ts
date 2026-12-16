@@ -103,6 +103,8 @@ export interface VideoQaManifest {
   seek?: { grid: number; maxDiff: number; frames: SeekResult[] };
   /** The text overflow check: text cut by the frame edge, by a clipping box, or running out of its own box. */
   text?: TextQaManifest;
+  /** Scenes marked `qa.hold` (#294): their stills are measured (`freezes`, `motion.lows`) but not reported as issues. */
+  holds?: string[];
   issues: VideoQaIssue[];
 }
 
@@ -170,6 +172,27 @@ export function lowMotionOutsideFreezes(lows: MotionStretch[], freezes: VideoInt
       });
     }
     for (const [a, b] of pieces) if (b - a >= lowSeconds - 1e-6) out.push({ startSeconds: r3(a), endSeconds: r3(b), durationSeconds: r3(b - a), peakMotion: low.peakMotion });
+  }
+  return out;
+}
+
+/**
+ * What is left of each stretch outside `holes` (the scenes marked `qa.hold`, #294), kept when still at least
+ * `minSeconds` long: a deliberate still is not reported as frozen or as barely moving.
+ */
+export function outsideHolds<T extends { startSeconds: number; endSeconds: number; durationSeconds: number }>(items: T[], holes: ReadonlyArray<{ start: number; end: number }>, minSeconds: number): T[] {
+  if (!holes.length) return items;
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  const out: T[] = [];
+  for (const item of items) {
+    let pieces: Array<[number, number]> = [[item.startSeconds, item.endSeconds]];
+    for (const h of holes) {
+      pieces = pieces.flatMap(([a, b]): Array<[number, number]> => {
+        if (h.end <= a || h.start >= b) return [[a, b]];
+        return [...(h.start > a ? [[a, h.start] as [number, number]] : []), ...(h.end < b ? [[h.end, b] as [number, number]] : [])];
+      });
+    }
+    for (const [a, b] of pieces) if (b - a >= minSeconds - 1e-6) out.push({ ...item, startSeconds: r3(a), endSeconds: r3(b), durationSeconds: r3(b - a) });
   }
   return out;
 }

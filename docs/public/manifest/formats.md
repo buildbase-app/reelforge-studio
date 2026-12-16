@@ -448,15 +448,16 @@ and in `get_render_output` / `GET /v1/renders/:id`:
   `flashes`, in seconds), `motion` (motion energy for each second, the
   low-motion stretches and, with `output.loop`, the loop seam), `seek` (each
   frame checked, with its scene, its difference or the error that stopped it)
-  and one issue per stretch. Each issue names the scenes it overlaps and what to change. A
+  and one issue per stretch. `holds` lists the scenes marked `qa: { hold: true }`:
+  their stretches are measured but not reported. Each issue names the scenes it overlaps and what to change. A
   black opening also says that platforms will show a black thumbnail.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `render.qa.video` | `warn` | `warn` records the issues; `fail` fails the render with them; `off` skips the pass |
-| `render.qa.freezeSeconds` | `3` | A picture that doesn't change for this long is reported (0.5 to 3600). Raise it for slides or other deliberate holds |
+| `render.qa.freezeSeconds` | `3` | A picture that doesn't change for this long is reported (0.5 to 3600). For one deliberate still (a slide, a held end card), mark its scene `qa: { hold: true }` instead |
 | `render.qa.blackSeconds` | `0.5` | Black lasting this long is reported (0.1 to 3600); a fade through black is shorter |
-| `render.qa.lowMotionSeconds` | `3` | A picture that barely moves for this long is reported (0 turns the report off; motion is still measured) |
+| `render.qa.lowMotionSeconds` | `3` | A picture that barely moves for this long is reported (0 turns the report off; motion is still measured). Not inside a scene marked `qa: { hold: true }` |
 | `render.qa.seekFrames` | `2` | Frames of each render rendered again on their own and compared with the video (0 to 20; 0 turns the seek check off) |
 | `render.qa.motionFloor` | `0.4` | A frame that differs from the picture a second before by less than this, in 8-bit luma levels on the motion grid, counts as barely moving (0.05 to 20) |
 

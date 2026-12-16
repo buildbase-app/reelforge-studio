@@ -49,6 +49,16 @@ The 1 LU tolerance is Apple's figure. For `broadcast-ebu`, EBU R 128 allows plus
 target "is not achievable practically", so broadcast masters should land on -23.0. The limiter aims 0.5 dB under the
 ceiling to leave room for the encoder's overshoot (Studio default, D-116).
 
+## Silence
+
+Measured on the final file after the encode, when the mix has music or a voice (FFmpeg `silencedetect`). A track of
+sound effects alone is not checked: the gaps between them are the design. Results are in `audio.silence` and
+`audio.qa`. Always a warning, never a failure: a pause can be deliberate.
+
+| Rule | Threshold | Source | Checked |
+| --- | --- | --- | --- |
+| `audio.silence` | under -60 dB on every channel for 2 s or more | FFmpeg's `silencedetect` defaults ("default 0.001", an amplitude of -60 dB, and "default 2" seconds), read with `ffmpeg -h filter=silencedetect` on FFmpeg 6.1.1 and 5.1.9. Studio default to use them: 2 s of digital silence under a voice or music reads as a dropout. No published standard sets one | 2026-12-16 |
+
 ## A/V sync
 
 Checked on every render with sound (`checks.avSync`). On a miss: the render fails.
@@ -66,11 +76,11 @@ Every finished render and preview is decoded once more (#294). Results: `checks.
 
 | Rule | Threshold | Setting | Source | Checked |
 | --- | --- | --- | --- | --- |
-| `video.freeze` | a picture unchanged for 3 s or more; noise tolerance -60 dB | `render.qa.freezeSeconds` | Studio default for the duration: a still held that long reads as a stuck video. FFmpeg's `freezedetect` defaults to 2 s, which flags ordinary holds on a title. The -60 dB tolerance is FFmpeg's default ("default 0.001"), read with `ffmpeg -h filter=freezedetect` on FFmpeg 6.1.1 | 2026-11-25 |
+| `video.freeze` | a picture unchanged for 3 s or more; noise tolerance -60 dB | `render.qa.freezeSeconds` | Studio default for the duration: a still held that long reads as a stuck video. FFmpeg's `freezedetect` defaults to 2 s, which flags ordinary holds on a title. The -60 dB tolerance is FFmpeg's default ("default 0.001"), read with `ffmpeg -h filter=freezedetect` on FFmpeg 6.1.1. Not reported inside a scene marked `qa: { hold: true }` (a deliberate still); the stretch is still measured | 2026-11-25 |
 | `video.black` | black for 0.5 s or more; a pixel at or under 10 % luma is black, a picture when 98 % of it is | `render.qa.blackSeconds` | Studio default for the duration: a fade through black is shorter. FFmpeg's `blackdetect` defaults to 2 s, which misses a late first element. The pixel and picture levels are FFmpeg's defaults ("default 0.1", "default 0.98"), read with `ffmpeg -h filter=blackdetect` on FFmpeg 6.1.1 | 2026-11-25 |
 | `video.flash (sustained)` | at least 4 transitions (two flashes) in every one-second window for 5 s or more | fixed | EA IRIS README: an extended flash failure is "between 2-3 flashes per second in any given 5 consecutive seconds" (https://github.com/electronicarts/IRIS). Not a WCAG criterion; IRIS's own rule, and IRIS does not claim to certify compliance | 2026-11-25 |
 | `video.flash` | more than 6 transitions (three flashes) in any one second; a transition is a change of at least 0.1 in relative luminance with the darker side below 0.80; saturated red (R/(R+G+B) at least 0.8) changes by more than 20 in (R-G-B) x 320; only flashing over 25 % of the picture counts | fixed | WCAG 2.2 SC 2.3.1 and its glossary: "no more than three general flashes and / or no more than three red flashes within any one-second period", a general flash is "a pair of opposing changes in relative luminance of 10% or more", "where the relative luminance of the darker image is below 0.80", "(25% of any 10 degree visual field on the screen)" (https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html). The red measure is WCAG 2.0's working definition, Note 3: "R/(R+ G + B) >= 0.8, and the change in the value of (R-G-B)x320 is > 20" (https://www.w3.org/TR/UNDERSTANDING-WCAG20/seizure-does-not-violate.html) | 2026-11-25 |
-| `video.motion` | no frame differs from the picture a second before by 0.4 or more for 3 s or more (mean change of a 32 x 32 luma grid, 8-bit levels); stretches already frozen are left out | `render.qa.lowMotionSeconds`, `render.qa.motionFloor` | Studio default, measured on 1080 x 1920 H.264 with FFmpeg 6.1.1 (local sandbox): heavy grain on a still 0.31, a blinking cursor 0.14, text drifting at 20 px/s 0.63. The floor sits just above the grain. No published standard sets one | 2026-11-26 |
+| `video.motion` | no frame differs from the picture a second before by 0.4 or more for 3 s or more (mean change of a 32 x 32 luma grid, 8-bit levels); stretches already frozen are left out | `render.qa.lowMotionSeconds`, `render.qa.motionFloor` | Studio default, measured on 1080 x 1920 H.264 with FFmpeg 6.1.1 (local sandbox): heavy grain on a still 0.31, a blinking cursor 0.14, text drifting at 20 px/s 0.63. The floor sits just above the grain. No published standard sets one. Not reported inside a scene marked `qa: { hold: true }` | 2026-11-26 |
 | `video.loop` | for a project with `output.loop`: the change from the last frame back to the first is over 0.5 levels and over 2 times the 95th percentile of the video's own frame-to-frame change (32 x 32 luma grid) | fixed | Studio default: a seam below 0.5 levels is not visible, and one within twice the video's ordinary motion reads as part of it. No published standard sets one | 2026-11-26 |
 | `video.seek` | 2 frames of each render (from scenes whose engine renders frame ranges), rendered again on their own, differ from the same frames of the video by more than 24 levels in any cell of a 64 x 64 luma grid | `render.qa.seekFrames` | Studio default, measured with Remotion's kinetic-title on FFmpeg 6.1.1 (local sandbox): the same frame differs by at most 3 levels at 1080 x 1920 and 10 at 320 x 568 (encoding noise); a frame that moves, by 16 to 71. No published standard sets one | 2026-11-26 |
 
@@ -108,5 +118,6 @@ are guidance in the skills, not a gate:
 
 - text contrast at least 4.5:1 (WCAG 2.2 SC 1.4.3);
 - a picture-to-sound offset inside the BT.1359-1 range within a scene, not only at the file's start;
-- voice-over at most 160 words a minute, motion, camera and physics rules, and text overflow in the final file
-  (#294).
+- voice-over at most 160 words a minute, and motion, camera and physics rules;
+- text overflow in Remotion and Motion Canvas scenes, which draw text without a DOM page to measure (`video.text`
+  checks html and HyperFrames scenes; the built-in templates fit their text by construction, D-108).

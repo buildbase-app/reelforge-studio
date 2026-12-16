@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BLACK_DETECT, FLASH_RULES, FREEZE_NOISE_DB, MOTION_GRID, SEAM_MIN, SEAM_RATIO, SEEK_GRID, SEEK_MAX_DIFF } from '@renderweld/media-pipeline';
+import { BLACK_DETECT, FLASH_RULES, FREEZE_NOISE_DB, MOTION_GRID, SEAM_MIN, SEAM_RATIO, SEEK_GRID, SEEK_MAX_DIFF, SILENCE_DETECT } from '@renderweld/media-pipeline';
 import { CAPTION_RULES, DUCKING_DEFAULTS, LOUDNESS_TARGETS, SAFE_AREA_SPEC, parseProject, resolveCaptions } from '@renderweld/project-schema';
 import { SETTINGS_BY_KEY, captionSafeArea } from '../src/index';
 
@@ -64,6 +64,7 @@ describe('docs/QA.md matches the code', () => {
     }
     expect(doc).toContain(`render.audio.loudnessQa`);
     expect(SETTINGS_BY_KEY.get('render.audio.loudnessQa')).toBeDefined();
+    expect(row('audio.silence')).toContain(`under ${SILENCE_DETECT.noiseDb} dB on every channel for ${SILENCE_DETECT.minSeconds} s or more`);
   });
 
   it('QAD-04 picture: the settings\' defaults, FFmpeg\'s levels, the flash rules and the motion, loop and seek limits', () => {

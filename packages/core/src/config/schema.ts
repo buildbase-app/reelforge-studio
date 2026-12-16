@@ -1197,7 +1197,7 @@ export const ConfigSchema = z.object({
         env: 'RENDERWELD_RENDER_QA_FREEZE_SECONDS',
         default: 3,
         description:
-          'A picture that does not change for this long (seconds, 0.5 to 3600) is reported as frozen: viewers read a still that long as a stuck video. Raise it for deliberate holds such as slides.',
+          'A picture that does not change for this long (seconds, 0.5 to 3600) is reported as frozen: viewers read a still that long as a stuck video. A scene marked `qa: { hold: true }` in the manifest is a deliberate still (a slide, a held end card) and is not reported; raise this for every scene at once.',
       }),
       blackSeconds: setting(z.number().min(0.1).max(3600), {
         kind: 'number',
@@ -1213,7 +1213,7 @@ export const ConfigSchema = z.object({
         env: 'RENDERWELD_RENDER_QA_LOW_MOTION_SECONDS',
         default: 3,
         description:
-          'Pictures that barely move for this long (seconds, 0 to 3600; 0: not reported) are reported as `video.motion`: no frame differs from the picture a second before by `render.qa.motionFloor` or more, so the video reads as stuck though it is not a perfect still (grain, a blinking cursor, a crawl too slow to see). Stretches already reported as frozen are left out. Motion energy per second is recorded in `videoQa.motion` either way.',
+          'Pictures that barely move for this long (seconds, 0 to 3600; 0: not reported) are reported as `video.motion`: no frame differs from the picture a second before by `render.qa.motionFloor` or more, so the video reads as stuck though it is not a perfect still (grain, a blinking cursor, a crawl too slow to see). Stretches already reported as frozen, and scenes marked `qa: { hold: true }` in the manifest, are left out. Motion energy per second is recorded in `videoQa.motion` either way.',
       }),
       motionFloor: setting(z.number().min(0.05).max(20), {
         kind: 'number',

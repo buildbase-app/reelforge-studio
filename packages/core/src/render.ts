@@ -43,7 +43,7 @@ import {
 } from '@renderweld/project-schema';
 import { audioChecks, audioPass, resolveAudioPlan, verifyAudio, type AudioDefaults } from './audio';
 import { captionPass } from './captions';
-import { VIDEO_QA_DEFAULTS, lowMotionOutsideFreezes, sceneTimes, seekSamples, textCheckOn, textQa, videoQaIssues, type SeekResult, type VideoQaIssue, type VideoQaManifest, type VideoQaSettings } from './videoqa';
+import { VIDEO_QA_DEFAULTS, lowMotionOutsideFreezes, outsideHolds, sceneTimes, seekSamples, textCheckOn, textQa, videoQaIssues, type SeekResult, type VideoQaIssue, type VideoQaManifest, type VideoQaSettings } from './videoqa';
 import { writeJsonAtomic } from './fsutil';
 import { CONTACT_SHEET_DEFAULTS, CONTACT_SHEET_FILE, framesImageWithinBudget, planContactSheet, sceneSpans, type ContactSheetManifest, type ContactSheetSettings } from './frames';
 import { MP4_SPEC, checkFormatOutput, isAudioOnly, packageFormat, planFor } from './output-formats';
@@ -531,9 +531,20 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     const seeks = input.kind === 'render' && !spec.alpha && seekFrames > 0 ? await ffmpegSpan('seek check', () => checkSeek({ input, clips, output, tmp, video: finalTmp, count: seekFrames })) : undefined;
     // Text overflow (#386): the samples the DOM engines took while rendering, joined into runs on the timeline.
     const text = textCheckOn(qa) ? textQa(clips, fpsValue(output.fps), qa.textSeconds ?? VIDEO_QA_DEFAULTS.textSeconds) : undefined;
+    // Deliberate stills (scene qa.hold, #294): measured, but neither frozen nor barely-moving pictures there are issues.
+    const times = sceneTimes(clips, fpsValue(output.fps));
+    const holdIds = new Set(project.scenes.filter((s) => s.qa?.hold).map((s) => s.id));
+    const holes = times.filter((t) => holdIds.has(t.sceneId));
     const issues = videoQaIssues(
-      { ...measured, lows, loop: measured.motion?.loop, ...(seeks ? { seeks } : {}), ...(text ? { texts: text.runs } : {}) },
-      sceneTimes(clips, fpsValue(output.fps)),
+      {
+        ...measured,
+        freezes: outsideHolds(measured.freezes, holes, qa.freezeSeconds),
+        lows: outsideHolds(lows, holes, lowMotionSeconds),
+        loop: measured.motion?.loop,
+        ...(seeks ? { seeks } : {}),
+        ...(text ? { texts: text.runs } : {}),
+      },
+      times,
       qa.video === 'fail' ? 'error' : 'warning'
     );
     for (const i of issues) log(`picture qa (${i.severity}): ${i.message}`);
@@ -549,6 +560,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
         : {}),
       ...(seeks?.length ? { seek: { grid: SEEK_GRID, maxDiff: SEEK_MAX_DIFF, frames: seeks } } : {}),
       ...(text ? { text } : {}),
+      ...(holes.length ? { holds: holes.map((h) => h.sceneId) } : {}),
       issues,
     };
   }
@@ -634,7 +646,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
   // and masked sound effects (render.audio.sfxMaskingQa).
   // Formats without audio (GIF, PNG sequence) and muted renders without a track skip both; audio-only files have no
   // video to be in sync with, so only their loudness is checked.
-  const audioQa = await ffmpegSpan('ffmpeg audio check', () => verifyAudio(tools, outputTmp, fpsValue(output.fps), audio.manifest, audioPlan.qa, signal, { sync: !audioOnly, sfxQa: audioPlan.sfxQa }));
+  const audioQa = await ffmpegSpan('ffmpeg audio check', () => verifyAudio(tools, outputTmp, fpsValue(output.fps), audio.manifest, audioPlan.qa, signal, { sync: !audioOnly, sfxQa: audioPlan.sfxQa, durationSeconds: info.durationSeconds }));
   problems.push(...audioQa.syncProblems, ...audioQa.failures);
   if (problems.length) throw new PipelineError('validate:output', problems.join('; '));
   for (const issue of audioQa.manifest.qa?.issues ?? []) log(`audio qa (${issue.severity}): ${issue.message}`);
