@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
+import { builtinIcons } from '@renderweld/core';
 import { COMPONENT_TEMPLATES, builtinTheme, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
 import { chromium } from 'playwright-core';
 import { HTML_COMPONENTS, buildDocument, htmlEngine, niceTicks, odometer, renderHtmlScene, type DigitColumn } from '../src/index';
@@ -59,6 +60,7 @@ describe('builders', () => {
       HTML_COMPONENTS.countdown!({ from: 2, caption: bad, label: '<img src=x>' }, ctx),
       HTML_COMPONENTS['before-after']!({ title: bad, before: { label: '<img src=x>', text: bad }, after: { text: bad } }, ctx),
       HTML_COMPONENTS['cta-end-card']!({ headline: bad, action: bad }, ctx),
+      HTML_COMPONENTS['icon-row']!({ title: bad, items: [{ icon: 'rocket', label: bad }, { icon: 'timer', label: 'b' }] }, ctx),
     ];
     for (const d of doms) {
       expect(d.html).not.toMatch(/<img|<b>|<i>/);
@@ -194,6 +196,45 @@ describe('countdown, before-after, cta-end-card', () => {
     const dom = HTML_COMPONENTS['cta-end-card']!(p, { ...ctx, media: { image: (id) => (id === 'brand' ? 'mark-url' : undefined) } });
     expect(dom.html).toContain('<img class="rfc-cta-mark" src="mark-url" alt="" style="height:calc(var(--rf-unit)*20)">');
     expect(dom.css.match(/var\(--rf-accent\)/g)).toHaveLength(1);
+  });
+});
+
+describe('icon-row', () => {
+  const p = COMPONENT_TEMPLATES['icon-row'].examples[0];
+  const mode = (n: number, width: number, height: number) => {
+    const items = Array.from({ length: n }, (_, i) => ({ icon: 'rocket', label: `Item ${i}` }));
+    const html = HTML_COMPONENTS['icon-row']!({ items }, { ...ctx, width, height }).html;
+    return [/rfc-ir-list rfc-ir-(\w+)/.exec(html)![1], /--rfc-cols:(\d)/.exec(html)![1]].join(' ');
+  };
+
+  it('reflows by frame shape: one row on wide frames, a grid on square, a list with the icon beside its label on tall', () => {
+    expect([2, 4, 5, 6].map((n) => mode(n, 1920, 1080))).toEqual(['grid 2', 'grid 4', 'grid 3', 'grid 3']);
+    expect([2, 3, 4, 6].map((n) => mode(n, 1080, 1080))).toEqual(['grid 2', 'grid 3', 'grid 2', 'grid 2']);
+    expect([2, 6].map((n) => mode(n, 1080, 1350))).toEqual(['grid 2', 'grid 2']);
+    expect([2, 6].map((n) => mode(n, 1080, 1920))).toEqual(['stack 1', 'stack 1']);
+  });
+
+  it('draws each built-in icon inline in the text colour; the rule is the only accent; the title is optional', () => {
+    const dom = HTML_COMPONENTS['icon-row']!(p, ctx);
+    const icons = [...dom.html.matchAll(/<span class="rfc-ir-icon"[^>]*><span class="rf-icon" aria-hidden="true"><svg [^>]*>/g)];
+    expect(icons).toHaveLength(p.items.length);
+    expect(dom.html).not.toContain('xmlns');
+    expect(dom.css).toContain('.rfc-ir-icon{display:block;color:var(--rf-text)');
+    expect(dom.css).toContain('stroke:currentColor');
+    expect((dom.html + dom.css).match(/var\(--rf-accent\)/g)).toHaveLength(1);
+    expect(dom.html).toContain('<h2 class="rfc-ir-title"');
+    expect(HTML_COMPONENTS['icon-row']!(COMPONENT_TEMPLATES['icon-row'].examples[1], ctx).html).not.toContain('rfc-ir-title');
+    // Every example names icons that exist; an unknown name is refused before render, and throws here.
+    for (const ex of COMPONENT_TEMPLATES['icon-row'].examples) for (const r of COMPONENT_TEMPLATES['icon-row'].icons!(ex)) expect(builtinIcons().has(r.name), r.name).toBe(true);
+    expect(() => HTML_COMPONENTS['icon-row']!({ items: [{ icon: 'rokcet', label: 'a' }, { icon: 'rocket', label: 'b' }] }, ctx)).toThrow(/rokcet/);
+  });
+
+  it('items arrive in order after the rule, and all land before the scene exits', () => {
+    const html = HTML_COMPONENTS['icon-row']!({ items: Array.from({ length: 6 }, () => ({ icon: 'rocket', label: 'a' })) }, { ...ctx, seconds: 3 }).html;
+    const starts = [...html.matchAll(/rfc-ir-in ([\d.]+)s \S+ ([\d.]+)s/g)].map((m) => ({ length: Number(m[1]), delay: Number(m[2]) }));
+    expect(starts).toHaveLength(6);
+    for (let i = 1; i < 6; i++) expect(starts[i]!.delay).toBeGreaterThan(starts[i - 1]!.delay);
+    expect(starts[5]!.length + starts[5]!.delay).toBeLessThan(3 * 0.8);
   });
 });
 

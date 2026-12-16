@@ -268,6 +268,23 @@ const COMPONENT_STRESS: Array<{ template: string; seconds: number; settled: numb
     selectors: ['.rfc-cta-head', '.rfc-cta-action'],
     props: { headline: 'Internationalisation-and-localisation, sixty characters long', action: 'example.org/a-long-path/to-the-sign-up-page-ok' },
   },
+  {
+    template: 'icon-row',
+    seconds: 4,
+    settled: 0.9,
+    selectors: ['.rfc-ir-title', '.rfc-ir-fit', '.rfc-ir-label', '.rfc-ir-icon'],
+    props: {
+      title: 'Internationalisation-and-localisation, sixty characters long',
+      items: [
+        { icon: 'globe', label: 'Internationalisation-ok' },
+        { icon: 'languages', label: 'A label at forty characters for the row!' },
+        { icon: 'clock', label: 'Pneumonoultramicroscopic' },
+        { icon: 'shield-check', label: 'A label at forty characters for the row?' },
+        { icon: 'calendar', label: 'Six items at the limit' },
+        { icon: 'mail', label: 'Mail' },
+      ],
+    },
+  },
 ];
 
 describe.skipIf(!hasBrowser)('motion component templates at real sizes: text inside the safe area, nothing overflows (#382, #287)', () => {

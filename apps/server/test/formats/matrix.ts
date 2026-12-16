@@ -240,6 +240,21 @@ export const SAMPLES: Sample[] = [
     settled: 0.8,
     props: { headline: 'Book a seat at the next joinery workshop', action: 'example.org/workshops/joinery' },
   },
+  {
+    template: 'icon-row',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: {
+      title: 'What every workshop seat includes',
+      items: [
+        { icon: 'hammer', label: 'Your own bench and tools' },
+        { icon: 'ruler', label: 'Timber cut to size' },
+        { icon: 'coffee', label: 'Lunch and coffee' },
+        { icon: 'package', label: 'Your piece to take home' },
+      ],
+    },
+  },
 ];
 
 export const THEME: ThemeTokens = builtinTheme('midnight')!.tokens;

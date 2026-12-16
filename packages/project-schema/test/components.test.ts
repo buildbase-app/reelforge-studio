@@ -15,12 +15,15 @@ import {
   beforeAfterProps,
   countdownProps,
   ctaEndCardProps,
+  iconRowProps,
+  BUILTIN_CATALOG,
   formatNumber,
   localeDigits,
   lowerThirdProps,
   numberedStepsProps,
   parseProject,
   templatePropsJsonSchema,
+  type TemplateCatalog,
 } from '../src/index';
 
 /** A v0.2 project with one scene of a template, at its shortest designed length or 3 s. */
@@ -39,7 +42,7 @@ describe('motion component templates (#382)', () => {
   const ids = Object.keys(COMPONENT_TEMPLATES);
 
   it('are in the built-in catalogue on the html engine', () => {
-    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card']);
+    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row']);
     for (const id of ids) expect(TEMPLATES[id as keyof typeof TEMPLATES].engine).toBe('html');
   });
 
@@ -99,6 +102,29 @@ describe('motion component templates (#382)', () => {
     expect(issues('before-after', { before: { media: { asset: 'clip' } }, after: { media: { asset: 'nope' } } }).join('\n')).toMatch(/before\.media\.asset.*is video; expected image[\s\S]*after\.media\.asset.*unknown asset id "nope"/);
     expect(issues('cta-end-card', { headline: 'h', action: 'a', mark: { asset: 'pic' } })).toEqual([]);
     expect(issues('cta-end-card', { headline: 'h', action: 'a', mark: { asset: 'clip' } }).join()).toMatch(/mark\.asset.*is video; expected image/);
+  });
+
+  it('icon-row: 2-6 items of a built-in icon name and a label; the catalogue checks each icon at its own path (#441)', () => {
+    const item = (icon: string, label = 'A label') => ({ icon, label });
+    expect(iconRowProps.safeParse({ items: [item('rocket')] }).success).toBe(false);
+    expect(iconRowProps.safeParse({ items: Array.from({ length: 7 }, () => item('rocket')) }).success).toBe(false);
+    expect(iconRowProps.safeParse({ items: [item('rocket'), item('Rocket')] }).error?.issues.map((i) => i.path.join('.'))).toEqual(['items.1.icon']);
+    expect(iconRowProps.safeParse({ items: [item('rocket'), { icon: 'timer' }] }).success).toBe(false);
+    expect(iconRowProps.safeParse({ items: [item('rocket'), item('timer')], align: 'left' }).success).toBe(false);
+    expect(TEMPLATES['icon-row'].icons!({ items: [item('rocket'), item('timer')] })).toEqual([{ path: ['items', 0, 'icon'], name: 'rocket' }, { path: ['items', 1, 'icon'], name: 'timer' }]);
+    expect(TEMPLATES['icon-row'].icons!({ items: 'nope' })).toEqual([]);
+    const known = new Set(['rocket', 'timer']);
+    const catalog: TemplateCatalog = { ...BUILTIN_CATALOG, icons: { has: (n: string) => known.has(n) } };
+    const issues = (props: Record<string, unknown>, c = catalog) => {
+      const r = parseProject(projectWith('icon-row', props), { catalog: c });
+      return r.ok ? [] : r.issues.map((i) => `${i.path}: ${i.message}`);
+    };
+    expect(issues({ items: [item('rocket'), item('timer')] })).toEqual([]);
+    expect(issues({ items: [item('rocket'), item('rokcet'), item('timer')] })).toEqual([expect.stringMatching(/^scenes\.0\.props\.items\.1\.icon: unknown icon "rokcet"/)]);
+    expect(issues({ items: [item('rocket'), item('timer')] }, { ...BUILTIN_CATALOG, icons: null })).toEqual([
+      expect.stringMatching(/^scenes\.0\.props\.items\.0\.icon: built-in icons are turned off/),
+      expect.stringMatching(/^scenes\.0\.props\.items\.1\.icon: built-in icons are turned off/),
+    ]);
   });
 
   it('the props JSON Schema carries field roles and length guidance (#381)', () => {
