@@ -4,7 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { ApiError, PRIORITIES, PRODUCT_NAME, RenderWeldService, SERVER_NAME, SERVER_TITLE, currentRequest, hasScope, runWithRequest, type AuthContext, type Scope } from '@renderweld/core';
 import { auditAction, auditTarget } from './audit';
-import { CUE_KINDS, SCHEMA_VERSION, captionCue, languageTag, renderAudioOptions, templateDurationLabel } from '@renderweld/project-schema';
+import { CUE_KINDS, SCHEMA_VERSION, captionCue, captionStylePatch, languageTag, renderAudioOptions, templateDurationLabel } from '@renderweld/project-schema';
 import { z } from 'zod';
 import type { ServerConfig } from './config';
 import { resourceMetadataUrl } from './oauth';
@@ -382,7 +382,7 @@ export const TOOLS: ToolDef[] = [
     name: 'update_captions',
     title: 'Edit or approve captions',
     description:
-      'Edits the captions of a project with an optimistic-concurrency check: pass the etag from get_captions (refused with captions_conflict if anything changed since; read again and show the user the new state). Either replace every cue of one language (cues; a new language tag adds a language, [] removes it) or change some by their get_captions index (edits: { index, text?, start?, end?, delete? }, kind "description" for audio-description cues). Cues built from the voice are saved as manual cues when edited. Also sets mode (off, burned, sidecar, both), burnLanguage (the one language burned in) and highlight. approve: true records that the user approved the captions as they are after this call (only when the user said so); any later change voids it. Returns the same view as get_captions with the quality check re-run. Audit-logged.',
+      'Edits the captions of a project with an optimistic-concurrency check: pass the etag from get_captions (refused with captions_conflict if anything changed since; read again and show the user the new state). Either replace every cue of one language (cues; a new language tag adds a language, [] removes it) or change some by their get_captions index (edits: { index, text?, start?, end?, delete? }, kind "description" for audio-description cues). Cues built from the voice are saved as manual cues when edited. Also sets mode (off, burned, sidecar, both), burnLanguage (the one language burned in), highlight, and style: a JSON merge patch of captions.style (null removes a field) for rounded boxes ("chips": boxRadius, boxPadding, background, backgroundOpacity), a box behind the spoken word (highlightStyle "box"; key words per cue with edits.emphasis or cues[].emphasis), entry animations (entry none|pop|fade|slide-up, entryMs), cue grouping (maxWordsPerCue, minCueSeconds) and a region ({ x, y, width, height } in fractions of the frame, cut to the safe area); the same fields work in theme tokens (captionStyle). approve: true records that the user approved the captions as they are after this call (only when the user said so); any later change voids it. Returns the same view as get_captions with the quality check re-run. Audit-logged.',
     scope: 'write',
     input: {
       projectId,
@@ -398,6 +398,7 @@ export const TOOLS: ToolDef[] = [
               text: z.string().min(1).max(500).optional(),
               start: z.number().min(0).optional(),
               end: z.number().min(0).optional(),
+              emphasis: z.array(z.number().int().min(0).max(199)).max(50).optional().describe('Key words: indexes of the cue\'s words (from 0) drawn in the highlight style; [] clears.'),
               delete: z.literal(true).optional(),
             })
             .strict()
@@ -407,6 +408,7 @@ export const TOOLS: ToolDef[] = [
       mode: z.enum(['off', 'burned', 'sidecar', 'both']).optional(),
       burnLanguage: languageTag.nullable().optional().describe('The language burned into the video; null: the primary language.'),
       highlight: z.enum(['none', 'word']).optional(),
+      style: captionStylePatch.optional().describe('Caption style, a JSON merge patch of captions.style (null removes a field): boxRadius, boxPadding, background, backgroundOpacity, highlightStyle ("color" | "box"), highlightColor, highlightTextColor, entry ("none" | "pop" | "fade" | "slide-up"), entryMs, maxWordsPerCue, minCueSeconds, region { x, y, width, height }, textTransform, position, fontScale, color, fontFamily, weight, outline.'),
       approve: z.boolean().optional().describe('true only after the user approved these captions; false withdraws an approval.'),
       expectedVersion,
     },
