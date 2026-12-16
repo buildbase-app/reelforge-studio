@@ -19,7 +19,15 @@ export interface FrameCapture {
   shoot(): Promise<Buffer>;
   /** Whether frames come from beginFrame (repeatable) or from screenshots (the fallback); known after the first shoot. */
   readonly deterministic: boolean | undefined;
+  /**
+   * The last shoot() repeated the previous picture although the page had changed: beginFrame reported damage but
+   * returned no picture on every try (#947). The caller logs it; the frame is otherwise a step behind.
+   */
+  readonly lastWasStale: boolean;
 }
+
+/** How many times one frame is drawn before its picture is given up on. */
+export const BEGIN_FRAME_TRIES = 10;
 
 /** Hides the text caret: it blinks on a wall-clock timer (Playwright's screenshot `caret: 'hide'` does the same). */
 const HIDE_CARET = '*,*::before,*::after{caret-color:transparent!important}';
@@ -29,6 +37,7 @@ export async function frameCapture(context: BrowserContext, page: Page, o: { wid
   let deterministic: boolean | undefined;
   let last: Buffer | undefined;
   let caretHidden = false;
+  let stale = false;
 
   const screenshot = () => page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: o.width, height: o.height }, caret: 'hide', animations: 'allow', omitBackground: o.alpha });
 
@@ -38,17 +47,23 @@ export async function frameCapture(context: BrowserContext, page: Page, o: { wid
    * draws again until there is a picture, a few times at most.
    */
   async function beginFrame(): Promise<Buffer | undefined> {
-    for (let attempt = 0; attempt < 10; attempt++) {
+    stale = false;
+    for (let attempt = 0; attempt < BEGIN_FRAME_TRIES; attempt++) {
       const r = (await cdp.send('HeadlessExperimental.beginFrame', { screenshot: { format: 'png' } })) as { hasDamage: boolean; screenshotData?: string };
       if (r.screenshotData) return Buffer.from(r.screenshotData, 'base64');
       if (last && !r.hasDamage) return last;
     }
+    // Damage on every try and never a picture: the previous picture stands in, and the caller is told (#947).
+    stale = last !== undefined;
     return last;
   }
 
   return {
     get deterministic() {
       return deterministic;
+    },
+    get lastWasStale() {
+      return stale;
     },
     async shoot() {
       if (deterministic === false) return screenshot();
@@ -83,4 +98,11 @@ export async function frameCapture(context: BrowserContext, page: Page, o: { wid
       return last!;
     },
   };
+}
+
+/** The job-log line for frames that repeat the previous picture (#947). */
+export function staleFramesMessage(frames: number[]): string {
+  const n = frames.length;
+  const list = frames.slice(0, 20).join(', ') + (n > 20 ? ', ...' : '');
+  return `html: ${n} frame${n === 1 ? '' : 's'} repeat the previous picture: Chrome reported a change but returned no picture after ${BEGIN_FRAME_TRIES} tries (frame${n === 1 ? '' : 's'} ${list}). Render again if the motion looks uneven there.`;
 }
