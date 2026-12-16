@@ -7,12 +7,18 @@ import { frameLayout, mediaLayersHtml, type DomLogo, type DomMediaLayer, type Fr
  * `both`; the html renderer pauses each one at frame / fps, so a frame is a
  * pure function of its time.
  *
- * Easing is local and deliberately small until the shared motion helpers of
- * #311 land: one ease-out for everything that enters, one ease-in for the exit.
+ * Easing is deliberately small: one ease-out for everything that enters, one
+ * ease-in for the exit. The theme motion tokens (D-154, #946) replace them:
+ * `motion.ease` reaches every entrance as --rf-ease and `motion.exitEase` the
+ * exit as --rf-ease-exit; without a token the template's own curve stands, so
+ * the frames are those of a theme without motion tokens.
  */
 
-export const EASE_OUT = 'cubic-bezier(.16,1,.3,1)';
-export const EASE_IN = 'cubic-bezier(.4,0,1,1)';
+/** The template's own entrance and exit curves, used when the theme sets no motion token. */
+export const OWN_EASE_OUT = 'cubic-bezier(.16,1,.3,1)';
+export const OWN_EASE_IN = 'cubic-bezier(.4,0,1,1)';
+export const EASE_OUT = `var(--rf-ease,${OWN_EASE_OUT})`;
+export const EASE_IN = `var(--rf-ease-exit,${OWN_EASE_IN})`;
 
 export interface ComponentContext {
   /** Scene length in seconds. */

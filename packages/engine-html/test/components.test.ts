@@ -65,6 +65,18 @@ describe('builders', () => {
     }
   });
 
+  it('ease with the theme motion tokens, falling back to their own curves (#946)', () => {
+    for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+      const dom = HTML_COMPONENTS[id]!(t.examples[0], ctx);
+      expect(dom.css, id).toContain('var(--rf-ease,cubic-bezier(.16,1,.3,1))');
+      expect(dom.css, id).toContain('var(--rf-ease-exit,cubic-bezier(.4,0,1,1))');
+      // Every curve in an animation goes through a token: no bare cubic-bezier outside var(--rf-ease...).
+      const bare = dom.css.replace(/var\(--rf-ease(-exit)?,cubic-bezier\([^)]*\)\)/g, '').match(/cubic-bezier\(/g);
+      expect(bare, id).toBeNull();
+      expect(t.themeTokens, id).toEqual(expect.arrayContaining(['motion.ease', 'motion.exitEase']));
+    }
+  });
+
   it('numbered-steps: side by side on wide frames, two columns for 4-5 steps there, one column on tall frames', () => {
     const three = COMPONENT_TEMPLATES['numbered-steps'].examples[0];
     const five = { steps: Array.from({ length: 5 }, (_, i) => ({ title: `Step ${i + 1}` })) };
@@ -220,4 +232,28 @@ describe.skipIf(!hasBrowser)('every example renders (needs RENDERWELD_CHROMIUM_P
       }, 120_000);
     });
   }
+});
+
+describe.skipIf(!hasBrowser)('theme motion tokens reach the component templates (#946)', () => {
+  const tools = hasBrowser ? resolveTools() : (null as never);
+  const output: OutputSettings = { width: 270, height: 480, fps: 30, format: 'mp4' };
+
+  it('lower-third: motion.ease changes the entrance; once settled the pictures agree', async () => {
+    const t = COMPONENT_TEMPLATES['lower-third']!;
+    const scene: RenderScene = { id: 'tok', engine: 'html', template: 'lower-third', durationFrames: 90, props: t.examples[0] as Record<string, unknown> };
+    const own = join(dir, 'tok-own.mp4');
+    const late = join(dir, 'tok-late.mp4');
+    await renderHtmlScene({ scene, output, theme, out: own, ffmpeg: tools.ffmpeg });
+    // cubic-bezier(1,0,1,0) stays near the start until the very end of each animation.
+    await renderHtmlScene({ scene, output, theme: { ...theme, motion: { ease: [1, 0, 1, 0] } }, out: late, ffmpeg: tools.ffmpeg });
+    // Measured at 270 x 480: 0.6 s in, the own ease-out has the bar and name in (luma mean 30.0), the theme curve
+    // barely (27.2); by 2 s both have settled (30.2 and 30.2).
+    const a = await frameStats(tools.ffmpeg, own, 18);
+    const b = await frameStats(tools.ffmpeg, late, 18);
+    expect(a.yAvg - b.yAvg, 'the theme curve holds the entrance back').toBeGreaterThan(1.5);
+    // Once both have settled the pictures agree.
+    const a2 = await frameStats(tools.ffmpeg, own, 60);
+    const b2 = await frameStats(tools.ffmpeg, late, 60);
+    expect(Math.abs(a2.yAvg - b2.yAvg)).toBeLessThan(0.3);
+  }, 120_000);
 });
