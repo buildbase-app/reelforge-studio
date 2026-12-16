@@ -112,6 +112,12 @@ logging:
 | `limits.providerRunsPerKeyPerDay` | `RENDERWELD_PROVIDER_RUNS_PER_KEY_PER_DAY` | integer | `500` | runtime |  | Provider calls (`run_provider`, `generate_voice`) one API key may make per UTC day; cached results do not count, failed calls do. Refused with `429 provider_limit_exceeded` until midnight UTC. Counted in the database across instances. `0`: no limit. |
 | `limits.providerRunsPerDay` | `RENDERWELD_PROVIDER_RUNS_PER_DAY` | integer | `0` | runtime |  | Provider calls per UTC day for the whole server (every key and instance): a budget for the operator's own paid provider accounts. Off by default; set it from your provider plan (docs/security/HARDENING.md recommends one). Refused with `429 provider_budget_exhausted` until midnight UTC. `0`: no limit. |
 
+## assets
+
+| Key | Env | Type | Default | Scope | Secret | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `assets.builtins` | `RENDERWELD_ASSETS_BUILTINS` | boolean | `true` | runtime |  | Offer the read-only built-in assets that ship in the image (#441): the Lucide icon set (ISC; `list_assets` with `kind: "icon"`, templates' `icon` prop). Off: `list_assets kind=icon` lists none and a manifest that names an icon is refused, so agents use only your own uploads. Applies at once; projects that already name icons fail validation until they drop them. |
+
 ## storage
 
 | Key | Env | Type | Default | Scope | Secret | Description |

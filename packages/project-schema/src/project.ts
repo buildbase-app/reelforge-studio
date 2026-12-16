@@ -416,6 +416,14 @@ function checkProject(p: Shape, ctx: z.RefinementCtx, catalog: TemplateCatalog) 
       if (!a) add(path, `unknown asset id "${ref.asset}"; add it to the manifest's assets first`);
       else if (!allowed.includes(a.mediaType)) add(path, `asset "${ref.asset}" is ${a.mediaType}; expected ${allowed.join(' or ')}`);
     }
+    // Built-in icons a template names (#441): known to this server, and built-ins turned on.
+    if (catalog.icons !== undefined) {
+      for (const ref of template.icons?.(s.props) ?? []) {
+        const path = ['scenes', i, 'props', ...ref.path];
+        if (catalog.icons === null) add(path, 'built-in icons are turned off on this server (assets.builtins: false); remove the icon');
+        else if (!catalog.icons.has(ref.name)) add(path, `unknown icon "${ref.name}"; find built-in icons with list_assets kind=icon q=<word>`);
+      }
+    }
   });
 
   p.audio.sfx.forEach((s, i) => {

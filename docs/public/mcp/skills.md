@@ -233,10 +233,15 @@ structured come from the brief and the user.
   every size.
 - Built-in templates fit text to their boxes; long text gets smaller, so
   keep it short instead of relying on the fit.
+- Icons: use a built-in icon by name (`list_assets` with `kind: "icon"` and
+  `q`, e.g. "rocket" or "security"; templates take it in `icon`). They are
+  drawn in the theme's accent with a stroke that follows its heading weight.
+  One icon set per video, one icon per idea, never emoji or hand-drawn SVG.
 
 ### Signs of a generic, machine-made video
 - Text under the app's buttons or touching the frame edge.
-- Gradient text, glows, stacked drop shadows, emoji used as icons.
+- Gradient text, glows, stacked drop shadows, emoji used as icons, icons
+  mixed from several sets.
 - Five fonts; everything centred with no grid.
 
 ### Before you render

@@ -3665,3 +3665,34 @@ template.
 *Rejected:* a script or wall-clock time in the page (the pages run no scripts, and frames must be a function of
 their time); one strip of digits moved by `steps()` (the clipped cells would be text cut by a box for the text
 check); video in the panes (it would work through the same layer, but is not tested yet).
+
+### D-157 --- Built-in icons: the Lucide set, read-only, by name in an `icon` prop, drawn inline in the theme
+
+**Status:** DECIDED (reversible), issue #441. Number assigned at merge. Follows the founder decision of 2026-11-24 on
+#441 (ship Lucide, ISC); builds on D-151 (component templates, theme tokens only) and the SVG allowlist of #299.\
+**Decision:** the image ships the SVG files of the pinned `lucide-static` npm package (exact version in
+`packages/core/package.json`), unmodified, as read-only **built-in assets**: they stay in the package folder in
+`node_modules` with its `LICENSE` (ISC, and MIT for the icons derived from Feather) next to them, and are never rows
+of the asset store. The image keeps only `icons/`, `tags.json`, `package.json`, `README.md` and `LICENSE` of the
+package; its icon fonts, JavaScript bundles and sprite are deleted in the image build. Each icon keeps its Lucide name
+and the package's tags; untagged files whose drawing is that of a tagged icon are its `aliases` and are accepted as
+its name. **Finding:** `list_assets` with `kind: "icon"` and `q` (REST `GET /v1/assets?kind=icon&q=`) searches name,
+aliases and tags (exact name, then name prefix, then exact tag, then every word matching), paged like the other lists
+with a cursor bound to the search. **Using:** a template takes an icon by name in an `icon` prop (`iconName` in
+project-schema: kebab case, at most 64 characters) and lists the names it uses in `TemplateDefinition.icons`, like
+`mediaAssets`; the server's validation catalogue carries the icon set (`TemplateCatalog.icons`), so an unknown name is
+refused at its prop path. **Drawing:** DOM engines inline the SVG (so `stroke="currentColor"` takes the theme), after
+the same allowlist as an upload (`sanitizeSvg`), in a box whose `color` is a theme token (the accent for the first
+two templates) and whose stroke width is `headingWeight / 400` (Lucide's own 2 at the default weight 800): a theme
+changes the icons' colour and weight, no template carries a palette. First templates: `html-title` and
+`hyperframes-title`; a page without an icon is byte for byte what it was. **Switch:** `assets.builtins` (runtime,
+default true) turns every built-in asset off: the icon list is empty and an icon prop is refused. Built-in sound
+effects (#399) are meant to use the same switch and the same `kind` filter.
+*Why:* agents otherwise draw icons in raw SVG or use emoji; inline drawing is the only way an SVG takes the theme's
+colour and stroke; checking names against the set gives the agent the error at the prop, before a render.
+*Rejected:* copying the icons into each workspace's asset store (thousands of rows per workspace, and an operator
+could not turn them off); drawing icons as `<img>` (always black: `currentColor` does not reach an image); CSS masks
+(the colour works, the stroke width does not); a stroke-width theme token (one more token for one use; the heading
+weight already says how heavy the brand is); listing every alias as its own icon (duplicates in every search).
+*Not built:* Motion Canvas and Remotion drawing of icons; `icon` props on the component templates (the `icon-row`
+template comes in the next pull request of #382); reading an icon's file over the API (`GET /v1/assets/icon:...`).

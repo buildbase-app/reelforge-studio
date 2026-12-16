@@ -46,6 +46,7 @@ export * from './layout-dom';
 export * from './textqa';
 export * from './media';
 export * from './assetRefs';
+export * from './icons';
 export * from './readability';
 export * from './transitions';
 export { projectV01, V01_SCHEMA_VERSION, type ProjectV01, type ProjectV01Input } from './v01';

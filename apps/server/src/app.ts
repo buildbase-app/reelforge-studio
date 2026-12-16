@@ -838,7 +838,7 @@ export function createApp(deps: AppDeps) {
     return res;
   });
 
-  v1.get('/assets', need('read'), async (c) => c.json(await service.listAssets({ projectId: c.req.query('projectId') }, page(c))));
+  v1.get('/assets', need('read'), async (c) => c.json(await service.listAssets({ projectId: c.req.query('projectId'), kind: c.req.query('kind'), q: c.req.query('q') }, page(c))));
   v1.get('/assets/:id', need('read'), async (c) => c.json(await service.getAsset(c.req.param('id'))));
   v1.get('/assets/:id/file', need('read'), async (c) => {
     const o = await service.assets.object(c.req.param('id'));

@@ -320,11 +320,13 @@ Uploads a small file you already have (image incl. SVG, audio, video, font) as b
 
 **List assets**. Scope: `read`, read-only. REST: `GET /v1/assets`.
 
-Lists assets: with projectId, all of that project's manifest entries (one page, nextCursor null); otherwise the server asset store. Returns one page, newest first: at most `limit` items (default 50, max 200) and `nextCursor`. When nextCursor is not null there are more: call again with the same arguments plus `cursor: nextCursor` until it is null. Without a cursor you get the first (newest) page only, not everything.
+Lists assets: with projectId, all of that project's manifest entries (one page, nextCursor null); otherwise the server asset store. With kind "icon": the built-in icons (the Lucide set, ISC licence, read-only, about 2,100 icons), best match first for `q` (a word such as "rocket", "growth" or "security", matched against each icon's name, older names and tags); each has `name` and `tags`. Templates take an icon by `name` in their `icon` prop and draw it in the theme's colours. An operator can turn built-ins off (assets.builtins): the list is then empty. Returns one page, newest first: at most `limit` items (default 50, max 200) and `nextCursor`. When nextCursor is not null there are more: call again with the same arguments plus `cursor: nextCursor` until it is null. Without a cursor you get the first (newest) page only, not everything.
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectId` | string | no | Project id (the manifest's projectId). |
+| `kind` | "icon" | no | "icon": list the built-in icons instead of the asset store. |
+| `q` | string | no | With kind "icon": search words, e.g. "rocket" or "chart up". |
 | `limit` | integer | no | Page size: 1 to 200, default 50. |
 | `cursor` | string | no | nextCursor from the previous page of this list (same filters), unchanged. Omit for the first page. |
 

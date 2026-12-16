@@ -476,11 +476,18 @@ export const TOOLS: ToolDef[] = [
     name: 'list_assets',
     title: 'List assets',
     description:
-      'Lists assets: with projectId, all of that project\'s manifest entries (one page, nextCursor null); otherwise the server asset store.' + PAGING,
+      'Lists assets: with projectId, all of that project\'s manifest entries (one page, nextCursor null); otherwise the server asset store.' +
+      ' With kind "icon": the built-in icons (the Lucide set, ISC licence, read-only, about 2,100 icons), best match first for `q` (a word such as "rocket", "growth" or "security", matched against each icon\'s name, older names and tags); each has `name` and `tags`. Templates take an icon by `name` in their `icon` prop and draw it in the theme\'s colours. An operator can turn built-ins off (assets.builtins): the list is then empty.' +
+      PAGING,
     scope: 'read',
-    input: { projectId: projectId.optional(), ...pageArgs },
+    input: {
+      projectId: projectId.optional(),
+      kind: z.enum(['icon']).optional().describe('"icon": list the built-in icons instead of the asset store.'),
+      q: z.string().max(100).optional().describe('With kind "icon": search words, e.g. "rocket" or "chart up".'),
+      ...pageArgs,
+    },
     annotations: { readOnlyHint: true },
-    run: async (a, { service }) => service.listAssets({ projectId: a.projectId }, { limit: a.limit, cursor: a.cursor }),
+    run: async (a, { service }) => service.listAssets({ projectId: a.projectId, kind: a.kind, q: a.q }, { limit: a.limit, cursor: a.cursor }),
   },
   {
     name: 'preview_scene',
