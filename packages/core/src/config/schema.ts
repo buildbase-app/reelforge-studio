@@ -495,6 +495,16 @@ export const ConfigSchema = z.object({
         "Provider calls per UTC day for the whole server (every key and instance): a budget for the operator's own paid provider accounts. Off by default; set it from your provider plan (docs/security/HARDENING.md recommends one). Refused with `429 provider_budget_exhausted` until midnight UTC. `0`: no limit.",
     }),
   }),
+  assets: z.object({
+    builtins: setting(z.boolean(), {
+      kind: 'boolean',
+      scope: 'runtime',
+      env: 'RENDERWELD_ASSETS_BUILTINS',
+      default: true,
+      description:
+        'Offer the read-only built-in assets that ship in the image (#441): the Lucide icon set (ISC; `list_assets` with `kind: "icon"`, templates\' `icon` prop). Off: `list_assets kind=icon` lists none and a manifest that names an icon is refused, so agents use only your own uploads. Applies at once; projects that already name icons fail validation until they drop them.',
+    }),
+  }),
   storage: z.object({
     dataDir: setting(nonEmpty(), {
       kind: 'path',

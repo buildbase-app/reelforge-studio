@@ -8,6 +8,7 @@ import {
   RENDER_ENV_ALLOWLIST,
   SceneMarkupError,
   browserVersion,
+  builtinIconSvg,
   chromiumSandbox,
   packageVersion,
   prepareSceneDocument,
@@ -30,6 +31,8 @@ import {
   fontFaceCss,
   framesToSeconds,
   hyperframesTitleProps,
+  ICON_CSS,
+  iconHtml,
   layoutCssVars,
   motionCssVars,
   MAX_SOURCE_BYTES,
@@ -117,7 +120,15 @@ function themeVars(theme: ThemeTokens, output: OutputSettings, platform?: string
  * landscape frames the line length is capped. With a theme spring (D-155)
  * the accent line pops in on it; the headline and subline keep their curves.
  */
-export function hyperframesTitle(props: HyperframesTitleProps, output: OutputSettings, seconds: number, platform?: string, media: { bg?: DomMediaLayer; logo?: DomLogo } = {}): string {
+export function hyperframesTitle(
+  props: HyperframesTitleProps,
+  output: OutputSettings,
+  seconds: number,
+  platform?: string,
+  media: { bg?: DomMediaLayer; logo?: DomLogo } = {},
+  /** The sanitised SVG of `props.icon` (#441), drawn above the headline in the accent colour. */
+  iconSvg?: string
+): string {
   const layers = mediaLayersHtml(media.bg, media.logo);
   const l = frameLayout(output.width, output.height, platform);
   const u = l.unit;
@@ -141,11 +152,11 @@ export function hyperframesTitle(props: HyperframesTitleProps, output: OutputSet
 @keyframes hf-out{to{opacity:0}}
 #hf-wrap>.rf-media,#hf-wrap>.rf-logo{flex-shrink:initial;max-width:none}
 #hf-head,#hf-line,#hf-sub{position:relative;z-index:1}
-${layers.css}
+${layers.css}${iconSvg ? `\n${ICON_CSS}\n#hf-icon{position:relative;z-index:1;width:${px(11 * u)};height:${px(11 * u)};color:var(--rf-accent);margin-bottom:${px(4 * u)};animation:hf-fade .6s var(--rf-ease,ease-out) both, hf-out ${exitLen}s var(--rf-ease-exit,ease-in) ${exitAt}s both}` : ''}
 </style>
 <div id="hf-wrap" class="clip" data-start="0" data-duration="${seconds}">
 ${layers.under}
-<h1 id="hf-head" data-rf-fit data-rf-fit-min="${Math.floor(l.type.displayMin)}">${escapeHtml(props.headline)}</h1>
+${iconSvg ? iconHtml(iconSvg).replace('<span ', '<span id="hf-icon" ') + '\n' : ''}<h1 id="hf-head" data-rf-fit data-rf-fit-min="${Math.floor(l.type.displayMin)}">${escapeHtml(props.headline)}</h1>
 <div id="hf-line"></div>
 ${props.subline ? `<p id="hf-sub">${escapeHtml(props.subline)}</p>` : ''}
 ${layers.over}
@@ -240,7 +251,7 @@ export function buildComposition(
         : undefined;
     const logoItem = props.logo ? staged?.items.get(props.logo.asset) : undefined;
     const logo: DomLogo | undefined = props.logo && logoItem ? { url: `assets/${logoItem.name}`, corner: props.logo.corner, size: props.logo.size } : undefined;
-    body = hyperframesTitle(props, output, seconds, platform, { ...(bg ? { bg } : {}), ...(logo ? { logo } : {}) });
+    body = hyperframesTitle(props, output, seconds, platform, { ...(bg ? { bg } : {}), ...(logo ? { logo } : {}) }, props.icon ? builtinIconSvg(props.icon) : undefined);
   } else if (scene.template === 'hyperframes-layout') {
     const resolve =
       paneMedia ??

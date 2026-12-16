@@ -49,6 +49,14 @@ check_present "TRADEMARK.md in the image" '^app/TRADEMARK\.md$'
 check_present "LICENSING.md in the image" '^app/LICENSING\.md$'
 check_present "NOTICE in the image" '^app/NOTICE$'
 check_present "LICENSES/THIRD_PARTY.md in the image" '^app/LICENSES/THIRD_PARTY\.md$'
+# Built-in icons (#441): the unmodified Lucide SVG files with the ISC and MIT notices next to them, and none of
+# the package's fonts or JavaScript bundles.
+LUCIDE='^app/node_modules/\.pnpm/lucide-static@[^/]+/node_modules/lucide-static'
+check_present "built-in icons: Lucide SVG files" "$LUCIDE/icons/rocket\.svg\$"
+check_present "built-in icons: tags.json" "$LUCIDE/tags\.json\$"
+check_present "built-in icons: LICENSE (ISC and MIT notices) next to the files" "$LUCIDE/LICENSE\$"
+check_absent "built-in icons: no Lucide fonts, bundles or sprite" "$LUCIDE/(font/|dist/|sprite\.svg\$|icon-nodes\.json\$)"
+echo "   built-in icons: $(grep -Ec "$LUCIDE/icons/[^/]+\.svg\$" "$LIST") SVG files"
 check_present "pre-built Motion Canvas bundle" '^app/packages/engine-motion-canvas/\.prebuilt/motion-canvas/\.source-hash$'
 check_present "built dashboard (D-115)" '^app/apps/dashboard/dist/index\.html$'
 # The server ships compiled (D-145, #863): three minified bundles and no TypeScript of ours, except the

@@ -1,6 +1,6 @@
 ---
 title: "Images, video and audio in scenes"
-description: "How RenderWeld scenes use uploaded assets on every engine: asset ids in template props and asset:<id> in html, fit modes, frame-accurate video, SVG sanitising, the audio bed, limits and which project may use which asset."
+description: "How RenderWeld scenes use uploaded assets on every engine: asset ids in template props and asset:<id> in html, fit modes, frame-accurate video, SVG sanitising, the built-in Lucide icons, the audio bed, limits and which project may use which asset."
 folder: "manifest"
 slug: "assets"
 order: 4
@@ -101,6 +101,47 @@ References inside `<iframe>`, `<object>`, `<embed>`, `<a>`, `<link>` and
 element), because those elements would open the file as a document. Show
 assets with `<img>`, `<video>`, `<picture>`/`<source>` or CSS `url()`.
 
+## Built-in icons
+
+The image ships the [Lucide](https://lucide.dev) icon set (about 2,100
+icons, ISC licence; the icons Lucide took from Feather are MIT). They are
+read-only built-in assets: you do not upload them, and every workspace sees
+the same set. Find one by name or tag:
+
+```json
+{ "tool": "list_assets", "kind": "icon", "q": "rocket" }
+```
+
+`GET /v1/assets?kind=icon&q=rocket` gives the same list. Each entry has the
+icon's `name` (for example `rocket`), its `tags` (`launch`, `release`,
+`deploy`, ...), any older Lucide names in `aliases`, and its `license`. The best
+match comes first: the exact name, then names that start with your words, then
+tags. Several words must all match (`q: "chart up"`). Pages work like the other
+lists (`limit`, `nextCursor`).
+
+Templates take an icon by name in their `icon` prop, never as a file:
+
+```json
+{ "engine": "html", "template": "html-title", "props": { "headline": "Launch day", "icon": "rocket" } }
+```
+
+`html-title` and `hyperframes-title` draw it above the headline. The icon takes
+the theme: its stroke is the accent colour (or the scene's `accent`), and the
+stroke width follows the theme's `headingWeight`, so it is Lucide's own width
+at the default weight 800, thinner in a light theme and heavier in a bold one.
+An unknown name is refused when the manifest is saved or validated, at the
+prop's path (`scenes.0.props.icon`), with a hint to search.
+
+The files are drawn inline in the scene's page so they can take the theme's
+colours. Each file goes through the same SVG allowlist as an upload first (see
+[Security](#security)). The licence notices (ISC and MIT) sit next to the files
+in the image (`node_modules/lucide-static/LICENSE`).
+
+Operators can turn the built-in set off with `assets.builtins: false`
+(`RENDERWELD_ASSETS_BUILTINS=false`, or `update_config` at runtime). Then
+`list_assets` with `kind: "icon"` lists nothing, and a manifest that names an
+icon is refused until the icon is removed.
+
 ## 3. Sound: the audio bed
 
 Audio assets are mixed by the media pipeline, not drawn by an engine. Put
@@ -157,7 +198,9 @@ HyperFrames keeps the `<video>` element.
   is rendered. Drawing elements and attributes stay. These are removed:
   scripts, event handlers, `<foreignObject>`, animation, links (the drawing
   inside is kept), references outside the file, and styles that load
-  anything. Engines show SVG only as an image, where browsers run no scripts.
+  anything. Engines show uploaded SVG only as an image, where browsers run no
+  scripts. Built-in icons are drawn inline, after the same allowlist, so no
+  script, handler or reference outside the file reaches the page.
   The asset origin also sends `Content-Security-Policy: script-src 'none'`.
 - **Decoded away from the server.** FFmpeg and ffprobe run as child processes
   without the server's secrets and with a time limit. Pictures are decoded by

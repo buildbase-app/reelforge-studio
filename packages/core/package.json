@@ -26,6 +26,7 @@
     "@renderweld/media-pipeline": "workspace:*",
     "@renderweld/project-schema": "workspace:*",
     "ioredis": "6.1.1",
+    "lucide-static": "1.85.0",
     "nodemailer": "10.6.6",
     "parse5": "8.1.1",
     "yaml": "2.9.1",

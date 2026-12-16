@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { builtinMediaRefs, templateMediaProps, type PropAssetRef } from './assetRefs';
+import { iconName, iconPropRefs, type IconSet, type PropIconRef } from './icons';
 
 /**
  * The template catalog: every scene names an engine and a template, and the
@@ -68,6 +69,8 @@ export const htmlTitleProps = z
     subline: z.string().max(120).optional(),
     /** Small label above the headline, e.g. "STEP 1". */
     kicker: z.string().max(40).optional(),
+    /** A built-in icon above the kicker and headline, in the accent colour (#441). */
+    icon: iconName.optional(),
     accent: hexColor.optional(),
     background: hexColor.optional(),
     /** A background image or video (#299) and a logo, by manifest asset id. */
@@ -79,6 +82,8 @@ export const hyperframesTitleProps = z
   .object({
     headline: z.string().min(1).max(80),
     subline: z.string().max(120).optional(),
+    /** A built-in icon above the headline, in the accent colour (#441). */
+    icon: iconName.optional(),
     accent: hexColor.optional(),
     background: hexColor.optional(),
     /** A background image or video (#299) and a logo, by manifest asset id. */
@@ -120,6 +125,11 @@ export interface TemplateDefinition {
    * exactly these files for the scene.
    */
   mediaAssets?: (props: unknown) => PropAssetRef[];
+  /**
+   * The built-in icons the props name (#441). Validation checks each against
+   * the catalogue's `icons` when it has them.
+   */
+  icons?: (props: unknown) => PropIconRef[];
   /** Catalogue metadata (#381): a short name for people and agents. */
   title?: string;
   /** What the template is for (TEMPLATE_JOBS). */
@@ -130,6 +140,7 @@ export interface TemplateDefinition {
   examples?: readonly Record<string, unknown>[];
 }
 
+const ICON_NOTE = ' Optional `icon`: a built-in icon by name (list_assets kind=icon), drawn in the accent colour.';
 const MEDIA_NOTE = ' Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area).';
 
 const COMMON_TOKENS = [
@@ -173,12 +184,13 @@ export const TEMPLATES = {
   'html-title': {
     engine: 'html',
     description:
-      'Headline card built from HTML/CSS with an optional kicker and subline, animated with CSS keyframes. 1-12 s.' + MEDIA_NOTE,
+      'Headline card built from HTML/CSS with an optional kicker and subline, animated with CSS keyframes. 1-12 s.' + MEDIA_NOTE + ICON_NOTE,
     props: htmlTitleProps,
     minSeconds: 1,
     maxSeconds: 12,
     themeTokens: [...COMMON_TOKENS, 'colors.surface', 'motionSpeed', 'motion.ease', 'motion.exitEase', 'motion.spring'],
     mediaAssets: builtinMediaRefs,
+    icons: iconPropRefs,
   },
   'remotion-layout': {
     engine: 'remotion',
@@ -219,12 +231,13 @@ export const TEMPLATES = {
   'hyperframes-title': {
     engine: 'hyperframes',
     description:
-      'Headline and subline as a HyperFrames composition (CSS keyframes seeked by the HyperFrames runtime; no GSAP), rendered locally by the HyperFrames renderer. 1-12 s.' + MEDIA_NOTE,
+      'Headline and subline as a HyperFrames composition (CSS keyframes seeked by the HyperFrames runtime; no GSAP), rendered locally by the HyperFrames renderer. 1-12 s.' + MEDIA_NOTE + ICON_NOTE,
     props: hyperframesTitleProps,
     minSeconds: 1,
     maxSeconds: 12,
     themeTokens: [...COMMON_TOKENS, 'motion.ease', 'motion.exitEase', 'motion.spring'],
     mediaAssets: builtinMediaRefs,
+    icons: iconPropRefs,
   },
   // The motion component library (#382): components.ts.
   ...COMPONENT_TEMPLATES,
@@ -254,6 +267,12 @@ export interface TemplateCatalog {
   /** Engines that may appear in a manifest. */
   engines: readonly string[];
   templates: Readonly<Record<string, TemplateDefinition>>;
+  /**
+   * The built-in icons (#441) icon props may name. Undefined: names are only
+   * checked for their form. null: built-in assets are turned off on this
+   * server, and any icon prop is refused.
+   */
+  icons?: IconSet | null;
 }
 
 export const BUILTIN_CATALOG: TemplateCatalog = { engines: ENGINES, templates: TEMPLATES };

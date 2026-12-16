@@ -1,5 +1,5 @@
 import { assertSafeSceneFragment } from '@renderweld/core';
-import { domThemeCss, frameLayout, mediaLayersHtml, type DomLogo, type DomMediaLayer, type HtmlTitleProps, type OutputSettings, type ThemeTokens } from '@renderweld/project-schema';
+import { domThemeCss, frameLayout, ICON_CSS, iconHtml, mediaLayersHtml, type DomLogo, type DomMediaLayer, type HtmlTitleProps, type OutputSettings, type ThemeTokens } from '@renderweld/project-schema';
 
 /**
  * Builds the sandboxed document an html scene is rendered from. Agent HTML and
@@ -86,7 +86,13 @@ export function buildDocument(opts: {
  * below 40 % of its size). On landscape frames the line length is capped so a
  * headline does not run across the whole width.
  */
-export function htmlTitle(props: HtmlTitleProps, durationSeconds: number, media: { bg?: DomMediaLayer; logo?: DomLogo } = {}): { html: string; css: string } {
+export function htmlTitle(
+  props: HtmlTitleProps,
+  durationSeconds: number,
+  media: { bg?: DomMediaLayer; logo?: DomLogo } = {},
+  /** The sanitised SVG of `props.icon` (#441), drawn above the kicker in the accent colour. */
+  iconSvg?: string
+): { html: string; css: string } {
   const layers = mediaLayersHtml(media.bg, media.logo);
   const words = props.headline.split(/\s+/).filter(Boolean);
   const exitAt = (durationSeconds * 0.88).toFixed(3);
@@ -97,6 +103,7 @@ export function htmlTitle(props: HtmlTitleProps, durationSeconds: number, media:
     `<div class="rf-t" style="${accent}${background}">` +
     layers.under +
     `<div class="rf-card">` +
+    (iconSvg ? iconHtml(iconSvg, 'rf-t-icon') : '') +
     (props.kicker ? `<div class="rf-kicker">${escapeHtml(props.kicker)}</div>` : '') +
     `<h1 data-rf-fit>${words.map((w, i) => `<span style="animation-delay:calc(${(i * 0.08).toFixed(2)}s / var(--rf-speed))">${escapeHtml(w)}</span>`).join(' ')}</h1>` +
     '<div class="rf-bar"></div>' +
@@ -118,6 +125,6 @@ p{margin:calc(var(--rf-unit)*4) 0 0;max-width:100%;text-wrap:pretty;font-size:ca
 @keyframes rf-fade{from{opacity:0;transform:translateY(.6em)}to{opacity:1;transform:none}}
 @keyframes rf-bar{from{transform:scaleX(.15)}to{transform:scaleX(1)}}
 @keyframes rf-exit{from{opacity:1;transform:none}to{opacity:0;transform:translateY(calc(var(--rf-unit)*-6))}}
-${layers.css}`;
+${layers.css}${iconSvg ? `${ICON_CSS}.rf-t-icon{width:calc(var(--rf-unit)*11);height:calc(var(--rf-unit)*11);color:var(--rf-accent);margin-bottom:calc(var(--rf-unit)*4);animation:rf-fade calc(.5s / var(--rf-speed)) var(--rf-ease,ease-out) both}` : ''}`;
   return { html, css };
 }

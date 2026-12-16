@@ -54,6 +54,7 @@ import {
   restoreGlossaryTerms,
   spokenText,
   transitionCapabilities,
+  type TemplateCatalog,
 } from '@renderweld/project-schema';
 import { BUNDLED_FONTS } from './fonts';
 import { CONTACT_SHEET_FILE, FRAMES_DEFAULT_WIDTH, FRAMES_MAX_WIDTH, FRAMES_MIN_WIDTH, framesCacheDir, framesImageWithinBudget, planFrames, sceneSpans, type ContactSheetManifest, type FramesRequest, type PlannedTile } from './frames';
@@ -61,6 +62,7 @@ import type { VideoQaManifest } from './videoqa';
 import { audioChecks, predictSfxMasking, resolveAudioPlan, type AudioManifest } from './audio';
 import { PRODUCT_NAME, SERVER_NAME } from './product';
 import { AssetStore, assetUsableBy, stageStream } from './assets';
+import { builtinIcons } from './icons';
 import { CAPTION_FILE_PATTERN, captionFileNames, captionFontChoice, captionFontList, captionsEtag, type CaptionManifest } from './captions';
 import { applyCaptionUpdate, getCaptionsInput, parseInput, projectCaptionsView, renderCaptionsView, transcribeInput, updateCaptionsInput, type ProjectCaptionsView, type RenderCaptionsView } from './captions-edit';
 import { LocalBackend } from './backends/local';
@@ -101,7 +103,7 @@ import { RuntimeConfig, type ConfigSources } from './config/runtime';
 import { createLicenceManager, type LicenceApi, type LicenceManager } from './licence';
 import type { ResolvedConfig } from './config/load';
 import { ProjectStore, isProjectId } from './store';
-import { isRowId, parsePageQuery, readPage } from './paging';
+import { DEFAULT_PAGE_SIZE, isRowId, MAX_PAGE_SIZE, parsePageQuery, readPage } from './paging';
 import { createStorageDriver, type StorageFactory } from './storage/factory';
 import { contentTypeFor, PROJECTS_PREFIX, RENDER_MANIFEST, renderPrefix } from './storage/keys';
 import { StorageManager, renderDeletesAt, workspacePolicy, type CleanupReport, type RetentionPolicy, type WorkspaceRetention } from './storage/manager';
@@ -1124,9 +1126,23 @@ export class RenderWeldService {
 
   // ---- projects -------------------------------------------------------------
 
+  private catalogs?: { base: TemplateCatalog; on: TemplateCatalog; off: TemplateCatalog };
+
+  /**
+   * The installed engines' templates, and the built-in icons icon props may name (#441): none when
+   * assets.builtins is off. Two fixed objects per registry catalogue, so the schema cache keeps working.
+   */
+  private catalog(): TemplateCatalog {
+    const base = this.registry.catalog();
+    if (this.catalogs?.base !== base) {
+      this.catalogs = { base, on: { ...base, icons: { has: (name) => builtinIcons().has(name) } }, off: { ...base, icons: null } };
+    }
+    return this.settings.current.config.assets.builtins ? this.catalogs.on : this.catalogs.off;
+  }
+
   /** Schema validation with the installed engines; throws invalid_manifest. */
   private parseOrThrow(input: unknown): { project: Project; warnings: ValidationWarning[]; migratedFrom: string | null } {
-    const r = parseProject(input, { catalog: this.registry.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
+    const r = parseProject(input, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
     if (!r.ok) throw invalidManifest(r.issues);
     return r;
   }
@@ -1224,11 +1240,11 @@ export class RenderWeldService {
 
   /** Validate an arbitrary manifest without storing it. */
   async validateManifest(input: unknown, projectId: string | null = null): Promise<ValidationReport> {
-    let r = parseProject(input, { catalog: this.registry.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
+    let r = parseProject(input, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
     // A theme made with create_theme can group the cues (#397); the schema only knows the built-in themes.
     if (r.ok && typeof r.project.theme === 'string' && !builtinTheme(r.project.theme)) {
       const themeCaptionStyle = await this.captionTheme(r.project);
-      if (themeCaptionStyle) r = parseProject(input, { catalog: this.registry.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, themeCaptionStyle });
+      if (themeCaptionStyle) r = parseProject(input, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, themeCaptionStyle });
     }
     if (!r.ok) return { ok: false, errors: r.issues, warnings: [], migratedFrom: null };
     const deep = await this.deepChecks(r.project, projectId);
@@ -1439,7 +1455,7 @@ export class RenderWeldService {
     const { manifest } = await this.projects.get(id);
     const report = await this.validateManifest(manifest, id);
     if (opts.measureAudio === false || !report.ok || !this.rendersHere) return report;
-    const r = parseProject(manifest, { catalog: this.registry.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
+    const r = parseProject(manifest, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
     if (!r.ok) return report;
     const masked = await this.sfxMaskingIssues(r.project, id);
     return {
@@ -3012,7 +3028,13 @@ export class RenderWeldService {
    * one page, nextCursor null). Otherwise one page of the server asset store,
    * newest first (D-102; paged like listProjects).
    */
-  async listAssets(opts: { projectId?: string } = {}, q: { limit?: unknown; cursor?: unknown } = {}) {
+  async listAssets(opts: { projectId?: string; kind?: string; q?: string } = {}, q: { limit?: unknown; cursor?: unknown } = {}) {
+    if (opts.kind !== undefined && opts.kind !== '') {
+      if (opts.kind !== 'icon') throw badRequest(`kind must be "icon" (the built-in icons); leave it out for the asset store`);
+      if (opts.projectId) throw badRequest('kind=icon lists the built-in icons, which belong to no project; leave out projectId');
+      return this.listBuiltinIcons(opts.q ?? '', q);
+    }
+    if (opts.q) throw badRequest('q searches the built-in icons: pass kind=icon with it');
     if (opts.projectId) {
       const { manifest } = await this.projects.get(opts.projectId);
       return { assets: manifest.assets as unknown[], nextCursor: null };
@@ -3020,6 +3042,42 @@ export class RenderWeldService {
     const req = parsePageQuery('assets', '', q);
     const { items, nextCursor } = await readPage('assets', '', req, (r) => this.assets.page(r));
     return { assets: items as unknown[], nextCursor };
+  }
+
+  /**
+   * The built-in icons (#441) matching `query` (name, alias or tag; best match first, then by name), one page at a
+   * time like the other lists. The cursor is an offset into this search, bound to the query.
+   */
+  private listBuiltinIcons(query: string, q: { limit?: unknown; cursor?: unknown }) {
+    if (query.length > 100) throw badRequest('q is at most 100 characters');
+    if (!this.settings.current.config.assets.builtins) {
+      return { assets: [] as unknown[], nextCursor: null, builtins: false, note: 'built-in assets are turned off on this server (assets.builtins: false)' };
+    }
+    let limit = DEFAULT_PAGE_SIZE;
+    if (q.limit !== undefined && q.limit !== null && q.limit !== '') {
+      const n = typeof q.limit === 'number' ? q.limit : typeof q.limit === 'string' && /^\d{1,4}$/.test(q.limit) ? Number(q.limit) : NaN;
+      if (!Number.isInteger(n) || n < 1 || n > MAX_PAGE_SIZE) throw badRequest(`limit must be an integer from 1 to ${MAX_PAGE_SIZE} (default ${DEFAULT_PAGE_SIZE})`);
+      limit = n;
+    }
+    const key = query.toLowerCase().trim();
+    let offset = 0;
+    if (q.cursor !== undefined && q.cursor !== null && q.cursor !== '') {
+      const bad = () => badRequest('cursor is invalid: pass nextCursor from the previous page of the same list, with the same filters, unchanged');
+      if (typeof q.cursor !== 'string' || !/^[A-Za-z0-9_-]{1,512}$/.test(q.cursor)) throw bad();
+      let c: { v?: unknown; l?: unknown; f?: unknown; o?: unknown };
+      try {
+        c = JSON.parse(Buffer.from(q.cursor, 'base64url').toString('utf8'));
+      } catch {
+        throw bad();
+      }
+      if (c?.v !== 1 || c.l !== 'icons' || c.f !== key || typeof c.o !== 'number' || !Number.isInteger(c.o) || c.o < 0) throw bad();
+      offset = c.o;
+    }
+    const lib = builtinIcons();
+    const all = lib.search(key);
+    const page = all.slice(offset, offset + limit);
+    const next = offset + limit < all.length ? Buffer.from(JSON.stringify({ v: 1, l: 'icons', f: key, o: offset + limit })).toString('base64url') : null;
+    return { assets: page as unknown[], nextCursor: next, total: all.length, iconSet: { name: 'Lucide', package: `lucide-static@${lib.version}`, license: 'ISC (icons derived from Feather: MIT)' } };
   }
 
   // ---- providers ------------------------------------------------------------

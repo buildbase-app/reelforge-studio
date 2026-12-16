@@ -164,6 +164,12 @@ RUN --mount=type=secret,id=extra_ca,required=false \
  && find node_modules/.pnpm -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.tsbuildinfo' \
       -o -iname 'CHANGELOG*' -o -iname 'HISTORY.md' \) -delete \
  && find node_modules/.pnpm -depth -type d \( -name '__tests__' -o -name '.github' \) -exec rm -rf {} + \
+ # Built-in icons (#441): only the SVG files, tags.json, package.json and the LICENSE (ISC and MIT notices) of
+ # lucide-static are read; its icon fonts, JavaScript bundles and sprite (about 65 MB) go.
+ && for d in node_modules/.pnpm/lucide-static@*/node_modules/lucide-static; do \
+      test -f "$d/LICENSE" && test -f "$d/tags.json" && test -d "$d/icons" || { echo "lucide-static changed its layout: $d" >&2; exit 1; }; \
+      rm -rf "$d/font" "$d/dist" "$d/sprite.svg" "$d/icon-nodes.json" "$d/rollup.config.mjs" "$d/tsconfig.json"; \
+    done \
  && rm -f package.json pnpm-lock.yaml pnpm-workspace.yaml
 
 # ---- bundle: the server compiled, no TypeScript sources (D-145, #863) -----------------------

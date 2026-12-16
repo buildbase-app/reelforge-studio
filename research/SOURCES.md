@@ -824,3 +824,14 @@ Read 2026-11-25 for `docs/QA.md`, which gives every check's threshold, source an
   (docs/QA.md#picture).
 - **ITU-R BT.1702-3 and Ofcom Annex 1** (patterns): www.itu.int and www.ofcom.org.uk refused connections from this
   sandbox; the numbers quoted in docs/QA.md are from the 2026-11-25 reading recorded on #294 and gate nothing.
+
+## Built-in icons (2026-12-16, issue #441)
+
+- **lucide-static on the npm registry** (registry.npmjs.org, read 2026-12-16): latest 1.93.0 (published
+  2026-12-16); pinned **1.85.0** (published 2026-12-01, over two weeks old), `license: "ISC"`, integrity
+  `sha512-xDHdPDFEPWlgdMyA0molkUwcqZQMo5mTO0TTAMa1gymr3VeGs7LMZjwrsIDwP4yUAqYuImaOyN0t1Ek54+HusQ==`, 6,948 files,
+  60.5 MB unpacked (icon fonts 34 MB and JavaScript bundles 30 MB of it). Its `LICENSE` reads: ISC License,
+  "Copyright (c) 2026 Lucide Icons and Contributors", then the list of icons derived from the Feather project and
+  "The MIT License (MIT) (for the icons listed above) Copyright (c) 2013-present Cole Bemis". 2,490 SVG files in
+  `icons/`; `tags.json` tags 2,169 of them; the other 321 are older names whose drawing is that of a tagged icon.
+- **Lucide** (lucide.dev; github.com/lucide-icons/lucide, LICENSE): the same ISC and MIT text.

@@ -6,6 +6,7 @@ import {
   assetHeaders,
   assetToken,
   browserVersion,
+  builtinIconSvg,
   chromiumSandbox as coreChromiumSandbox,
   DETERMINISTIC_CHROMIUM_ARGS,
   lookupAsset,
@@ -143,7 +144,7 @@ export function sceneSource(
   };
   if (scene.template === 'html-title') {
     const props = htmlTitleProps.parse(scene.props);
-    return htmlTitle(props, durationSeconds, media(props));
+    return htmlTitle(props, durationSeconds, media(props), props.icon ? builtinIconSvg(props.icon) : undefined);
   }
   const component = scene.template ? HTML_COMPONENTS[scene.template] : undefined;
   if (component && opts) {
