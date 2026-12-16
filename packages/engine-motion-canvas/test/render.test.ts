@@ -67,6 +67,26 @@ describe.skipIf(!browserAvailable())('renderMotionCanvasScene (needs Chromium)',
     expect(a.yMax - b.yMax).toBeGreaterThan(30);
   }, 240_000);
 
+  it('motion-canvas-layout: the theme motion.ease replaces the entrance curves (#946); settled frames agree', async () => {
+    const tools = resolveTools();
+    const midnight = builtinTheme('midnight')!.tokens;
+    const props = { layout: { type: 'split' }, panes: [{ label: 'Before', headline: 'Slow builds', body: 'Twenty minutes' }, { label: 'After', headline: 'Fast builds', body: 'Two minutes' }], lowerThird: { name: 'Sam Lee', title: 'Engineer' } };
+    const layoutScene = { id: 'layout-ease', engine: 'motion-canvas', template: 'motion-canvas-layout', durationFrames: 60, props, assets: [] } as Scene;
+    const own = join(dir, 'layout-ease-own.mp4');
+    const late = join(dir, 'layout-ease-late.mp4');
+    await renderMotionCanvasScene({ scene: layoutScene, output: output, theme: midnight, out: own, cacheDir, ffmpeg: tools.ffmpeg });
+    await renderMotionCanvasScene({ scene: layoutScene, output: output, theme: { ...midnight, motion: { ease: [1, 0, 1, 0] } }, out: late, cacheDir, ffmpeg: tools.ffmpeg });
+    // Measured at 360 x 640 (html and Motion Canvas agree within 0.05): frame 8, the cards are nearly in with the
+    // layout's own curves (luma mean 43.9, peak 201) and barely started with the theme curve (42.0, 45); frame 24, both 45.0.
+    const a = await frameStats(tools.ffmpeg, own, 8);
+    const b = await frameStats(tools.ffmpeg, late, 8);
+    expect(a.yAvg - b.yAvg).toBeGreaterThan(1);
+    expect(a.yMax - b.yMax).toBeGreaterThan(100);
+    const a2 = await frameStats(tools.ffmpeg, own, 24);
+    const b2 = await frameStats(tools.ffmpeg, late, 24);
+    expect(Math.abs(a2.yAvg - b2.yAvg)).toBeLessThan(0.2);
+  }, 240_000);
+
   it('renders the exact frame count at the requested size and frame rate', async () => {
     const tools = resolveTools();
     const out = join(dir, 'mc.mp4');

@@ -55,6 +55,9 @@ export function domThemeCss(theme: ThemeTokens, size: { width: number; height: n
 const S = LAYOUT_STYLE;
 const M = S.motion;
 const bez = (e: readonly number[]) => `cubic-bezier(${e.join(',')})`;
+/** An entrance or exit curve that the theme motion tokens replace (D-154, #946); the template's own is the fallback, as in layoutMotion(). */
+const enter = (e: readonly number[]) => `var(--rf-ease,${bez(e)})`;
+const leave = (e: readonly number[]) => `var(--rf-ease-exit,${bez(e)})`;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
@@ -107,7 +110,7 @@ function lowerThirdMarkup(o: LayoutDomOptions): { html: string; css: string } {
     (lt.title ? `<div class="rfl-lt-title">${esc(lt.title)}</div>` : '') +
     '</div></div>';
   const css =
-    `.rfl-lt{position:absolute;display:flex;align-items:stretch;background:var(--rfl-lt-bg,var(--rf-surface));color:var(--rfl-lt-text,var(--rf-text));border-radius:${px(S.lowerThird.radius * l.unit)};overflow:hidden;animation:rfl-lt-in ${M.lowerThirdIn.duration}s ${bez(M.lowerThirdIn.ease)} ${M.lowerThirdIn.delay}s both,rfl-out ${M.lowerThirdOut.duration}s ${bez(M.lowerThirdOut.ease)} ${outAt}s both}` +
+    `.rfl-lt{position:absolute;display:flex;align-items:stretch;background:var(--rfl-lt-bg,var(--rf-surface));color:var(--rfl-lt-text,var(--rf-text));border-radius:${px(S.lowerThird.radius * l.unit)};overflow:hidden;animation:rfl-lt-in ${M.lowerThirdIn.duration}s ${enter(M.lowerThirdIn.ease)} ${M.lowerThirdIn.delay}s both,rfl-out ${M.lowerThirdOut.duration}s ${leave(M.lowerThirdOut.ease)} ${outAt}s both}` +
     `.rfl-lt-right{flex-direction:row-reverse}` +
     `.rfl-lt-bar{flex:0 0 ${px(b.bar)};background:var(--rfl-lt-accent,var(--rf-accent))}` +
     `.rfl-lt-text{min-width:0;max-height:${px(b.height)};overflow:hidden;font-size:${px(b.nameSize)};padding:${(b.padding * S.lowerThird.padYShare) / b.nameSize}em ${b.padding / b.nameSize}em}` +
@@ -136,13 +139,13 @@ export function layoutSceneDom(o: LayoutDomOptions): LayoutDom {
     `.rfl-pane{position:absolute;overflow:hidden;background:var(--rf-surface)}` +
     `.rfl-pic{position:absolute;inset:0;width:100%;height:100%;display:block}` +
     (inset
-      ? `.rfl-inset{border-radius:${px(S.inset.radius * u)};outline:${px(S.inset.outline * u)} solid var(--rf-bg);animation:rfl-pop ${M.inset.duration}s ${bez(M.inset.ease)} ${M.inset.delay}s both}`
+      ? `.rfl-inset{border-radius:${px(S.inset.radius * u)};outline:${px(S.inset.outline * u)} solid var(--rf-bg);animation:rfl-pop ${M.inset.duration}s ${enter(M.inset.ease)} ${M.inset.delay}s both}`
       : '') +
     `.rfl-text{position:absolute;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:${px(S.textGap * u)}}` +
     `.rfl-text.rfl-top{justify-content:flex-start}` +
-    `.rfl-label{flex-shrink:0;max-width:100%;white-space:nowrap;overflow:hidden;font-size:${px(S.label.size * u)};font-weight:${S.label.weight};line-height:${S.label.lineHeight};padding:${S.label.padYEm}em ${S.label.padXEm}em;border-radius:${S.label.radiusEm}em;background:var(--rf-bg);color:var(--rf-text);animation:rfl-in ${M.label.duration}s ${bez(M.label.ease)} ${M.label.delay}s both}` +
+    `.rfl-label{flex-shrink:0;max-width:100%;white-space:nowrap;overflow:hidden;font-size:${px(S.label.size * u)};font-weight:${S.label.weight};line-height:${S.label.lineHeight};padding:${S.label.padYEm}em ${S.label.padXEm}em;border-radius:${S.label.radiusEm}em;background:var(--rf-bg);color:var(--rf-text);animation:rfl-in ${M.label.duration}s ${enter(M.label.ease)} ${M.label.delay}s both}` +
     `.rfl-text:not(.rfl-top) .rfl-label{order:-1;margin-bottom:auto}` +
-    `.rfl-card{display:flex;flex-direction:column;min-height:0;max-height:100%;max-width:min(100%,${px(S.card.maxWidth * u)});font-size:${px(S.card.size * u)};animation:rfl-in ${M.card.duration}s ${bez(M.card.ease)} ${M.card.delay}s both}` +
+    `.rfl-card{display:flex;flex-direction:column;min-height:0;max-height:100%;max-width:min(100%,${px(S.card.maxWidth * u)});font-size:${px(S.card.size * u)};animation:rfl-in ${M.card.duration}s ${enter(M.card.ease)} ${M.card.delay}s both}` +
     `.rfl-card.rfl-on-media{background:var(--rf-bg);padding:${S.card.padYEm}em ${S.card.padXEm}em;border-radius:${S.card.radiusEm}em}` +
     `.rfl-card>*{flex-shrink:0}` +
     `.rfl-card>h2{margin:0;font-size:1em;font-weight:var(--rf-heading-weight);line-height:${S.card.headlineLineHeight};letter-spacing:${S.card.letterSpacingEm}em}` +

@@ -141,7 +141,7 @@ const COMMON_TOKENS = [
   'headingWeight',
 ] as const satisfies readonly ThemeTokenName[];
 
-const LAYOUT_TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight'] as const satisfies readonly ThemeTokenName[];
+const LAYOUT_TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight', 'motion.ease', 'motion.exitEase'] as const satisfies readonly ThemeTokenName[];
 
 const LAYOUT_DESCRIPTION =
   'Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). ' +
