@@ -15,14 +15,18 @@ are the seller's tools. They are not part of the image.
    Keep the `.pem` file offline and backed up. Anyone who has it can issue
    licences. Never commit it, put it in an image, a CI secret log or a chat.
 
-2. **Build the image with the public key** (the printed line), comma-separated
-   when you rotate keys:
+2. **Put the public key in the release build** (the printed line), comma-separated
+   when you rotate keys. In GitHub, set the repository variable
+   `LICENCE_PUBLIC_KEYS` (Settings > Secrets and variables > Actions > Variables).
+   It is a variable, not a secret: the public key may be seen. `ci.yml`,
+   `image-gate.yml` and `release-image.yml` pass it to every release build. By hand:
 
    ```bash
    docker build --build-arg LICENCE_PUBLIC_KEYS=rw1:<public key> …
    ```
 
-   A release image without it refuses every offline licence.
+   A release image without it refuses every offline licence, and the build
+   fails if an entry is not a `<kid>:<public key>` line.
 
 3. **Issue a licence** per order:
 

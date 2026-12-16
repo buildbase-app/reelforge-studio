@@ -282,6 +282,7 @@ jobs:
             RENDERWELD_VERSION=${{ env.RENDERWELD_VERSION }}
             VCS_REF=${{ github.sha }}
             LICENCE_ITEM_IDS=${{ vars.LICENCE_ITEM_IDS }}
+            LICENCE_PUBLIC_KEYS=${{ vars.LICENCE_PUBLIC_KEYS }}
           cache-from: type=gha,scope=release-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=release-${{ matrix.arch }}
       - name: Build the release edition with the mock licence server baked in (e2e)
@@ -354,6 +355,7 @@ jobs:
             RENDERWELD_VERSION=${{ env.RENDERWELD_VERSION }}
             VCS_REF=${{ github.sha }}
             LICENCE_ITEM_IDS=${{ vars.LICENCE_ITEM_IDS }}
+            LICENCE_PUBLIC_KEYS=${{ vars.LICENCE_PUBLIC_KEYS }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=release-${{ matrix.arch }}
       - name: Record the digest

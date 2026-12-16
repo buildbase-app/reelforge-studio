@@ -93,6 +93,8 @@ jobs:
       PUSH: ${{ inputs.push && 'true' || 'false' }}
       IMAGE: ${{ inputs.image }}
       ITEM_IDS: ${{ inputs.item-ids || vars.LICENCE_ITEM_IDS }}
+      # Public keys only (#953): the keys offline licences may be signed with. Empty: no offline licences.
+      PUBLIC_KEYS: ${{ vars.LICENCE_PUBLIC_KEYS }}
       RELEASE_NAME: ${{ inputs.image || vars.RELEASE_IMAGE || 'docker.io/renderweld/renderweld' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -129,6 +131,7 @@ jobs:
             VCS_REF=${{ env.REF }}
             RENDERWELD_IMAGE_NAME=${{ env.RELEASE_NAME }}
             LICENCE_ITEM_IDS=${{ env.ITEM_IDS }}
+            LICENCE_PUBLIC_KEYS=${{ env.PUBLIC_KEYS }}
           provenance: mode=max
           sbom: true
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
@@ -156,6 +159,7 @@ jobs:
             VCS_REF=${{ env.REF }}
             RENDERWELD_IMAGE_NAME=${{ env.RELEASE_NAME }}
             LICENCE_ITEM_IDS=${{ env.ITEM_IDS }}
+            LICENCE_PUBLIC_KEYS=${{ env.PUBLIC_KEYS }}
           cache-from: type=gha,scope=release-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=release-${{ matrix.arch }}
       - name: Build the release edition with the mock licence server baked in (licence tests only, never pushed)
