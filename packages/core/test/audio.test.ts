@@ -265,6 +265,40 @@ describe('render audio', () => {
     }
   }, 480_000);
 
+  it('AUD-28 validate_project reports a masked sound effect before the render, with the message the render gives; fail mode makes it an error; the suggested ducking clears it', async () => {
+    await svc.createProject({ ...sample, projectId: 'precheck' });
+    const lic = { name: 'CC0-1.0', redistributable: true };
+    await svc.uploadAsset(await wav('pbed.wav', 'aevalsrc=0.5*sin(2*PI*220*t)+0.3*sin(2*PI*330*t):s=48000:d=8'), { filename: 'pbed.wav', projectId: 'precheck', assetId: 'pbed', license: lic });
+    await svc.uploadAsset(await wav('pwhoosh.wav', 'anoisesrc=d=0.6:c=white:a=0.6', "bandpass=f=1500:t=h:w=3000,volume='sin(PI*t/0.6)':eval=frame"), { filename: 'pwhoosh.wav', projectId: 'precheck', assetId: 'pwhoosh', license: lic });
+    await svc.setAudio('precheck', { music: { asset: 'pbed', volume: 0.8 }, sfx: [{ asset: 'pwhoosh', atFrame: 60, volume: 1 }] });
+
+    const before = await svc.validateProject('precheck');
+    expect(before.ok).toBe(true);
+    const warning = before.warnings.find((w) => w.path === 'audio.sfx.0')!;
+    expect(warning.message).toMatch(/^sound effect 0 \("pwhoosh" at 2 s\) is [\d.]+ dB under the music .*audio\.music\.sfxDucking: \{ "depthDb": (\d+) \}\)$/);
+    // The same measurement as the render: the render's issue has the same text.
+    const job = await svc.startRender('precheck');
+    const done = await svc.jobs.waitFor(job.id, 240_000);
+    expect(done.status, JSON.stringify(done.error)).toBe('succeeded');
+    const rendered = ((await svc.getRenderManifest(done.result!.renderId as string)) as { audio: AudioManifest }).audio.qa!.issues.find((i) => i.rule === 'sfx.masked')!;
+    expect(rendered.message).toBe(warning.message);
+
+    await svc.updateConfig({ 'render.audio.sfxMaskingQa': 'fail' });
+    try {
+      const strict = await svc.validateProject('precheck');
+      expect(strict.ok).toBe(false);
+      expect(strict.errors).toEqual([{ path: 'audio.sfx.0', message: warning.message }]);
+    } finally {
+      await svc.updateConfig({ 'render.audio.sfxMaskingQa': null });
+    }
+    await svc.setAudio('precheck', { music: { sfxDucking: { depthDb: rendered.suggestedDuckingDb! } } });
+    const after = await svc.validateProject('precheck');
+    expect(after.warnings.filter((w) => w.path.startsWith('audio.sfx'))).toEqual([]);
+    // Nothing to measure (no sound effects): no audio.sfx entries, and no FFmpeg run.
+    await svc.setAudio('precheck', { sfx: [] });
+    expect((await svc.validateProject('precheck')).warnings.filter((w) => w.path.startsWith('audio.sfx'))).toEqual([]);
+  }, 480_000);
+
   it('AUD-14 refuses an invalid audio option before queueing', async () => {
     await expect(svc.startRender('mix', { audio: { loudness: 'loud' } })).rejects.toMatchObject({ status: 400 });
     await expect(svc.startRender('mix', { audio: { music: 'yes' } })).rejects.toMatchObject({ status: 400 });

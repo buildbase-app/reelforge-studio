@@ -132,7 +132,7 @@ Changes a project. Give either patch (a JSON merge patch, RFC 7396: objects merg
 
 **Validate a project**. Scope: `read`, read-only. REST: `POST /v1/projects/:id/validate`.
 
-Full validation report: errors (block rendering) and warnings (e.g. missing licence, rounding of durationSeconds, caption quality rules), plus a summary (scenes, total frames, duration, size, engines). Checks schema, template props and durations, theme, assets on disk, render backend and engine availability on this machine.
+Full validation report: errors (block rendering) and warnings (e.g. missing licence, rounding of durationSeconds, caption quality rules), plus a summary (scenes, total frames, duration, size, engines). Checks schema, template props and durations, theme, assets on disk, render backend and engine availability on this machine, and (where this server renders) measures each sound effect against the music and voice under it as the render will: audio.sfx.N warnings name the ones that will not be heard, with the fix (errors with render.audio.sfxMaskingQa: fail).
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |

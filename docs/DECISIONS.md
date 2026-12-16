@@ -3387,7 +3387,9 @@ mixer takes the lower gain of the two at each moment (`min()`), never their sum.
 `render.audio.sfxDuckingDb` (runtime, default **0 = off**). The #474 audibility check measures the bed as ducked, so
 a cue that ducking makes audible passes, and each `sfx.masked` issue now also carries `suggestedDuckingDb`, the depth
 that clears it (when music plays and it is at most 24 dB). `render.audio.sfxMaskingQa: fail` (default `warn`) turns
-masked cues into a render failure, like `render.audio.loudnessQa`.
+masked cues into a render failure, like `render.audio.loudnessQa`. `validate_project` runs the same measurement
+before a render (where the server renders; an api instance whose workers render skips it) and reports each masked
+cue at `audio.sfx.N`, a warning or, in fail mode, an error; `render_project` does not repeat it before queueing.
 *Why:* an earshot check of six test reels found whooshes on cuts 14 dB under the bed with no level change at the
 cut (#459). #474 made that visible; this gives the mix a way to make room and lets an operator refuse such renders.
 *Off by default:* turning it on would change the mix of every existing project with music and sound effects, and a
