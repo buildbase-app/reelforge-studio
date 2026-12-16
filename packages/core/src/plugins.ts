@@ -4,6 +4,7 @@ import type {
   CaptionMode,
   ClipTextCheck,
   RenderAudioOptions,
+  RenderQaOptions,
   OutputSettings,
   Project,
   RenderScene,
@@ -317,6 +318,8 @@ export interface RenderRequest {
   captionsMode?: CaptionMode;
   /** Overrides the manifest's audio toggles and loudness preset for this render (render_project's `audio`). */
   audio?: RenderAudioOptions;
+  /** What this render does when a quality gate misses, overriding the server's settings (render_project's `qa`, #294). */
+  qa?: RenderQaOptions;
   /** The server's captions.defaultMode when the job was queued (projects without captions.mode). */
   captionsDefault?: CaptionMode;
 }

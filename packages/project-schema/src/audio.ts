@@ -124,3 +124,21 @@ export const renderAudioOptions = z
   })
   .strict();
 export type RenderAudioOptions = z.infer<typeof renderAudioOptions>;
+
+/**
+ * render_project's `qa` (#294): what this render does when a quality gate misses, overriding the server's settings
+ * for this render only. `mode` sets every gate; a gate named on its own wins over `mode`. `warn` records the miss in
+ * the render manifest and get_render_output and delivers the video; `fail` fails the job (`qa_failed`) and keeps the
+ * render's files for inspection; `off` (picture checks only) skips the pass. Gates: `video` (render.qa.video: frozen,
+ * black, flashes, motion, loop, seek, text), `loudness` (render.audio.loudnessQa), `sfxMasking`
+ * (render.audio.sfxMaskingQa).
+ */
+export const renderQaOptions = z
+  .object({
+    mode: z.enum(['warn', 'fail']).optional(),
+    video: z.enum(['off', 'warn', 'fail']).optional(),
+    loudness: z.enum(['warn', 'fail']).optional(),
+    sfxMasking: z.enum(['warn', 'fail']).optional(),
+  })
+  .strict();
+export type RenderQaOptions = z.infer<typeof renderQaOptions>;

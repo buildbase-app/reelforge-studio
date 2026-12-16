@@ -3460,7 +3460,30 @@ rest (needs a key frame where each transition ends, so a change to the units' en
 transitions become a bottleneck).
 *Not built:* theme motion presets (shared speed and easing tokens, the rest of #119).
 
-### D-150 --- Motion component templates: html-engine templates with unprefixed ids, catalogue fields and theme tokens only
+### D-150 --- Quality gates: one policy per gate, overridable per render; a render that fails a gate is finished and kept
+
+**Status:** DECIDED (reversible), issue #294. Number assigned at merge. Makes `render.qa_failed` of D-113 live and
+follows D-147 (a masked cue can fail a render).\
+**Decision:** each quality gate keeps its server setting (`render.qa.video` `off|warn|fail`,
+`render.audio.loudnessQa` and `render.audio.sfxMaskingQa` `warn|fail`), and `render_project` takes
+`qa: { mode, video, loudness, sfxMasking }` for one render: `mode` sets every gate, a named gate wins over it. The
+override is stored on the job (a `retry_job` uses it again) and reaches the fan-out units and join. A gate set to
+`fail` no longer stops the pipeline: the render finishes (packaging, poster, contact sheet, manifest with
+`qaFailure.failures` and `checks.* = fail`), is committed like any render (renamed locally, uploaded on remote
+storage), and the job then fails with the typed code `qa_failed`, so the D-113 webhook is `render.qa_failed` and
+`get_render_output` with the job's run id shows what failed. A broken file (metadata, decode, A/V sync) still fails
+as `render_failed` and is not kept. `retry_job` reuses the run id (so a fan-out retry reuses its units, D-097), so a
+new job on a run that was kept after a quality failure deletes the kept files first; a second attempt of the same job
+(a lost lease) that finds them fails again with the same reason instead of rendering.
+*Why:* #294 asks for `qa.mode = report | warn | fail` per render and for a failed render to keep its outputs; an
+agent that cannot watch its video needs the frames and the manifest of the render that failed, not only a message.
+*Rejected:* one global `render.qa.mode` replacing the three settings (they are released runtime settings, and
+sound and picture gates are reasonably set apart); a separate `report` mode (every gate records its numbers in every
+mode; `report` would be `warn` without the issue list); keeping failed outputs in a hidden directory (no API could
+reach them, and remote storage would need its own path); a new run id on `retry_job` (breaks the unit reuse of
+fan-out retries).
+
+### D-151 --- Motion component templates: html-engine templates with unprefixed ids, catalogue fields and theme tokens only
 
 **Status:** DECIDED (reversible), issue #382. Number assigned at merge. Builds on D-108 (layout units and safe
 areas), D-118 (layout DOM), D-128 (mechanisms, not content) and D-143 (no Remotion in the official image).\

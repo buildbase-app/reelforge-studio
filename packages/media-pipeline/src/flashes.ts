@@ -7,9 +7,12 @@
  * - Relative luminance per cell: L = 0.2126 R + 0.7152 G + 0.0722 B on linearised sRGB (WCAG 2.2 definition).
  * - A transition is a change of at least 0.1 in L, the darker side below 0.80, and opposite to the cell's previous
  *   transition (a flash is a pair of opposing transitions).
- * - Saturated red (R / (R + G + B) >= 0.8): a red transition is a change of more than 20 in (R - G - B) x 320,
- *   WCAG 2.0's working definition (Understanding SC 2.3.1, note 3). WCAG 2.1 and 2.2 replaced it with a CIE 1976
- *   u'v' change of more than 0.2, not measured yet.
+ * - Saturated red: WCAG 2.2's working definition (Understanding SC 2.3.1). A red transition goes to or from a state
+ *   with R / (R + G + B) >= 0.8 (linear R, G, B) and moves more than 0.2 in the CIE 1976 UCS chromaticity diagram
+ *   (u'v' from XYZ of the linear sRGB values, the formulas on that page). It replaced WCAG 2.0's change of more than
+ *   20 in (R - G - B) x 320, which counted brightness changes within one red and is no longer used. A cell darker
+ *   than FLASH_RULES.blackBelow relative luminance is black: neutral (the D65 white point) and never saturated red,
+ *   so encoding noise near black (a cell of 1, 0, 0 is "pure red") is not read as red flashing.
  * - Area: a frame counts as a flash transition only when the cells that make the same transition on it cover at
  *   least a quarter of the picture (the 25 % of a 10-degree field rule, taken on the whole frame as analysers do for
  *   video). Small flashing elements pass.
@@ -28,10 +31,10 @@ export const FLASH_RULES = {
   darkerBelow: 0.8,
   /** A cell is saturated red when R / (R + G + B) is at least this. */
   redRatio: 0.8,
-  /** (R - G - B) is scaled by this before the red change is measured. */
-  redScale: 320,
-  /** A red transition is a change of more than this in the scaled (R - G - B). */
-  redChange: 20,
+  /** A red transition moves more than this in the CIE 1976 UCS (u', v') chromaticity diagram. */
+  redChromaChange: 0.2,
+  /** A cell under this relative luminance is black for the red test: neutral, never saturated red (Studio default). */
+  blackBelow: 0.005,
   /** Share of the picture the cells making the same transition must cover. */
   minArea: 0.25,
   /** Most transitions allowed in any one second (three flashes; a flash is two). */
@@ -87,9 +90,62 @@ class Cell {
   }
 }
 
-/** Frame indices at which a quarter or more of the picture made the same transition. */
-function frameTransitions(series: Float64Array[], frames: number, step: number, darkMax: number): number[] {
-  const cells = series.map(() => new Cell(step, darkMax));
+/** One cell's state for the red test: its u'v' chromaticity and whether it is saturated red. */
+export interface Chroma {
+  u: number;
+  v: number;
+  red: boolean;
+}
+
+const chromaDistance = (a: Chroma, b: Chroma) => Math.hypot(a.u - b.u, a.v - b.v);
+
+/** CIE 1976 UCS (u', v') of linear sRGB, by the formulas of WCAG 2.2's Understanding SC 2.3.1. */
+function uv(r: number, g: number, b: number): { u: number; v: number } {
+  const x = 0.4124564 * r + 0.3575761 * g + 0.1804375 * b;
+  const y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
+  const z = 0.0193339 * r + 0.119192 * g + 0.9503041 * b;
+  const d = x + 15 * y + 3 * z;
+  return { u: (4 * x) / d, v: (9 * y) / d };
+}
+
+/** Black and every grey: the D65 white point. */
+const NEUTRAL: Chroma = { ...uv(1, 1, 1), red: false };
+
+/** A cell's state for the red test, from linear sRGB; a cell under FLASH_RULES.blackBelow is neutral. */
+export function chromaticity(r: number, g: number, b: number): Chroma {
+  if (0.2126 * r + 0.7152 * g + 0.0722 * b < FLASH_RULES.blackBelow) return NEUTRAL;
+  return { ...uv(r, g, b), red: r / (r + g + b) >= FLASH_RULES.redRatio };
+}
+
+/**
+ * Per-cell red transition detector. A transition is a move of more than FLASH_RULES.redChromaChange in u'v' from the
+ * last extreme, to or from saturated red: 1 into red, -1 out of it. While the cell keeps moving away from the state
+ * before the last transition, the extreme follows it (a fade counts once, at its far end).
+ */
+class RedCell {
+  private before: Chroma | null = null;
+  private peak: Chroma | null = null;
+  push(s: Chroma): 1 | -1 | 0 {
+    if (!this.peak) {
+      this.peak = s;
+      return 0;
+    }
+    if (this.before && chromaDistance(s, this.before) > chromaDistance(this.peak, this.before)) {
+      this.peak = s;
+      return 0;
+    }
+    if ((s.red || this.peak.red) && chromaDistance(s, this.peak) > FLASH_RULES.redChromaChange) {
+      this.before = this.peak;
+      this.peak = s;
+      return s.red ? 1 : -1;
+    }
+    return 0;
+  }
+}
+
+/** Frame indices at which a quarter or more of the picture made the same transition (`cells[c].push` per frame). */
+function frameTransitions<T>(series: T[][], frames: number, detector: () => { push(v: T): 1 | -1 | 0 }): number[] {
+  const cells = series.map(() => detector());
   const out: number[] = [];
   for (let f = 0; f < frames; f++) {
     let up = 0;
@@ -169,8 +225,8 @@ export function analyseFlashes(grid: Uint8Array, fps: number): FlashWindow[] {
   const frameBytes = CELLS * 3;
   const frames = Math.floor(grid.length / frameBytes);
   if (frames < 2) return [];
-  const lum = Array.from({ length: CELLS }, () => new Float64Array(frames));
-  const red = Array.from({ length: CELLS }, () => new Float64Array(frames));
+  const lum = Array.from({ length: CELLS }, () => new Array<number>(frames));
+  const chroma = Array.from({ length: CELLS }, () => new Array<Chroma>(frames));
   for (let f = 0; f < frames; f++) {
     for (let c = 0; c < CELLS; c++) {
       const o = f * frameBytes + c * 3;
@@ -178,13 +234,11 @@ export function analyseFlashes(grid: Uint8Array, fps: number): FlashWindow[] {
       const g = linear(grid[o + 1]!);
       const b = linear(grid[o + 2]!);
       lum[c]![f] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      const sum = r + g + b;
-      red[c]![f] = sum > 0 && r / sum >= FLASH_RULES.redRatio ? Math.max(0, (r - g - b) * FLASH_RULES.redScale) : 0;
+      chroma[c]![f] = chromaticity(r, g, b);
     }
   }
-  const general = frameTransitions(lum, frames, FLASH_RULES.minLuminanceChange, FLASH_RULES.darkerBelow);
-  // Red transitions: a change of more than 20 in (R - G - B) x 320, in either direction.
-  const reds = frameTransitions(red, frames, FLASH_RULES.redChange + 1e-6, Infinity);
+  const general = frameTransitions(lum, frames, () => new Cell(FLASH_RULES.minLuminanceChange, FLASH_RULES.darkerBelow));
+  const reds = frameTransitions(chroma, frames, () => new RedCell());
   const failed = [...windows(general, fps, FLASH_RULES.maxTransitionsPerSecond, 'general'), ...windows(reds, fps, FLASH_RULES.maxTransitionsPerSecond, 'red')];
   const { extendedMinTransitionsPerSecond: min, extendedSeconds: seconds } = FLASH_RULES;
   return [...failed, ...sustained(general, fps, min, seconds, 'general', failed), ...sustained(reds, fps, min, seconds, 'red', failed)].sort((a, b) => a.startSeconds - b.startSeconds);

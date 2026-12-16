@@ -193,6 +193,31 @@ describe('storage through the service: atomic commit, runtime credentials, endpo
     expect((await svc.jobs.waitFor((await svc.startRender('atomic')).id, 120_000)).status).toBe('succeeded');
   }, 180_000);
 
+  it('STO-29 a render that misses a gate set to fail is committed to the bucket for inspection; retry_job replaces it there (#294)', async () => {
+    const d = memoryStorage();
+    const svc = await RenderWeldService.create(registry(), {
+      repositories: createMemoryRepositories(),
+      dataDir: join(dir, 'qa-kept'),
+      configSources: { env: { RENDERWELD_LICENCE_MODE: 'off', RENDERWELD_RENDER_QA_FREEZE_SECONDS: '0.5' } },
+      storage: { factory: async () => d as unknown as StorageDriver, sweep: false },
+    });
+    await svc.createProject({ ...sample, projectId: 'kept' });
+    const job = await svc.jobs.waitFor((await svc.renderProject('kept', { qa: { video: 'fail' } })).job.id, 120_000);
+    expect(job).toMatchObject({ status: 'failed', error: { code: 'qa_failed' } });
+    const runId = (job.params as { runId: string }).runId;
+    const keys = () => [...d.objects.keys()].filter((k) => k.startsWith('projects/kept/'));
+    expect(keys()).toEqual(expect.arrayContaining([`projects/kept/renders/${runId}/final.mp4`, `projects/kept/renders/${runId}/render-manifest.json`]));
+    expect(keys().some((k) => k.includes('.tmp-'))).toBe(false);
+    expect(readdirSync(join(svc.storage.stagingRoot, 'kept'))).toEqual([]);
+    expect((await svc.getRender(runId)).qaFailure!.failures[0]).toMatchObject({ gate: 'video', rule: 'video.freeze' });
+    const before = keys().length;
+    const retry = await svc.jobs.waitFor((await svc.retryJob(job.id)).id, 120_000);
+    expect(retry).toMatchObject({ status: 'failed', error: { code: 'qa_failed' } });
+    expect(keys().length).toBe(before);
+    expect((await svc.getRender(runId)).qaFailure).toBeDefined();
+    await svc.stop();
+  }, 240_000);
+
   it('STO-26 credentials are runtime settings: stored encrypted, applied without a restart; endpoints cannot be changed over the API', async () => {
     let builds = 0;
     const repos = createMemoryRepositories();

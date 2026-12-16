@@ -7,6 +7,8 @@ import {
   checkAvSync,
   levelEnvelope,
   measureEbur128,
+  SILENCE_DETECT,
+  silentStretches,
   measureLoudness,
   mixAudio,
   normaliseLoudness,
@@ -116,7 +118,7 @@ export interface AudioLoudness {
 }
 
 export interface AudioQaIssue {
-  rule: 'loudness.integrated' | 'loudness.truePeak' | 'loudness.lra' | 'sfx.masked';
+  rule: 'loudness.integrated' | 'loudness.truePeak' | 'loudness.lra' | 'sfx.masked' | 'audio.silence';
   severity: 'warn' | 'fail';
   message: string;
   /** sfx.masked: the cue (index in audio.sfx), its asset and time, its margin over the bed and a volume that would clear it. */
@@ -127,6 +129,9 @@ export interface AudioQaIssue {
   suggestedVolume?: number;
   /** sfx.masked: a depth of audio.music.sfxDucking that would clear it (absent without music, or past 24 dB). */
   suggestedDuckingDb?: number;
+  /** audio.silence: the silent stretch, in seconds of the delivered file. */
+  startSeconds?: number;
+  endSeconds?: number;
 }
 
 /**
@@ -165,6 +170,8 @@ export interface AudioManifest {
   avSync?: Omit<AvSync, 'problems'>;
   /** Present when sound effects play over music or a voice (#459). */
   sfxAudibility?: { thresholdDb: number; cues: SfxAudibility[] };
+  /** Silent stretches of the delivered file (#294), measured when the mix has music or a voice. */
+  silence?: { thresholdDb: number; minSeconds: number; stretches: Array<{ startSeconds: number; endSeconds: number; durationSeconds: number }> };
   qa?: { ok: boolean; mode: AudioPlan['qa']; issues: AudioQaIssue[] };
   mixArgs?: string[];
 }
@@ -440,12 +447,28 @@ export async function measureSfxAudibility(i: SfxAudibilityInput): Promise<{ thr
  * the integrated-loudness and true-peak rules (the loudness range is guidance
  * only), `sfx` from the masking rule (#459).
  */
-export function audioChecks(a: Pick<AudioManifest, 'loudness' | 'qa' | 'sfxAudibility'>): { loudness: 'pass' | 'warn' | 'skipped'; sfx: 'pass' | 'warn' | 'skipped' } {
+export function audioChecks(a: Pick<AudioManifest, 'loudness' | 'qa' | 'sfxAudibility'>): { loudness: 'pass' | 'warn' | 'fail' | 'skipped'; sfx: 'pass' | 'warn' | 'fail' | 'skipped' } {
   const issues = a.qa?.issues ?? [];
-  return {
-    loudness: a.loudness.measured ? (issues.some((x) => x.rule === 'loudness.integrated' || x.rule === 'loudness.truePeak') ? 'warn' : 'pass') : 'skipped',
-    sfx: a.sfxAudibility ? (issues.some((x) => x.rule === 'sfx.masked') ? 'warn' : 'pass') : 'skipped',
+  const worst = (rules: string[]) => {
+    const hit = issues.filter((x) => rules.includes(x.rule));
+    return hit.some((x) => x.severity === 'fail') ? 'fail' : hit.length ? 'warn' : 'pass';
   };
+  return {
+    loudness: a.loudness.measured ? worst(['loudness.integrated', 'loudness.truePeak']) : 'skipped',
+    sfx: a.sfxAudibility ? worst(['sfx.masked']) : 'skipped',
+  };
+}
+
+/** One `audio.silence` warning per silent stretch of the delivered file. */
+export function silenceIssues(stretches: ReadonlyArray<{ startSeconds: number; endSeconds: number; durationSeconds: number }>): AudioQaIssue[] {
+  const s = (x: number) => `${x.toFixed(2)} s`;
+  return stretches.map((x) => ({
+    rule: 'audio.silence',
+    severity: 'warn',
+    message: `the audio is silent (under ${SILENCE_DETECT.noiseDb} dB) for ${s(x.durationSeconds)}, from ${s(x.startSeconds)} to ${s(x.endSeconds)}: a gap that long sounds like a dropout. Check that the voice and the music cover it (audio.voice.startFrame, the length and fades of the music), or leave it if the pause is deliberate`,
+    startSeconds: x.startSeconds,
+    endSeconds: x.endSeconds,
+  }));
 }
 
 /** sfx ducking depths stop at 24 dB (packages/project-schema). */
@@ -514,7 +537,7 @@ export async function verifyAudio(
   mode: AudioPlan['qa'],
   signal?: AbortSignal,
   /** sync: false for audio-only files (#302: m4a, wav), which have no video to be in sync with; loudness is still checked. */
-  opts: { sync?: boolean; sfxQa?: 'warn' | 'fail' } = {}
+  opts: { sync?: boolean; sfxQa?: 'warn' | 'fail'; durationSeconds?: number } = {}
 ): Promise<{ manifest: AudioManifest; failures: string[]; syncProblems: string[] }> {
   const issues: AudioQaIssue[] = [];
   let syncProblems: string[] = [];
@@ -545,6 +568,13 @@ export async function verifyAudio(
     }
   }
   if (m.track === 'mixed') issues.push(...sfxMaskingIssues(m, opts.sfxQa ?? 'warn'));
+  // Silent stretches (#294): only where a bed is meant to play (music or a voice); sound effects alone are sparse by
+  // design. Always a warning: a pause can be deliberate.
+  if (m.track === 'mixed' && (m.music || m.voice) && opts.durationSeconds !== undefined) {
+    const stretches = await silentStretches(tools.ffmpeg, file, { durationSeconds: opts.durationSeconds, signal });
+    m.silence = { thresholdDb: SILENCE_DETECT.noiseDb, minSeconds: SILENCE_DETECT.minSeconds, stretches };
+    issues.push(...silenceIssues(stretches));
+  }
   m.qa = { ok: issues.length === 0 && syncProblems.length === 0, mode, issues };
   return { manifest: m, failures: issues.filter((x) => x.severity === 'fail').map((x) => x.message), syncProblems };
 }

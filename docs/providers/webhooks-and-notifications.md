@@ -56,7 +56,7 @@ the outcome, so a receiver never has to poll to learn that something went wrong
 | `render.failed` | the pipeline or an engine failed, or the worker cannot run an engine of the project (#197) | `render_failed`, `job_failed`, `asset_missing`, `engine_unavailable`, … (the job's code) |
 | `render.timeout` | the job ran longer than `render.timeoutSeconds` (3600, runtime; `0` = no limit; units and the join of a fanned-out render each get the limit) and was stopped | `render_timeout` |
 | `render.cancelled` | `cancel_job`, or a shutdown that could not hand the job back | `cancelled` |
-| `render.qa_failed` | an output quality gate refused it; **reserved** for the QA gates of #294 (codes `qa_failed` or `qa_*`) | `qa_*` |
+| `render.qa_failed` | the render missed a quality check set to `fail` (`render.qa.video`, `render.audio.loudnessQa`, `render.audio.sfxMaskingQa`, or `render_project`'s `qa`, #294); its files are kept, so `get_render_output` with the job's `params.runId` shows what failed (`qaFailure`) | `qa_failed` (`qa_*` reserved) |
 | `render.blocked` | refused before it ran: the licence does not allow renders (moderation later). No job exists; `data` has projectId, kind, error and `licence.status` | `licence_required`, `licence_invalid` |
 
 `data` of a terminal event (render.ready keeps its earlier fields too):
@@ -343,8 +343,7 @@ e2e/docker/run.sh                       # MAILPIT_IMAGE selects a Mailpit mirror
   arrives up to 30 s late.
 - Symmetric `v1` signatures only (no asymmetric `v2a` yet); one previous secret
   during a rotation.
-- `render.qa_failed` is reserved: nothing emits it until the QA gates (#294).
-  `render.blocked` covers the licence gate only (moderation later). A scene
+- `render.blocked` covers the licence gate only (moderation later). A scene
   timeout inside the html/hyperframes engines (`render.sceneTimeoutSeconds`) is
   still `render.failed`; only the job-level `render.timeoutSeconds` is
   `render.timeout`.

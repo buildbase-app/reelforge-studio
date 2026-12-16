@@ -207,6 +207,11 @@ describe('output variants over MCP (#287)', () => {
     const one = json(await client.callTool({ name: 'render_project', arguments: { projectId: 'mcp-variants', variant: 'square' } }));
     expect(one.jobs).toBeUndefined();
     expect(one.job.params).toMatchObject({ variant: 'square' });
+    // render_project's qa (#294) goes onto every job of the batch; a mode it does not know is refused.
+    const strict = json(await client.callTool({ name: 'render_project', arguments: { projectId: 'mcp-variants', qa: { mode: 'fail', video: 'warn' } } }));
+    expect(strict.jobs.map((j: any) => j.params.qa)).toEqual([{ mode: 'fail', video: 'warn' }, { mode: 'fail', video: 'warn' }]);
+    for (const j of strict.jobs) expect(json(await client.callTool({ name: 'get_job', arguments: { jobId: j.id, waitSeconds: 30 } })).status).toBe('succeeded');
+    expect((await client.callTool({ name: 'render_project', arguments: { projectId: 'mcp-variants', qa: { mode: 'report' } } })).isError).toBe(true);
     await client.callTool({ name: 'delete_project', arguments: { projectId: 'mcp-variants' } });
     await client.close();
   }, 120_000);

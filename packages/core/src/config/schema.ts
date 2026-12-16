@@ -1147,7 +1147,7 @@ export const ConfigSchema = z.object({
         env: 'RENDERWELD_RENDER_AUDIO_LOUDNESS_QA',
         default: 'warn',
         description:
-          'What a render does when the finished file misses its loudness target (integrated loudness more than 1 LU off, or the true peak over the ceiling): `warn` records it in the render manifest (`audio.qa`) and `get_render_output`; `fail` fails the render.',
+          'What a render does when the finished file misses its loudness target (integrated loudness more than 1 LU off, or the true peak over the ceiling): `warn` records it in the render manifest (`audio.qa`) and `get_render_output`; `fail` fails the render: a render that fails is kept for inspection (`get_render_output` with the run id of the job; `qaFailure` in the manifest) and its job fails with `qa_failed` (webhook `render.qa_failed`). One render can override it with the `qa` option of `render_project`. (`qa.loudness`).',
       }),
       mutedTrack: setting(z.enum(['silent', 'none']), {
         kind: 'enum',
@@ -1171,7 +1171,7 @@ export const ConfigSchema = z.object({
         env: 'RENDERWELD_RENDER_AUDIO_SFX_MASKING_QA',
         default: 'warn',
         description:
-          'What a render does when a sound effect is masked by the music and voice under it (`render.audio.sfxMaskingDb`): `warn` records an `sfx.masked` warning in `audio.qa` and `get_render_output` and delivers the video; `fail` fails the render with the same message, so nothing ships with a sound effect nobody can hear.',
+          'What a render does when a sound effect is masked by the music and voice under it (`render.audio.sfxMaskingDb`): `warn` records an `sfx.masked` warning in `audio.qa` and `get_render_output` and delivers the video; `fail` fails the render with the same message, so nothing ships with a sound effect nobody can hear: a render that fails is kept for inspection (`get_render_output` with the run id of the job; `qaFailure` in the manifest) and its job fails with `qa_failed` (webhook `render.qa_failed`). One render can override it with the `qa` option of `render_project`. (`qa.sfxMasking`).',
       }),
       sfxDuckingDb: setting(z.number().min(0).max(24), {
         kind: 'number',
@@ -1189,7 +1189,7 @@ export const ConfigSchema = z.object({
         env: 'RENDERWELD_RENDER_QA_VIDEO',
         default: 'warn',
         description:
-          'Picture checks on every finished render and preview (#294): frozen pictures (`render.qa.freezeSeconds`), black pictures (`render.qa.blackSeconds`), photosensitive flashes (more than three general or red flashes a second over a quarter of the picture, WCAG 2.2 SC 2.3.1, and two to three a second sustained for 5 s, EA IRIS), pictures that barely move (`render.qa.lowMotionSeconds`) and, for a project with `output.loop`, a jump where the video repeats, measured on every frame in one FFmpeg decode pass; and on renders, a few frames rendered again on their own (`render.qa.seekFrames`); and text that runs off the frame or out of its box (`render.qa.textSeconds`), sampled while DOM engines render. `warn` records them in the render manifest (`videoQa`, `checks.freeze`, `checks.black`, `checks.flash`, `checks.motion`, `checks.loop`, `checks.seek`, `checks.text`) and `get_render_output`; `fail` fails the render; `off` skips the pass.',
+          'Picture checks on every finished render and preview (#294): frozen pictures (`render.qa.freezeSeconds`), black pictures (`render.qa.blackSeconds`), photosensitive flashes (more than three general or red flashes a second over a quarter of the picture, WCAG 2.2 SC 2.3.1, and two to three a second sustained for 5 s, EA IRIS), pictures that barely move (`render.qa.lowMotionSeconds`) and, for a project with `output.loop`, a jump where the video repeats, measured on every frame in one FFmpeg decode pass; and on renders, a few frames rendered again on their own (`render.qa.seekFrames`); and text that runs off the frame or out of its box (`render.qa.textSeconds`), sampled while DOM engines render. `warn` records them in the render manifest (`videoQa`, `checks.freeze`, `checks.black`, `checks.flash`, `checks.motion`, `checks.loop`, `checks.seek`, `checks.text`) and `get_render_output`; `fail` fails the render: a render that fails is kept for inspection (`get_render_output` with the run id of the job; `qaFailure` in the manifest) and its job fails with `qa_failed` (webhook `render.qa_failed`). One render can override it with the `qa` option of `render_project`. (`qa.video`); `off` skips the pass.',
       }),
       freezeSeconds: setting(z.number().min(0.5).max(3600), {
         kind: 'number',
@@ -1197,7 +1197,7 @@ export const ConfigSchema = z.object({
         env: 'RENDERWELD_RENDER_QA_FREEZE_SECONDS',
         default: 3,
         description:
-          'A picture that does not change for this long (seconds, 0.5 to 3600) is reported as frozen: viewers read a still that long as a stuck video. Raise it for deliberate holds such as slides.',
+          'A picture that does not change for this long (seconds, 0.5 to 3600) is reported as frozen: viewers read a still that long as a stuck video. A scene marked `qa: { hold: true }` in the manifest is a deliberate still (a slide, a held end card) and is not reported; raise this for every scene at once.',
       }),
       blackSeconds: setting(z.number().min(0.1).max(3600), {
         kind: 'number',
@@ -1213,7 +1213,7 @@ export const ConfigSchema = z.object({
         env: 'RENDERWELD_RENDER_QA_LOW_MOTION_SECONDS',
         default: 3,
         description:
-          'Pictures that barely move for this long (seconds, 0 to 3600; 0: not reported) are reported as `video.motion`: no frame differs from the picture a second before by `render.qa.motionFloor` or more, so the video reads as stuck though it is not a perfect still (grain, a blinking cursor, a crawl too slow to see). Stretches already reported as frozen are left out. Motion energy per second is recorded in `videoQa.motion` either way.',
+          'Pictures that barely move for this long (seconds, 0 to 3600; 0: not reported) are reported as `video.motion`: no frame differs from the picture a second before by `render.qa.motionFloor` or more, so the video reads as stuck though it is not a perfect still (grain, a blinking cursor, a crawl too slow to see). Stretches already reported as frozen, and scenes marked `qa: { hold: true }` in the manifest, are left out. Motion energy per second is recorded in `videoQa.motion` either way.',
       }),
       motionFloor: setting(z.number().min(0.05).max(20), {
         kind: 'number',
