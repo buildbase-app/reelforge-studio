@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFile, rm } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
-import { H264_ARGS, PipelineError, run } from './ffmpeg';
+import { H264_ARGS, matroskaBitexact, PipelineError, run } from './ffmpeg';
 
 export interface BurnOptions {
   ffmpeg: string;
@@ -41,7 +41,7 @@ export async function burnSubtitles(o: BurnOptions): Promise<{ args: string[] }>
   const name = basename(o.assFile);
   if (!/^[\w.-]+$/.test(name)) throw new PipelineError('captions:burn', `unsafe subtitle file name "${name}"`);
   if (o.fontsDir !== undefined && !/^[\w-]+$/.test(o.fontsDir)) throw new PipelineError('captions:burn', `unsafe fonts folder name "${o.fontsDir}"`);
-  const args = ['-hide_banner', '-v', 'error', '-y', '-i', resolve(o.input), '-map', '0:v:0', '-map', '0:a?', '-vf', `ass=${name}${o.fontsDir ? `:fontsdir=${o.fontsDir}` : ''}${o.alpha ? ':alpha=1' : ''}`, ...(o.video ?? H264_ARGS), '-c:a', 'copy', resolve(o.out)];
+  const args = ['-hide_banner', '-v', 'error', '-y', '-i', resolve(o.input), '-map', '0:v:0', '-map', '0:a?', '-vf', `ass=${name}${o.fontsDir ? `:fontsdir=${o.fontsDir}` : ''}${o.alpha ? ':alpha=1' : ''}`, ...(o.video ?? H264_ARGS), '-c:a', 'copy', ...matroskaBitexact(o.out), resolve(o.out)];
   await run(o.ffmpeg, args, 'captions:burn', { signal: o.signal, cwd: dirname(resolve(o.assFile)) });
   return { args };
 }

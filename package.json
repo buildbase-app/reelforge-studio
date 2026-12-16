@@ -47,7 +47,8 @@
     "bench:docker": "node --import tsx scripts/load/docker-bench.ts",
     "test:load": "vitest run --dir scripts/load",
     "formats:prove": "tsx scripts/formats/prove.ts",
-    "formats:prove-layouts": "tsx scripts/formats/prove-layouts.ts"
+    "formats:prove-layouts": "tsx scripts/formats/prove-layouts.ts",
+    "formats:prove-templates": "tsx scripts/formats/prove-templates.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
@@ -80,7 +81,8 @@
     "overrides": {
       "hyperid>uuid": "^11.1.1",
       "cross-spawn@<7.1.0": "^7.1.2",
-      "ws@<8.23.0": "^8.23.0"
+      "ws@<8.23.0": "^8.23.0",
+      "semver@>=7.0.0 <7.8.6": "^7.8.6"
     }
   }
 }

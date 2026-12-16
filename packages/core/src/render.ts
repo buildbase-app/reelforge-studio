@@ -38,18 +38,59 @@ import {
   type OutputSettings,
   type Project,
   type RenderAudioOptions,
+  type RenderQaOptions,
   type ThemeTokens,
   type TimelineScene,
 } from '@renderweld/project-schema';
-import { audioChecks, audioPass, resolveAudioPlan, verifyAudio, type AudioDefaults } from './audio';
+import { AUDIO_DEFAULTS, audioChecks, audioPass, resolveAudioPlan, verifyAudio, type AudioDefaults } from './audio';
+import { ApiError } from './errors';
 import { captionPass } from './captions';
-import { VIDEO_QA_DEFAULTS, lowMotionOutsideFreezes, sceneTimes, seekSamples, textCheckOn, textQa, videoQaIssues, type SeekResult, type VideoQaIssue, type VideoQaManifest, type VideoQaSettings } from './videoqa';
+import { VIDEO_QA_DEFAULTS, lowMotionOutsideFreezes, outsideHolds, sceneTimes, seekSamples, textCheckOn, textQa, videoQaIssues, type SeekResult, type VideoQaIssue, type VideoQaManifest, type VideoQaSettings } from './videoqa';
 import { writeJsonAtomic } from './fsutil';
 import { CONTACT_SHEET_DEFAULTS, CONTACT_SHEET_FILE, framesImageWithinBudget, planContactSheet, sceneSpans, type ContactSheetManifest, type ContactSheetSettings } from './frames';
 import { MP4_SPEC, checkFormatOutput, isAudioOnly, packageFormat, planFor } from './output-formats';
 import type { Logger, ResolvedAsset } from './plugins';
 import type { PluginRegistry } from './registry';
 import { NOOP_TELEMETRY, coreInstruments, withSpan, type Telemetry } from './telemetry';
+
+/** A quality gate set to `fail` that the finished render missed (#294). */
+export interface QaFailure {
+  gate: 'video' | 'loudness' | 'sfxMasking';
+  rule: string;
+  message: string;
+}
+
+/**
+ * A render that missed a quality gate set to `fail` (#294). The render was finished and committed like any other, so
+ * its files stay for inspection (get_render_output, get_frames, the manifest's `qaFailure`), and the job fails with
+ * `qa_failed` (webhook `render.qa_failed`). `dir` is the committed directory (local) or the staging one (remote storage).
+ */
+export class QaFailedError extends ApiError {
+  constructor(
+    readonly runId: string,
+    readonly dir: string,
+    readonly failures: QaFailure[]
+  ) {
+    super(
+      'qa_failed',
+      422,
+      `render ${runId} failed ${failures.length === 1 ? 'a quality check' : `${failures.length} quality checks`} set to fail; its files are kept for inspection (get_render_output ${runId}): ${failures.map((x) => x.message).join('; ')}`,
+      { renderId: runId, failures }
+    );
+  }
+}
+
+/**
+ * The server's quality-gate settings with one render's `qa` override applied (render_project's `qa`, #294): `mode`
+ * sets every gate, a gate named on its own wins over it.
+ */
+export function withQaOverride(qa: RenderQaOptions | undefined, video: VideoQaSettings = VIDEO_QA_DEFAULTS, audio: AudioDefaults = AUDIO_DEFAULTS): { videoQa: VideoQaSettings; audioDefaults: AudioDefaults } {
+  if (!qa) return { videoQa: video, audioDefaults: audio };
+  return {
+    videoQa: { ...video, video: qa.video ?? qa.mode ?? video.video },
+    audioDefaults: { ...audio, loudnessQa: qa.loudness ?? qa.mode ?? audio.loudnessQa, sfxMaskingQa: qa.sfxMasking ?? qa.mode ?? audio.sfxMaskingQa ?? 'warn' },
+  };
+}
 
 export interface RenderPipelineInput {
   runId: string;
@@ -506,6 +547,8 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
   // Picture checks (#294, render.qa.*): frozen and black stretches, on every frame of the assembled picture (the
   // MP4, or the master the other formats are packaged from). Audio-only output has no picture.
   const qa = input.videoQa ?? VIDEO_QA_DEFAULTS;
+  // Gates set to fail that the render missed: the render still finishes and is committed for inspection (#294).
+  const qaFailures: QaFailure[] = [];
   let videoQa: VideoQaManifest | undefined;
   if (qa.video !== 'off' && !audioOnly) {
     const blackSeconds = spec.alpha ? 0 : qa.blackSeconds;
@@ -531,13 +574,24 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     const seeks = input.kind === 'render' && !spec.alpha && seekFrames > 0 ? await ffmpegSpan('seek check', () => checkSeek({ input, clips, output, tmp, video: finalTmp, count: seekFrames })) : undefined;
     // Text overflow (#386): the samples the DOM engines took while rendering, joined into runs on the timeline.
     const text = textCheckOn(qa) ? textQa(clips, fpsValue(output.fps), qa.textSeconds ?? VIDEO_QA_DEFAULTS.textSeconds) : undefined;
+    // Deliberate stills (scene qa.hold, #294): measured, but neither frozen nor barely-moving pictures there are issues.
+    const times = sceneTimes(clips, fpsValue(output.fps));
+    const holdIds = new Set(project.scenes.filter((s) => s.qa?.hold).map((s) => s.id));
+    const holes = times.filter((t) => holdIds.has(t.sceneId));
     const issues = videoQaIssues(
-      { ...measured, lows, loop: measured.motion?.loop, ...(seeks ? { seeks } : {}), ...(text ? { texts: text.runs } : {}) },
-      sceneTimes(clips, fpsValue(output.fps)),
+      {
+        ...measured,
+        freezes: outsideHolds(measured.freezes, holes, qa.freezeSeconds),
+        lows: outsideHolds(lows, holes, lowMotionSeconds),
+        loop: measured.motion?.loop,
+        ...(seeks ? { seeks } : {}),
+        ...(text ? { texts: text.runs } : {}),
+      },
+      times,
       qa.video === 'fail' ? 'error' : 'warning'
     );
     for (const i of issues) log(`picture qa (${i.severity}): ${i.message}`);
-    if (qa.video === 'fail' && issues.length) throw new PipelineError('qa:video', issues.map((i) => i.message).join('; '));
+    if (qa.video === 'fail') qaFailures.push(...issues.map((i): QaFailure => ({ gate: 'video', rule: i.rule, message: i.message })));
     videoQa = {
       mode: qa.video,
       thresholds: { freezeSeconds: qa.freezeSeconds, blackSeconds: blackSeconds || null },
@@ -549,10 +603,11 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
         : {}),
       ...(seeks?.length ? { seek: { grid: SEEK_GRID, maxDiff: SEEK_MAX_DIFF, frames: seeks } } : {}),
       ...(text ? { text } : {}),
+      ...(holes.length ? { holds: holes.map((h) => h.sceneId) } : {}),
       issues,
     };
   }
-  const pictureCheck = (rule: VideoQaIssue['rule'], ran: boolean) => (!videoQa || !ran ? 'skipped' : videoQa.issues.some((i) => i.rule === rule) ? 'warn' : 'pass');
+  const pictureCheck = (rule: VideoQaIssue['rule'], ran: boolean) => (!videoQa || !ran ? 'skipped' : videoQa.issues.some((i) => i.rule === rule) ? (qa.video === 'fail' ? 'fail' : 'warn') : 'pass');
 
   input.progress('validate', 0.93);
   let info: { width: number; height: number; fps: number; frameRate: string; frames: number; durationSeconds: number } & Record<string, unknown>;
@@ -634,9 +689,14 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
   // and masked sound effects (render.audio.sfxMaskingQa).
   // Formats without audio (GIF, PNG sequence) and muted renders without a track skip both; audio-only files have no
   // video to be in sync with, so only their loudness is checked.
-  const audioQa = await ffmpegSpan('ffmpeg audio check', () => verifyAudio(tools, outputTmp, fpsValue(output.fps), audio.manifest, audioPlan.qa, signal, { sync: !audioOnly, sfxQa: audioPlan.sfxQa }));
-  problems.push(...audioQa.syncProblems, ...audioQa.failures);
+  const audioQa = await ffmpegSpan('ffmpeg audio check', () => verifyAudio(tools, outputTmp, fpsValue(output.fps), audio.manifest, audioPlan.qa, signal, { sync: !audioOnly, sfxQa: audioPlan.sfxQa, durationSeconds: info.durationSeconds }));
+  // A broken file (metadata, decode, A/V sync) fails as before and is not kept; a missed loudness or masking gate set
+  // to fail is a quality failure: the render finishes and is kept.
+  problems.push(...audioQa.syncProblems);
   if (problems.length) throw new PipelineError('validate:output', problems.join('; '));
+  for (const issue of audioQa.manifest.qa?.issues ?? []) {
+    if (issue.severity === 'fail') qaFailures.push({ gate: issue.rule.startsWith('sfx.') ? 'sfxMasking' : 'loudness', rule: issue.rule, message: issue.message });
+  }
   for (const issue of audioQa.manifest.qa?.issues ?? []) log(`audio qa (${issue.severity}): ${issue.message}`);
 
   if (!fmt) {
@@ -685,6 +745,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
       text: pictureCheck('video.text', !!videoQa?.text?.sampledScenes.length),
     },
     ...(videoQa ? { videoQa } : {}),
+    ...(qaFailures.length ? { qaFailure: { failures: qaFailures } } : {}),
     ...(contactSheet ? { contactSheet } : {}),
     ...(f.streamCopy ? { join: { method: streamCopy ? 'concat demuxer, video stream copy' : 'filter graph, re-encoded (scene transitions)', clips: clips.length } } : {}),
     ...(transitions ? { transitions: assembleClips.flatMap((c) => (c.transitionIn ? [{ sceneId: c.sceneId, ...c.transitionIn }] : [])) } : {}),
@@ -699,6 +760,10 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     throw new PipelineError('finalize', `output directory already exists: ${input.runId}`);
   }
   await rename(tmp, finalDir);
+  if (qaFailures.length) {
+    log(`quality checks set to fail were missed; the render is kept for inspection: ${qaFailures.map((x) => `${x.gate} (${x.rule})`).join(', ')}`);
+    throw new QaFailedError(input.runId, finalDir, qaFailures);
+  }
   input.progress('done', 1);
   log(`done: ${info.width}x${info.height} @ ${info.fps}fps, ${info.frames} frames, ${info.durationSeconds}s`);
   return {

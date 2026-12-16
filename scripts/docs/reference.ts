@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { BUILT_IN_SKILLS, REST_ROUTES, TOOLS, TOOL_ALIASES } from '@renderweld/server';
-import { TEMPLATES, templateDurationLabel } from '@renderweld/project-schema';
+import { TEMPLATES, templateDurationLabel, type TemplateDefinition } from '@renderweld/project-schema';
 import { remotionEngine } from '@renderweld/engine-remotion';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -294,10 +294,22 @@ function templateNeeds(id: string, engine: string): string {
 }
 
 export function renderTemplatesDoc(): string {
-  const rows = Object.entries(TEMPLATES).map(
-    ([id, t]) =>
-      `| \`${id}\` | \`${t.engine}\` | ${templateDurationLabel(t)} | ${cell(t.description)}${templateNeeds(id, t.engine)} |`
-  );
+  const def = (t: (typeof TEMPLATES)[keyof typeof TEMPLATES]): TemplateDefinition => t;
+  const rows = Object.entries(TEMPLATES).map(([id, t]) => {
+    const jobs = def(t).jobs;
+    return `| \`${id}\` | \`${t.engine}\` | ${templateDurationLabel(t)} | ${jobs?.length ? jobs.join(', ') : ''} | ${cell(t.description)}${templateNeeds(id, t.engine)} |`;
+  });
+  // Templates with catalogue metadata (#381): their title and example props, each one valid (a test checks).
+  const examples = Object.entries(TEMPLATES).flatMap(([id, t]) => {
+    const d = def(t);
+    if (!d.examples?.length) return [];
+    return [
+      `### ${d.title ?? id} (\`${id}\`)`,
+      '',
+      ...(d.tags?.length ? [`Tags: ${d.tags.join(', ')}.`, ''] : []),
+      ...d.examples.flatMap((ex) => ['```json', JSON.stringify(ex), '```', '']),
+    ];
+  });
   return [
     frontMatter({
       title: 'Built-in templates',
@@ -323,10 +335,14 @@ export function renderTemplatesDoc(): string {
         ]
       : []),
     '',
-    '| Template | Engine | Duration | What it draws |',
-    '| --- | --- | --- | --- |',
+    '| Template | Engine | Duration | Jobs | What it draws |',
+    '| --- | --- | --- | --- | --- |',
     ...rows,
     '',
+    'Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,',
+    'below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).',
+    '',
+    ...(examples.length ? ['## Examples', '', 'Complete, valid `props` for the templates that list them; `list_templates` returns the same examples.', '', ...examples] : []),
     'Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and',
     'may hold up to 256 KB of HTML and CSS. They run with no network access: point images at `asset:<id>` and fonts at their family name ([Fonts](fonts.md)), or inline them as `data:` URLs.',
     '',

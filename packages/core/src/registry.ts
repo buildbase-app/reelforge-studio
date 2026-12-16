@@ -117,6 +117,10 @@ export class PluginRegistry {
           ...(a.ok ? {} : { unavailableReason: a.reason ?? 'not available on this server' }),
           ...(e.requires ? { requires: e.requires } : {}),
           ...(alternatives?.length ? { alternatives } : {}),
+          ...(t.title ? { title: t.title } : {}),
+          ...(t.jobs?.length ? { jobs: t.jobs } : {}),
+          ...(t.tags?.length ? { tags: t.tags } : {}),
+          ...(t.examples?.length ? { examples: t.examples } : {}),
         });
       }
     }

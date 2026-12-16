@@ -4,7 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { ApiError, PRIORITIES, PRODUCT_NAME, RenderWeldService, SERVER_NAME, SERVER_TITLE, currentRequest, hasScope, runWithRequest, type AuthContext, type Scope } from '@renderweld/core';
 import { auditAction, auditTarget } from './audit';
-import { CUE_KINDS, SCHEMA_VERSION, captionCue, captionStylePatch, languageTag, renderAudioOptions, templateDurationLabel } from '@renderweld/project-schema';
+import { CUE_KINDS, SCHEMA_VERSION, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, templateDurationLabel } from '@renderweld/project-schema';
 import { z } from 'zod';
 import type { ServerConfig } from './config';
 import { resourceMetadataUrl } from './oauth';
@@ -162,7 +162,7 @@ export const TOOLS: ToolDef[] = [
     name: 'list_templates',
     title: 'List scene templates',
     description:
-      'Lists scene templates with their engine, description, supported duration range in seconds, the theme tokens they read, and the JSON Schema of their props. A scene uses { engine, template, props }. The html engine also accepts raw { html, css } instead of a template. `available` says whether the template can render on this server; when it is false, `unavailableReason` says why and `alternatives` names templates to use instead. `requires` names what a template always needs beyond RenderWeld (the Remotion templates: your own Remotion licence).',
+      'Lists scene templates with their engine, description, supported duration range in seconds, the theme tokens they read, and the JSON Schema of their props. Catalogue templates also give a `title`, the `jobs` they do (hook, list, data, quote, lower-third, ...), `tags` and valid example `props`; their props fields carry `role` (content, style or layout) and `maxChars` (the length that fits at every aspect ratio) in the JSON Schema. A scene uses { engine, template, props }. The html engine also accepts raw { html, css } instead of a template. `available` says whether the template can render on this server; when it is false, `unavailableReason` says why and `alternatives` names templates to use instead. `requires` names what a template always needs beyond RenderWeld (the Remotion templates: your own Remotion licence).',
     scope: 'read',
     input: { engine: z.string().optional().describe('Only templates of this engine, e.g. "remotion".') },
     annotations: { readOnlyHint: true },
@@ -545,10 +545,15 @@ export const TOOLS: ToolDef[] = [
         .describe(
           'Audio for this render, overriding the manifest: mute (silence everything), voice / music / sfx (false leaves that track out), loudness (social -14 LUFS, broadcast-ebu -23, broadcast-atsc -24, podcast -16, off). E.g. { music: false } for a voice-only cut, { mute: true } for a silent autoplay version.'
         ),
+      qa: renderQaOptions
+        .optional()
+        .describe(
+          'What this render does when a quality check misses, overriding the server settings for this render only. mode sets every gate; a gate named on its own wins: video (frozen, black, flashing, barely moving, loop seam, seek, text overflow; off skips them), loudness (target and true peak after the encode), sfxMasking (sound effects buried under the music). warn records the miss in get_render_output and delivers the video; fail fails the job with qa_failed and keeps the render\'s files for inspection (get_render_output with the job\'s runId). E.g. { mode: "fail" } before a client delivery.'
+        ),
       idempotencyKey,
     },
     run: async (a, { service }) => {
-      const opts = { backend: a.backend, ...(a.variant ? { variant: a.variant } : {}), ...(a.priority ? { priority: a.priority } : {}), ...(a.captions ? { captions: a.captions } : {}), ...(a.audio ? { audio: a.audio } : {}) };
+      const opts = { backend: a.backend, ...(a.variant ? { variant: a.variant } : {}), ...(a.priority ? { priority: a.priority } : {}), ...(a.captions ? { captions: a.captions } : {}), ...(a.audio ? { audio: a.audio } : {}), ...(a.qa ? { qa: a.qa } : {}) };
       return service.idempotent(a.idempotencyKey, 'render_project', { projectId: a.projectId, ...opts }, () => service.renderProject(a.projectId, { ...opts, approvalToken: a.approvalToken, planId: a.planId }));
     },
   },

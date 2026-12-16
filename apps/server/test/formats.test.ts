@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { chromium } from 'playwright-core';
-import { buildDocument, htmlTitle } from '@renderweld/engine-html';
+import { HTML_COMPONENTS, buildDocument, htmlTitle } from '@renderweld/engine-html';
 import { buildComposition } from '@renderweld/engine-hyperframes';
 import { checkExpectation, probe, resolveTools } from '@renderweld/media-pipeline';
 import type { ResolvedAsset } from '@renderweld/core';
@@ -126,6 +126,106 @@ describe.skipIf(!hasBrowser)('DOM templates at real sizes: text inside the safe 
         expectInsideSafeArea(await measureDom(comp, f, seconds * 800, false, ['#hf-head', '#hf-sub']), f);
       }
     }, 60_000);
+  }
+});
+
+/** The motion component templates (#382) at the schema's limits: the longest text and long unbreakable words. */
+const COMPONENT_STRESS: Array<{ template: string; seconds: number; settled: number; selectors: string[]; props: Record<string, unknown> }> = [
+  {
+    template: 'lower-third',
+    seconds: 4,
+    settled: 0.7,
+    selectors: ['.rfc-lt', '.rfc-lt-text', '.rfc-lt-name', '.rfc-lt-title'],
+    props: { name: 'Wolfeschlegelsteinhausenbergerdorff-Okafor Jr', title: 'Head of climate research and ocean modelling at the North Sea Institute, Bremen', align: 'right' },
+  },
+  {
+    template: 'numbered-steps',
+    seconds: 8,
+    settled: 0.85,
+    selectors: ['.rfc-st-title', '.rfc-st-list', '.rfc-step-title', '.rfc-step-body'],
+    props: {
+      title: 'Internationalisation-and-localisation steps for a release',
+      steps: Array.from({ length: 5 }, (_, i) => ({
+        title: `Step ${i + 1}: write the long instruction so it wraps`,
+        body: 'A body line at the full hundred characters, which wraps onto two or three lines on narrow frames.',
+      })),
+    },
+  },
+  {
+    template: 'big-number',
+    seconds: 4,
+    settled: 0.8,
+    selectors: ['.rfc-bn-fig', '.rfc-bn-label', '.rfc-bn-context'],
+    props: { value: -999999999999, from: 0, decimals: 3, prefix: 'US$', suffix: ' tonnes', label: 'A label at the schema limit of eighty characters, wrapping onto several lines ok', context: 'A comparison line at the eighty character limit of the schema, so it wraps too' },
+  },
+  {
+    template: 'quote-card',
+    seconds: 8,
+    settled: 0.8,
+    selectors: ['.rfc-q-text', '.rfc-q-author', '.rfc-q-source'],
+    props: {
+      quote: 'A quotation at the schema limit: '.padEnd(190, ' long words keep coming') + ' Pneumonoultramicroscopicsilicovolcanoconiosis.',
+      author: 'An author name that runs to the sixty character limit, ok',
+      source: 'A source line that runs to the eighty character limit of the schema, with a year',
+    },
+  },
+  {
+    template: 'bar-chart',
+    seconds: 5,
+    settled: 0.9,
+    selectors: ['.rfc-ch-title', '.rfc-bc-fit', '.rfc-bc-name', '.rfc-bc-val', '.rfc-ch-source'],
+    props: {
+      title: 'A chart title at the eighty character limit of the schema, so that it wraps',
+      data: { columns: ['Name', 'Value'], rows: Array.from({ length: 10 }, (_, i) => [i === 3 ? 'Pneumonoultramicroscopicsilicovolcanoconiosis' : `A bar label that runs long, number ${i + 1}`, (i - 2) * -123456789.123]) },
+      format: { decimals: 3, prefix: 'US$', suffix: ' tonnes' },
+      source: 'A source line that runs to the eighty character limit of the schema, with a year',
+    },
+  },
+  {
+    template: 'line-chart',
+    seconds: 5,
+    settled: 0.9,
+    selectors: ['.rfc-ch-title', '.rfc-lc-fit', '.rfc-lc-legend', '.rfc-lc-grid span', '.rfc-lc-x span', '.rfc-lc-end', '.rfc-ch-source'],
+    props: {
+      title: 'A chart title at the eighty character limit of the schema, so that it wraps',
+      data: {
+        columns: ['A long x column name', 'A series name that runs to forty chars', 'Second series with a long name too', 'Third'],
+        rows: Array.from({ length: 24 }, (_, i) => [`Week ${i + 1} of the long year`, i * -98765432.1, i % 5 ? 1e9 - i : null, Math.sin(i) * 1e9]),
+      },
+      format: { decimals: 3, prefix: 'US$', suffix: ' tonnes' },
+      source: 'A source line that runs to the eighty character limit of the schema, with a year',
+    },
+  },
+  {
+    template: 'stat-grid',
+    seconds: 5,
+    settled: 0.9,
+    selectors: ['.rfc-ch-title', '.rfc-sg-fit', '.rfc-sg-value', '.rfc-sg-label', '.rfc-sg-context', '.rfc-ch-source'],
+    props: {
+      title: 'A chart title at the eighty character limit of the schema, so that it wraps',
+      data: {
+        columns: ['Stat', 'Value', 'Context'],
+        rows: Array.from({ length: 6 }, (_, i) => [`A stat label that runs long, number ${i + 1}, and wraps`, i % 2 ? -999999999999 : 'Pneumonoultramicroscopic', 'A comparison that runs to sixty characters, long words ok']),
+      },
+      format: { decimals: 3, prefix: 'US$', suffix: ' tonnes' },
+      context: 'Context',
+      source: 'A source line that runs to the eighty character limit of the schema, with a year',
+    },
+  },
+];
+
+describe.skipIf(!hasBrowser)('motion component templates at real sizes: text inside the safe area, nothing overflows (#382, #287)', () => {
+  const sizes = [...FORMATS, FORMAT_4K, { id: '21x9', label: '21:9', width: 2560, height: 1080 }];
+  for (const f of sizes) {
+    it(`samples and stress props at ${f.width}x${f.height}`, async () => {
+      const output: OutputSettings = { width: f.width, height: f.height, fps: 30, format: 'mp4' };
+      const samples = SAMPLES.filter((s) => HTML_COMPONENTS[s.template]).map((s) => ({ ...s, selectors: COMPONENT_STRESS.find((c) => c.template === s.template)!.selectors }));
+      for (const c of [...samples, ...COMPONENT_STRESS]) {
+        const dom = HTML_COMPONENTS[c.template]!(c.props, { seconds: c.seconds, width: f.width, height: f.height, speed: THEME.motionSpeed });
+        const doc = buildDocument({ html: dom.html, css: dom.css, theme: THEME, output, durationSeconds: c.seconds });
+        expectInsideSafeArea(await measureDom(doc, f, c.seconds * 1000 * c.settled, true, c.selectors), f);
+      }
+    }, 120_000);
   }
 });
 

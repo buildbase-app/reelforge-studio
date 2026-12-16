@@ -3460,9 +3460,128 @@ rest (needs a key frame where each transition ends, so a change to the units' en
 transitions become a bottleneck).
 *Not built:* theme motion presets (shared speed and easing tokens, the rest of #119).
 
-### D-150 --- Motion primitives: one closed-form motion library for every engine, and theme motion tokens
+### D-150 --- Quality gates: one policy per gate, overridable per render; a render that fails a gate is finished and kept
 
-**Status:** DECIDED (reversible), issue #311. Number assigned at merge. Builds the theme motion presets that D-149
+**Status:** DECIDED (reversible), issue #294. Number assigned at merge. Makes `render.qa_failed` of D-113 live and
+follows D-147 (a masked cue can fail a render).\
+**Decision:** each quality gate keeps its server setting (`render.qa.video` `off|warn|fail`,
+`render.audio.loudnessQa` and `render.audio.sfxMaskingQa` `warn|fail`), and `render_project` takes
+`qa: { mode, video, loudness, sfxMasking }` for one render: `mode` sets every gate, a named gate wins over it. The
+override is stored on the job (a `retry_job` uses it again) and reaches the fan-out units and join. A gate set to
+`fail` no longer stops the pipeline: the render finishes (packaging, poster, contact sheet, manifest with
+`qaFailure.failures` and `checks.* = fail`), is committed like any render (renamed locally, uploaded on remote
+storage), and the job then fails with the typed code `qa_failed`, so the D-113 webhook is `render.qa_failed` and
+`get_render_output` with the job's run id shows what failed. A broken file (metadata, decode, A/V sync) still fails
+as `render_failed` and is not kept. `retry_job` reuses the run id (so a fan-out retry reuses its units, D-097), so a
+new job on a run that was kept after a quality failure deletes the kept files first; a second attempt of the same job
+(a lost lease) that finds them fails again with the same reason instead of rendering.
+*Why:* #294 asks for `qa.mode = report | warn | fail` per render and for a failed render to keep its outputs; an
+agent that cannot watch its video needs the frames and the manifest of the render that failed, not only a message.
+*Rejected:* one global `render.qa.mode` replacing the three settings (they are released runtime settings, and
+sound and picture gates are reasonably set apart); a separate `report` mode (every gate records its numbers in every
+mode; `report` would be `warn` without the issue list); keeping failed outputs in a hidden directory (no API could
+reach them, and remote storage would need its own path); a new run id on `retry_job` (breaks the unit reuse of
+fan-out retries).
+
+### D-151 --- Motion component templates: html-engine templates with unprefixed ids, catalogue fields and theme tokens only
+
+**Status:** DECIDED (reversible), issue #382. Number assigned at merge. Builds on D-108 (layout units and safe
+areas), D-118 (layout DOM), D-128 (mechanisms, not content) and D-143 (no Remotion in the official image).\
+**Decision:** the built-in motion components (first four: `lower-third`, `numbered-steps`, `big-number`,
+`quote-card`) are templates of the `html` engine, so every server can render them. Their ids carry no engine prefix:
+they name a job, and a later port to another engine can register the same props under its own engine. Each has
+strict Zod props whose fields carry `role` and, for text, `maxChars` in their JSON Schema (`.meta`), and a
+catalogue entry with `title`, `jobs`, `tags` and valid `examples`, which `list_templates` returns (a first part of
+#381). They read colours, font, radius and speed only from the theme's `--rf-*` variables (an optional `accent` or
+`background` prop overrides one colour), size everything in layout units inside the content safe area, and reflow
+by the frame's direction (wide frames lay out side by side where it reads better). Animation is CSS keyframes that
+the engine seeks per frame, so a frame is a function of its time alone; durations scale with the theme's motion
+speed and every entrance ends before the exit. Text that could overflow is fitted (`data-rf-fit`). Numbers are
+formatted with `Intl.NumberFormat` for a `locale` prop (`formatNumber` in project-schema), ahead of a project-wide
+locale (#431). Every template has a contact sheet at five aspects and a light theme under `docs/proofs/templates/`
+(`pnpm formats:prove-templates`), and the formats test checks each at schema-limit content.
+*Why:* the templates must render on the official image (D-143), stay inside the safe area at every aspect (D-108),
+follow a customer's theme instead of carrying a palette, and be described well enough for an agent to pick one by
+its job.
+*Rejected:* JavaScript animation libraries in the page (the engine's pages run no scripts, and time-seeked CSS is
+exact per frame); per-template palettes; engine-prefixed ids (`html-lower-third`), which tie the job's name to one
+engine.
+*Not built:* the other sixteen templates of #382, template versions (#430), icons (#441), stored data assets
+(#434), and a repeat-render golden-frame check (#311): repeat renders of html-engine scenes on the test machine
+differed slightly in text antialiasing, for the existing `html-title` too.
+
+### D-152 --- Charts share one data input: `data: { columns, rows }`, a column mapping per template, one number format
+
+**Status:** DECIDED (reversible), issues #382 and #437. Builds on D-151 (motion
+component templates).\
+**Decision:** every chart template (first three: `bar-chart`, `line-chart`, `stat-grid`) takes the same `data`
+prop: `columns` (2-8 unique names) and `rows` (1-24 arrays, one cell per column; a cell is a number, a string or
+`null` for a missing value), validated by one schema (`dataTable` in project-schema). Each template names the
+columns it reads with mapping props (`label`/`value`, `x`/`series`, `label`/`value`/`context`), each with a
+default (the first column, the first number column after it), and one shared check (`checkMapping`) refuses a
+missing column or a non-number column where numbers are needed, with the prop's path. Numbers print with one
+`format` prop (`decimals`, `prefix`, `suffix`, `locale`) through `Intl.NumberFormat` (`formatValue`; compact,
+such as 12K, on axes; the sign leads the prefix). The same table renders as any of the charts without changes.
+Charts follow the theme: marks in the accent, marks that are not the story in a muted tone mixed towards the
+background, gridlines a hairline step off it, and all text in the text tokens; a legend appears for two or more
+lines. Labels get room computed from their length, and the fit-to-box pass shrinks a chart that still does not
+fit.
+*Why:* an agent learns one data shape for every chart (#437), and a table moves between charts unchanged.
+*Rejected:* per-chart shapes (`bars: [{ label, value }]`, `points: [...]`), which an agent must learn once per
+template and which cannot be swapped; row objects keyed by column name (longer, and the column order, which sets
+the defaults, would be lost); a charting library in the page (the engine's pages run no scripts).
+*Not built:* `dataAsset` (a stored CSV or JSON file, waits for stored data assets, #434); a project-wide locale
+(#431); pie, table and the other templates of #437.
+
+### D-153 --- Same project, same settings, same image: the same file, byte for byte
+
+**Status:** DECIDED (reversible), issue #311. Makes §2.5 of docs/AGENT_PLATFORM.md
+("deterministic core") a tested guarantee; follows D-097 (fan-out) and D-149 (transitions).\
+**Decision:** rendering the same project version with the same settings on the same image gives the same output
+file, byte for byte, in every output format. Across x86-64 hosts with SSE4.2 the FFmpeg side is verified by
+emulation (an SSE4.2-only FFmpeg on an AVX-512 host gives the same audio and pictures); Chromium's raster on another
+CPU, and arm64 hosts, are not measured (VERIFY). Measured
+on 2026-12-16 (FFmpeg 6.1.1, Chrome Headless Shell 1243): a 4-engine project with music, burned captions and
+crossfades, rendered three times to each of MP4, MOV (ProRes 422 HQ and 4444), WebM (VP9, AV1), GIF, PNG sequence,
+M4A and WAV, gave one hash per format. On `main` it did not: html frames and WebM bytes differed every run, and the
+audio differed between a host with AVX2 and one without. Three causes, each fixed where it starts:
+(1) **html frames.** `page.screenshot` copies whatever the compositor drew last; after the page's animations were
+moved to a frame's time, that draw was sometimes still the previous frame (under load, one run in three: every
+animated frame off by a step, PSNR 36 to 50 dB against another run; computed styles were identical, only the picture
+lagged). Chrome Headless Shell now starts with `--deterministic-mode` and each frame is
+`HeadlessExperimental.beginFrame({ screenshot })`, which draws the page as it is now and returns that picture. A
+Chromium without that call (a full Chrome) falls back to screenshots and the render log says frames may differ.
+The html and Motion Canvas engines also share fixed raster switches (`DETERMINISTIC_CHROMIUM_ARGS`: software
+raster, no hinting, sRGB, greyscale text, Skia's baseline CPU code). (2) **Matroska.** WebM (and the GIF/PNG
+masters) carried random segment and track UIDs: `-fflags +bitexact` derives them from the content. (3) **Audio
+across CPUs.** FFmpeg's float audio code picks AVX2/FMA3 when the CPU has them, and those give different samples
+than SSE. Every command that makes or measures audio (mix, ducking analysis, loudness measurement and
+normalisation, the AAC/Opus/PCM mux, the fan-out join) runs with `-cpuflags` held to the x86-64-v2 sets
+(SSE4.2, no AVX) when the host has them all; the flags only ever remove sets.
+*Not causes:* container metadata (no creation time is written; encoder strings are fixed per image), x264 threads
+(the decoded pictures are the same for any `render.encoderThreads`; only x264's settings note in the stream
+differs, so a different value gives different bytes, not different pictures), random seeds or wall-clock time in
+the built-in templates (none). Remotion, HyperFrames and Motion Canvas renders were already the same run to run.
+**Limits, stated:** the guarantee is per image: another FFmpeg, x264, Chrome or engine version gives other bytes.
+Different `render.encoderThreads` or `render.encoderLookahead` values give different bytes (lookahead: different
+pictures). An x86-64 host without SSE4.2 may make different audio. amd64 and arm64 images differ from each other
+(SIMD and Skia differ by architecture). Picture code is not held to the baseline: its output measured the same with
+and without AVX2, and with the flags FFmpeg 5.1 and 6.1 made a 10-bit crossfade (ProRes 422 HQ) that changed from
+run to run (a race on the middle row with two filter threads). Remotion encodes with its own FFmpeg, which is not
+held to the baseline (same host verified only). A fan-out render with chunks is the same file every time, but not
+the same file as one worker's render: each chunk is its own H.264 encode. Its pictures match one worker's within
+encoding noise (42 to 44 dB PSNR at the chunk boundaries at 360x640, against 29 to 41 dB one frame shifted).
+*Tests:* `apps/server/test/determinism.e2e.test.ts` (DET-1 MP4 with every engine, DET-2 WebM, DET-3 fan-out
+chunks), `packages/engine-html/test/html.test.ts` (four renders of one scene at once, one hash),
+`packages/media-pipeline/test/determinism.test.ts` (the audio chain against an SSE4.2-only FFmpeg; the flag rules).
+*Rejected:* `-cpuflags` on every FFmpeg command (the crossfade race above); waiting for two animation frames before
+a screenshot, `--run-all-compositor-stages-before-draw` alone, or `--disable-threaded-animation` alone (each tried:
+renders still differed under load); `-sws_flags +bitexact` (no picture difference between CPUs to remove once the
+audio is pinned); dropping container metadata with `-map_metadata -1` (nothing in it varied).
+
+### D-154 --- Motion primitives: one closed-form motion library for every engine, and theme motion tokens
+
+**Status:** DECIDED (reversible), issue #311. Builds the theme motion presets that D-149
 left out (the rest of #119).\
 **Decision:** `@renderweld/project-schema/motion` (`packages/project-schema/src/motion.ts`) is the motion library
 of the built-in templates and of any engine code: springs, easings (`easing.*`, `cubicBezier`, named presets),

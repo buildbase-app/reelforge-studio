@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COMPONENT_TEMPLATES,
+  TEMPLATES,
+  TEMPLATE_JOBS,
+  barChartProps,
+  bigNumberProps,
+  dataTable,
+  formatValue,
+  lineChartProps,
+  statGridProps,
+  formatNumber,
+  localeDigits,
+  lowerThirdProps,
+  numberedStepsProps,
+  parseProject,
+  templatePropsJsonSchema,
+} from '../src/index';
+
+/** A v0.2 project with one scene of a template, at its shortest designed length or 3 s. */
+function projectWith(template: string, props: Record<string, unknown>) {
+  const def = TEMPLATES[template as keyof typeof TEMPLATES];
+  return {
+    schemaVersion: '0.2',
+    projectId: 'components',
+    title: 'Components',
+    output: { width: 1080, height: 1920, fps: 30, format: 'mp4' },
+    scenes: [{ id: 's1', engine: def.engine, template, durationFrames: Math.round(Math.max(3, def.minSeconds) * 30), props }],
+  };
+}
+
+describe('motion component templates (#382)', () => {
+  const ids = Object.keys(COMPONENT_TEMPLATES);
+
+  it('are in the built-in catalogue on the html engine', () => {
+    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid']);
+    for (const id of ids) expect(TEMPLATES[id as keyof typeof TEMPLATES].engine).toBe('html');
+  });
+
+  it('carry catalogue metadata: title, jobs from the fixed list, tags and 1-3 examples', () => {
+    for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+      expect(t.title, id).toMatch(/^[A-Z][a-z ]+$/);
+      expect(t.jobs.length, id).toBeGreaterThan(0);
+      for (const j of t.jobs) expect(TEMPLATE_JOBS, id).toContain(j);
+      expect(t.tags.length, id).toBeGreaterThan(0);
+      expect(t.examples.length, id).toBeGreaterThanOrEqual(1);
+      expect(t.examples.length, id).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('every example is a valid scene of a v0.2 project, without warnings', () => {
+    for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+      for (const ex of t.examples) {
+        const r = parseProject(projectWith(id, ex as Record<string, unknown>));
+        expect(r.ok ? [] : r.issues, `${id} ${JSON.stringify(ex)}`).toEqual([]);
+        if (r.ok) expect(r.warnings, id).toEqual([]);
+      }
+    }
+  });
+
+  it('props are strict: an unknown prop or a missing required one is refused with its path', () => {
+    const r = parseProject(projectWith('lower-third', { name: 'A', subtitle: 'typo' }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.issues.map((i) => i.path).join(' ')).toMatch(/props/);
+    expect(lowerThirdProps.safeParse({ title: 'no name' }).success).toBe(false);
+    expect(numberedStepsProps.safeParse({ steps: [{ title: 'only one' }] }).success).toBe(false);
+    expect(numberedStepsProps.safeParse({ steps: Array.from({ length: 6 }, (_, i) => ({ title: `s${i}` })) }).success).toBe(false);
+    expect(bigNumberProps.safeParse({ value: Number.POSITIVE_INFINITY, label: 'x' }).success).toBe(false);
+  });
+
+  it('the props JSON Schema carries field roles and length guidance (#381)', () => {
+    const schema = templatePropsJsonSchema(TEMPLATES['lower-third']) as { properties: Record<string, Record<string, unknown>> };
+    expect(schema.properties.name).toMatchObject({ role: 'content', maxChars: 28, maxLength: 48, example: 'Amara Okafor' });
+    expect(schema.properties.align).toMatchObject({ role: 'layout' });
+    expect(schema.properties.accent).toMatchObject({ role: 'style' });
+    const steps = templatePropsJsonSchema(TEMPLATES['numbered-steps']) as { properties: { steps: { items: { properties: Record<string, Record<string, unknown>> } } } };
+    expect(steps.properties.steps.items.properties.title).toMatchObject({ role: 'content', maxChars: 28 });
+  });
+
+  it('read theme tokens only: no colour is part of a template definition', () => {
+    for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+      expect(t.themeTokens, id).toContain('colors.accent');
+      expect(JSON.stringify({ ...t, props: undefined }), id).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    }
+  });
+});
+
+describe('locale number formatting', () => {
+  it('groups and writes digits the way each locale does', () => {
+    expect(formatNumber(1234567.5, 1, 'en-US')).toBe('1,234,567.5');
+    expect(formatNumber(1234567.5, 1, 'de-DE')).toBe('1.234.567,5');
+    expect(formatNumber(1234567.5, 1, 'hi-IN')).toBe('12,34,567.5');
+    expect(formatNumber(1234567.5, 1, 'ar-EG')).toBe('١٬٢٣٤٬٥٦٧٫٥');
+    expect(formatNumber(42, 2)).toBe('42.00');
+    expect(localeDigits('ar-EG').join('')).toBe('٠١٢٣٤٥٦٧٨٩');
+    expect(localeDigits('ja-JP').join('')).toBe('0123456789');
+  });
+
+  it('refuses a locale that is not a BCP 47 tag', () => {
+    expect(bigNumberProps.safeParse({ value: 1, label: 'x', locale: 'de-DE' }).success).toBe(true);
+    expect(bigNumberProps.safeParse({ value: 1, label: 'x', locale: 'not a locale' }).success).toBe(false);
+  });
+});
+
+describe('the shared chart data input (#437)', () => {
+  const data = { columns: ['Day', 'Loaves', 'Note'], rows: [['Mon', 120, 'busy'], ['Tue', null, null]] };
+
+  it('one table schema: unique columns, a cell per column, numbers, text or null', () => {
+    expect(dataTable.safeParse(data).success).toBe(true);
+    const dup = dataTable.safeParse({ columns: ['a', 'a'], rows: [[1, 2]] });
+    expect(dup.error?.issues.map((i) => i.message)).toEqual(['column names must be unique']);
+    const short = dataTable.safeParse({ columns: ['a', 'b'], rows: [[1]] });
+    expect(short.error?.issues[0]).toMatchObject({ path: ['rows', 0], message: 'row has 1 cells; the table has 2 columns' });
+    expect(dataTable.safeParse({ columns: ['a', 'b'], rows: [[1, { x: 1 }]] }).success).toBe(false);
+  });
+
+  it('the same table feeds every chart; the mapping defaults to the label column and the first number column', () => {
+    for (const schema of [barChartProps, lineChartProps, statGridProps]) expect(schema.safeParse({ data: { ...data, rows: [...data.rows, ['Wed', 90, null]] } }).success).toBe(true);
+  });
+
+  it('a mapping to a missing or non-number column is refused with its prop path', () => {
+    const issue = (r: { error?: { issues: Array<{ path: PropertyKey[]; message: string }> } }) => r.error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+    expect(issue(barChartProps.safeParse({ data, value: 'Note' }))).toEqual(['value: `value`: column "Note" must hold numbers (or null)']);
+    expect(issue(barChartProps.safeParse({ data, label: 'Month' }))).toEqual(['label: `label`: no column "Month" in data.columns']);
+    expect(issue(lineChartProps.safeParse({ data, series: ['Loaves', 'Price'] }))).toEqual(['series: `series`: no column "Price" in data.columns']);
+    expect(issue(barChartProps.safeParse({ data: { columns: ['a', 'b'], rows: [['x', 'y']] } }))).toEqual(['value: no number column for `value` in data: name one']);
+    expect(issue(statGridProps.safeParse({ data: { columns: ['a', 'b'], rows: [['x', 1]] } }))).toEqual(['data.rows: a stat grid shows 2-6 stats (one per row)']);
+    expect(issue(lineChartProps.safeParse({ data: { columns: ['a', 'b'], rows: [['x', 1]] } }))).toEqual(['data.rows: a line needs at least 2 rows']);
+  });
+
+  it('formats values with the chart format and the locale, compact on axes', () => {
+    expect(formatValue(1234.5, { decimals: 1, prefix: '$' })).toBe('$1,234.5');
+    expect(formatValue(1234.5, { decimals: 1, suffix: ' €', locale: 'de-DE' })).toBe('1.234,5 €');
+    expect(formatValue(61200, { prefix: '$' }, true)).toBe('$61.2K');
+    expect(formatValue(-1200, { prefix: '$' })).toBe('-$1,200');
+    expect(formatValue(2500000, { locale: 'de-DE' }, true)).toBe('2,5\u00a0Mio.');
+  });
+
+  it('the props JSON Schema documents the data input', () => {
+    const schema = templatePropsJsonSchema(TEMPLATES['bar-chart']) as { properties: Record<string, Record<string, unknown>> };
+    expect(schema.properties.data).toMatchObject({ role: 'content', type: 'object' });
+    expect(schema.properties.format).toMatchObject({ role: 'style' });
+  });
+});

@@ -1,4 +1,5 @@
 import { execFile, spawn, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { rateArg } from './rate';
 
 /** Raised when a pipeline stage fails. Carries the stage name and tool output. */
@@ -76,6 +77,45 @@ export function toolVersionAsync(bin: string): Promise<string | null> {
   });
 }
 
+/** The x86-64 instruction sets FFmpeg may use when the host has them all (#311, D-153): x86-64-v2, no AVX. */
+export const X86_CPU_BASELINE = 'mmx+mmxext+sse+sse2+sse3+ssse3+sse4.1+sse4.2+cmov';
+/** /proc/cpuinfo names of X86_CPU_BASELINE's sets (mmxext is part of SSE; sse3 is called pni). */
+const X86_BASELINE_CPUINFO = ['mmx', 'sse', 'sse2', 'pni', 'ssse3', 'sse4_1', 'sse4_2', 'cmov'];
+
+/**
+ * `-cpuflags` for the FFmpeg commands that make or measure audio (#311, D-153). FFmpeg picks SIMD code for the host's
+ * CPU, and its float audio code (mixing, resampling, fades, limiting, loudness measurement, the AAC and Opus input)
+ * gives different samples with AVX2 and FMA3 than with SSE: two hosts of one image made different audio from the
+ * same project. On an x86-64 host that has every set of X86_CPU_BASELINE these commands are held to exactly those
+ * sets, so every such host runs the same code. Empty elsewhere: an x86-64 host without SSE4.2 (its audio may differ),
+ * arm64 (FFmpeg 5.1 has no optional sets there beyond NEON, which every arm64 CPU has), and hosts without
+ * /proc/cpuinfo. The flags only ever remove sets the CPU has, never add one.
+ *
+ * Not used for pictures: their output measured the same with and without AVX2, and with the flags FFmpeg 5.1 and 6.1
+ * made a 10-bit crossfade that differed between runs (a race at the middle row with two filter threads).
+ */
+export function cpuBaselineArgs(cpuinfo: string | null = readCpuinfo(), arch: string = process.arch): string[] {
+  if (arch !== 'x64' || !cpuinfo) return [];
+  const line = cpuinfo.split('\n').find((l) => /^flags\s*:/.test(l));
+  if (!line) return [];
+  const have = new Set(line.slice(line.indexOf(':') + 1).trim().split(/\s+/));
+  return X86_BASELINE_CPUINFO.every((f) => have.has(f)) ? ['-cpuflags', X86_CPU_BASELINE] : [];
+}
+
+function readCpuinfo(): string | null {
+  try {
+    return readFileSync('/proc/cpuinfo', 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+let cpuArgs: string[] | undefined;
+/** cpuBaselineArgs() of this host, read once; goes first, before any input (a global option). */
+export function hostCpuArgs(): string[] {
+  return (cpuArgs ??= cpuBaselineArgs());
+}
+
 export interface RunResult {
   stdout: string;
   stderr: string;
@@ -117,6 +157,11 @@ export function run(
         );
     });
   });
+}
+
+/** run() for a command that makes or measures audio: hostCpuArgs() first (#311, D-153). */
+export function runAudio(bin: string, args: string[], stage: string, opts: Parameters<typeof run>[3] = {}): Promise<RunResult> {
+  return run(bin, [...hostCpuArgs(), ...args], stage, opts);
 }
 
 /**
@@ -167,6 +212,15 @@ export function filterThreadArgs(s: EncoderSettings = encoder): string[] {
  */
 export function encoderThreadArgs(s: EncoderSettings = encoder): string[] {
   return s.threads > 0 ? ['-threads', String(s.threads)] : [];
+}
+
+/**
+ * Matroska and WebM files carry a random segment UID and random track UIDs, so two muxes of the same streams
+ * differed in a few bytes (#311, D-153). `-fflags +bitexact` derives them from the content instead (and writes the
+ * muxer's name without its version); MP4 and MOV have no random fields.
+ */
+export function matroskaBitexact(out: string): string[] {
+  return /\.(webm|mkv)$/i.test(out) ? ['-fflags', '+bitexact'] : [];
 }
 
 /** Video encoding settings every clip is normalised to before assembly (libx264 high, yuv420p, CRF 18, medium). */

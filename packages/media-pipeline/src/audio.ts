@@ -1,4 +1,4 @@
-import { PipelineError, run } from './ffmpeg';
+import { PipelineError, run, runAudio } from './ffmpeg';
 
 /**
  * The audio half of a render (#301, D-116): one mix over the whole timeline
@@ -181,13 +181,41 @@ export function mergeWindows(windows: Array<[number, number]>, gap: number): Arr
 }
 
 /**
+ * Silent stretches of a finished file (#294): FFmpeg `silencedetect` at its own defaults, under -60 dB (an amplitude
+ * of 0.001) for 2 s or more on every channel at once (docs/QA.md#silence). A stretch that runs to the end has no
+ * `silence_end` in FFmpeg's log; `durationSeconds` closes it.
+ */
+export const SILENCE_DETECT = { noiseDb: -60, minSeconds: 2 } as const;
+
+export async function silentStretches(ffmpeg: string, file: string, opts: { durationSeconds: number; signal?: AbortSignal }): Promise<Array<{ startSeconds: number; endSeconds: number; durationSeconds: number }>> {
+  const { stderr } = await run(
+    ffmpeg,
+    ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', `silencedetect=n=${SILENCE_DETECT.noiseDb}dB:d=${SILENCE_DETECT.minSeconds}`, '-f', 'null', '-'],
+    'qa:silence',
+    { signal: opts.signal }
+  );
+  return parseSilences(stderr, opts.durationSeconds);
+}
+
+/** The stretches in silencedetect's log, rounded to the millisecond. */
+export function parseSilences(log: string, durationSeconds: number): Array<{ startSeconds: number; endSeconds: number; durationSeconds: number }> {
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  const starts = [...log.matchAll(/silence_start: (-?[\d.]+)/g)].map((m) => Math.max(0, Number(m[1])));
+  const ends = [...log.matchAll(/silence_end: ([\d.]+)/g)].map((m) => Number(m[1]));
+  return starts.map((start, i) => {
+    const end = Math.min(ends[i] ?? durationSeconds, durationSeconds);
+    return { startSeconds: r3(start), endSeconds: r3(end), durationSeconds: r3(end - start) };
+  }).filter((x) => x.durationSeconds >= SILENCE_DETECT.minSeconds - 0.001);
+}
+
+/**
  * Where a voice file has speech: FFmpeg silencedetect (pauses of at least
  * `minPauseSeconds` below `thresholdDb`), inverted. Seconds from the file start.
  */
 export async function speechSegments(ffmpeg: string, file: string, opts: { thresholdDb: number; minPauseSeconds?: number; signal?: AbortSignal }): Promise<Array<[number, number]>> {
-  const { stderr } = await run(
+  const { stderr } = await runAudio(
     ffmpeg,
-    ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', `aformat=channel_layouts=mono,silencedetect=n=${opts.thresholdDb}dB:d=${opts.minPauseSeconds ?? 0.2}`, '-f', 'null', '-'],
+    ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', `silencedetect=n=${opts.thresholdDb}dB:d=${opts.minPauseSeconds ?? 0.2}`, '-f', 'null', '-'],
     'audio:speech',
     { signal: opts.signal }
   );
@@ -219,7 +247,7 @@ export interface LevelEnvelope {
 export async function levelEnvelope(ffmpeg: string, file: string, opts: { blockSeconds?: number; signal?: AbortSignal } = {}): Promise<LevelEnvelope> {
   const blockSeconds = opts.blockSeconds ?? 0.01;
   const n = Math.max(1, Math.round(blockSeconds * SAMPLE_RATE));
-  const { stderr } = await run(
+  const { stderr } = await runAudio(
     ffmpeg,
     [
       '-hide_banner', '-nostats', '-i', file, '-map', '0:a:0',
@@ -255,7 +283,7 @@ export async function mixAudio(opts: MixOptions): Promise<MixResult> {
   };
   const graph = mixGraph({ ...opts, durations }, 0);
   const args = ['-hide_banner', '-v', 'error', '-y', ...graph.inputs, '-filter_complex', graph.filters.join(';'), '-map', '[aout]', '-c:a', 'pcm_f32le', '-ar', String(SAMPLE_RATE), '-ac', '2', '-t', opts.totalSeconds.toFixed(6), opts.out];
-  await run(opts.ffmpeg, args, 'audio:mix', { signal: opts.signal });
+  await runAudio(opts.ffmpeg, args, 'audio:mix', { signal: opts.signal });
   return { out: opts.out, args };
 }
 
@@ -271,7 +299,7 @@ const num = (v: string | undefined): number | null => {
 
 /** Measure a file's first audio stream (loudnorm pass 1; any target, the input figures do not depend on it). */
 export async function measureLoudness(ffmpeg: string, file: string, target: LoudnessTarget = { integrated: -24, truePeak: -2, lra: 7 }, signal?: AbortSignal): Promise<LoudnessMeasurement> {
-  const { stderr } = await run(
+  const { stderr } = await runAudio(
     ffmpeg,
     ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', `loudnorm=I=${target.integrated}:TP=${target.truePeak}:LRA=${clampLra(target.lra)}:print_format=json`, '-f', 'null', '-'],
     'audio:measure',
@@ -290,7 +318,7 @@ const clampLra = (x: number) => Math.min(50, Math.max(1, x));
  * gate) and a -inf peak are null.
  */
 export async function measureEbur128(ffmpeg: string, file: string, signal?: AbortSignal): Promise<{ integrated: number | null; truePeak: number | null; lra: number | null }> {
-  const { stderr } = await run(ffmpeg, ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', 'ebur128=peak=true:framelog=verbose', '-f', 'null', '-'], 'audio:measure', { ...(signal ? { signal } : {}) });
+  const { stderr } = await runAudio(ffmpeg, ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', 'ebur128=peak=true:framelog=verbose', '-f', 'null', '-'], 'audio:measure', { ...(signal ? { signal } : {}) });
   const sum = stderr.slice(stderr.lastIndexOf('Summary:'));
   const get = (re: RegExp) => num(re.exec(sum)?.[1]);
   const integrated = get(/I:\s+(-?[\d.]+) LUFS/);
@@ -367,7 +395,7 @@ export async function normaliseLoudness(o: {
       `loudnorm=I=${o.target.integrated}:TP=${f(tp)}:LRA=${f(lra)}:measured_I=${m.integrated}:measured_TP=${m.truePeak}:measured_LRA=${Math.max(m.lra, 0.01)}` +
       `:measured_thresh=${m.threshold}:offset=${m.targetOffset ?? 0}:linear=true:print_format=json,aresample=${SAMPLE_RATE}`;
     const args = ['-hide_banner', '-nostats', '-y', '-i', o.input, '-map', '0:a:0', '-af', filter, '-c:a', 'pcm_f32le', '-ar', String(SAMPLE_RATE), '-ac', '2', o.out];
-    const { stderr } = await run(o.ffmpeg, args, 'audio:normalise', signal);
+    const { stderr } = await runAudio(o.ffmpeg, args, 'audio:normalise', signal);
     const s = loudnormStats(stderr, 'audio:normalise');
     // loudnorm decides linear mode itself; should it still fall back to its dynamic mode, limit instead.
     if (s.normalization_type === 'linear') return { out: o.out, type: 'linear', gainDb: Number(gain.toFixed(2)), args };
@@ -378,7 +406,7 @@ export async function normaliseLoudness(o: {
 async function limitLoudness(o: { ffmpeg: string; input: string; out: string; target: LoudnessTarget; gain: number; ceiling: number; signal?: AbortSignal | undefined }): Promise<NormaliseResult> {
   const pass = async (g: number) => {
     const args = ['-hide_banner', '-nostats', '-v', 'error', '-y', '-i', o.input, '-map', '0:a:0', '-af', limiterFilter(g, o.ceiling), '-c:a', 'pcm_f32le', '-ar', String(SAMPLE_RATE), '-ac', '2', o.out];
-    await run(o.ffmpeg, args, 'audio:normalise', o.signal ? { signal: o.signal } : {});
+    await runAudio(o.ffmpeg, args, 'audio:normalise', o.signal ? { signal: o.signal } : {});
     return { g, args, measured: await measureLoudness(o.ffmpeg, o.out, o.target, o.signal) };
   };
   const want = o.target.integrated;

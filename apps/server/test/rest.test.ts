@@ -294,6 +294,10 @@ describe('REST v1', () => {
     expect(imp.status).toBe(200);
     expect(((await imp.json()) as any)).toMatchObject({ imported: 1, manifest: { captions: { cues: [{ start: 0.5, end: 2, text: 'Hello reels' }] } } });
     expect((await req('POST', '/v1/projects/sample-reel/renders', { body: { captions: 'sometimes' } })).status).toBe(400);
+    // The quality-gate override (#294) is validated the same way before anything is queued.
+    const badQa = await req('POST', '/v1/projects/sample-reel/renders', { body: { qa: { mode: 'report' } } });
+    expect(badQa.status).toBe(400);
+    expect(((await badQa.json()) as any).error.message).toMatch(/^qa: mode /);
     const start = await req('POST', '/v1/projects/sample-reel/renders', { body: { captions: 'sidecar' } });
     expect(start.status).toBe(202);
     const done = await pollJob(((await start.json()) as any).job.id);

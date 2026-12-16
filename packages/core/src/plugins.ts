@@ -4,6 +4,7 @@ import type {
   CaptionMode,
   ClipTextCheck,
   RenderAudioOptions,
+  RenderQaOptions,
   OutputSettings,
   Project,
   RenderScene,
@@ -46,6 +47,11 @@ export interface TemplateInfo {
   requires?: string;
   /** Templates of other engines to use instead when this one cannot render (EnginePlugin.alternatives). */
   alternatives?: readonly string[];
+  /** Catalogue metadata (#381), where the template has it: a short name, what it is for, search words and valid example props. */
+  title?: string;
+  jobs?: readonly string[];
+  tags?: readonly string[];
+  examples?: readonly Record<string, unknown>[];
 }
 
 export interface ResolvedAsset {
@@ -312,6 +318,8 @@ export interface RenderRequest {
   captionsMode?: CaptionMode;
   /** Overrides the manifest's audio toggles and loudness preset for this render (render_project's `audio`). */
   audio?: RenderAudioOptions;
+  /** What this render does when a quality gate misses, overriding the server's settings (render_project's `qa`, #294). */
+  qa?: RenderQaOptions;
   /** The server's captions.defaultMode when the job was queued (projects without captions.mode). */
   captionsDefault?: CaptionMode;
 }
