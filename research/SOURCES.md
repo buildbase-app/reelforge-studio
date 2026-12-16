@@ -799,3 +799,28 @@ Read 2026-11-25 for `docs/QA.md`, which gives every check's threshold, source an
   `ffmpeg -h filter=blackdetect` on FFmpeg 6.1.1 (`6.1.1-3ubuntu5`): noise "default 0.001" (-60 dB), freeze duration
   "default 2"; black duration "default 2", `pix_th` "default 0.1", `pic_th` "default 0.98". The studio keeps the
   noise, pixel and picture levels and sets its own durations (3 s and 0.5 s, `render.qa.*`).
+
+## Red flashes and stripe patterns (2026-12-16, issue #294)
+
+- **WCAG 2.2 red flash, working definition.** Read from the W3C's own source of *Understanding SC 2.3.1*
+  (https://github.com/w3c/wcag/blob/main/understanding/20/three-flashes-or-below-threshold.html, the page published at
+  https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html, which this sandbox could not
+  reach) and the glossary term (`guidelines/terms/20/general-flash-and-red-flash-thresholds.html` in the same repo):
+  "The new working definition in the field for 'pair of opposing transitions involving a saturated red' is a pair of
+  opposing transitions where, one transition is either to or from a state with a value R/(R + G + B) that is greater
+  than or equal to 0.8, and the difference between states is more than 0.2 (unitless) in the CIE 1976 UCS
+  chromaticity diagram. [ISO 9241-391]", with `SQRT( (u'1 - u'2)^2 + (v'1 - v'2)^2 )`, `u' = 4 * X / (X + 15 * Y +
+  3 * Z)`, `v' = 9 * Y / (X + 15 * Y + 3 * Z)`, X, Y, Z from the sRGB matrix (0.4124564 ... 0.9503041), "where R, G,
+  & B are values that range from 0-1 as specified in 'relative luminance' definition". The normative text says only
+  "any pair of opposing transitions involving a saturated red"; no current WCAG version gives the WCAG 2.0 (R-G-B) x
+  320 number. ISO 9241-391:2016 itself is paywalled and was not read. `packages/media-pipeline/src/flashes.ts` now
+  implements the u'v' definition.
+- **EA IRIS, current sources** (raw files of https://github.com/electronicarts/IRIS, `main`): `config/appsettings.json`
+  still has `"RedSaturation": { "FlashThreshold": 20 }` and `src/RedSaturation.cpp` the (R - G - B) x 320 measure, so
+  IRIS and the studio can disagree on red near the threshold. Its pattern detector, `src/PatternDetection.cpp`, is
+  2,082 lines of OpenCV (DFT, Otsu segmentation, connected components, colour-channel fallbacks with comments on
+  false positives from game logos and wordmarks), with `"MinStripes": 8` ("W3C guideline: 8 or more"),
+  `"AreaProportion": 0.25` and `"TimeThreshold": 0.5`. This is the reason the studio does not ship a pattern check
+  (docs/QA.md#picture).
+- **ITU-R BT.1702-3 and Ofcom Annex 1** (patterns): www.itu.int and www.ofcom.org.uk refused connections from this
+  sandbox; the numbers quoted in docs/QA.md are from the 2026-11-25 reading recorded on #294 and gate nothing.
