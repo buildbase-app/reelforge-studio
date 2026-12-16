@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
 import { COMPONENT_TEMPLATES, builtinTheme, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
-import { HTML_COMPONENTS, htmlEngine, odometer, renderHtmlScene, type DigitColumn } from '../src/index';
+import { HTML_COMPONENTS, htmlEngine, niceTicks, odometer, renderHtmlScene, type DigitColumn } from '../src/index';
 
 /**
  * The motion component templates (#382) on the html engine: builders (no
@@ -33,7 +33,7 @@ describe('builders', () => {
       for (const ex of t.examples) {
         const dom = HTML_COMPONENTS[id]!(ex, ctx);
         expect(dom.html + dom.css, id).not.toMatch(/(?<!&)#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
-        expect(dom.css, id).toContain('var(--rf-accent)');
+        expect(dom.html + dom.css, id).toContain('var(--rf-accent)');
       }
     }
     const dom = HTML_COMPONENTS['quote-card']!({ quote: 'q', author: 'a', accent: '#123456', background: '#000000' }, ctx);
@@ -47,6 +47,9 @@ describe('builders', () => {
       HTML_COMPONENTS['numbered-steps']!({ title: bad, steps: [{ title: bad, body: bad }, { title: 'b' }] }, ctx),
       HTML_COMPONENTS['big-number']!({ value: 1, prefix: '<b>', suffix: '<i>', label: bad, context: bad }, ctx),
       HTML_COMPONENTS['quote-card']!({ quote: bad, author: bad, source: bad }, ctx),
+      HTML_COMPONENTS['bar-chart']!({ title: bad, source: bad, data: { columns: [bad, 'v'], rows: [[bad, 1]] }, format: { prefix: '<b>' } }, ctx),
+      HTML_COMPONENTS['line-chart']!({ data: { columns: ['x', bad, 'b'], rows: [[bad, 1, 2], ['y', 2, 3]] } }, ctx),
+      HTML_COMPONENTS['stat-grid']!({ data: { columns: ['s', 'v'], rows: [[bad, bad], ['b', 2]] }, format: { suffix: '<i>' } }, ctx),
     ];
     for (const d of doms) {
       expect(d.html).not.toMatch(/<img|<b>|<i>/);
@@ -126,6 +129,62 @@ describe('odometer (big-number)', () => {
     expect(final('hi-IN', 1234567.5)).toBe('12,34,567.5');
     expect(final('ar-EG', 1234567.5)).toBe('١٬٢٣٤٬٥٦٧٫٥');
     expect(final('en-US', -42, 0)).toBe('-42');
+  });
+});
+
+describe('charts on the shared data input (#437)', () => {
+  const wide = { ...ctx, width: 1920, height: 1080 };
+  const square = { ...ctx, width: 1080, height: 1080 };
+  const data = { columns: ['Day', 'Loaves', 'Note'], rows: [['Mon', 130, 'x'], ['Tue', -65, null], ['Wed', null, 'y'], ['Thu', 65, 'z']] as Array<Array<string | number | null>> };
+
+  it('bar-chart: bars scale from one zero baseline, negatives grow left, highlight keeps the accent, missing values print a dash', () => {
+    const html = HTML_COMPONENTS['bar-chart']!({ data, highlight: 'Thu', format: { suffix: '%' } }, ctx).html;
+    // Domain -65..130: zero at a third, Mon spans two thirds, Tue a third to the left of zero.
+    expect(html).toContain('--rfc-z:33.333%');
+    expect(html).toMatch(/rfc-bc-bar" style="left:33.333%;width:66.667%;background:color-mix/);
+    expect(html).toMatch(/rfc-bc-bar rfc-bc-neg" style="left:0%;width:33.333%/);
+    expect(html).toMatch(/left:33.333%;width:33.333%;background:var\(--rf-accent\)/);
+    expect(html.match(/rfc-bc-bar/g)).toHaveLength(3);
+    expect(html).toContain('>–<');
+    expect(html).toContain('>-65%<');
+  });
+
+  it('line-chart: round ticks, a null breaks the line, a legend only for two or more series, the story labelled at its end', () => {
+    expect(niceTicks(1200, 4050, 4)).toEqual([1000, 2000, 3000, 4000, 5000]);
+    expect(niceTicks(-3, 7, 4)).toEqual([-5, -2.5, 0, 2.5, 5, 7.5]);
+    expect(niceTicks(5, 5)).toEqual([2, 4, 6, 8]);
+    const one = HTML_COMPONENTS['line-chart']!({ data: { columns: ['x', 'y'], rows: [['a', 1], ['b', null], ['c', 3], ['d', 4]] } }, ctx).html;
+    expect(one.match(/<polyline/g)).toHaveLength(2);
+    expect(one).not.toContain('rfc-lc-legend');
+    expect(one.match(/rfc-lc-end/g)).toHaveLength(1);
+    const two = HTML_COMPONENTS['line-chart']!(COMPONENT_TEMPLATES['line-chart'].examples[1], wide).html;
+    expect(two).toContain('rfc-lc-legend');
+    expect(two.match(/rfc-lc-dot/g)).toHaveLength(2);
+    expect(two).toContain('>$61,200<');
+    expect(two).toContain('>$70K<');
+  });
+
+  it('line-chart: x labels thin out to what fits and always include the last row', () => {
+    const rows = Array.from({ length: 24 }, (_, i) => [`Week ${i + 1}`, i * i]);
+    const x = (c: typeof ctx) => [...HTML_COMPONENTS['line-chart']!({ data: { columns: ['w', 'v'], rows } }, c).html.matchAll(/<span style="left:[\d.]+%;transform:[^"]+">([^<]+)</g)].map((m) => m[1]);
+    const tall = x(ctx);
+    expect(tall.length).toBeGreaterThanOrEqual(2);
+    expect(tall.length).toBeLessThan(x(wide).length + 1);
+    expect(tall.at(-1)).toBe('Week 24');
+    expect(x(wide).length).toBeLessThanOrEqual(6);
+  });
+
+  it('stat-grid: reflows by frame shape, prints numbers with the format and text as written', () => {
+    const stats = (n: number, v = 10.5) => ({ data: { columns: ['s', 'v'], rows: Array.from({ length: n }, (_, i) => [`S${i}`, i * v]) }, format: { decimals: 1, locale: 'de-DE' } });
+    const cols = (p: object, c: typeof ctx) => Number(/--rfc-cols:(\d)/.exec(HTML_COMPONENTS['stat-grid']!(p, c).html)![1]);
+    expect([cols(stats(4), wide), cols(stats(6), wide), cols(stats(3), ctx), cols(stats(4), ctx), cols(stats(3), square)]).toEqual([4, 3, 1, 2, 2]);
+    // Long values take fewer, wider columns, but never more rows than the frame holds.
+    expect([cols(stats(4, 1e7), wide), cols(stats(6, 1e7), wide), cols(stats(6, 1e7), ctx)]).toEqual([2, 3, 2]);
+    expect(HTML_COMPONENTS['stat-grid']!(stats(3, 1000.5), ctx).html).toContain('>2.001,0<');
+    const ex = HTML_COMPONENTS['stat-grid']!(COMPONENT_TEMPLATES['stat-grid'].examples[0], ctx).html;
+    expect(ex).toContain('>18,240<');
+    expect(ex).toContain('>€27<');
+    expect(ex).toContain('>+12% vs last year<');
   });
 });
 

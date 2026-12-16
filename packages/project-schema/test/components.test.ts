@@ -3,7 +3,12 @@ import {
   COMPONENT_TEMPLATES,
   TEMPLATES,
   TEMPLATE_JOBS,
+  barChartProps,
   bigNumberProps,
+  dataTable,
+  formatValue,
+  lineChartProps,
+  statGridProps,
   formatNumber,
   localeDigits,
   lowerThirdProps,
@@ -28,7 +33,7 @@ describe('motion component templates (#382)', () => {
   const ids = Object.keys(COMPONENT_TEMPLATES);
 
   it('are in the built-in catalogue on the html engine', () => {
-    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card']);
+    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid']);
     for (const id of ids) expect(TEMPLATES[id as keyof typeof TEMPLATES].engine).toBe('html');
   });
 
@@ -94,5 +99,46 @@ describe('locale number formatting', () => {
   it('refuses a locale that is not a BCP 47 tag', () => {
     expect(bigNumberProps.safeParse({ value: 1, label: 'x', locale: 'de-DE' }).success).toBe(true);
     expect(bigNumberProps.safeParse({ value: 1, label: 'x', locale: 'not a locale' }).success).toBe(false);
+  });
+});
+
+describe('the shared chart data input (#437)', () => {
+  const data = { columns: ['Day', 'Loaves', 'Note'], rows: [['Mon', 120, 'busy'], ['Tue', null, null]] };
+
+  it('one table schema: unique columns, a cell per column, numbers, text or null', () => {
+    expect(dataTable.safeParse(data).success).toBe(true);
+    const dup = dataTable.safeParse({ columns: ['a', 'a'], rows: [[1, 2]] });
+    expect(dup.error?.issues.map((i) => i.message)).toEqual(['column names must be unique']);
+    const short = dataTable.safeParse({ columns: ['a', 'b'], rows: [[1]] });
+    expect(short.error?.issues[0]).toMatchObject({ path: ['rows', 0], message: 'row has 1 cells; the table has 2 columns' });
+    expect(dataTable.safeParse({ columns: ['a', 'b'], rows: [[1, { x: 1 }]] }).success).toBe(false);
+  });
+
+  it('the same table feeds every chart; the mapping defaults to the label column and the first number column', () => {
+    for (const schema of [barChartProps, lineChartProps, statGridProps]) expect(schema.safeParse({ data: { ...data, rows: [...data.rows, ['Wed', 90, null]] } }).success).toBe(true);
+  });
+
+  it('a mapping to a missing or non-number column is refused with its prop path', () => {
+    const issue = (r: { error?: { issues: Array<{ path: PropertyKey[]; message: string }> } }) => r.error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+    expect(issue(barChartProps.safeParse({ data, value: 'Note' }))).toEqual(['value: `value`: column "Note" must hold numbers (or null)']);
+    expect(issue(barChartProps.safeParse({ data, label: 'Month' }))).toEqual(['label: `label`: no column "Month" in data.columns']);
+    expect(issue(lineChartProps.safeParse({ data, series: ['Loaves', 'Price'] }))).toEqual(['series: `series`: no column "Price" in data.columns']);
+    expect(issue(barChartProps.safeParse({ data: { columns: ['a', 'b'], rows: [['x', 'y']] } }))).toEqual(['value: no number column for `value` in data: name one']);
+    expect(issue(statGridProps.safeParse({ data: { columns: ['a', 'b'], rows: [['x', 1]] } }))).toEqual(['data.rows: a stat grid shows 2-6 stats (one per row)']);
+    expect(issue(lineChartProps.safeParse({ data: { columns: ['a', 'b'], rows: [['x', 1]] } }))).toEqual(['data.rows: a line needs at least 2 rows']);
+  });
+
+  it('formats values with the chart format and the locale, compact on axes', () => {
+    expect(formatValue(1234.5, { decimals: 1, prefix: '$' })).toBe('$1,234.5');
+    expect(formatValue(1234.5, { decimals: 1, suffix: ' €', locale: 'de-DE' })).toBe('1.234,5 €');
+    expect(formatValue(61200, { prefix: '$' }, true)).toBe('$61.2K');
+    expect(formatValue(-1200, { prefix: '$' })).toBe('-$1,200');
+    expect(formatValue(2500000, { locale: 'de-DE' }, true)).toBe('2,5\u00a0Mio.');
+  });
+
+  it('the props JSON Schema documents the data input', () => {
+    const schema = templatePropsJsonSchema(TEMPLATES['bar-chart']) as { properties: Record<string, Record<string, unknown>> };
+    expect(schema.properties.data).toMatchObject({ role: 'content', type: 'object' });
+    expect(schema.properties.format).toMatchObject({ role: 'style' });
   });
 });

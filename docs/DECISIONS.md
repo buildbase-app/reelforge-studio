@@ -3509,3 +3509,26 @@ engine.
 *Not built:* the other sixteen templates of #382, template versions (#430), icons (#441), stored data assets
 (#434), and a repeat-render golden-frame check (#311): repeat renders of html-engine scenes on the test machine
 differed slightly in text antialiasing, for the existing `html-title` too.
+
+### D-151 --- Charts share one data input: `data: { columns, rows }`, a column mapping per template, one number format
+
+**Status:** DECIDED (reversible), issues #382 and #437. Number assigned at merge. Builds on D-150 (motion
+component templates).\
+**Decision:** every chart template (first three: `bar-chart`, `line-chart`, `stat-grid`) takes the same `data`
+prop: `columns` (2-8 unique names) and `rows` (1-24 arrays, one cell per column; a cell is a number, a string or
+`null` for a missing value), validated by one schema (`dataTable` in project-schema). Each template names the
+columns it reads with mapping props (`label`/`value`, `x`/`series`, `label`/`value`/`context`), each with a
+default (the first column, the first number column after it), and one shared check (`checkMapping`) refuses a
+missing column or a non-number column where numbers are needed, with the prop's path. Numbers print with one
+`format` prop (`decimals`, `prefix`, `suffix`, `locale`) through `Intl.NumberFormat` (`formatValue`; compact,
+such as 12K, on axes; the sign leads the prefix). The same table renders as any of the charts without changes.
+Charts follow the theme: marks in the accent, marks that are not the story in a muted tone mixed towards the
+background, gridlines a hairline step off it, and all text in the text tokens; a legend appears for two or more
+lines. Labels get room computed from their length, and the fit-to-box pass shrinks a chart that still does not
+fit.
+*Why:* an agent learns one data shape for every chart (#437), and a table moves between charts unchanged.
+*Rejected:* per-chart shapes (`bars: [{ label, value }]`, `points: [...]`), which an agent must learn once per
+template and which cannot be swapped; row objects keyed by column name (longer, and the column order, which sets
+the defaults, would be lost); a charting library in the page (the engine's pages run no scripts).
+*Not built:* `dataAsset` (a stored CSV or JSON file, waits for stored data assets, #434); a project-wide locale
+(#431); pie, table and the other templates of #437.

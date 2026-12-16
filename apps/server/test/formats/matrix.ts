@@ -137,6 +137,44 @@ export const SAMPLES: Sample[] = [
       source: 'Wind, Sand and Stars, 1939',
     },
   },
+  {
+    template: 'bar-chart',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: {
+      title: 'Share of trips by bike, by neighbourhood',
+      data: { columns: ['Area', 'Share'], rows: [['Harbour and old town', 31.5], ['University quarter', 27], ['Riverside', 18.25], ['North hills', 6], ['Airport business park', 2.5]] },
+      format: { decimals: 1, suffix: '%', locale: 'de-DE' },
+      highlight: 'Riverside',
+      source: 'Example data',
+    },
+  },
+  {
+    template: 'line-chart',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: {
+      title: 'Monthly revenue, this year and last',
+      data: { columns: ['Month', 'This year', 'Last year'], rows: [['January', 41000, 35500], ['February', 43800, 36200], ['March', 52300, null], ['April', 50900, 42800], ['May', 61200, 45000], ['June', 66400, 47100]] },
+      format: { prefix: '$' },
+      source: 'Example data',
+    },
+  },
+  {
+    template: 'stat-grid',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: {
+      title: 'The first year in numbers',
+      data: { columns: ['Stat', 'Value', 'Change'], rows: [['Orders shipped', 1824000, '+12% vs last year'], ['Customers', 6310, null], ['Average basket', '€27.40', '+€2.10'], ['Countries shipped to', 14, '+3'], ['Return rate', '1.8%', '-0.4 points']] },
+      format: { decimals: 0 },
+      context: 'Change',
+      source: 'Example data',
+    },
+  },
 ];
 
 export const THEME: ThemeTokens = builtinTheme('midnight')!.tokens;

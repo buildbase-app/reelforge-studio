@@ -33,6 +33,9 @@ them `available: false` and names the templates to use instead. [Add the Remotio
 | `numbered-steps` | `html` | 3-20 s | list, explain | An optional heading and 2-5 numbered steps (title and one line of detail) revealed in order, joined by an accent line that draws from one step to the next. Stacked on tall and square frames; on wide ones side by side (2-3 steps) or in two columns (4-5); text shrinks to fit. 3-20 s. Optional `media` (a background image or video) and `logo`. |
 | `big-number` | `html` | 1.5-10 s | data, hook | One figure that counts up from `from` to `value` with rolling digits (an odometer), with a prefix or suffix, a label and an optional comparison. Digits and grouping follow `locale`. The figure shrinks to fit. 1.5-10 s. Optional `media` (a background image or video) and `logo`. |
 | `quote-card` | `html` | 3-15 s | quote | A quotation with an accent opening mark; the words ink in at reading pace, then the author and source appear under an accent rule. The quote shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `bar-chart` | `html` | 3-15 s | data, compare | Horizontal bars from one label column and one number column of `data` (up to 10 rows), growing from a shared baseline in order, each with its value at the tip; `highlight` picks one bar out in the accent. Negative values grow left of the baseline. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `line-chart` | `html` | 3-15 s | data | One to three number columns of `data` as lines over an x column (2-24 rows), drawn left to right on light gridlines with a few axis values; the first series is in the accent with its last value labelled, the others in text and muted colours with a legend. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `stat-grid` | `html` | 3-15 s | data, compare | Two to six stats from `data`, one per row: a value, its label and an optional comparison, in a grid that reflows by frame shape (one row on wide frames for up to 4, two columns on square and tall ones); each tile rises in under an accent rule. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 
 Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,
 below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).
@@ -83,6 +86,34 @@ Tags: quote, testimonial, citation.
 
 ```json
 {"quote":"The most dangerous phrase in the language is: we have always done it this way.","author":"Grace Hopper","source":"Computer scientist"}
+```
+
+### Bar chart (`bar-chart`)
+
+Tags: chart, bars, ranking, comparison.
+
+```json
+{"title":"Loaves sold by day of the week","data":{"columns":["Day","Loaves"],"rows":[["Mon",120],["Tue",95],["Wed",110],["Thu",130],["Fri",210],["Sat",260]]},"highlight":"Sat","source":"Example data"}
+```
+
+### Line chart (`line-chart`)
+
+Tags: chart, line, trend, time series.
+
+```json
+{"title":"Weekly sign-ups after the launch","data":{"columns":["Week","Sign-ups"],"rows":[["W1",1200],["W2",1850],["W3",1700],["W4",2600],["W5",3100],["W6",4050]]},"source":"Example data"}
+```
+
+```json
+{"title":"Monthly revenue, this year and last","data":{"columns":["Month","This year","Last year"],"rows":[["Jan",41000,35500],["Feb",43800,36200],["Mar",52300,40100],["Apr",50900,42800],["May",61200,45000]]},"format":{"decimals":0,"prefix":"$"},"source":"Example data"}
+```
+
+### Stat grid (`stat-grid`)
+
+Tags: stats, kpi, numbers, grid.
+
+```json
+{"title":"The shop in numbers","data":{"columns":["Stat","Value","Change"],"rows":[["Orders",18240,"+12% vs last year"],["Customers",6310,null],["Average basket","€27",null],["Countries shipped to",14,"+3"]]},"context":"Change","source":"Example data"}
 ```
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and

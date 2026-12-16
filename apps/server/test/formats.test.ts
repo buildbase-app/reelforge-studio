@@ -169,6 +169,49 @@ const COMPONENT_STRESS: Array<{ template: string; seconds: number; settled: numb
       source: 'A source line that runs to the eighty character limit of the schema, with a year',
     },
   },
+  {
+    template: 'bar-chart',
+    seconds: 5,
+    settled: 0.9,
+    selectors: ['.rfc-ch-title', '.rfc-bc-fit', '.rfc-bc-name', '.rfc-bc-val', '.rfc-ch-source'],
+    props: {
+      title: 'A chart title at the eighty character limit of the schema, so that it wraps',
+      data: { columns: ['Name', 'Value'], rows: Array.from({ length: 10 }, (_, i) => [i === 3 ? 'Pneumonoultramicroscopicsilicovolcanoconiosis' : `A bar label that runs long, number ${i + 1}`, (i - 2) * -123456789.123]) },
+      format: { decimals: 3, prefix: 'US$', suffix: ' tonnes' },
+      source: 'A source line that runs to the eighty character limit of the schema, with a year',
+    },
+  },
+  {
+    template: 'line-chart',
+    seconds: 5,
+    settled: 0.9,
+    selectors: ['.rfc-ch-title', '.rfc-lc-fit', '.rfc-lc-legend', '.rfc-lc-grid span', '.rfc-lc-x span', '.rfc-lc-end', '.rfc-ch-source'],
+    props: {
+      title: 'A chart title at the eighty character limit of the schema, so that it wraps',
+      data: {
+        columns: ['A long x column name', 'A series name that runs to forty chars', 'Second series with a long name too', 'Third'],
+        rows: Array.from({ length: 24 }, (_, i) => [`Week ${i + 1} of the long year`, i * -98765432.1, i % 5 ? 1e9 - i : null, Math.sin(i) * 1e9]),
+      },
+      format: { decimals: 3, prefix: 'US$', suffix: ' tonnes' },
+      source: 'A source line that runs to the eighty character limit of the schema, with a year',
+    },
+  },
+  {
+    template: 'stat-grid',
+    seconds: 5,
+    settled: 0.9,
+    selectors: ['.rfc-ch-title', '.rfc-sg-fit', '.rfc-sg-value', '.rfc-sg-label', '.rfc-sg-context', '.rfc-ch-source'],
+    props: {
+      title: 'A chart title at the eighty character limit of the schema, so that it wraps',
+      data: {
+        columns: ['Stat', 'Value', 'Context'],
+        rows: Array.from({ length: 6 }, (_, i) => [`A stat label that runs long, number ${i + 1}, and wraps`, i % 2 ? -999999999999 : 'Pneumonoultramicroscopic', 'A comparison that runs to sixty characters, long words ok']),
+      },
+      format: { decimals: 3, prefix: 'US$', suffix: ' tonnes' },
+      context: 'Context',
+      source: 'A source line that runs to the eighty character limit of the schema, with a year',
+    },
+  },
 ];
 
 describe.skipIf(!hasBrowser)('motion component templates at real sizes: text inside the safe area, nothing overflows (#382, #287)', () => {
