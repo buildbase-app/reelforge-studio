@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { builtinMediaRefs, mediaRef, templateMediaProps, type PropAssetRef } from './assetRefs';
 import { hexColor, slugId } from './common';
+import { iconName, type PropIconRef } from './icons';
 import { checkMapping, columnIndex, dataTable, isNumericColumn, numberFormatProps } from './data-input';
 import { numberLocale } from './number-format';
 import type { TemplateDefinition, ThemeTokenName } from './templates';
@@ -277,6 +278,34 @@ export type CountdownProps = z.infer<typeof countdownProps>;
 export type BeforeAfterProps = z.infer<typeof beforeAfterProps>;
 export type CtaEndCardProps = z.infer<typeof ctaEndCardProps>;
 
+export const iconRowProps = z
+  .object({
+    title: z.string().max(60).optional().meta(field('content', 'Heading above the icons', { maxChars: 40, example: 'What every plan includes' })),
+    items: z
+      .array(
+        z
+          .object({
+            icon: iconName,
+            label: z.string().min(1).max(40).meta(field('content', 'What the icon stands for, as a short line', { maxChars: 24, example: 'Daily backups' })),
+          })
+          .strict()
+      )
+      .min(2)
+      .max(6)
+      .meta(field('content', '2-6 items, each a built-in icon by name (list_assets kind=icon) and a label, shown in order')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+export type IconRowProps = z.infer<typeof iconRowProps>;
+
+/** The built-in icons an icon-row names (#441), raw or parsed props. */
+function iconRowIcons(props: unknown): PropIconRef[] {
+  const items = (props as { items?: unknown } | null | undefined)?.items;
+  if (!Array.isArray(items)) return [];
+  return items.flatMap((it, i) => (typeof (it as { icon?: unknown } | null)?.icon === 'string' ? [{ path: ['items', i, 'icon'], name: (it as { icon: string }).icon }] : []));
+}
+
 const TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight', 'motionSpeed', 'motion.ease', 'motion.exitEase'] as const satisfies readonly ThemeTokenName[];
 const MEDIA = ' Optional `media` (a background image or video) and `logo`.';
 
@@ -541,6 +570,32 @@ export const COMPONENT_TEMPLATES = {
     examples: [
       { headline: 'Book a seat at the next workshop', action: 'example.org/workshop' },
       { headline: 'The full checklist is in the description', action: 'example.com/checklist' },
+    ],
+  },
+  'icon-row': {
+    engine: 'html',
+    title: 'Icon row',
+    jobs: ['list', 'explain'],
+    tags: ['icons', 'features', 'benefits', 'includes', 'row'],
+    description:
+      'An optional heading and 2-6 items, each a built-in icon (by name; find one with list_assets kind=icon) over a short label. A short accent rule draws first, then the icons rise in one after another, drawn in the text colour with a stroke that follows the theme heading weight, each label a beat after its icon. One row on wide frames (three columns for five or six), two columns on square frames for four or more, a list with each icon beside its label on tall frames; text shrinks to fit. 3-15 s.' + MEDIA,
+    props: iconRowProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    icons: iconRowIcons,
+    examples: [
+      {
+        title: 'What every plan includes',
+        items: [
+          { icon: 'database-backup', label: 'Daily backups' },
+          { icon: 'shield-check', label: 'Single sign-on' },
+          { icon: 'headset', label: 'Support in your time zone' },
+          { icon: 'chart-line', label: 'Monthly usage reports' },
+        ],
+      },
+      { items: [{ icon: 'wheat', label: 'Stone-milled flour' }, { icon: 'droplets', label: 'Filtered water' }, { icon: 'timer', label: 'A twelve-hour rise' }] },
     ],
   },
 } as const satisfies Record<string, TemplateDefinition>;

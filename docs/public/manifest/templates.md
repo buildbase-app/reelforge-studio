@@ -42,6 +42,7 @@ them `available: false` and names the templates to use instead. [Add the Remotio
 | `countdown` | `html` | 2-65 s | hook, transition | Counts down from `from` whole seconds: the number changes on each whole second of the scene (not wall-clock time), an accent rule under it runs down over the count, and at zero `label` (if given) takes the number's place. An optional caption above. Make the scene `from` + 1 seconds long to see the end. 2-65 s. Optional `media` (a background image or video) and `logo`. |
 | `before-after` | `html` | 3-15 s | compare | Two states of one thing, each with a label, a line of text and/or a picture (`media`, an image asset). The before side fills the frame, then an accent divider slides in from the far edge to the middle and reveals the after side. Side by side on wide frames, stacked on square and tall ones. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 | `cta-end-card` | `html` | 2-10 s | end-card | The closing card: an optional logo (`mark`, an image asset), a headline that says what to do next, and the action line (a URL, a handle or a place) with an accent rule drawing under it. Left aligned; the headline shrinks to fit. 2-10 s. Optional `media` (a background image or video) and `logo`. |
+| `icon-row` | `html` | 3-15 s | list, explain | An optional heading and 2-6 items, each a built-in icon (by name; find one with list_assets kind=icon) over a short label. A short accent rule draws first, then the icons rise in one after another, drawn in the text colour with a stroke that follows the theme heading weight, each label a beat after its icon. One row on wide frames (three columns for five or six), two columns on square frames for four or more, a list with each icon beside its label on tall frames; text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 
 Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,
 below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).
@@ -192,6 +193,18 @@ Tags: cta, call to action, end card, outro, link.
 
 ```json
 {"headline":"The full checklist is in the description","action":"example.com/checklist"}
+```
+
+### Icon row (`icon-row`)
+
+Tags: icons, features, benefits, includes, row.
+
+```json
+{"title":"What every plan includes","items":[{"icon":"database-backup","label":"Daily backups"},{"icon":"shield-check","label":"Single sign-on"},{"icon":"headset","label":"Support in your time zone"},{"icon":"chart-line","label":"Monthly usage reports"}]}
+```
+
+```json
+{"items":[{"icon":"wheat","label":"Stone-milled flour"},{"icon":"droplets","label":"Filtered water"},{"icon":"timer","label":"A twelve-hour rise"}]}
 ```
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and
