@@ -343,7 +343,7 @@ export const TOOLS: ToolDef[] = [
     name: 'set_audio',
     title: 'Set music, voice and sound effects',
     description:
-      'Merges into the project audio: { music: { asset, volume 0..1, fadeOutSeconds }, voice: { asset, volume, startFrame }, sfx: [{ asset, atFrame, volume }] }. Assets are project asset ids (add them with add_asset_from_url or generate_voice). Use null to remove music or voice. Every render has an AAC track (silence if no audio).',
+      'Merges into the project audio: { music: { asset, volume 0..1, fadeOutSeconds, ducking (under the voice), sfxDucking (under sound effects: true or { depthDb }) }, voice: { asset, volume, startFrame }, sfx: [{ asset, atFrame, volume }] }. Assets are project asset ids (add them with add_asset_from_url or generate_voice). Use null to remove music or voice. Every render has an AAC track (silence if no audio).',
     scope: 'write',
     input: { projectId, audio: z.record(z.string(), z.unknown()), expectedVersion },
     run: async (a, { service }) => service.setAudio(a.projectId, a.audio, a.expectedVersion),

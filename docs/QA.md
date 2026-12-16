@@ -99,6 +99,7 @@ These shape every built-in template rather than check a result. Details:
 | title safe area | 5 % on every side | Same sources | 2026-11-23 |
 | app overlay zone (tall video) | 14 % top, 35 % bottom, 6 % sides, for frames at least 1.6 times as tall as wide | Studio default: a conservative margin that clears the common social apps' buttons and captions. No platform publishes one, and they change it (VERIFY per platform before quoting a number for one) | 2026-11-23 |
 | music ducking | 18 dB under speech, 120 ms attack, 400 ms release, speech above -40 dBFS | Studio default (D-116): no published standard sets a ducking depth; tune `music.ducking` per project | 2026-11-25 |
+| music ducking under sound effects | off (`render.audio.sfxDuckingDb` 0); when on, 8 dB, 40 ms attack ending at the cue, 300 ms release | Studio default (#930): no published standard; a short dip under a hit or a whoosh, shallower than under speech; tune `music.sfxDucking` per project | 2026-12-16 |
 
 ## Not checked yet
 

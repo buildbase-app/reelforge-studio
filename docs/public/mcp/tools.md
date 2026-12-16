@@ -342,7 +342,7 @@ Metadata of an asset in the store: content type, media type, size, sha256, sourc
 
 **Set music, voice and sound effects**. Scope: `write`. REST: `PATCH /v1/projects/:id/audio`.
 
-Merges into the project audio: { music: { asset, volume 0..1, fadeOutSeconds }, voice: { asset, volume, startFrame }, sfx: [{ asset, atFrame, volume }] }. Assets are project asset ids (add them with add_asset_from_url or generate_voice). Use null to remove music or voice. Every render has an AAC track (silence if no audio).
+Merges into the project audio: { music: { asset, volume 0..1, fadeOutSeconds, ducking (under the voice), sfxDucking (under sound effects: true or { depthDb }) }, voice: { asset, volume, startFrame }, sfx: [{ asset, atFrame, volume }] }. Assets are project asset ids (add them with add_asset_from_url or generate_voice). Use null to remove music or voice. Every render has an AAC track (silence if no audio).
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |

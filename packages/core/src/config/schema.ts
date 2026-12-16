@@ -1163,7 +1163,23 @@ export const ConfigSchema = z.object({
         env: 'RENDERWELD_RENDER_AUDIO_SFX_MASKING_DB',
         default: 3,
         description:
-          'Warn when a sound effect is less than this many dB louder than the music and voice under it (RMS over its first half second, or all of it when shorter; -20 to 30, #459): the render records an `sfx.masked` warning in `audio.qa` with the cue, its time and a volume that would clear it, and `checks.sfx` is `warn`. Lower it to warn less, raise it to ask for more headroom. A warning only: the render still succeeds.',
+          'Warn when a sound effect is less than this many dB louder than the music and voice under it (RMS over its first half second, or all of it when shorter; -20 to 30, #459): the render records an `sfx.masked` warning in `audio.qa` with the cue, its time and a volume that would clear it, and `checks.sfx` is `warn`. Lower it to warn less, raise it to ask for more headroom. A warning, unless `render.audio.sfxMaskingQa` is `fail`.',
+      }),
+      sfxMaskingQa: setting(z.enum(['warn', 'fail']), {
+        kind: 'enum',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_AUDIO_SFX_MASKING_QA',
+        default: 'warn',
+        description:
+          'What a render does when a sound effect is masked by the music and voice under it (`render.audio.sfxMaskingDb`): `warn` records an `sfx.masked` warning in `audio.qa` and `get_render_output` and delivers the video; `fail` fails the render with the same message, so nothing ships with a sound effect nobody can hear.',
+      }),
+      sfxDuckingDb: setting(z.number().min(0).max(24), {
+        kind: 'number',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_AUDIO_SFX_DUCKING_DB',
+        default: 0,
+        description:
+          'How far the music is ducked under each sound effect (dB, 0 to 24) when the manifest leaves `audio.music.sfxDucking` unset; 0 (default) leaves the music alone. The ramp down (40 ms) ends where the cue starts and the music comes back over 300 ms after the cue ends. A project turns it on or off and tunes it with `audio.music.sfxDucking` (docs/public/manifest/audio.md).',
       }),
     }),
     qa: z.object({
