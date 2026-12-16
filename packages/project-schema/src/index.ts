@@ -33,6 +33,7 @@ export * from './project';
 export * from './templates';
 export * from './components';
 export * from './number-format';
+export * from './data-input';
 export * from './themes';
 export * from './captions';
 export * from './glossary';

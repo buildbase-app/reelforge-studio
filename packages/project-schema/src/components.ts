@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { builtinMediaRefs, templateMediaProps } from './assetRefs';
 import { hexColor } from './common';
+import { checkMapping, columnIndex, dataTable, isNumericColumn, numberFormatProps } from './data-input';
 import { numberLocale } from './number-format';
 import type { TemplateDefinition, ThemeTokenName } from './templates';
 
@@ -83,10 +84,73 @@ export const quoteCardProps = z
   })
   .strict();
 
+/** The chart templates share `data` (#437) and `format`; each names the columns it reads. */
+const chartData = {
+  title: z.string().max(80).optional().meta(field('content', 'What the chart shows, as a sentence', { maxChars: 48, example: 'Revenue doubled after the spring launch' })),
+  data: dataTable.meta(field('content', 'The table: `columns` (names) and `rows` (one cell per column). The same table can feed every chart template')),
+  format: numberFormatProps.default({ decimals: 0 }).meta(field('style', 'How values print: `decimals`, `prefix`, `suffix`, `locale`')),
+  source: z.string().max(80).optional().meta(field('content', 'Where the numbers come from, printed small under the chart', { maxChars: 48 })),
+};
+const col = (description: string) => z.string().min(1).max(40).optional().meta(field('content', description));
+
+export const barChartProps = z
+  .object({
+    ...chartData,
+    label: col('Column of bar names (default: the first column)'),
+    value: col('Column of bar values (default: the first number column after the label)'),
+    highlight: z.string().max(60).optional().meta(field('content', 'The bar to pick out in the accent colour (its label); the others go muted')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.data.rows.length > 10) ctx.addIssue({ code: 'custom', path: ['data', 'rows'], message: 'a bar chart reads up to 10 bars' });
+    const l = columnIndex(p.data, p.label);
+    checkMapping(p.data, [{ prop: 'label', index: l, name: p.label }, { prop: 'value', index: columnIndex(p.data, p.value, (i) => i !== l && isNumericColumn(p.data, i)), name: p.value, numeric: true }], ctx);
+  });
+
+export const lineChartProps = z
+  .object({
+    ...chartData,
+    x: col('Column along the horizontal axis, in order (default: the first column)'),
+    series: z.array(z.string().min(1).max(40)).min(1).max(3).optional().meta(field('content', '1-3 number columns drawn as lines (default: every number column, up to 3). The first is the story: accent colour, end value labelled')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.data.rows.length < 2) ctx.addIssue({ code: 'custom', path: ['data', 'rows'], message: 'a line needs at least 2 rows' });
+    const x = columnIndex(p.data, p.x);
+    const names = p.series ?? p.data.columns.filter((_, i) => i !== x && isNumericColumn(p.data, i)).slice(0, 3);
+    checkMapping(p.data, [{ prop: 'x', index: x, name: p.x }, ...(names.length ? names : [undefined]).map((n) => ({ prop: 'series', index: n === undefined ? -1 : p.data.columns.indexOf(n), name: n, numeric: true }))], ctx);
+  });
+
+export const statGridProps = z
+  .object({
+    ...chartData,
+    label: col('Column of stat names (default: the first column)'),
+    value: col('Column of values (default: the second column); numbers print with `format`, text prints as written'),
+    context: col('Optional column of comparisons shown under each value, e.g. "+12% vs 2025"'),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    const n = p.data.rows.length;
+    if (n < 2 || n > 6) ctx.addIssue({ code: 'custom', path: ['data', 'rows'], message: 'a stat grid shows 2-6 stats (one per row)' });
+    const l = columnIndex(p.data, p.label);
+    const refs = [{ prop: 'label', index: l, name: p.label }, { prop: 'value', index: columnIndex(p.data, p.value, (i) => i !== l), name: p.value }];
+    if (p.context !== undefined) refs.push({ prop: 'context', index: p.data.columns.indexOf(p.context), name: p.context });
+    checkMapping(p.data, refs, ctx);
+  });
+
 export type LowerThirdProps = z.infer<typeof lowerThirdProps>;
 export type NumberedStepsProps = z.infer<typeof numberedStepsProps>;
 export type BigNumberProps = z.infer<typeof bigNumberProps>;
 export type QuoteCardProps = z.infer<typeof quoteCardProps>;
+export type BarChartProps = z.infer<typeof barChartProps>;
+export type LineChartProps = z.infer<typeof lineChartProps>;
+export type StatGridProps = z.infer<typeof statGridProps>;
 
 const TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight', 'motionSpeed'] as const satisfies readonly ThemeTokenName[];
 const MEDIA = ' Optional `media` (a background image or video) and `logo`.';
@@ -164,6 +228,77 @@ export const COMPONENT_TEMPLATES = {
     mediaAssets: builtinMediaRefs,
     examples: [
       { quote: 'The most dangerous phrase in the language is: we have always done it this way.', author: 'Grace Hopper', source: 'Computer scientist' },
+    ],
+  },
+  'bar-chart': {
+    engine: 'html',
+    title: 'Bar chart',
+    jobs: ['data', 'compare'],
+    tags: ['chart', 'bars', 'ranking', 'comparison'],
+    description:
+      'Horizontal bars from one label column and one number column of `data` (up to 10 rows), growing from a shared baseline in order, each with its value at the tip; `highlight` picks one bar out in the accent. Negative values grow left of the baseline. 3-15 s.' + MEDIA,
+    props: barChartProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        title: 'Loaves sold by day of the week',
+        data: { columns: ['Day', 'Loaves'], rows: [['Mon', 120], ['Tue', 95], ['Wed', 110], ['Thu', 130], ['Fri', 210], ['Sat', 260]] },
+        highlight: 'Sat',
+        source: 'Example data',
+      },
+    ],
+  },
+  'line-chart': {
+    engine: 'html',
+    title: 'Line chart',
+    jobs: ['data'],
+    tags: ['chart', 'line', 'trend', 'time series'],
+    description:
+      'One to three number columns of `data` as lines over an x column (2-24 rows), drawn left to right on light gridlines with a few axis values; the first series is in the accent with its last value labelled, the others in text and muted colours with a legend. 3-15 s.' + MEDIA,
+    props: lineChartProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        title: 'Weekly sign-ups after the launch',
+        data: { columns: ['Week', 'Sign-ups'], rows: [['W1', 1200], ['W2', 1850], ['W3', 1700], ['W4', 2600], ['W5', 3100], ['W6', 4050]] },
+        source: 'Example data',
+      },
+      {
+        title: 'Monthly revenue, this year and last',
+        data: { columns: ['Month', 'This year', 'Last year'], rows: [['Jan', 41000, 35500], ['Feb', 43800, 36200], ['Mar', 52300, 40100], ['Apr', 50900, 42800], ['May', 61200, 45000]] },
+        format: { decimals: 0, prefix: '$' },
+        source: 'Example data',
+      },
+    ],
+  },
+  'stat-grid': {
+    engine: 'html',
+    title: 'Stat grid',
+    jobs: ['data', 'compare'],
+    tags: ['stats', 'kpi', 'numbers', 'grid'],
+    description:
+      'Two to six stats from `data`, one per row: a value, its label and an optional comparison, in a grid that reflows by frame shape (one row on wide frames for up to 4, two columns on square and tall ones); each tile rises in under an accent rule. 3-15 s.' + MEDIA,
+    props: statGridProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        title: 'The shop in numbers',
+        data: {
+          columns: ['Stat', 'Value', 'Change'],
+          rows: [['Orders', 18240, '+12% vs last year'], ['Customers', 6310, null], ['Average basket', '€27', null], ['Countries shipped to', 14, '+3']],
+        },
+        context: 'Change',
+        source: 'Example data',
+      },
     ],
   },
 } as const satisfies Record<string, TemplateDefinition>;
