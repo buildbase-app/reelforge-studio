@@ -264,7 +264,7 @@ export const TOOLS: ToolDef[] = [
     name: 'validate_project',
     title: 'Validate a project',
     description:
-      'Full validation report: errors (block rendering) and warnings (e.g. missing licence, rounding of durationSeconds, caption quality rules), plus a summary (scenes, total frames, duration, size, engines). Checks schema, template props and durations, theme, assets on disk, render backend and engine availability on this machine.',
+      'Full validation report: errors (block rendering) and warnings (e.g. missing licence, rounding of durationSeconds, caption quality rules), plus a summary (scenes, total frames, duration, size, engines). Checks schema, template props and durations, theme, assets on disk, render backend and engine availability on this machine, and (where this server renders) measures each sound effect against the music and voice under it as the render will: audio.sfx.N warnings name the ones that will not be heard, with the fix (errors with render.audio.sfxMaskingQa: fail).',
     scope: 'read',
     input: { projectId },
     annotations: { readOnlyHint: true },
@@ -343,7 +343,7 @@ export const TOOLS: ToolDef[] = [
     name: 'set_audio',
     title: 'Set music, voice and sound effects',
     description:
-      'Merges into the project audio: { music: { asset, volume 0..1, fadeOutSeconds }, voice: { asset, volume, startFrame }, sfx: [{ asset, atFrame, volume }] }. Assets are project asset ids (add them with add_asset_from_url or generate_voice). Use null to remove music or voice. Every render has an AAC track (silence if no audio).',
+      'Merges into the project audio: { music: { asset, volume 0..1, fadeOutSeconds, ducking (under the voice), sfxDucking (under sound effects: true or { depthDb }) }, voice: { asset, volume, startFrame }, sfx: [{ asset, atFrame, volume }] }. Assets are project asset ids (add them with add_asset_from_url or generate_voice). Use null to remove music or voice. Every render has an AAC track (silence if no audio).',
     scope: 'write',
     input: { projectId, audio: z.record(z.string(), z.unknown()), expectedVersion },
     run: async (a, { service }) => service.setAudio(a.projectId, a.audio, a.expectedVersion),

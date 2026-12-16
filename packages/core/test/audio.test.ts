@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { measureEbur128, probe, resolveTools, run } from '@renderweld/media-pipeline';
-import { parseProject } from '@renderweld/project-schema';
+import { levelEnvelope, measureEbur128, probe, resolveTools, run, windowLevelDb } from '@renderweld/media-pipeline';
+import { parseProject, resolveSfxDucking, SFX_DUCKING_DEFAULTS } from '@renderweld/project-schema';
 import { AUDIO_DEFAULTS, PluginRegistry, RenderWeldService, createMemoryRepositories, resolveAudioPlan, sfxMaskingIssues, verifyAudio, type AudioManifest } from '../src/index';
 import { fakeEngine, tempDir } from './helpers';
 
@@ -31,6 +31,13 @@ beforeAll(async () => {
   await svc.uploadAsset(await wav('hit.wav', 'aevalsrc=0.8*cos(2*PI*200*t):s=48000:d=0.3'), { filename: 'hit.wav', projectId: 'mix', assetId: 'hit', license: lic });
   await svc.setAudio('mix', { music: { asset: 'music', volume: 1, ducking: true }, voice: { asset: 'voice', startFrame: 15 }, sfx: [{ asset: 'hit', atFrame: 90 }] });
 }, 120_000);
+
+/** The sample reel, parsed. */
+function parseOrThrow() {
+  const r = parseProject(sample);
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.project;
+}
 
 async function render(opts: { audio?: unknown } = {}) {
   const job = await svc.startRender('mix', opts);
@@ -184,6 +191,114 @@ describe('render audio', () => {
     expect(manifest.checks.sfx).toBe('skipped');
   }, 240_000);
 
+  it('AUD-25 ducking the music under a masked whoosh (the depth the warning suggests) makes the level change at the cue, clears the warning, and still meets social with the limiter', async () => {
+    await svc.createProject({ ...sample, projectId: 'ducked' });
+    const lic = { name: 'CC0-1.0', redistributable: true };
+    // AUD-20's bed and whoosh, the whoosh at full volume: about 10 dB under the bed.
+    await svc.uploadAsset(await wav('dbed.wav', 'aevalsrc=0.5*sin(2*PI*220*t)+0.3*sin(2*PI*330*t):s=48000:d=8'), { filename: 'dbed.wav', projectId: 'ducked', assetId: 'dbed', license: lic });
+    await svc.uploadAsset(await wav('dwhoosh.wav', 'anoisesrc=d=0.6:c=white:a=0.6', "bandpass=f=1500:t=h:w=3000,volume='sin(PI*t/0.6)':eval=frame"), { filename: 'dwhoosh.wav', projectId: 'ducked', assetId: 'dwhoosh', license: lic });
+    await svc.setAudio('ducked', { music: { asset: 'dbed', volume: 0.8 }, sfx: [{ asset: 'dwhoosh', atFrame: 60, volume: 1 }] });
+    const renderDucked = async () => {
+      const job = await svc.startRender('ducked');
+      const done = await svc.jobs.waitFor(job.id, 240_000);
+      expect(done.status, JSON.stringify(done.error)).toBe('succeeded');
+      const id = done.result!.renderId as string;
+      return { id, file: (await svc.renderFile(id)).path, manifest: (await svc.getRenderManifest(id)) as { audio: AudioManifest; checks: Record<string, string> } };
+    };
+    // The level of the delivered file (FFmpeg astats on the AAC track) over the cue's first 0.5 s against the 0.5 s before
+    // the attack: what an earshot-style listener measures at the cut.
+    const changeAtCue = async (file: string) => {
+      const env = await levelEnvelope(tools.ffmpeg, file);
+      return windowLevelDb(env, 2.0, 0.5)! - windowLevelDb(env, 1.4, 0.5)!;
+    };
+
+    const plain = await renderDucked();
+    expect(plain.manifest.audio.sfxDucking).toBeNull();
+    const before = plain.manifest.audio.sfxAudibility!.cues[0]!;
+    expect(before.marginDb!).toBeLessThan(-6);
+    const warning = plain.manifest.audio.qa!.issues.find((i) => i.rule === 'sfx.masked')!;
+    expect(warning).toMatchObject({ severity: 'warn', cue: 0, suggestedDuckingDb: Math.ceil(3 + 3 - before.marginDb!) });
+    expect(warning.message).toMatch(/or duck the music under sound effects \(audio\.music\.sfxDucking: \{ "depthDb": \d+ \}\)/);
+    // Without ducking, nothing changes at the cut (#459: RMS within half a dB).
+    expect(Math.abs(await changeAtCue(plain.file))).toBeLessThan(1);
+
+    const depthDb = warning.suggestedDuckingDb!;
+    await svc.setAudio('ducked', { music: { sfxDucking: { depthDb } } });
+    const ducked = await renderDucked();
+    const a = ducked.manifest.audio;
+    expect(a.sfxDucking).toEqual({ depthDb, attackMs: 40, releaseMs: 300, windows: [[2, 2.6]] });
+    // The bed under the cue goes down by exactly the depth (the ramp ends at the cue), so the margin grows by it.
+    const after = a.sfxAudibility!.cues[0]!;
+    expect(Math.abs(after.marginDb! - before.marginDb! - depthDb), JSON.stringify({ before, after })).toBeLessThan(0.5);
+    expect(after.marginDb!).toBeGreaterThanOrEqual(3);
+    expect(a.qa!.issues.filter((i) => i.rule === 'sfx.masked')).toEqual([]);
+    expect(ducked.manifest.checks).toMatchObject({ sfx: 'pass', loudness: 'pass', avSync: 'pass' });
+    // In the delivered file the cut is now an event: the level moves by at least 6 dB.
+    expect(Math.abs(await changeAtCue(ducked.file))).toBeGreaterThan(6);
+    // Loudness is set after the mix: still social, the true peak under the ceiling (#458 limiter).
+    const got = await measureEbur128(tools.ffmpeg, ducked.file);
+    expect(Math.abs(got.integrated! + 14), `${got.integrated} LUFS`).toBeLessThanOrEqual(1);
+    expect(got.truePeak!, `${got.truePeak} dBTP`).toBeLessThanOrEqual(-2);
+    expect((await svc.getRender(ducked.id)).audio).toMatchObject({ checks: { sfx: 'pass', loudness: 'pass' } });
+  }, 480_000);
+
+  it('AUD-26 render.audio.sfxDuckingDb ducks music that leaves sfxDucking unset, sfxDucking: false opts out, and render.audio.sfxMaskingQa: fail fails a masked render', async () => {
+    // The whoosh at half volume: about 16 dB under the bed, too far for 6 dB of ducking.
+    await svc.setAudio('ducked', { music: { sfxDucking: null }, sfx: [{ asset: 'dwhoosh', atFrame: 60, volume: 0.5 }] });
+    await svc.updateConfig({ 'render.audio.sfxDuckingDb': 6, 'render.audio.sfxMaskingQa': 'fail' });
+    try {
+      const job = await svc.startRender('ducked');
+      const done = await svc.jobs.waitFor(job.id, 240_000);
+      expect(done.status).toBe('failed');
+      // The server's depth was applied: the message asks to duck deeper than the 6 dB in use.
+      expect((done.error as { message: string }).message).toMatch(/sound effect 0 \("dwhoosh" at 2 s\) is [\d.]+ dB under .*audio\.music\.sfxDucking\.depthDb about \d+, now 6\)$/);
+
+      await svc.updateConfig({ 'render.audio.sfxMaskingQa': null });
+      await svc.setAudio('ducked', { music: { sfxDucking: false } });
+      const again = await svc.jobs.waitFor((await svc.startRender('ducked')).id, 240_000);
+      expect(again.status, JSON.stringify(again.error)).toBe('succeeded');
+      const m = (await svc.getRenderManifest(again.result!.renderId as string)) as { audio: AudioManifest; checks: Record<string, string> };
+      expect(m.audio.sfxDucking).toBeNull();
+      expect(m.checks.sfx).toBe('warn');
+    } finally {
+      await svc.updateConfig({ 'render.audio.sfxDuckingDb': null, 'render.audio.sfxMaskingQa': null });
+    }
+  }, 480_000);
+
+  it('AUD-28 validate_project reports a masked sound effect before the render, with the message the render gives; fail mode makes it an error; the suggested ducking clears it', async () => {
+    await svc.createProject({ ...sample, projectId: 'precheck' });
+    const lic = { name: 'CC0-1.0', redistributable: true };
+    await svc.uploadAsset(await wav('pbed.wav', 'aevalsrc=0.5*sin(2*PI*220*t)+0.3*sin(2*PI*330*t):s=48000:d=8'), { filename: 'pbed.wav', projectId: 'precheck', assetId: 'pbed', license: lic });
+    await svc.uploadAsset(await wav('pwhoosh.wav', 'anoisesrc=d=0.6:c=white:a=0.6', "bandpass=f=1500:t=h:w=3000,volume='sin(PI*t/0.6)':eval=frame"), { filename: 'pwhoosh.wav', projectId: 'precheck', assetId: 'pwhoosh', license: lic });
+    await svc.setAudio('precheck', { music: { asset: 'pbed', volume: 0.8 }, sfx: [{ asset: 'pwhoosh', atFrame: 60, volume: 1 }] });
+
+    const before = await svc.validateProject('precheck');
+    expect(before.ok).toBe(true);
+    const warning = before.warnings.find((w) => w.path === 'audio.sfx.0')!;
+    expect(warning.message).toMatch(/^sound effect 0 \("pwhoosh" at 2 s\) is [\d.]+ dB under the music .*audio\.music\.sfxDucking: \{ "depthDb": (\d+) \}\)$/);
+    // The same measurement as the render: the render's issue has the same text.
+    const job = await svc.startRender('precheck');
+    const done = await svc.jobs.waitFor(job.id, 240_000);
+    expect(done.status, JSON.stringify(done.error)).toBe('succeeded');
+    const rendered = ((await svc.getRenderManifest(done.result!.renderId as string)) as { audio: AudioManifest }).audio.qa!.issues.find((i) => i.rule === 'sfx.masked')!;
+    expect(rendered.message).toBe(warning.message);
+
+    await svc.updateConfig({ 'render.audio.sfxMaskingQa': 'fail' });
+    try {
+      const strict = await svc.validateProject('precheck');
+      expect(strict.ok).toBe(false);
+      expect(strict.errors).toEqual([{ path: 'audio.sfx.0', message: warning.message }]);
+    } finally {
+      await svc.updateConfig({ 'render.audio.sfxMaskingQa': null });
+    }
+    await svc.setAudio('precheck', { music: { sfxDucking: { depthDb: rendered.suggestedDuckingDb! } } });
+    const after = await svc.validateProject('precheck');
+    expect(after.warnings.filter((w) => w.path.startsWith('audio.sfx'))).toEqual([]);
+    // Nothing to measure (no sound effects): no audio.sfx entries, and no FFmpeg run.
+    await svc.setAudio('precheck', { sfx: [] });
+    expect((await svc.validateProject('precheck')).warnings.filter((w) => w.path.startsWith('audio.sfx'))).toEqual([]);
+  }, 480_000);
+
   it('AUD-14 refuses an invalid audio option before queueing', async () => {
     await expect(svc.startRender('mix', { audio: { loudness: 'loud' } })).rejects.toMatchObject({ status: 400 });
     await expect(svc.startRender('mix', { audio: { music: 'yes' } })).rejects.toMatchObject({ status: 400 });
@@ -219,6 +334,35 @@ describe('audio plan and QA rule', () => {
     expect(sfxMaskingIssues(m(3, 1))).toEqual([]);
     expect(sfxMaskingIssues({ sfx: [], sfxAudibility: { thresholdDb: 3, cues: [{ cue: 0, asset: 'x', atSeconds: 0, windowSeconds: 0.1, cueDb: -10, bedDb: null, marginDb: null }] } })).toEqual([]);
     expect(sfxMaskingIssues({ sfx: [] })).toEqual([]);
+  });
+
+  it('AUD-27 sfx.masked: the ducking depth that clears it, failures in fail mode; how sfxDucking resolves', () => {
+    const m = (marginDb: number, extra: Partial<AudioManifest> = {}) => ({
+      sfx: [{ asset: 'pop', atFrame: 45, volume: 1 }],
+      sfxAudibility: { thresholdDb: 3, cues: [{ cue: 0, asset: 'pop', atSeconds: 1.5, windowSeconds: 0.2, cueDb: -20, bedDb: -20 - marginDb, marginDb }] },
+      music: { asset: 'bed', volume: 0.8 },
+      ...extra,
+    });
+    // 4 dB under: 10 dB more puts it 3 dB past a 3 dB threshold; ducking by 10 dB does that.
+    const off = sfxMaskingIssues(m(-4));
+    expect(off[0]).toMatchObject({ severity: 'warn', suggestedDuckingDb: 10 });
+    expect(off[0]!.message).toMatch(/; or duck the music under sound effects \(audio\.music\.sfxDucking: \{ "depthDb": 10 \}\)$/);
+    // Already ducked by 6 dB: deepen it to 16. In fail mode the same issue is a failure.
+    const on = sfxMaskingIssues(m(-4, { sfxDucking: { depthDb: 6, attackMs: 40, releaseMs: 300, windows: [[1.5, 1.7]] } }), 'fail');
+    expect(on[0]).toMatchObject({ severity: 'fail', suggestedDuckingDb: 16 });
+    expect(on[0]!.message).toMatch(/duck the music deeper under sound effects \(audio\.music\.sfxDucking\.depthDb about 16, now 6\)$/);
+    // No music (only a voice under it), or more than 24 dB wanted: no ducking advice.
+    expect(sfxMaskingIssues(m(-4, { music: null }))[0]).not.toHaveProperty('suggestedDuckingDb');
+    expect(sfxMaskingIssues(m(-20))[0]).not.toHaveProperty('suggestedDuckingDb');
+    // Unset: the server depth (0 = off); true: the defaults; an object: tuned; false or depth 0: off.
+    expect(resolveSfxDucking(undefined)).toBeNull();
+    expect(resolveSfxDucking(undefined, 6)).toEqual({ depthDb: 6, attackMs: 40, releaseMs: 300 });
+    expect(resolveSfxDucking(true, 6)).toEqual(SFX_DUCKING_DEFAULTS);
+    expect(resolveSfxDucking({ depthDb: 12, releaseMs: 500 })).toEqual({ depthDb: 12, attackMs: 40, releaseMs: 500 });
+    expect(resolveSfxDucking(false, 6)).toBeNull();
+    expect(resolveSfxDucking({ depthDb: 0 }, 6)).toBeNull();
+    expect(resolveAudioPlan(parseOrThrow(), {}, { ...AUDIO_DEFAULTS, sfxDuckingDb: 6, sfxMaskingQa: 'fail' })).toMatchObject({ sfxDuckingDb: 6, sfxQa: 'fail' });
+    expect(resolveAudioPlan(parseOrThrow())).toMatchObject({ sfxDuckingDb: 0, sfxQa: 'warn' });
   });
 
   it('AUD-15 off-target loudness is a warning in warn mode and a failure in fail mode; the LRA guideline only warns', async () => {

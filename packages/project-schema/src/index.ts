@@ -133,6 +133,9 @@ function collectWarnings(p: Project, captionsDefaultMode?: CaptionMode, themeCap
   if (p.audio.music?.ducking && !p.audio.voice) {
     warnings.push({ path: 'audio.music.ducking', message: 'ducking lowers the music under the voice, but there is no voice track' });
   }
+  if (p.audio.music?.sfxDucking && !p.audio.sfx.length) {
+    warnings.push({ path: 'audio.music.sfxDucking', message: 'sfxDucking lowers the music under sound effects, but there are none (audio.sfx is empty)' });
+  }
   if (p.audio.voice && !p.audio.voice.asset) {
     warnings.push({
       path: 'audio.voice.asset',

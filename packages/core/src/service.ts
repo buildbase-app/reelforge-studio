@@ -55,7 +55,7 @@ import {
 import { BUNDLED_FONTS } from './fonts';
 import { CONTACT_SHEET_FILE, FRAMES_DEFAULT_WIDTH, FRAMES_MAX_WIDTH, FRAMES_MIN_WIDTH, framesCacheDir, framesImageWithinBudget, planFrames, sceneSpans, type ContactSheetManifest, type FramesRequest, type PlannedTile } from './frames';
 import type { VideoQaManifest } from './videoqa';
-import { audioChecks, type AudioManifest } from './audio';
+import { audioChecks, predictSfxMasking, resolveAudioPlan, type AudioManifest } from './audio';
 import { PRODUCT_NAME, SERVER_NAME } from './product';
 import { AssetStore, assetUsableBy, stageStream } from './assets';
 import { CAPTION_FILE_PATTERN, captionFileNames, captionFontChoice, captionFontList, captionsEtag, type CaptionManifest } from './captions';
@@ -1419,9 +1419,44 @@ export class RenderWeldService {
     }
   }
 
-  async validateProject(id: string): Promise<ValidationReport> {
+  /**
+   * validate_project. `measureAudio` (default true) also measures each sound
+   * effect against the music and voice under it, as the render will (#930);
+   * startRender leaves it out, since the render measures them anyway.
+   */
+  async validateProject(id: string, opts: { measureAudio?: boolean } = {}): Promise<ValidationReport> {
     const { manifest } = await this.projects.get(id);
-    return this.validateManifest(manifest, id);
+    const report = await this.validateManifest(manifest, id);
+    if (opts.measureAudio === false || !report.ok || !this.rendersHere) return report;
+    const r = parseProject(manifest, { catalog: this.registry.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
+    if (!r.ok) return report;
+    const masked = await this.sfxMaskingIssues(r.project, id);
+    return {
+      ...report,
+      ok: !masked.some((x) => x.severity === 'fail'),
+      errors: [...report.errors, ...masked.filter((x) => x.severity === 'fail').map(({ path, message }) => ({ path, message }))],
+      warnings: [...report.warnings, ...masked.filter((x) => x.severity !== 'fail').map(({ path, message }) => ({ path, message }))],
+    };
+  }
+
+  /**
+   * The sfx.masked issues a full render of this project would report (#930),
+   * from the same measurement: FFmpeg on the asset files, here (an api instance
+   * whose workers render skips it). Errors with render.audio.sfxMaskingQa: fail.
+   */
+  private async sfxMaskingIssues(p: Project, projectId: string): Promise<Array<{ path: string; message: string; severity: 'warn' | 'fail' }>> {
+    const a = p.audio;
+    if (!a.sfx.length || (!a.music && !a.voice?.asset)) return [];
+    const plan = resolveAudioPlan(p, {}, this.settings.current.config.render.audio);
+    const workDir = join(this.dataDir, 'tmp', `validate-audio-${randomBytes(6).toString('hex')}`);
+    try {
+      const issues = await predictSfxMasking({ project: p, assets: await this.resolveAssets(p, projectId), plan, totalSeconds: framesToSeconds(totalFrames(p), p.output.fps), tools: this.tools(), workDir });
+      return issues.map((x) => ({ path: `audio.sfx.${x.cue}`, message: x.message, severity: x.severity }));
+    } catch (e) {
+      return [{ path: 'audio.sfx', message: `the sound effects could not be measured against the music before the render (${(e as Error).message}); the render measures them again`, severity: 'warn' }];
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
   }
 
   /** The engines of these scenes that cannot render in this process, once each, with the first scene that uses it. */
@@ -2023,7 +2058,7 @@ export class RenderWeldService {
     this.refuseUnsupportedOutput(stored, variant ?? null);
     const violations = renderLimitViolations(manifest, this.settings.current.config.limits, { sceneIds, scale });
     if (violations.length) await this.refuseRenderLimits(violations, id);
-    const report = await this.validateProject(id);
+    const report = await this.validateProject(id, { measureAudio: false });
     const backendId = backendOverride ?? manifest.render.backend;
     const backend = this.registry.backend(backendId);
     if (!backend.configured()) {

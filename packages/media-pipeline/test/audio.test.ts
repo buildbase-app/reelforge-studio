@@ -8,6 +8,8 @@ import {
   assertAudioSupport,
   checkAvSync,
   concatClips,
+  duckingGain,
+  duckingGains,
   levelEnvelope,
   mergeWindows,
   measureEbur128,
@@ -272,6 +274,32 @@ describe('mixing: ducking, fades, buses', () => {
       expect(Math.abs(x[0]!)).toBeLessThan(0.01);
       expect(Math.abs(x[x.length - 1]!)).toBeLessThan(0.01);
     }
+  }, 60_000);
+
+  it('AUD-24 ducking under sound effects: the ramp ends where the cue starts, holds for its length, releases after it; combined with voice ducking it takes the deeper, never the sum', async () => {
+    // A DC bed at 0.5: every output sample is 0.5 x the gain at that moment, so the envelope reads off exactly.
+    const bed = await wav('dc.wav', 'aevalsrc=0.5:s=48000:d=6');
+    const voice = { depthDb: 18, attackMs: 120, releaseMs: 400, windows: [[1, 2]] as Array<[number, number]> };
+    const sfx = { depthDb: 8, attackMs: 40, releaseMs: 300, windows: [[1.5, 1.8], [4, 4.5]] as Array<[number, number]> };
+    const out = (await mixAudio({ ffmpeg: tools.ffmpeg, ffprobe: tools.ffprobe, out: join(dir, 'sfx-duck.wav'), totalSeconds: 6, music: { file: bed, volume: 1, fadeInSeconds: 0, fadeOutSeconds: 0 }, ducking: [voice, sfx] })).out;
+    const x = samples(out);
+    const gainDb = (t: number) => {
+      const i = Math.round(t * SR);
+      let sum = 0;
+      for (let k = i - 8; k < i + 8; k++) sum += x[k]!;
+      return 20 * Math.log10(sum / 16 / 0.5);
+    };
+    // The sound-effect windows alone (4 to 4.5 s): untouched before the attack, a linear ramp in dB over 40 ms that
+    // ends at the cue, the full 8 dB for the cue's length, and back over 300 ms. 32-sample gain steps: within 0.3 dB.
+    const expected: Array<[number, number]> = [[3.5, 0], [3.95, 0], [3.98, -4], [4.0, -8], [4.25, -8], [4.49, -8], [4.65, -4], [4.8, 0], [5.5, 0]];
+    for (const [t, db] of expected) expect(Math.abs(gainDb(t) - db), `at ${t} s`).toBeLessThan(0.3);
+    // A cue inside speech (1.5 to 1.8 s): the deeper of the two (18 dB), not 26.
+    for (const t of [1.45, 1.6, 1.79, 1.9]) expect(Math.abs(gainDb(t) + 18), `at ${t} s`).toBeLessThan(0.3);
+    // One expression: none, one (as before), or the minimum of several.
+    expect(duckingGains(null)).toBeNull();
+    expect(duckingGains([{ ...sfx, windows: [] }, { ...voice, depthDb: 0 }])).toBeNull();
+    expect(duckingGains(voice)).toBe(duckingGain(voice));
+    expect(duckingGains([voice, sfx])).toBe(`min(${duckingGain(voice)},${duckingGain(sfx)})`);
   }, 60_000);
 
   it('merges speech windows closer than attack + release', () => {
