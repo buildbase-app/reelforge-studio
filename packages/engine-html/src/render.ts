@@ -7,6 +7,7 @@ import {
   assetToken,
   browserVersion,
   chromiumSandbox as coreChromiumSandbox,
+  DETERMINISTIC_CHROMIUM_ARGS,
   lookupAsset,
   packageVersion,
   renderChildEnv,
@@ -20,6 +21,7 @@ import {
   type StagedSceneAssets,
 } from '@renderweld/core';
 import { PipelineError, startPngEncoder, type Tools } from '@renderweld/media-pipeline';
+import { frameCapture } from './capture';
 import {
   BUILTIN_THEMES,
   FIT_TEXT_SCRIPT,
@@ -271,8 +273,9 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
         '--disable-dev-shm-usage',
         '--hide-scrollbars',
         '--mute-audio',
-        '--disable-gpu',
-        '--font-render-hinting=none',
+        ...DETERMINISTIC_CHROMIUM_ARGS,
+        // Chrome Headless Shell draws only on HeadlessExperimental.beginFrame (capture.ts, D-150); other builds ignore it.
+        '--deterministic-mode',
         '--disable-quic',
         '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
         '--webrtc-ip-handling-policy=disable_non_proxied_udp',
@@ -339,6 +342,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
     const hasVideo = Object.keys(videos).length > 0;
     if (hasVideo) await page.evaluate((v) => void ((window as unknown as { __rfVideos: unknown }).__rfVideos = v), videos);
 
+    const capture = await frameCapture(context, page, { width: output.width, height: output.height, alpha: opts.alpha === true });
     const textStep = textSampleStep(fpsValue(output.fps));
     const text = opts.textCheck ? textRunTracker({ frames, step: textStep }) : undefined;
     for (let f = 0; f < frames; f++) {
@@ -385,7 +389,8 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
       }
       // Text overflow (#386): the page is laid out at this frame already, so a sample is one DOM walk.
       if (text && f % textStep === 0) text.add(f, (await page.evaluate(TEXT_SAMPLE_SCRIPT)) as TextSample[]);
-      const png = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: output.width, height: output.height }, caret: 'hide', animations: 'allow', omitBackground: opts.alpha === true });
+      const png = await capture.shoot();
+      if (f === 0 && capture.deterministic === false) opts.log?.('html: this Chromium build has no HeadlessExperimental.beginFrame (Chrome Headless Shell has); frames are screenshots and may differ between runs (D-150)');
       await encoder.write(png);
       opts.onProgress?.(f + 1, frames);
     }

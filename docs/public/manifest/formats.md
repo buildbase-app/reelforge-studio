@@ -117,6 +117,34 @@ them with `update_config` / `PATCH /v1/config`, no restart): VP9 and AV1 quality
 GIF frame rate, size, dithering and limits, AAC and Opus bitrates. The H.264
 settings are unchanged.
 
+## Same project, same file
+
+Render the same project version twice with the same settings on the same RenderWeld image and you get the same
+file, byte for byte, in every format above. A hash of the output is therefore a stable name for it: use it to cache
+renders, to check that an approved video is the one delivered, or to compare a render against a known-good one.
+
+What keeps it so:
+
+- **Pictures.** The html engine draws each frame on request in Chrome Headless Shell and captures exactly that
+  frame. The browser engines raster in software, with fixed font rendering and colour profile. No built-in
+  template uses random numbers or the clock.
+- **Files.** WebM and MKV files get content-derived IDs instead of random ones. Nothing time-dependent is written
+  into any container.
+- **Sound.** On x86-64 servers, every FFmpeg step that makes or measures audio uses the same CPU instructions on
+  every machine that has SSE4.2 (any server CPU from the last decade). Faster AVX2 paths gave slightly different
+  samples on different machines.
+
+What changes the bytes:
+
+- another RenderWeld version (it ships other FFmpeg, encoder or browser builds), or an amd64 image against an
+  arm64 one;
+- a different `render.encoderThreads` (the pictures stay the same; a note in the H.264 stream changes) or
+  `render.encoderLookahead` (the encoder's choices change);
+- an html scene rendered with a full Chrome instead of Chrome Headless Shell (frames are then screenshots, which can
+  lag a frame under load; the render log says so);
+- fan-out with chunks against one worker: each chunk is its own H.264 encode, so the two files differ by encoding
+  noise. Two fanned-out renders with the same settings are still the same file.
+
 ## Frame rates
 
 `output.fps` takes these rates. Every engine renders each of them, and the

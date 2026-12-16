@@ -839,6 +839,10 @@ Engines say so in `capabilities()` (`EngineCapabilities.frameRanges`;
 `capabilities().frameRanges` is true when an installed engine declares it.
 Scenes of the other engines stay one unit each under `scenes+chunks`.
 
+Two fanned-out renders of the same project and settings are the same file, byte for byte; against one worker's
+render the pictures match within encoding noise, since each chunk is its own encode (D-150, DET-3 in
+`apps/server/test/determinism.e2e.test.ts`: 42 to 44 dB PSNR at the chunk boundaries).
+
 A chunk renders only its frames and is normalised like any unit: its own IDR
 first frame, the same encoding parameters, exactly its frame count. The join
 needs nothing new: chunks are clips in timeline order, stream-copied like
