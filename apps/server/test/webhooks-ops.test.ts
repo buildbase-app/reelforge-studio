@@ -105,6 +105,16 @@ const until = async (fn: () => boolean | Promise<boolean>, ms = 30_000) => {
   }
   throw new Error('condition not met in time');
 };
+
+/**
+ * The receiver has an attempt as soon as it arrives; the server records its outcome once the response is back. Wait
+ * until no delivery of `eventType` is still `delivering` before reading or resending it (#951).
+ */
+const deliveriesSettled = (webhookId: string, eventType: string, key?: string) =>
+  until(async () => {
+    const l = await rest('GET', `/v1/webhooks/${webhookId}/log?eventType=${eventType}`, key ? { key } : {});
+    return l.status === 200 && (l.json.deliveries as { status: string }[]).every((d) => d.status !== 'delivering');
+  });
 /** Successfully answered messages at a path, verified with the official library against `secret`. */
 const events = (path: string, secret: string) =>
   received.filter((r) => r.path === path && r.status < 300).map((r) => ({ ...(new Webhook(secret).verify(r.body, r.headers as Record<string, string>) as any), webhookId: r.headers['webhook-id'] as string }));
@@ -200,6 +210,7 @@ describe('webhooks for operations (#306)', () => {
     const tries = received.filter((r) => r.path === '/ops' && JSON.parse(r.body).dedupeKey === `render:${jobId}`);
     expect(tries.map((r) => r.status)).toEqual([503, 200]);
     expect(new Set(tries.map((r) => r.headers['webhook-id'])).size).toBe(1);
+    await deliveriesSettled(hook.id, 'render.ready', reader);
     const log = await rest('GET', `/v1/webhooks/${hook.id}/log?eventType=render.ready`, { key: reader });
     expect(log.status).toBe(200);
     const row = log.json.deliveries[0];
@@ -248,12 +259,15 @@ describe('webhooks for operations (#306)', () => {
   it('OPS-06 resend: by dedupe key over REST, by delivery over MCP; the receiver sees the same webhook-id; read keys may not resend', async () => {
     const first = events('/ops', secret).find((e) => e.type === 'render.failed')!;
     const before = received.filter((r) => r.path === '/ops').length;
+    // A delivery still in flight cannot be resent (409): wait until the earlier ones are recorded.
+    await deliveriesSettled(hook.id, 'render.failed');
     const r = await rest('POST', `/v1/webhooks/${hook.id}/resend`, { body: { dedupeKey: first.dedupeKey } });
     expect(r.status).toBe(202);
     expect(r.json).toMatchObject({ action: 'queued', delivery: { eventType: 'render.failed', messageId: first.webhookId } });
     await until(() => received.filter((x) => x.path === '/ops').length === before + 1);
     const again = events('/ops', secret).at(-1)!;
     expect(again).toMatchObject({ type: 'render.failed', webhookId: first.webhookId, id: first.id });
+    await deliveriesSettled(hook.id, 'render.failed');
     const m = await mcp();
     const resent = await m.call('resend_webhook', { webhookId: hook.id, deliveryId: r.json.delivery.id });
     expect(resent).toMatchObject({ action: 'queued', delivery: { replayOf: r.json.delivery.id, messageId: first.webhookId } });
