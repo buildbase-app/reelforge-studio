@@ -130,7 +130,10 @@ describe.skipIf(!hasBrowser)('renderHtmlScene (needs RENDERWELD_CHROMIUM_PATH)',
     // before, so renders of one scene differed (PSNR about 49 dB). Frames come from HeadlessExperimental.beginFrame.
     const scene: RenderScene = { id: 'same', engine: 'html', template: 'html-title', durationFrames: 40, props: { headline: 'The same bytes', subline: 'every time', kicker: 'HTML' } };
     const files = [0, 1, 2, 3].map((i) => join(dir, `same-${i}.mp4`));
-    await Promise.all(files.map((out) => renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg })));
+    const logs: string[] = [];
+    await Promise.all(files.map((out) => renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg, log: (m) => logs.push(m) })));
+    // Chrome Headless Shell draws with beginFrame; any other build falls back to screenshots and says so.
+    if (/headless[-_]shell/.test(browser!)) expect(logs.filter((m) => m.includes('frames are screenshots'))).toEqual([]);
     const hashes = files.map((f) => createHash('sha256').update(readFileSync(f)).digest('hex'));
     expect(new Set(hashes).size).toBe(1);
   }, 180_000);

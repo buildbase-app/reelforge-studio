@@ -390,7 +390,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
       // Text overflow (#386): the page is laid out at this frame already, so a sample is one DOM walk.
       if (text && f % textStep === 0) text.add(f, (await page.evaluate(TEXT_SAMPLE_SCRIPT)) as TextSample[]);
       const png = await capture.shoot();
-      if (f === 0 && capture.deterministic === false) opts.log?.('html: this Chromium build has no HeadlessExperimental.beginFrame (Chrome Headless Shell has); frames are screenshots and may differ between runs (D-150)');
+      if (f === 0 && capture.deterministic === false) opts.log?.('html: frames are screenshots and may differ between runs: this Chromium build has no HeadlessExperimental.beginFrame that returns pictures (Chrome Headless Shell has) (D-150)');
       await encoder.write(png);
       opts.onProgress?.(f + 1, frames);
     }

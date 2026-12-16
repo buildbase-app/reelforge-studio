@@ -11,7 +11,8 @@ import type { BrowserContext, CDPSession, Page } from 'playwright-core';
  * then a function of the frame number only.
  *
  * Other Chromium builds (a full Chrome or Chromium, new headless) have no HeadlessExperimental domain: the first
- * capture finds that out and every frame falls back to a screenshot, as before (`deterministic: false`).
+ * capture finds that out and every frame falls back to a screenshot, as before (`deterministic: false`). So does a
+ * build whose beginFrame never returns a picture for the first frame.
  */
 export interface FrameCapture {
   /** One PNG of the viewport as the page is now. */
@@ -31,10 +32,18 @@ export async function frameCapture(context: BrowserContext, page: Page, o: { wid
 
   const screenshot = () => page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: o.width, height: o.height }, caret: 'hide', animations: 'allow', omitBackground: o.alpha });
 
+  /**
+   * One frame drawn now. The picture can be missing: without damage (nothing on screen changed since the last frame,
+   * so the last picture is this one's too), and, in Chrome Headless Shell 160 on CI, for a page's first frame. It
+   * draws again until there is a picture, a few times at most.
+   */
   async function beginFrame(): Promise<Buffer | undefined> {
-    const r = (await cdp.send('HeadlessExperimental.beginFrame', { screenshot: { format: 'png' } })) as { hasDamage: boolean; screenshotData?: string };
-    // No damage: nothing on screen changed since the last frame, so the last picture is this frame's too.
-    return r.screenshotData ? Buffer.from(r.screenshotData, 'base64') : last;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const r = (await cdp.send('HeadlessExperimental.beginFrame', { screenshot: { format: 'png' } })) as { hasDamage: boolean; screenshotData?: string };
+      if (r.screenshotData) return Buffer.from(r.screenshotData, 'base64');
+      if (last && !r.hasDamage) return last;
+    }
+    return last;
   }
 
   return {
@@ -56,14 +65,18 @@ export async function frameCapture(context: BrowserContext, page: Page, o: { wid
           // A transparent page (#302): the default white backdrop off for every frame (Playwright's omitBackground).
           if (o.alpha) await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
           last = await beginFrame();
-          deterministic = true;
+          deterministic = Boolean(last);
         } catch (e) {
           if (!/HeadlessExperimental\.beginFrame.*(wasn't found|not found)|Unknown method/i.test((e as Error).message)) throw e;
           deterministic = false;
           if (o.alpha) await cdp.send('Emulation.setDefaultBackgroundColorOverride', {}).catch(() => undefined);
           return screenshot();
         }
-        if (!last) throw new Error('the first frame returned no picture');
+        // beginFrame draws but never returns a picture: screenshots, as for a Chromium without it.
+        if (!last) {
+          if (o.alpha) await cdp.send('Emulation.setDefaultBackgroundColorOverride', {}).catch(() => undefined);
+          return screenshot();
+        }
         return last;
       }
       last = await beginFrame();
