@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FLASH_GRID, FLASH_RULES, analyseFlashes, detectVideoIssues, resolveTools, run, type Tools } from '../src/index';
+import { FLASH_GRID, FLASH_RULES, analyseFlashes, chromaticity, detectVideoIssues, resolveTools, run, type Tools } from '../src/index';
 
 /** Photosensitive flash analysis (WCAG 2.2 SC 2.3.1, #294) on synthetic videos with known flash rates. */
 let tools: Tools;
@@ -74,5 +74,29 @@ describe('flash analysis', () => {
     expect(fast).toHaveLength(1);
     expect(fast[0]!.extended).toBeUndefined();
   });
-});
 
+  it('FLASH-05 red flashes by WCAG 2.2: a u\'v\' change over 0.2 to or from saturated red, not a brightness change within red; near-black noise is not red', () => {
+    const frames = 90;
+    // Every cell alternates between two sRGB colours every 3 frames: 5 flashes a second at 30 fps.
+    const grid = (a: [number, number, number], b: [number, number, number]) => {
+      const out = new Uint8Array(frames * FLASH_GRID * FLASH_GRID * 3);
+      for (let f = 0; f < frames; f++) {
+        const c = f % 6 < 3 ? a : b;
+        for (let i = 0; i < FLASH_GRID * FLASH_GRID; i++) out.set(c, (f * FLASH_GRID * FLASH_GRID + i) * 3);
+      }
+      return out;
+    };
+    // Dark red <-> dark blue: a chromaticity jump of about 0.46 involving saturated red, though both are too dark for
+    // a general flash and (R-G-B) x 320 changes by only 14.5 (WCAG 2.0's measure would pass it).
+    expect(analyseFlashes(grid([60, 0, 0], [0, 0, 60]), 30)).toMatchObject([{ kind: 'red', transitionsPerSecond: 10 }]);
+    // Red <-> cyan of about the same luminance: red, not general.
+    expect(analyseFlashes(grid([255, 0, 0], [0, 130, 130]), 30).map((w) => w.kind)).toEqual(['red']);
+    // Bright red <-> a dimmer red: the same chromaticity, and a luminance change under 0.1. WCAG 2.0's measure (a
+    // change of 135 in (R-G-B) x 320) called it a red flash; WCAG 2.2's does not.
+    expect(analyseFlashes(grid([255, 0, 0], [200, 0, 0]), 30)).toEqual([]);
+    // Near black: a cell of (3, 0, 0) is "saturated red" by ratio, but darker than FLASH_RULES.blackBelow it is neutral.
+    expect(analyseFlashes(grid([3, 0, 0], [0, 0, 3]), 30)).toEqual([]);
+    expect(chromaticity(0, 0, 0)).toEqual(chromaticity(0.5, 0.5, 0.5));
+    expect(chromaticity(1, 0, 0)).toMatchObject({ red: true });
+  });
+});
