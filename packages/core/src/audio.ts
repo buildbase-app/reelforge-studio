@@ -178,6 +178,126 @@ export interface AudioPassResult {
 
 const r2 = (x: number) => Math.round(x * 1000) / 1000;
 
+type Music = NonNullable<Project['audio']['music']>;
+type PlayingVoice = { asset: string; volume: number; startFrame: number };
+
+/** The tracks one render plays: none in a scene-subset preview or when muted, and only the buses that are on. */
+function playingTracks(a: Project['audio'], plan: AudioPlan, fullTimeline: boolean) {
+  const play = fullTimeline && !plan.mute;
+  const music: Music | null = play && plan.music && a.music ? a.music : null;
+  const voice: PlayingVoice | null = play && plan.voice && a.voice?.asset ? { ...a.voice, asset: a.voice.asset } : null;
+  const sfx = play && plan.sfx ? a.sfx : [];
+  const gainDb = { voice: a.gainDb?.voice ?? 0, music: a.gainDb?.music ?? 0, sfx: a.gainDb?.sfx ?? 0 };
+  return { music, voice, sfx, gainDb };
+}
+
+/**
+ * The music's ducking in one render: under the voice from its speech segments
+ * (D-116), under sound effects from the cue windows (D-147), and the list the
+ * mixer takes (it uses the deeper of the two at each moment).
+ */
+export async function planDucking(i: {
+  music: Music | null;
+  voice: PlayingVoice | null;
+  sfx: Project['audio']['sfx'];
+  fps: OutputSettings['fps'];
+  totalSeconds: number;
+  sfxDuckingDb: number;
+  tools: Tools;
+  file(id: string): string;
+  signal?: AbortSignal;
+}): Promise<{ voice: AudioManifest['ducking']; sfx: NonNullable<AudioManifest['sfxDucking']> | null; mix: Ducking[] }> {
+  const { music, voice, sfx, tools } = i;
+  let ducking: AudioManifest['ducking'] = null;
+  const duck = resolveDucking(music?.ducking);
+  if (music && voice && duck && duck.depthDb > 0) {
+    const offset = framesToSeconds(voice.startFrame, i.fps);
+    const speech = await speechSegments(tools.ffmpeg, i.file(voice.asset), { thresholdDb: duck.thresholdDb, ...(i.signal ? { signal: i.signal } : {}) });
+    const windows = speech.map(([s, e]) => [r2(s + offset), r2(Math.min(e + offset, i.totalSeconds))] as [number, number]).filter(([s, e]) => e > s);
+    ducking = { ...duck, windows };
+  }
+  let sfxDucking: NonNullable<AudioManifest['sfxDucking']> | null = null;
+  const sfxDuck = music && sfx.length ? resolveSfxDucking(music.sfxDucking, i.sfxDuckingDb) : null;
+  if (sfxDuck) {
+    const seconds = new Map<string, Promise<number>>();
+    const length = (id: string) => {
+      if (!seconds.has(id)) seconds.set(id, audioDuration(tools.ffprobe, i.file(id)));
+      return seconds.get(id)!;
+    };
+    const windows: Array<[number, number]> = [];
+    for (const s of sfx) {
+      const at = framesToSeconds(s.atFrame, i.fps);
+      if (s.volume > 0 && at < i.totalSeconds) windows.push([r2(at), r2(Math.min(at + (await length(s.asset)), i.totalSeconds))]);
+    }
+    sfxDucking = { ...sfxDuck, windows };
+  }
+  const mix: Ducking[] = [ducking, sfxDucking].flatMap((d) => (d ? [{ depthDb: d.depthDb, attackMs: d.attackMs, releaseMs: d.releaseMs, windows: d.windows }] : []));
+  return { voice: ducking, sfx: sfxDucking, mix };
+}
+
+/** measureSfxAudibility's input for the tracks a render plays. */
+function audibilityInput(i: {
+  music: Music | null;
+  voice: PlayingVoice | null;
+  sfx: Project['audio']['sfx'];
+  gainDb: { voice: number; music: number; sfx: number };
+  ducks: Ducking[];
+  fps: OutputSettings['fps'];
+  file(id: string): string;
+  tools: Tools;
+  signal?: AbortSignal;
+  workDir: string;
+  totalSeconds: number;
+  thresholdDb: number;
+}): SfxAudibilityInput {
+  const { music, voice, fps, file } = i;
+  return {
+    tools: i.tools,
+    ...(i.signal ? { signal: i.signal } : {}),
+    workDir: i.workDir,
+    totalSeconds: i.totalSeconds,
+    thresholdDb: i.thresholdDb,
+    cues: i.sfx.map((s, k) => ({ cue: k, asset: s.asset, file: file(s.asset), volume: s.volume, atSeconds: framesToSeconds(s.atFrame, fps) })),
+    sfxGainDb: i.gainDb.sfx,
+    bed: {
+      music: music ? { file: file(music.asset), volume: music.volume, ...(music.fadeInSeconds !== undefined ? { fadeInSeconds: music.fadeInSeconds } : {}), fadeOutSeconds: music.fadeOutSeconds } : null,
+      voice: voice ? { file: file(voice.asset), volume: voice.volume, startSeconds: framesToSeconds(voice.startFrame, fps) } : null,
+      gainDb: i.gainDb,
+      ducking: i.ducks,
+    },
+  };
+}
+
+/**
+ * Before a render (validate_project): the sfx.masked issues the render would
+ * report, measured the same way (the same tracks, ducking, bed mix and
+ * windows; #930). Empty when no sound effect plays over music or a voice.
+ */
+export async function predictSfxMasking(i: {
+  project: Project;
+  assets: ReadonlyMap<string, ResolvedAsset>;
+  plan: AudioPlan;
+  totalSeconds: number;
+  tools: Tools;
+  workDir: string;
+  signal?: AbortSignal;
+}): Promise<AudioQaIssue[]> {
+  const { project, plan, tools } = i;
+  const { music, voice, sfx, gainDb } = playingTracks(project.audio, plan, true);
+  if (!sfx.length || (!music && !voice)) return [];
+  const file = (id: string) => {
+    const asset = i.assets.get(id);
+    if (!asset) throw new PipelineError('assemble', `audio asset "${id}" is not available`);
+    return asset.file;
+  };
+  const fps = project.output.fps;
+  await mkdir(i.workDir, { recursive: true });
+  await assertAudioSupport(tools.ffmpeg);
+  const duck = await planDucking({ music, voice, sfx, fps, totalSeconds: i.totalSeconds, sfxDuckingDb: plan.sfxDuckingDb, tools, file, ...(i.signal ? { signal: i.signal } : {}) });
+  const sfxAudibility = await measureSfxAudibility(audibilityInput({ music, voice, sfx, gainDb, ducks: duck.mix, fps, file, tools, ...(i.signal ? { signal: i.signal } : {}), workDir: i.workDir, totalSeconds: i.totalSeconds, thresholdDb: plan.sfxMaskingDb }));
+  return sfxMaskingIssues({ sfx, sfxAudibility, music: music ? { asset: music.asset, volume: music.volume } : null, sfxDucking: duck.sfx }, plan.sfxQa);
+}
+
 /** Mix and normalise the render's audio into `workDir` (before assembly). */
 export async function audioPass(i: AudioPassInput): Promise<AudioPassResult> {
   const { project, plan, tools, signal, log } = i;
@@ -188,11 +308,7 @@ export async function audioPass(i: AudioPassInput): Promise<AudioPassResult> {
     if (!asset) throw new PipelineError('assemble', `audio asset "${id}" is not available`);
     return asset.file;
   };
-  const play = i.fullTimeline && !plan.mute;
-  const music = play && plan.music && a.music ? a.music : null;
-  const voice = play && plan.voice && a.voice?.asset ? { ...a.voice, asset: a.voice.asset } : null;
-  const sfx = play && plan.sfx ? a.sfx : [];
-  const gainDb = { voice: a.gainDb?.voice ?? 0, music: a.gainDb?.music ?? 0, sfx: a.gainDb?.sfx ?? 0 };
+  const { music, voice, sfx, gainDb } = playingTracks(a, plan, i.fullTimeline);
   const target = plan.loudness === 'off' ? null : LOUDNESS_TARGETS[plan.loudness];
   const manifest: AudioManifest = {
     music: music ? { asset: music.asset, volume: music.volume } : null,
@@ -218,33 +334,12 @@ export async function audioPass(i: AudioPassInput): Promise<AudioPassResult> {
   await mkdir(i.workDir, { recursive: true });
   await assertAudioSupport(tools.ffmpeg);
 
-  let ducking: AudioManifest['ducking'] = null;
-  const duck = resolveDucking(music?.ducking);
-  if (music && voice && duck && duck.depthDb > 0) {
-    const offset = framesToSeconds(voice.startFrame, fps);
-    const speech = await speechSegments(tools.ffmpeg, file(voice.asset), { thresholdDb: duck.thresholdDb, signal });
-    const windows = speech.map(([s, e]) => [r2(s + offset), r2(Math.min(e + offset, i.totalSeconds))] as [number, number]).filter(([s, e]) => e > s);
-    ducking = { ...duck, windows };
-    log(`audio: ducking the music ${duck.depthDb} dB under ${windows.length} speech segment(s) (attack ${duck.attackMs} ms, release ${duck.releaseMs} ms)`);
-  }
-  manifest.ducking = ducking;
-  const sfxDuck = music && sfx.length ? resolveSfxDucking(music.sfxDucking, plan.sfxDuckingDb) : null;
-  if (sfxDuck) {
-    const seconds = new Map<string, Promise<number>>();
-    const length = (id: string) => {
-      if (!seconds.has(id)) seconds.set(id, audioDuration(tools.ffprobe, file(id)));
-      return seconds.get(id)!;
-    };
-    const windows: Array<[number, number]> = [];
-    for (const s of sfx) {
-      const at = framesToSeconds(s.atFrame, fps);
-      if (s.volume > 0 && at < i.totalSeconds) windows.push([r2(at), r2(Math.min(at + (await length(s.asset)), i.totalSeconds))]);
-    }
-    manifest.sfxDucking = { ...sfxDuck, windows };
-    log(`audio: ducking the music ${sfxDuck.depthDb} dB under ${windows.length} sound effect(s) (attack ${sfxDuck.attackMs} ms, release ${sfxDuck.releaseMs} ms)`);
-  }
-  // Under the voice and under sound effects: the mixer takes the deeper of the two at each moment.
-  const ducks: Ducking[] = [ducking, manifest.sfxDucking].flatMap((d) => (d ? [{ depthDb: d.depthDb, attackMs: d.attackMs, releaseMs: d.releaseMs, windows: d.windows }] : []));
+  const duck = await planDucking({ music, voice, sfx, fps, totalSeconds: i.totalSeconds, sfxDuckingDb: plan.sfxDuckingDb, tools, file, signal });
+  const ducking = (manifest.ducking = duck.voice);
+  manifest.sfxDucking = duck.sfx;
+  const ducks = duck.mix;
+  if (ducking) log(`audio: ducking the music ${ducking.depthDb} dB under ${ducking.windows.length} speech segment(s) (attack ${ducking.attackMs} ms, release ${ducking.releaseMs} ms)`);
+  if (duck.sfx) log(`audio: ducking the music ${duck.sfx.depthDb} dB under ${duck.sfx.windows.length} sound effect(s) (attack ${duck.sfx.attackMs} ms, release ${duck.sfx.releaseMs} ms)`);
 
   const mixFile = join(i.workDir, 'mix.wav');
   const mixed = await mixAudio({
@@ -261,21 +356,7 @@ export async function audioPass(i: AudioPassInput): Promise<AudioPassResult> {
   });
   manifest.mixArgs = mixed.args.map((x) => (x.startsWith('/') ? '<file>' : x));
   if (sfx.length && (music || voice)) {
-    manifest.sfxAudibility = await measureSfxAudibility({
-      tools,
-      signal,
-      workDir: i.workDir,
-      totalSeconds: i.totalSeconds,
-      thresholdDb: plan.sfxMaskingDb,
-      cues: sfx.map((s, k) => ({ cue: k, asset: s.asset, file: file(s.asset), volume: s.volume, atSeconds: framesToSeconds(s.atFrame, fps) })),
-      sfxGainDb: gainDb.sfx,
-      bed: {
-        music: music ? { file: file(music.asset), volume: music.volume, ...(music.fadeInSeconds !== undefined ? { fadeInSeconds: music.fadeInSeconds } : {}), fadeOutSeconds: music.fadeOutSeconds } : null,
-        voice: voice ? { file: file(voice.asset), volume: voice.volume, startSeconds: framesToSeconds(voice.startFrame, fps) } : null,
-        gainDb,
-        ducking: ducks,
-      },
-    });
+    manifest.sfxAudibility = await measureSfxAudibility(audibilityInput({ music, voice, sfx, gainDb, ducks, fps, file, tools, signal, workDir: i.workDir, totalSeconds: i.totalSeconds, thresholdDb: plan.sfxMaskingDb }));
     const masked = manifest.sfxAudibility.cues.filter((c) => c.marginDb !== null && c.marginDb < plan.sfxMaskingDb).length;
     log(`audio: ${sfx.length} sound effect(s) measured against the bed, ${masked} under ${plan.sfxMaskingDb} dB over it`);
   }

@@ -170,6 +170,13 @@ cue's figures are in `audio.sfxAudibility` (`cueDb`, `bedDb`, `marginDb`,
 mixer already has. The bed it measures is ducked as it will play, so a cue that
 ducking makes audible passes.
 
+`validate_project` (MCP, and `POST /v1/projects/{id}/validate`) runs the same
+measurement before you render, on a server that renders itself: each masked cue
+is a warning at `audio.sfx.N` with the message the render would give, or an
+error when `render.audio.sfxMaskingQa` is `fail`. It takes about as long as
+mixing the music once. `render_project` does not repeat it before queueing; the
+render measures again.
+
 ### Ducking
 
 `music.ducking: true` lowers the music while someone speaks, with the defaults
