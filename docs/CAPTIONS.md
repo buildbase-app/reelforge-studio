@@ -143,6 +143,10 @@ chips, the spoken word in a yellow box with dark text, popping in:
 Captions inside the lower card of a layout (the card spans x 6-94 %, y 62-80 %):
 `"region": { "x": 0.06, "y": 0.62, "width": 0.88, "height": 0.18 }, "position": "center"`.
 
+Contact sheets of these styles burned at 1080x1920 and 1920x1080 (each tile is a
+real libass burn of the style, one frame):
+[9:16](proofs/captions/styles-1080x1920.jpg), [16:9](proofs/captions/styles-1920x1080.jpg).
+
 **Region and safe area:** the region is cut to the safe area below (a region
 that reaches into the bottom 20 % of a 9:16 frame is moved up to its edge); a
 region wholly outside it, or thinner than a tenth of it, falls back to the safe
