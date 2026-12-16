@@ -8,6 +8,7 @@ import {
   type CaptionMode,
   type Project,
   type RenderAudioOptions,
+  type RenderQaOptions,
   type ThemeTokens,
   type FrameRate,
 } from '@renderweld/project-schema';
@@ -18,7 +19,7 @@ import { describeUnit, JOIN_JOB_TYPE, UNIT_JOB_TYPE, type ChildSpec } from './fa
 import type { JobContext } from './jobs';
 import type { ResolvedAsset } from './plugins';
 import type { PluginRegistry } from './registry';
-import { finishRender, renderSceneClip, type RenderPipelineResult, type SceneClip } from './render';
+import { QaFailedError, finishRender, renderSceneClip, withQaOverride, type RenderPipelineResult, type SceneClip } from './render';
 import { renderPrefix, streamToBuffer, TEMP_RUN_PREFIX } from './storage/keys';
 import type { StorageManager } from './storage/manager';
 import type { Telemetry } from './telemetry';
@@ -68,6 +69,8 @@ export interface RenderJobParams {
   captions?: CaptionMode;
   /** Audio toggles and loudness preset of this render (render_project's `audio`). */
   audio?: RenderAudioOptions;
+  /** Quality-gate override of this render (render_project's `qa`, #294). */
+  qa?: RenderQaOptions;
   /** The server's captions.defaultMode when the render was queued. */
   captionsDefault?: CaptionMode;
   /** Render this output variant of the project (#287): its size and platform replace `output`'s. */
@@ -265,7 +268,7 @@ export async function renderUnit(deps: FanOutDeps, ctx: JobContext): Promise<Rec
       workDir: join(work, 'work'),
       progress: (n, total) => ctx.progress('render', (0.85 * Math.min(n, total)) / Math.max(1, total), `${n}/${total} frames`),
       ...(p.range ? { frameRange: p.range } : {}),
-      ...(textCheckOn(deps.videoQa?.()) ? { textCheck: true } : {}),
+      ...(textCheckOn(withQaOverride(p.qa, deps.videoQa?.()).videoQa) ? { textCheck: true } : {}),
     });
     if (ctx.signal.aborted) throw new PipelineError('unit', 'cancelled');
     // Normalise once here, so the join can stream-copy (D-097).
@@ -373,8 +376,8 @@ export async function joinUnits(deps: FanOutDeps, ctx: JobContext): Promise<Join
         telemetry: deps.telemetry,
         ...(p.captions ? { captionsMode: p.captions } : {}),
         ...(p.audio ? { audio: p.audio } : {}),
-        ...(deps.audioDefaults ? { audioDefaults: deps.audioDefaults() } : {}),
-        ...(deps.videoQa ? { videoQa: deps.videoQa() } : {}),
+        // The server's quality-gate settings with this render's `qa` override (#294).
+        ...withQaOverride(p.qa, deps.videoQa?.(), deps.audioDefaults?.()),
         ...(deps.contactSheet ? { contactSheet: deps.contactSheet() } : {}),
         ...(p.captionsDefault ? { captionsDefault: p.captionsDefault } : {}),
       },
@@ -387,20 +390,26 @@ export async function joinUnits(deps: FanOutDeps, ctx: JobContext): Promise<Join
     });
   } catch (e) {
     await rm(tmp, { recursive: true, force: true });
+    // A render that missed a gate set to fail is finished: store it for inspection, keep the units (a retry_job joins
+    // them again without rendering), and fail with the gate's reason (#294).
+    if (e instanceof QaFailedError && !local) await commitRender(deps, ctx, e.dir, pid, p.runId);
     throw e;
   }
-  if (!local) {
-    try {
-      const up = await deps.storage.renders.commit(res.dir, pid, p.runId);
-      ctx.log(`stored: ${up.objects} files, ${up.bytes} bytes in ${deps.storage.driver.id} storage`);
-    } finally {
-      await rm(res.dir, { recursive: true, force: true });
-    }
-  }
+  if (!local) await commitRender(deps, ctx, res.dir, pid, p.runId);
   // The render is committed: its units are no longer needed (the sweep would remove them later anyway).
   await removeUnits(deps, pid, p.runId).catch((e: Error) => ctx.log(`could not delete the units of ${p.runId} (the retention sweep removes them): ${e.message}`));
   if (!local) await rm(runTmp, { recursive: true, force: true });
   return { ...res, stored: local ? res.dir : renderPrefix(pid, p.runId) };
+}
+
+/** Remote storage: upload a finished render from its staging directory, then remove the directory. */
+async function commitRender(deps: FanOutDeps, ctx: JobContext, dir: string, pid: string, runId: string) {
+  try {
+    const up = await deps.storage.renders.commit(dir, pid, runId);
+    ctx.log(`stored: ${up.objects} files, ${up.bytes} bytes in ${deps.storage.driver.id} storage`);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }
 
 /** Why the units' clips cannot be joined by stream copy, or null when they can. */

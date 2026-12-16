@@ -28,6 +28,8 @@ import {
   withVariant,
   renderAudioOptions,
   type RenderAudioOptions,
+  renderQaOptions,
+  type RenderQaOptions,
   resolveCaptions,
   isLanguageTag,
   MAX_CAPTION_LANGUAGES,
@@ -92,7 +94,7 @@ import { withIdempotency, type IdempotentOperation } from './idempotency';
 import { applyMergePatch, isPlainObject } from './mergePatch';
 import type { BackendContext, BackendEstimate, EstimateRequest, ProviderPlugin, RenderOutcome, RenderRequest, ResolvedAsset, SttSettings, StoredAsset } from './plugins';
 import { PluginRegistry } from './registry';
-import { runRenderPipeline } from './render';
+import { QaFailedError, runRenderPipeline, withQaOverride, type QaFailure } from './render';
 import { JOIN_JOB_TYPE, UNIT_JOB_TYPE, joinUnits, planChunks, renderUnit, unitSpecs, type ChunkPolicy, type FanOutDeps, type RenderJobParams } from './render-fanout';
 import { UrlSigner } from './secrets';
 import { RuntimeConfig, type ConfigSources } from './config/runtime';
@@ -306,6 +308,12 @@ export interface RenderSummary {
   /** Picture checks (#294, render.qa.*): frozen and black stretches, with the scenes they touch. Absent when off or audio-only. */
   videoQa?: VideoQaManifest;
   /**
+   * Present when the render missed a quality gate set to fail (#294; render.qa.video, render.audio.loudnessQa,
+   * render.audio.sfxMaskingQa, or render_project's `qa`): its job failed with `qa_failed`, and these files are kept
+   * for inspection only.
+   */
+  qaFailure?: { failures: QaFailure[] };
+  /**
    * The labelled contact sheet stored with the render (#379, render.contactSheet.*): its links and the frame of each
    * tile, in reading order. Absent when off, for audio-only output, when it could not be made and before #379.
    */
@@ -322,7 +330,7 @@ export interface RenderAudio {
    * audio-only files (no video); loudness is skipped when nothing was normalised;
    * sfx (#459) is skipped when no sound effect plays over music or a voice.
    */
-  checks: { avSync: 'pass' | 'skipped'; loudness: 'pass' | 'warn' | 'skipped'; sfx: 'pass' | 'warn' | 'skipped' };
+  checks: { avSync: 'pass' | 'skipped'; loudness: 'pass' | 'warn' | 'fail' | 'skipped'; sfx: 'pass' | 'warn' | 'fail' | 'skipped' };
   preset: string;
   target: { integrated: number; truePeak: number } | null;
   normalisation: 'linear' | 'limited' | 'dynamic' | 'none';
@@ -1908,10 +1916,19 @@ export class RenderWeldService {
   // ---- renders --------------------------------------------------------------
 
   /** One render at `output`, or (with `variant`) at one of the project's output variants. */
-  async startRender(id: string, opts: { backend?: string; priority?: unknown; captions?: unknown; audio?: unknown; variant?: string; estimate?: RenderJobEstimate } = {}): Promise<JobRecord> {
+  async startRender(id: string, opts: { backend?: string; priority?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; variant?: string; estimate?: RenderJobEstimate } = {}): Promise<JobRecord> {
     const captions = this.parseCaptionOverride(opts.captions);
     const audio = this.parseAudioOverride(opts.audio);
-    return this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, variant: opts.variant, estimate: opts.estimate });
+    const qa = this.parseQaOverride(opts.qa);
+    return this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, variant: opts.variant, estimate: opts.estimate });
+  }
+
+  /** render_project's `qa` override (#294): { mode, video, loudness, sfxMasking }, validated before anything is queued. */
+  private parseQaOverride(value: unknown): RenderQaOptions | undefined {
+    if (value === undefined || value === null) return undefined;
+    const r = renderQaOptions.safeParse(value);
+    if (!r.success) throw badRequest(`qa: ${r.error.issues.map((i) => `${i.path.join('.') || '(root)'} ${i.message}`).join('; ')}`);
+    return Object.keys(r.data).length ? r.data : undefined;
   }
 
   /** render_project's `audio` override (#298, #301): { mute, voice, music, sfx, loudness }, validated before anything is queued. */
@@ -1939,7 +1956,7 @@ export class RenderWeldService {
    * one of them (quota, queue caps), the jobs already queued for the batch are
    * cancelled and the refusal is returned.
    */
-  async renderProject(id: string, opts: { backend?: string; priority?: unknown; variant?: unknown; captions?: unknown; audio?: unknown; approvalToken?: unknown; planId?: unknown } = {}): Promise<{ job: JobRecord; jobs?: JobRecord[]; batchId?: string }> {
+  async renderProject(id: string, opts: { backend?: string; priority?: unknown; variant?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; approvalToken?: unknown; planId?: unknown } = {}): Promise<{ job: JobRecord; jobs?: JobRecord[]; batchId?: string }> {
     if (opts.variant !== undefined && typeof opts.variant !== 'string') throw badRequest('variant must be the id of one of the project\'s variants');
     let plan = await this.requireApproval(id, opts.variant, opts.approvalToken);
     // With planId (or an approval), each job keeps its output's estimate; get_render_output reports it next to the actual time.
@@ -1955,11 +1972,12 @@ export class RenderWeldService {
     const variants = manifest.variants ?? [];
     if (opts.variant !== undefined || variants.length === 0) {
       const estimate = estimateOf(typeof opts.variant === 'string' ? opts.variant : null);
-      return { job: await this.startRender(id, { backend: opts.backend, priority: opts.priority, captions: opts.captions, audio: opts.audio, ...(opts.variant ? { variant: opts.variant } : {}), ...(estimate ? { estimate } : {}) }) };
+      return { job: await this.startRender(id, { backend: opts.backend, priority: opts.priority, captions: opts.captions, audio: opts.audio, qa: opts.qa, ...(opts.variant ? { variant: opts.variant } : {}), ...(estimate ? { estimate } : {}) }) };
     }
     // The same refusals as one render, before anything is queued: priority, licence, then every variant's limits.
     const captions = this.parseCaptionOverride(opts.captions);
     const audio = this.parseAudioOverride(opts.audio);
+    const qa = this.parseQaOverride(opts.qa);
     this.resolvePriority('render', opts.priority);
     await this.renderGate('render', id);
     this.refuseUnsupportedOutput(manifest);
@@ -1973,7 +1991,7 @@ export class RenderWeldService {
     const batchId = newId('bat');
     const jobs: JobRecord[] = [];
     try {
-      for (const v of variants) jobs.push(await this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, variant: v.id, batchId, estimate: estimateOf(v.id) }));
+      for (const v of variants) jobs.push(await this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, variant: v.id, batchId, estimate: estimateOf(v.id) }));
     } catch (e) {
       for (const j of jobs) await this.jobs.cancel(j.id).catch(() => undefined);
       throw e;
@@ -2044,8 +2062,8 @@ export class RenderWeldService {
     return requested;
   }
 
-  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; audio?: RenderAudioOptions; variant?: string; batchId?: string; estimate?: RenderJobEstimate } = {}) {
-    const { captions, audio, variant, batchId, estimate } = extra;
+  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; audio?: RenderAudioOptions; qa?: RenderQaOptions; variant?: string; batchId?: string; estimate?: RenderJobEstimate } = {}) {
+    const { captions, audio, qa, variant, batchId, estimate } = extra;
     const priority = this.resolvePriority(kind, requestedPriority);
     await this.renderGate(kind, id);
     const { manifest: stored, meta } = await this.projects.get(id);
@@ -2098,6 +2116,7 @@ export class RenderWeldService {
           ...(variant ? { variant } : {}),
           ...(batchId ? { batchId } : {}),
           ...(audio ? { audio } : {}),
+          ...(qa ? { qa } : {}),
           ...(estimate ? { estimate } : {}),
         },
         { projectId: id, priority, ...(apiKeyId ? { apiKeyId } : {}) },
@@ -2283,7 +2302,9 @@ export class RenderWeldService {
   private async runRenderJoin(ctx: JobContext): Promise<Record<string, unknown>> {
     const p = ctx.job.params as unknown as RenderJobParams;
     if (await this.storage.renders.exists(p.projectId, p.runId).catch(() => false)) {
-      // Committed by an earlier attempt of this join (its worker died before recording it): finish with it.
+      // Committed by an earlier attempt of this join (its worker died before recording it): finish with it, or with its
+      // quality failure (#294).
+      await this.throwIfKeptQaFailure(p);
       ctx.log(`render ${p.runId} was already committed by an earlier attempt; using it`);
     } else {
       await joinUnits(this.fanOutDeps(), ctx);
@@ -2295,8 +2316,18 @@ export class RenderWeldService {
 
   private async runRenderJob(ctx: JobContext): Promise<Record<string, unknown>> {
     const p = ctx.job.params as unknown as RenderJobParams;
-    if ((ctx.job.attempts ?? 1) > 1 && (await this.storage.renders.exists(p.projectId, p.runId).catch(() => false))) {
-      // An earlier attempt committed the render, then its worker died before recording it: finish with that render.
+    const committed = await this.storage.renders.exists(p.projectId, p.runId).catch(() => false);
+    if (committed && (ctx.job.attempts ?? 1) <= 1) {
+      // A new job on a run that is already stored: retry_job of a render that missed a quality gate set to fail and was
+      // kept for inspection (#294). The retry renders it again, so the kept files make way.
+      if (await this.keptQaFailure(p)) {
+        await this.deleteStoredRun(p.projectId, p.runId);
+        ctx.log(`render ${p.runId} failed its quality checks before and was kept for inspection; its files are replaced by this render`);
+      }
+    } else if (committed) {
+      // An earlier attempt committed the render, then its worker died before recording it: finish with that render
+      // (or with its quality failure).
+      await this.throwIfKeptQaFailure(p);
       ctx.log(`render ${p.runId} was already committed by an earlier attempt; using it`);
       this.renderIndex.set(this.rk(p.runId), p.projectId);
       return { ...(await this.getRender(p.runId)) };
@@ -2346,6 +2377,7 @@ export class RenderWeldService {
         scale: p.scale,
         ...(p.captions ? { captionsMode: p.captions } : {}),
         ...(p.audio ? { audio: p.audio } : {}),
+        ...(p.qa ? { qa: p.qa } : {}),
         ...(p.captionsDefault ? { captionsDefault: p.captionsDefault } : {}),
       },
       { signal: ctx.signal, log: ctx.log, progress: ctx.progress }
@@ -2354,6 +2386,25 @@ export class RenderWeldService {
     this.renderIndex.set(this.rk(outcome.runId), p.projectId);
     const summary = await this.getRender(outcome.runId);
     return { ...summary };
+  }
+
+  /** The quality failure a stored run was kept with (#294), or null for a render that passed. */
+  private async keptQaFailure(p: RenderJobParams): Promise<{ failures: QaFailure[] } | null> {
+    const m = await this.storage.renders.readManifest<{ qaFailure?: { failures: QaFailure[] } }>(p.projectId, p.runId).catch(() => null);
+    return m?.qaFailure ?? null;
+  }
+
+  /** An earlier attempt of this job committed the run after missing a gate set to fail: fail again the same way. */
+  private async throwIfKeptQaFailure(p: RenderJobParams): Promise<void> {
+    const kept = await this.keptQaFailure(p);
+    if (kept) throw new QaFailedError(p.runId, renderPrefix(p.projectId, p.runId), kept.failures);
+  }
+
+  /** Remove one stored run with every file (delete_render without the lookup). */
+  private async deleteStoredRun(projectId: string, runId: string): Promise<void> {
+    const run = (await this.storage.renders.listRuns(projectId)).find((r) => r.runId === runId);
+    if (run) await this.storage.deleteRender(run);
+    this.renderIndex.delete(this.rk(runId));
   }
 
   /** Assets of a project as local files. */
@@ -2388,6 +2439,14 @@ export class RenderWeldService {
     // directory, then committed to the bucket through temporary keys (D-067).
     const local = this.storage.isLocal;
     const rendersDir = local ? this.projects.rendersDir(pid) : join(this.storage.stagingRoot, pid);
+    const commit = async (dir: string) => {
+      try {
+        const up = await this.storage.renders.commit(dir, pid, req.runId);
+        ctx.log(`stored: ${up.objects} files, ${up.bytes} bytes in ${this.storage.driver.id} storage`);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    };
     const res = await runRenderPipeline({
       runId: req.runId,
       kind: req.kind,
@@ -2408,20 +2467,17 @@ export class RenderWeldService {
       telemetry: this.telemetry,
       ...(req.captionsMode ? { captionsMode: req.captionsMode } : {}),
       ...(req.audio ? { audio: req.audio } : {}),
-      audioDefaults: this.settings.current.config.render.audio,
-      videoQa: this.settings.current.config.render.qa,
+      // The server's quality-gate settings with this render's `qa` override (#294).
+      ...withQaOverride(req.qa, this.settings.current.config.render.qa, this.settings.current.config.render.audio),
       contactSheet: this.settings.current.config.render.contactSheet,
       ...(req.captionsDefault ? { captionsDefault: req.captionsDefault } : {}),
       gifMaxBytes: this.settings.current.config.render.formats.gifMaxBytes,
+    }).catch(async (e: unknown) => {
+      // A render that missed a gate set to fail is finished and kept for inspection (#294): store it, then fail.
+      if (e instanceof QaFailedError && !local) await commit(e.dir);
+      throw e;
     });
-    if (!local) {
-      try {
-        const up = await this.storage.renders.commit(res.dir, pid, res.runId);
-        ctx.log(`stored: ${up.objects} files, ${up.bytes} bytes in ${this.storage.driver.id} storage`);
-      } finally {
-        await rm(res.dir, { recursive: true, force: true });
-      }
-    }
+    if (!local) await commit(res.dir);
     return { runId: res.runId, dir: local ? res.dir : renderPrefix(pid, res.runId), outputFile: res.outputFile, manifestFile: res.manifestFile };
   }
 
@@ -2524,6 +2580,7 @@ export class RenderWeldService {
       captions?: CaptionManifest;
       audio?: Partial<AudioManifest>;
       videoQa?: VideoQaManifest;
+      qaFailure?: { failures: QaFailure[] };
       contactSheet?: ContactSheetManifest;
     }>(projectId, runId);
     if (!m) throw notFound('render', runId);
@@ -2603,6 +2660,7 @@ export class RenderWeldService {
       ...(captions ? { captions } : {}),
       ...(m.audio?.loudness && m.audio.track ? { audio: renderAudio(m.audio as AudioManifest) } : {}),
       ...(m.videoQa ? { videoQa: m.videoQa } : {}),
+      ...(m.qaFailure ? { qaFailure: m.qaFailure } : {}),
       ...(contactSheet ? { contactSheet } : {}),
       storage: { driver: this.storage.driver.id, prefix: renderPrefix(projectId, runId) },
     };

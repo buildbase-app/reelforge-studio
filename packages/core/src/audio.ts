@@ -447,11 +447,15 @@ export async function measureSfxAudibility(i: SfxAudibilityInput): Promise<{ thr
  * the integrated-loudness and true-peak rules (the loudness range is guidance
  * only), `sfx` from the masking rule (#459).
  */
-export function audioChecks(a: Pick<AudioManifest, 'loudness' | 'qa' | 'sfxAudibility'>): { loudness: 'pass' | 'warn' | 'skipped'; sfx: 'pass' | 'warn' | 'skipped' } {
+export function audioChecks(a: Pick<AudioManifest, 'loudness' | 'qa' | 'sfxAudibility'>): { loudness: 'pass' | 'warn' | 'fail' | 'skipped'; sfx: 'pass' | 'warn' | 'fail' | 'skipped' } {
   const issues = a.qa?.issues ?? [];
+  const worst = (rules: string[]) => {
+    const hit = issues.filter((x) => rules.includes(x.rule));
+    return hit.some((x) => x.severity === 'fail') ? 'fail' : hit.length ? 'warn' : 'pass';
+  };
   return {
-    loudness: a.loudness.measured ? (issues.some((x) => x.rule === 'loudness.integrated' || x.rule === 'loudness.truePeak') ? 'warn' : 'pass') : 'skipped',
-    sfx: a.sfxAudibility ? (issues.some((x) => x.rule === 'sfx.masked') ? 'warn' : 'pass') : 'skipped',
+    loudness: a.loudness.measured ? worst(['loudness.integrated', 'loudness.truePeak']) : 'skipped',
+    sfx: a.sfxAudibility ? worst(['sfx.masked']) : 'skipped',
   };
 }
 

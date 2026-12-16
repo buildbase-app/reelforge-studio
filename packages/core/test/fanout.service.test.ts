@@ -283,6 +283,26 @@ describe('render fan-out in the service (fake engine)', () => {
     blocking.clear();
   }, 90_000);
 
+  it('FAN-18 a fanned-out render that misses a gate set to fail (render_project qa) is kept for inspection with its units; retry_job joins them again', async () => {
+    await api.createProject(manifest('qafail'));
+    const job = (await api.renderProject('qafail', { qa: { video: 'fail' } })).job;
+    const done = await api.waitForJob(job.id, 60);
+    // The dark fake picture reads as black and frozen, and scene "c" holds text off the frame for 1.13 s (the units
+    // sampled it): the join fails the render with qa_failed.
+    expect(done).toMatchObject({ status: 'failed', error: { code: 'qa_failed', unit: expect.stringMatching(/^job_/) } });
+    const runId = (job.params as { runId: string }).runId;
+    const kept = await api.getRender(runId);
+    expect(kept.qaFailure!.failures).toContainEqual(expect.objectContaining({ gate: 'video', rule: 'video.text' }));
+    expect(kept.frames).toBe(TOTAL);
+    const unitsDir = join(dir, 'data', 'projects', 'qafail', 'renders', `.tmp-${runId}`, 'units');
+    expect(readdirSync(unitsDir).filter((f) => f.endsWith('.json'))).toHaveLength(4);
+    const before = engines.remotion.renders.length + engines.mc.renders.length;
+    const retry = await api.waitForJob((await api.retryJob(job.id)).id, 60);
+    expect(retry).toMatchObject({ status: 'failed', retryOf: job.id, error: { code: 'qa_failed' } });
+    expect(engines.remotion.renders.length + engines.mc.renders.length - before).toBe(0);
+    expect((await api.getRender(runId)).qaFailure).toBeDefined();
+  }, 90_000);
+
   it('FAN-14 cancel_job on a fanned-out render on the api stops its units on the workers', async () => {
     await api.createProject({ ...manifest('cancel'), projectId: 'cancel', scenes: [scene('x', 'motion-canvas', 60), scene('y', 'motion-canvas', 60)] });
     blocking.add('x').add('y');

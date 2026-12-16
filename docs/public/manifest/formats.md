@@ -436,9 +436,9 @@ frames rendered again on their own and compared with the video. The results are 
 and in `get_render_output` / `GET /v1/renders/:id`:
 
 - `checks.freeze`, `checks.black`, `checks.flash`, `checks.motion`,
-  `checks.loop` and `checks.seek`: `pass`, `warn`, or `skipped` (when the
-  check is off, the output is audio only, or, for black, the output is
-  transparent).
+  `checks.loop` and `checks.seek`: `pass`, `warn`, `fail` (with
+  `render.qa.video: fail`), or `skipped` (when the check is off, the output is
+  audio only, or, for black, the output is transparent).
   `checks.motion` is skipped when `render.qa.lowMotionSeconds` is 0, and
   `checks.loop` unless the project sets `output.loop` and the render covers
   every scene. `checks.seek` is skipped for previews, transparent output,
@@ -451,10 +451,14 @@ and in `get_render_output` / `GET /v1/renders/:id`:
   and one issue per stretch. `holds` lists the scenes marked `qa: { hold: true }`:
   their stretches are measured but not reported. Each issue names the scenes it overlaps and what to change. A
   black opening also says that platforms will show a black thumbnail.
+- `qaFailure` (only on a render that missed a check set to `fail`): `failures`,
+  each with its `gate` (`video`, `loudness` or `sfxMasking`), `rule` and
+  `message`. The job failed with `qa_failed`; the render is kept so you can see
+  what failed.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `render.qa.video` | `warn` | `warn` records the issues; `fail` fails the render with them; `off` skips the pass |
+| `render.qa.video` | `warn` | `warn` records the issues; `fail` fails the render with them (job error `qa_failed`) and keeps its files for inspection; `off` skips the pass. One render overrides it with `render_project`'s `qa: { video }` ([quality policy](../../QA.md#quality-policy)) |
 | `render.qa.freezeSeconds` | `3` | A picture that doesn't change for this long is reported (0.5 to 3600). For one deliberate still (a slide, a held end card), mark its scene `qa: { hold: true }` instead |
 | `render.qa.blackSeconds` | `0.5` | Black lasting this long is reported (0.1 to 3600); a fade through black is shorter |
 | `render.qa.lowMotionSeconds` | `3` | A picture that barely moves for this long is reported (0 turns the report off; motion is still measured). Not inside a scene marked `qa: { hold: true }` |
@@ -471,16 +475,18 @@ below, a picture when 98 % of it is). They run in one pass over the assembled
 picture: the MP4, or the master the other formats are packaged from. The
 settings are runtime settings (`update_config`, `PATCH /v1/config`) and apply to
 the next render. The tests cover a 5 Hz strobe, a red
-strobe, a small flashing box, a gentle pulse, and exactly three flashes a second. They cover a black
+strobe, red against blue and against a dimmer red, a small flashing box, a gentle pulse, and exactly three flashes a second. They cover a black
 opening and a frozen stretch measured to the second, a still scene named with
 its times, a preview checked on its own, and `fail` and `off`.
 
 **Flashes (WCAG 2.2 SC 2.3.1).** More than three flashes in any one second
 fails. A flash is a pair of opposing changes of at least 0.1 in relative
-luminance, with the darker side below 0.80. For saturated red (R/(R+G+B) ≥ 0.8),
-it's a change of more than 20 in (R − G − B) × 320, WCAG 2.0's working
-definition. WCAG 2.1 and 2.2 replaced it with a CIE 1976 u′v′ change above 0.2,
-which RenderWeld doesn't measure yet.
+luminance, with the darker side below 0.80. For red, it's a move of more than
+0.2 in the CIE 1976 u′v′ chromaticity diagram to or from saturated red
+(R/(R+G+B) ≥ 0.8), WCAG 2.1 and 2.2's working definition; WCAG 2.0's older
+(R − G − B) × 320 measure is no longer used. A cell darker than 0.005 relative
+luminance counts as neutral black, so red against black is a red flash and
+encoding noise near black isn't.
 ITU-R BT.1702-3 and Ofcom use the same SDR numbers (20 cd/m² below 160 cd/m²
 at a 200 cd/m² white). Only flashing that covers a quarter of the picture or
 more counts. Each frame is measured as an 8 × 8
@@ -488,8 +494,8 @@ grid of area-averaged cells (relative luminance from linearised sRGB), so a
 small flashing element passes and a full-frame strobe doesn't. The thresholds
 are fixed by the standard, not settings. Sustained flashing, two to three
 flashes a second held for 5 s or more (EA IRIS's "extended failure"), is reported
-too, as a `video.flash` issue with `extended: true`. Not yet covered: stripe
-patterns. Video for broadcast should still go through a dedicated analyser such
+too, as a `video.flash` issue with `extended: true`. Not covered: stripe
+patterns (docs/QA.md says why). Video for broadcast should still go through a dedicated analyser such
 as EA IRIS.
 
 **Motion and loops.** Each frame is also scaled to a 32 × 32 grid of

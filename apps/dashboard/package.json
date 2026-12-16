@@ -24,10 +24,10 @@
     "@renderweld/media-pipeline": "workspace:*",
     "@renderweld/project-schema": "workspace:*",
     "@renderweld/server": "workspace:*",
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
-    "playwright": "1.65.1",
+    "playwright": "1.66.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^5.1.2"
