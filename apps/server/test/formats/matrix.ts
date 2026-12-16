@@ -175,6 +175,46 @@ export const SAMPLES: Sample[] = [
       source: 'Example data',
     },
   },
+  {
+    template: 'checklist',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: {
+      title: 'Before the workshop opens on Saturday',
+      items: [
+        { text: 'Sharpen the chisels and plane irons' },
+        { text: 'Sweep the floor and empty the dust extractor' },
+        { text: 'Print the cutting lists for each bench' },
+        { text: 'Order more walnut from the timber yard', done: false },
+        { text: 'Put out first-aid kits and ear protection' },
+      ],
+    },
+  },
+  {
+    template: 'timeline',
+    engine: 'html',
+    seconds: 5,
+    settled: 0.85,
+    props: {
+      title: 'Restoring the old mill, step by step',
+      steps: [
+        { label: 'Spring 2023', title: 'Survey of the roof and walls' },
+        { label: 'Autumn 2023', title: 'New oak beams in the loft' },
+        { label: 'Summer 2024', title: 'Waterwheel rebuilt by hand' },
+        { label: 'Winter 2024', title: 'Flour milled again for the village' },
+        { label: 'Spring 2025', title: 'Open days for schools and visitors' },
+      ],
+      current: 4,
+    },
+  },
+  {
+    template: 'section-divider',
+    engine: 'html',
+    seconds: 3,
+    settled: 0.75,
+    props: { number: '04', kicker: 'Part four of the course', title: 'Finishing, oiling and caring for hand-cut joints' },
+  },
 ];
 
 export const THEME: ThemeTokens = builtinTheme('midnight')!.tokens;

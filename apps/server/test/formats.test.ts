@@ -212,6 +212,37 @@ const COMPONENT_STRESS: Array<{ template: string; seconds: number; settled: numb
       source: 'A source line that runs to the eighty character limit of the schema, with a year',
     },
   },
+  {
+    template: 'checklist',
+    seconds: 5,
+    settled: 0.9,
+    selectors: ['.rfc-cl-title', '.rfc-cl-fit', '.rfc-cl-text'],
+    props: {
+      title: 'Internationalisation-and-localisation checks, sixty chars',
+      items: Array.from({ length: 6 }, (_, i) => ({ text: i === 2 ? 'Pneumonoultramicroscopicsilicovolcanoconiosis' : `Item ${i + 1}: a checklist line at the sixty character limit`, done: i % 3 !== 1 })),
+    },
+  },
+  {
+    template: 'timeline',
+    seconds: 6,
+    settled: 0.9,
+    selectors: ['.rfc-tl-title', '.rfc-tl-fit', '.rfc-tl-label', '.rfc-tl-name'],
+    props: {
+      title: 'Internationalisation-and-localisation timeline, sixty chars',
+      steps: Array.from({ length: 6 }, (_, i) => ({
+        label: i === 1 ? 'Wednesday-the-thirtieth' : `Week ${i + 1} of the year`,
+        title: i === 3 ? 'Pneumonoultramicroscopicsilicovolcanoconiosis' : `A step title at the forty-eight character limit ${i}`.slice(0, 48),
+      })),
+      current: 2,
+    },
+  },
+  {
+    template: 'section-divider',
+    seconds: 3,
+    settled: 0.8,
+    selectors: ['.rfc-sd-num', '.rfc-sd-kicker', '.rfc-sd-title'],
+    props: { number: 'XXVIII', kicker: 'A kicker at the forty character limit ok', title: 'Internationalisation-and-localisation: sixty characters long' },
+  },
 ];
 
 describe.skipIf(!hasBrowser)('motion component templates at real sizes: text inside the safe area, nothing overflows (#382, #287)', () => {

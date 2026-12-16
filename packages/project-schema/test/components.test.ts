@@ -9,6 +9,9 @@ import {
   formatValue,
   lineChartProps,
   statGridProps,
+  timelineProps,
+  checklistProps,
+  sectionDividerProps,
   formatNumber,
   localeDigits,
   lowerThirdProps,
@@ -33,7 +36,7 @@ describe('motion component templates (#382)', () => {
   const ids = Object.keys(COMPONENT_TEMPLATES);
 
   it('are in the built-in catalogue on the html engine', () => {
-    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid']);
+    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider']);
     for (const id of ids) expect(TEMPLATES[id as keyof typeof TEMPLATES].engine).toBe('html');
   });
 
@@ -66,6 +69,12 @@ describe('motion component templates (#382)', () => {
     expect(numberedStepsProps.safeParse({ steps: [{ title: 'only one' }] }).success).toBe(false);
     expect(numberedStepsProps.safeParse({ steps: Array.from({ length: 6 }, (_, i) => ({ title: `s${i}` })) }).success).toBe(false);
     expect(bigNumberProps.safeParse({ value: Number.POSITIVE_INFINITY, label: 'x' }).success).toBe(false);
+    expect(checklistProps.safeParse({ items: [{ text: 'one' }] }).success).toBe(false);
+    expect(checklistProps.parse({ items: [{ text: 'a' }, { text: 'b', done: false }] }).items.map((i) => i.done)).toEqual([true, false]);
+    expect(sectionDividerProps.safeParse({ title: 'no number' }).success).toBe(false);
+    const steps = [{ label: 'May', title: 'a' }, { label: 'June', title: 'b' }];
+    expect(timelineProps.safeParse({ steps, current: 2 }).success).toBe(true);
+    expect(timelineProps.safeParse({ steps, current: 3 }).error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`)).toEqual(['current: current is 3, but there are 2 steps']);
   });
 
   it('the props JSON Schema carries field roles and length guidance (#381)', () => {

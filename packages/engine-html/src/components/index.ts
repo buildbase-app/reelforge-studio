@@ -1,11 +1,14 @@
-import { barChartProps, bigNumberProps, lineChartProps, lowerThirdProps, numberedStepsProps, quoteCardProps, statGridProps } from '@renderweld/project-schema';
+import { barChartProps, bigNumberProps, checklistProps, lineChartProps, lowerThirdProps, numberedStepsProps, quoteCardProps, sectionDividerProps, statGridProps, timelineProps } from '@renderweld/project-schema';
 import { barChart } from './bar-chart';
 import { bigNumber } from './big-number';
+import { checklist } from './checklist';
 import { lineChart } from './line-chart';
 import { lowerThird } from './lower-third';
 import { numberedSteps } from './numbered-steps';
 import { quoteCard } from './quote-card';
+import { sectionDivider } from './section-divider';
 import { statGrid } from './stat-grid';
+import { timeline } from './timeline';
 import type { ComponentContext, ComponentDom } from './shared';
 
 export { barChart } from './bar-chart';
@@ -16,6 +19,9 @@ export { bigNumber, odometer, type DigitColumn } from './big-number';
 export { lowerThird } from './lower-third';
 export { numberedSteps } from './numbered-steps';
 export { quoteCard } from './quote-card';
+export { checklist } from './checklist';
+export { timeline } from './timeline';
+export { sectionDivider } from './section-divider';
 export { exitTiming, timeScale, type ComponentContext, type ComponentDom } from './shared';
 
 /** The motion component templates (#382) the html engine draws: template id -> builder from raw props. */
@@ -27,4 +33,7 @@ export const HTML_COMPONENTS: Record<string, (props: unknown, ctx: ComponentCont
   'bar-chart': (p, ctx) => barChart(barChartProps.parse(p), ctx),
   'line-chart': (p, ctx) => lineChart(lineChartProps.parse(p), ctx),
   'stat-grid': (p, ctx) => statGrid(statGridProps.parse(p), ctx),
+  checklist: (p, ctx) => checklist(checklistProps.parse(p), ctx),
+  timeline: (p, ctx) => timeline(timelineProps.parse(p), ctx),
+  'section-divider': (p, ctx) => sectionDivider(sectionDividerProps.parse(p), ctx),
 };

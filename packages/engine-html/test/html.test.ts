@@ -41,7 +41,7 @@ describe('document builder', () => {
     const e = htmlEngine();
     expect(e.id).toBe('html');
     expect(e.acceptsSource).toBe(true);
-    expect(e.templates().map((t) => t.id)).toEqual(['html-title', 'html-layout', 'lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid']);
+    expect(e.templates().map((t) => t.id)).toEqual(['html-title', 'html-layout', 'lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider']);
   });
 });
 

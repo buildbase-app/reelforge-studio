@@ -1,6 +1,8 @@
+import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
 import { COMPONENT_TEMPLATES, builtinTheme, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
@@ -50,6 +52,9 @@ describe('builders', () => {
       HTML_COMPONENTS['bar-chart']!({ title: bad, source: bad, data: { columns: [bad, 'v'], rows: [[bad, 1]] }, format: { prefix: '<b>' } }, ctx),
       HTML_COMPONENTS['line-chart']!({ data: { columns: ['x', bad, 'b'], rows: [[bad, 1, 2], ['y', 2, 3]] } }, ctx),
       HTML_COMPONENTS['stat-grid']!({ data: { columns: ['s', 'v'], rows: [[bad, bad], ['b', 2]] }, format: { suffix: '<i>' } }, ctx),
+      HTML_COMPONENTS.checklist!({ title: bad, items: [{ text: bad }, { text: bad, done: false }] }, ctx),
+      HTML_COMPONENTS.timeline!({ title: bad, steps: [{ label: '<img src=x>', title: bad }, { label: 'b', title: 'b' }] }, ctx),
+      HTML_COMPONENTS['section-divider']!({ number: '<b>', kicker: bad, title: bad }, ctx),
     ];
     for (const d of doms) {
       expect(d.html).not.toMatch(/<img|<b>|<i>/);
@@ -104,6 +109,51 @@ describe('builders', () => {
         }
       }
     }
+  });
+});
+
+describe('checklist, timeline, section-divider', () => {
+  const wide = { ...ctx, width: 1920, height: 1080 };
+  const delays = (html: string, name: string) => [...html.matchAll(new RegExp(`${name} [\\d.]+s \\S+ ([\\d.]+)s both`, 'g'))].map((m) => Number(m[1]));
+
+  it('checklist: done items tick in list order, an open item keeps an empty box and muted text', () => {
+    const items = [{ text: 'a' }, { text: 'b', done: false }, { text: 'c' }, { text: 'd' }];
+    const html = HTML_COMPONENTS.checklist!({ items }, ctx).html;
+    expect(html.match(/<svg/g)).toHaveLength(3);
+    expect(html.match(/class="rfc-cl-open"/g)).toHaveLength(1);
+    const ticks = delays(html, 'rfc-tick');
+    expect(ticks).toEqual([...ticks].sort((x, y) => x - y));
+    expect(new Set(ticks).size).toBe(3);
+    // Two columns only on wide frames with four or more items.
+    expect(HTML_COMPONENTS.checklist!({ items }, wide).html).toContain('rfc-cl-two');
+    expect(HTML_COMPONENTS.checklist!({ items }, ctx).html).not.toContain('rfc-cl-two');
+    expect(HTML_COMPONENTS.checklist!({ items: items.slice(0, 3) }, wide).html).not.toContain('rfc-cl-two');
+  });
+
+  it('timeline: the accent line runs up to the current step, which gets the ring; across on wide frames, down on tall', () => {
+    const steps = ['a', 'b', 'c', 'd', 'e'].map((x) => ({ label: x, title: x }));
+    const html = HTML_COMPONENTS.timeline!({ steps, current: 3 }, ctx).html;
+    expect(html.match(/rfc-tl-track/g)).toHaveLength(4);
+    expect(html.match(/rfc-tl-fill/g)).toHaveLength(2);
+    expect(html.match(/class="rfc-tl-ring"/g)).toHaveLength(1);
+    expect(html.match(/class="rfc-tl-past"/g)).toHaveLength(2);
+    expect(html.match(/class="rfc-tl-next"/g)).toHaveLength(2);
+    expect(html).toContain('rfc-tl-down');
+    expect(delays(html, 'rfc-draw-y')).toHaveLength(2);
+    // Default: the last step is current, the line runs the whole way.
+    const all = HTML_COMPONENTS.timeline!({ steps }, wide).html;
+    expect(all).toContain('rfc-tl-across');
+    expect(all.match(/rfc-tl-fill/g)).toHaveLength(4);
+    expect(all).not.toContain('class="rfc-tl-next"');
+  });
+
+  it('section-divider: number beside the text on wide frames, above it on square and tall ones; the number is the accent', () => {
+    const p = COMPONENT_TEMPLATES['section-divider'].examples[0];
+    expect(HTML_COMPONENTS['section-divider']!(p, wide).html).toContain('rfc-sd-across');
+    expect(HTML_COMPONENTS['section-divider']!(p, { ...ctx, width: 1080, height: 1080 }).html).toContain('rfc-sd-down');
+    const dom = HTML_COMPONENTS['section-divider']!(p, ctx);
+    expect(dom.html).toContain('>02<');
+    expect(dom.css.match(/var\(--rf-accent\)/g)).toHaveLength(1);
   });
 });
 
@@ -256,4 +306,28 @@ describe.skipIf(!hasBrowser)('theme motion tokens reach the component templates 
     const b2 = await frameStats(tools.ffmpeg, late, 60);
     expect(Math.abs(a2.yAvg - b2.yAvg)).toBeLessThan(0.3);
   }, 120_000);
+});
+
+describe.skipIf(!hasBrowser)('golden-frame repeat check: two renders give the same frames (#382, #311, D-153)', () => {
+  const tools = hasBrowser ? resolveTools() : (null as never);
+  const output: OutputSettings = { width: 270, height: 480, fps: 30, format: 'mp4' };
+  /** One md5 per decoded frame (FFmpeg framemd5), so a difference names the frame, not just the file. */
+  const frameMd5 = async (file: string) =>
+    (await promisify(execFile)(tools.ffmpeg, ['-hide_banner', '-v', 'error', '-i', file, '-map', '0:v', '-f', 'framemd5', '-'], { maxBuffer: 16 << 20 })).stdout
+      .split('\n')
+      .filter((l) => l && !l.startsWith('#'))
+      .map((l) => l.split(',').at(-1)!.trim());
+
+  for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+    it(`${id}: the first example renders to the same decoded frames twice, rendered at once`, async () => {
+      const frames = Math.round(t.minSeconds * 30);
+      const scene: RenderScene = { id: `repeat-${id}`, engine: 'html', template: id, durationFrames: frames, props: t.examples[0] as Record<string, unknown> };
+      const files = [0, 1].map((i) => join(dir, `repeat-${id}-${i}.mp4`));
+      await Promise.all(files.map((out) => renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg })));
+      const [a, b] = await Promise.all(files.map(frameMd5));
+      expect(a, id).toHaveLength(frames);
+      const differ = a!.flatMap((h, i) => (h === b![i] ? [] : [i]));
+      expect(differ, `${id}: frames that differ between two renders`).toEqual([]);
+    }, 180_000);
+  }
 });
