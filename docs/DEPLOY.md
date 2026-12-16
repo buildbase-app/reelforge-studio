@@ -115,6 +115,21 @@ the limit; the key is shown as its first group only.
   must let `api.console.buildbase.app` through without re-signing it
   (`NODE_EXTRA_CA_CERTS` does not apply to the licence check; it still applies
   to everything else).
+- **Offline licence (no network at all).** An offline licence is one line
+  starting `RWL1.`, signed by RenderWeld. Set it like a key
+  (`RENDERWELD_LICENCE_KEY`, `RENDERWELD_LICENCE_KEY_FILE`, `activate_licence`):
+  the server checks its signature on this machine against the public keys built
+  into the image (`licence.publicKeys`, build arg `LICENCE_PUBLIC_KEYS`) and
+  never calls the licence server, so proxies, TLS inspection, firewalls and
+  air-gapped networks do not matter. It is checked at start and once a day: an
+  expired licence stops renders at that check, with no grace period. A licence
+  may name the instance ids it runs on (`renderweld licence status` shows this
+  deployment's); without them it runs on any deployment. `get_licence` shows
+  `offline` (licence id, tier, licensee). A release image trusts only the
+  public keys it was built with; one built without any refuses offline
+  licences (`offline_untrusted`). The seller makes the key pair and signs
+  licences with `scripts/licence/` (README there); the private key never
+  goes into this repository or an image.
 - **One major version per key.** A key covers the major version it was
   bought for (D-142): a key for RenderWeld 1 works on every 1.x image and is
   refused on 2.0 (`invalid`, reason `wrong_version`). The release image knows

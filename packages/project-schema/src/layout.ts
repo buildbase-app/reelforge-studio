@@ -24,7 +24,7 @@
  * - content: per side, the larger of title safe and ui. Built-in templates keep
  *   all text inside it.
  */
-import { cubicBezier, easeBezier, type MotionTokens } from './motion';
+import { cubicBezier, easeBezier, type MotionTokens, type SpringRatio } from './motion';
 
 export interface Insets {
   top: number;
@@ -567,13 +567,16 @@ export const LAYOUT_STYLE = {
   },
 } as const;
 
-type LayoutMotion = { -readonly [K in keyof typeof LAYOUT_STYLE.motion]: Omit<(typeof LAYOUT_STYLE.motion)[K], 'ease'> & { ease: readonly number[] } };
+type LayoutMotion = { -readonly [K in keyof typeof LAYOUT_STYLE.motion]: Omit<(typeof LAYOUT_STYLE.motion)[K], 'ease'> & { ease: readonly number[] } } & {
+  /** `motion.spring` drives the inset's scale (its fade keeps `ease`); the DOM builder's --rf-spring (D-155). */
+  inset: { spring?: SpringRatio };
+};
 
 /**
  * The layout templates' motion with the theme motion tokens applied (D-154, #946): `motion.ease` replaces the curve
  * of every entrance (label, card, inset, lower third in), `motion.exitEase` the lower third's exit. Without tokens it
  * is LAYOUT_STYLE.motion. The DOM builder gets the same result from --rf-ease and --rf-ease-exit, which fall back to
- * these curves; the Motion Canvas scene calls this.
+ * these curves; the Motion Canvas scene calls this. `motion.spring` drives the inset's scale (D-155).
  */
 export function layoutMotion(m?: MotionTokens): LayoutMotion {
   const M = LAYOUT_STYLE.motion;
@@ -582,7 +585,7 @@ export function layoutMotion(m?: MotionTokens): LayoutMotion {
   return {
     label: { ...M.label, ease: enter ?? M.label.ease },
     card: { ...M.card, ease: enter ?? M.card.ease },
-    inset: { ...M.inset, ease: enter ?? M.inset.ease },
+    inset: { ...M.inset, ease: enter ?? M.inset.ease, ...(m?.spring ? { spring: m.spring } : {}) },
     lowerThirdIn: { ...M.lowerThirdIn, ease: enter ?? M.lowerThirdIn.ease },
     lowerThirdOut: { ...M.lowerThirdOut, ease: exit ?? M.lowerThirdOut.ease },
   };

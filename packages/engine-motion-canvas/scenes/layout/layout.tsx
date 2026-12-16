@@ -15,7 +15,7 @@ import {
   type Rect as Box,
 } from '@renderweld/project-schema/layout';
 import { mediaKey, mediaUrlAt, type FitMode, type SceneMedia } from '@renderweld/project-schema/media';
-import type { MotionTokens } from '@renderweld/project-schema/motion';
+import { springAt, type MotionTokens } from '@renderweld/project-schema/motion';
 
 /**
  * Template "motion-canvas-layout" (#287): split screen, picture-in-picture,
@@ -209,7 +209,9 @@ export default makeScene2D(function* (view) {
       updates.push((t) => {
         const k = animationProgress(t, M.inset);
         group().opacity(k);
-        group().scale(M.inset.from + (1 - M.inset.from) * k);
+        // The theme spring pops the scale (as --rf-spring does in the DOM engines, D-155); the fade keeps its curve.
+        const s = M.inset.spring ? springAt(t - M.inset.delay, M.inset.spring) : k;
+        group().scale(M.inset.from + (1 - M.inset.from) * s);
       });
     }
   }

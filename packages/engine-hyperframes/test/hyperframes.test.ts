@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createSocket } from 'node:dgram';
 import { createServer } from 'node:http';
@@ -6,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PipelineError, checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
-import { builtinTheme, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
+import { builtinTheme, motionCssVars, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
 import { HF_CSP, buildComposition, hyperframesEngine, hyperframesEnv, hyperframesVersion, renderHyperframesScene, startNetworkSink } from '../src/index';
 
 const browser = process.env.RENDERWELD_CHROMIUM_PATH;
@@ -59,6 +60,17 @@ describe('composition builder', () => {
     expect(plain).toContain('var(--rf-ease-exit,ease-in)');
     const themed = buildComposition(scene, output, { ...theme, motion: { ease: 'out-quint', exitEase: 'in-cubic' } });
     expect(themed).toContain('--rf-ease:cubic-bezier(0.22,1,0.36,1);--rf-ease-exit:cubic-bezier(0.32,0,0.67,0);');
+  });
+  it('a theme spring reaches the page root as --rf-spring and --rf-spring-duration, like the html engine (D-155)', () => {
+    const spring = { dampingRatio: 0.4, frequency: 1.5 };
+    const scene: RenderScene = { id: 's', engine: 'hyperframes', template: 'hyperframes-title', durationFrames: 60, props: { headline: 'Hi' } };
+    expect(buildComposition(scene, output, theme)).not.toContain('--rf-spring:');
+    const doc = buildComposition(scene, output, { ...theme, motion: { spring } });
+    expect(doc).toContain(`:root{`);
+    expect(doc).toContain(motionCssVars({ spring }));
+    // The accent line pops on the spring; the headline and subline keep their curves.
+    expect(doc).toContain('hf-grow var(--rf-spring-duration,.9s) var(--rf-spring,var(--rf-ease,cubic-bezier(.3,.8,.2,1))) .2s both');
+    expect(doc.match(/var\(--rf-spring,/g)).toHaveLength(1);
   });
   it('injects the CSP into full documents and checks their size', () => {
     const full = '<!doctype html><html><head><title>x</title></head><body><div data-composition-id="main" data-width="360" data-height="640"></div></body></html>';
@@ -163,6 +175,25 @@ describe.skipIf(!hasBrowser)('renderHyperframesScene with the local HyperFrames 
     const f30 = await frameStats(tools.ffmpeg, out, 30);
     expect(f0.yMax - f0.yMin).toBeGreaterThan(40); // non-empty first frame
     expect(Math.abs(f30.yAvg - f0.yAvg)).toBeGreaterThan(0.5); // the CSS animation was seeked
+  }, 300_000);
+
+  it('a theme spring pops the accent line past its width, then it settles (D-155)', async () => {
+    const pixels = (file: string, n: number) => {
+      const buf = execFileSync(tools.ffmpeg, ['-v', 'error', '-i', file, '-vf', `select=eq(n\\,${n})`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 24 });
+      let c = 0; // pixels of the accent (default #ff3d71)
+      for (let i = 0; i < buf.length; i += 3) if (Math.abs(buf[i]! - 0xff) + Math.abs(buf[i + 1]! - 0x3d) + Math.abs(buf[i + 2]! - 0x71) < 60) c++;
+      return c;
+    };
+    const scene: RenderScene = { id: 'hf-spring', engine: 'hyperframes', template: 'hyperframes-title', durationFrames: 90, props: { headline: 'Spring' } };
+    const own = join(dir, 'hf-own.mp4');
+    const sprung = join(dir, 'hf-spring.mp4');
+    await renderHyperframesScene({ scene, output, theme, out: own, workDir: join(dir, 'w-own'), cacheDir: join(dir, 'cache') });
+    await renderHyperframesScene({ scene, output, theme: { ...theme, motion: { spring: { dampingRatio: 0.4, frequency: 1.5 } } }, out: sprung, workDir: join(dir, 'w-spring'), cacheDir: join(dir, 'cache') });
+    const settled = pixels(own, 75);
+    for (const n of [10, 18, 30]) expect(pixels(own, n)).toBeLessThanOrEqual(settled + 2);
+    // ζ 0.4 overshoots by 25 %: the line (from 15 % of its width) is about 21 % wider at the peak, 0.36 s after its 0.2 s delay.
+    expect(pixels(sprung, 17)).toBeGreaterThan(settled * 1.15);
+    expect(Math.abs(pixels(sprung, 75) - settled)).toBeLessThanOrEqual(3);
   }, 300_000);
 
   it('renders agent-supplied markup and blocks network requests', async () => {

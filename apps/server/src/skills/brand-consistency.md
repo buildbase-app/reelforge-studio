@@ -39,7 +39,7 @@ description: Logo rules, colour tokens, type, motion and sound kept identical ac
   spring) and caption style; apply it with `set_theme`. Templates and html
   scenes read the same tokens (`--rf-bg`, `--rf-text`, `--rf-muted`,
   `--rf-accent`, `--rf-font`, `--rf-heading-weight`, `--rf-speed`,
-  `--rf-ease`, `--rf-ease-exit`).
+  `--rf-ease`, `--rf-ease-exit`, `--rf-spring`, `--rf-spring-duration`).
 - Fonts: upload the font files as assets and name the family in the theme;
   they render offline in every engine and in burned captions.
 - Logos: upload as assets (vector SVG is stored sanitised) and place them in

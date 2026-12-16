@@ -141,7 +141,7 @@ const COMMON_TOKENS = [
   'headingWeight',
 ] as const satisfies readonly ThemeTokenName[];
 
-const LAYOUT_TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight', 'motion.ease', 'motion.exitEase'] as const satisfies readonly ThemeTokenName[];
+const LAYOUT_TOKENS = ['colors.background', 'colors.surface', 'colors.text', 'colors.mutedText', 'colors.accent', 'fontFamily', 'headingWeight', 'motion.ease', 'motion.exitEase', 'motion.spring'] as const satisfies readonly ThemeTokenName[];
 
 const LAYOUT_DESCRIPTION =
   'Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). ' +
@@ -177,7 +177,7 @@ export const TEMPLATES = {
     props: htmlTitleProps,
     minSeconds: 1,
     maxSeconds: 12,
-    themeTokens: [...COMMON_TOKENS, 'colors.surface', 'motionSpeed', 'motion.ease', 'motion.exitEase'],
+    themeTokens: [...COMMON_TOKENS, 'colors.surface', 'motionSpeed', 'motion.ease', 'motion.exitEase', 'motion.spring'],
     mediaAssets: builtinMediaRefs,
   },
   'remotion-layout': {
@@ -223,7 +223,7 @@ export const TEMPLATES = {
     props: hyperframesTitleProps,
     minSeconds: 1,
     maxSeconds: 12,
-    themeTokens: [...COMMON_TOKENS, 'motion.ease', 'motion.exitEase'],
+    themeTokens: [...COMMON_TOKENS, 'motion.ease', 'motion.exitEase', 'motion.spring'],
     mediaAssets: builtinMediaRefs,
   },
   // The motion component library (#382): components.ts.

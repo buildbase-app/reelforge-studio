@@ -35,6 +35,9 @@ name: Release image
 #   variables   DOCKERHUB_USERNAME the Docker Hub account the token belongs to
 #               LICENCE_ITEM_IDS   the BuildBase item ids sold for this major version (comma-separated;
 #                                  required from 1.0.0, see the Dockerfile)
+#               LICENCE_PUBLIC_KEYS optional, the public keys offline licences are signed with
+#                                  (comma-separated <kid>:<key>, see scripts/licence/README.md, #953);
+#                                  public keys only, never the private key
 #               RELEASE_IMAGE      optional, another docker.io/<namespace>/<name> for the release image
 #               GHCR_IMAGE         optional, another ghcr.io/<owner>/<name> for the copy
 #   secret      DOCKERHUB_TOKEN    that access token (used only by docker/login-action, never printed)
