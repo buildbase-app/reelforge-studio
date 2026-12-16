@@ -129,16 +129,17 @@ export function sceneSource(
     // Clips became <img data-rf-video>: rules that select `video` by tag select those too (#448).
     return { html, css: html.includes('data-rf-video=') ? videoSelectorsAsImages(css) : css };
   }
-  // Background media and logo of a built-in template (#299), from this scene's staged files.
-  const media = (props: { media?: MediaRef | undefined; logo?: LogoRef | undefined }): { bg?: DomMediaLayer; logo?: DomLogo } => {
-    const bgItem = props.media ? staged?.items.get(mediaKey(props.media.asset, props.media.start)) : undefined;
-    const bg: DomMediaLayer | undefined =
-      props.media && bgItem
-        ? { url: assetBase + bgItem.name, fit: props.media.fit, ...(props.media.focus ? { focus: props.media.focus } : {}), dim: props.media.dim, tag: 'img', ...(bgItem.frames ? { videoKey: bgItem.key } : {}) }
-        : undefined;
+  // A media prop of a built-in template (#299) as a DOM layer, from this scene's staged files.
+  const layer = (m: MediaRef): DomMediaLayer | undefined => {
+    const item = staged?.items.get(mediaKey(m.asset, m.start));
+    return item ? { url: assetBase + item.name, fit: m.fit, ...(m.focus ? { focus: m.focus } : {}), dim: m.dim, tag: 'img', ...(item.frames ? { videoKey: item.key } : {}) } : undefined;
+  };
+  // Background media and logo of a built-in template, and a resolver for the templates that place more pictures.
+  const media = (props: { media?: MediaRef | undefined; logo?: LogoRef | undefined }): { bg?: DomMediaLayer; logo?: DomLogo; layer: typeof layer; image: (asset: string) => string | undefined } => {
+    const bg = props.media ? layer(props.media) : undefined;
     const logoItem = props.logo ? staged?.items.get(props.logo.asset) : undefined;
     const logo: DomLogo | undefined = props.logo && logoItem ? { url: assetBase + logoItem.name, corner: props.logo.corner, size: props.logo.size } : undefined;
-    return { ...(bg ? { bg } : {}), ...(logo ? { logo } : {}) };
+    return { ...(bg ? { bg } : {}), ...(logo ? { logo } : {}), layer, image: url };
   };
   if (scene.template === 'html-title') {
     const props = htmlTitleProps.parse(scene.props);

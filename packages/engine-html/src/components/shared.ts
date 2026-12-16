@@ -1,4 +1,4 @@
-import { frameLayout, mediaLayersHtml, type DomLogo, type DomMediaLayer, type FrameLayout } from '@renderweld/project-schema';
+import { frameLayout, mediaLayersHtml, type DomLogo, type DomMediaLayer, type FrameLayout, type MediaRef } from '@renderweld/project-schema';
 
 /**
  * Shared parts of the motion component templates (#382): the full-frame shell
@@ -30,7 +30,14 @@ export interface ComponentContext {
   platform?: string;
   /** Theme motionSpeed: 2 plays the entrances twice as fast. */
   speed: number;
-  media?: { bg?: DomMediaLayer; logo?: DomLogo };
+  media?: {
+    bg?: DomMediaLayer;
+    logo?: DomLogo;
+    /** A media prop the template places itself (before-after panes) as a layer; undefined when it was not staged. */
+    layer?: (m: MediaRef) => DomMediaLayer | undefined;
+    /** The URL of a staged image by asset id (cta-end-card's mark). */
+    image?: (asset: string) => string | undefined;
+  };
 }
 
 export interface ComponentDom {

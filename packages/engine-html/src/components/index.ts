@@ -1,7 +1,10 @@
-import { barChartProps, bigNumberProps, checklistProps, lineChartProps, lowerThirdProps, numberedStepsProps, quoteCardProps, sectionDividerProps, statGridProps, timelineProps } from '@renderweld/project-schema';
+import { barChartProps, beforeAfterProps, bigNumberProps, checklistProps, countdownProps, ctaEndCardProps, lineChartProps, lowerThirdProps, numberedStepsProps, quoteCardProps, sectionDividerProps, statGridProps, timelineProps } from '@renderweld/project-schema';
 import { barChart } from './bar-chart';
+import { beforeAfter } from './before-after';
 import { bigNumber } from './big-number';
 import { checklist } from './checklist';
+import { countdown } from './countdown';
+import { ctaEndCard } from './cta-end-card';
 import { lineChart } from './line-chart';
 import { lowerThird } from './lower-third';
 import { numberedSteps } from './numbered-steps';
@@ -22,6 +25,9 @@ export { quoteCard } from './quote-card';
 export { checklist } from './checklist';
 export { timeline } from './timeline';
 export { sectionDivider } from './section-divider';
+export { countdown } from './countdown';
+export { beforeAfter } from './before-after';
+export { ctaEndCard } from './cta-end-card';
 export { exitTiming, timeScale, type ComponentContext, type ComponentDom } from './shared';
 
 /** The motion component templates (#382) the html engine draws: template id -> builder from raw props. */
@@ -36,4 +42,7 @@ export const HTML_COMPONENTS: Record<string, (props: unknown, ctx: ComponentCont
   checklist: (p, ctx) => checklist(checklistProps.parse(p), ctx),
   timeline: (p, ctx) => timeline(timelineProps.parse(p), ctx),
   'section-divider': (p, ctx) => sectionDivider(sectionDividerProps.parse(p), ctx),
+  countdown: (p, ctx) => countdown(countdownProps.parse(p), ctx),
+  'before-after': (p, ctx) => beforeAfter(beforeAfterProps.parse(p), ctx),
+  'cta-end-card': (p, ctx) => ctaEndCard(ctaEndCardProps.parse(p), ctx),
 };

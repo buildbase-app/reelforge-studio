@@ -3643,3 +3643,25 @@ template uses it.
 a fixed number of evenly spaced points (several times more points for the same error); applying the spring to
 opacity-and-transform keyframes as they were (the fade would be cut short by the overshoot); shortening a slow spring
 to fit a short scene (it would no longer be the theme's spring: a slow spring simply settles later).
+
+### D-156 --- Clock time and placed pictures in the motion component templates
+
+**Status:** DECIDED (reversible), issue #382. Number assigned at merge. Extends D-151 (motion component templates)
+and D-154 (theme motion tokens).\
+**Decision:** (1) **Clock time.** When a template shows time itself (first: `countdown`), its clock runs in whole
+seconds of scene time: value i is a CSS animation that starts at second i, so it changes on exact whole seconds at any
+fps. Clock animations are not entrances: they do not scale with the theme's `motionSpeed` or `timeScale`, are not held
+back to end before the exit, and take no easing token (they are `linear`, or stepped by their delays). The entrances
+around them (caption, number, rule) follow D-151 and D-154 as before. The template's description tells the agent how
+long the scene must be to show the end. (2) **Placed pictures.** A template that draws pictures inside its own layout
+(first: the `before-after` panes and the `cta-end-card` mark) names them in its own props (`before.media`,
+`after.media`: the `media` object of D-151; `mark: { asset, size }`), lists them in its `mediaAssets` with the
+allowed media types (images only, for now), so the manifest check refuses unknown ids and wrong types with the prop
+path, and gets them from the html renderer through `ctx.media.layer` (a media prop as a DOM layer with fit, focus and
+dim) and `ctx.media.image` (a staged image's URL). The scene-wide `media` and `logo` props keep their meaning on every
+template.
+*Why:* a countdown whose seconds stretched with a slow theme would show the wrong time; and a template that reused
+`media` or `logo` for a picture of its own would change what those props mean from one template to the next.
+*Rejected:* a script or wall-clock time in the page (the pages run no scripts, and frames must be a function of
+their time); one strip of digits moved by `steps()` (the clipped cells would be text cut by a box for the text
+check); video in the panes (it would work through the same layer, but is not tested yet).
