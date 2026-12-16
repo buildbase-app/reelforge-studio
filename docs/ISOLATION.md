@@ -146,8 +146,9 @@ one host (`HTTPS_PROXY=http://proxy:3128` **and** `NODE_USE_ENV_PROXY=1`).
 The licence check trusts only the root certificates built into Node.js, so a
 TLS-inspecting proxy must pass `api.console.buildbase.app` through untouched (a
 CONNECT tunnel without re-signing); `NODE_EXTRA_CA_CERTS` does not help it. A fully air-gapped release
-installation that never reaches the licence server is not supported today:
-there is no offline activation file yet (BuildBase's answers are not signed).
+installation uses an offline licence (`RWL1.…`, docs/DEPLOY.md#licence), checked
+on the machine against the public keys built into the image; it never reaches
+the licence server.
 
 ## What the licence controls, and nothing else
 

@@ -7,6 +7,7 @@ import { Duplex } from 'node:stream';
 import { connect as tlsConnect, rootCertificates } from 'node:tls';
 import { join } from 'node:path';
 import { ApiError } from './errors';
+import { OFFLINE_LICENCE_PREFIX, isOfflineLicence, verifyOfflineLicence } from './licence-offline';
 import { userAgent } from './product';
 import { majorVersion } from './config/build';
 import type { RuntimeConfig } from './config/runtime';
@@ -50,6 +51,8 @@ export interface LicenceAnswer {
   key?: { status: string; activations: number; activationLimit: number | null; expiresAt: string | null };
   item?: { id: string; title: string };
   instance?: { instance: string; activatedAt: string } | null;
+  /** Set when the answer comes from an offline licence checked on this machine (licence-offline.ts), not the server. */
+  offline?: { id: string; tier: 'personal' | 'commercial'; issuedAt: string; licensee?: string };
   /**
    * The licence server's clock (its HTTP `Date` header), added by
    * BuildBaseLicenceClient; not part of BuildBase's answer body.
@@ -331,6 +334,8 @@ export interface LicenceReport {
   graceUntil: string | null;
   nextCheckAt: string | null;
   item: { id: string; title: string } | null;
+  /** An offline licence (checked on this machine, never with the licence server): its id, tier and licensee. */
+  offline: { id: string; tier: 'personal' | 'commercial'; issuedAt: string; licensee?: string } | null;
   activations: { used: number; limit: number | null } | null;
   expiresAt: string | null;
   activatedAt: string | null;
@@ -357,6 +362,7 @@ const CHECK_LEASE_MS = 2 * 60_000;
 /** "ABCDE-FGHJK-..." → "ABCDE-*****-...": the first group only. */
 export function maskLicenceKey(key: string): string {
   const k = key.trim();
+  if (isOfflineLicence(k)) return `${OFFLINE_LICENCE_PREFIX}*****`;
   const groups = k.includes('-') ? k.split('-') : (k.match(/.{1,5}/g) ?? [k]);
   return [groups[0]!.slice(0, 5), ...groups.slice(1).map((g) => '*'.repeat(Math.max(1, g.length)))].join('-');
 }
@@ -418,6 +424,20 @@ function explain(
         fix: `Run the RenderWeld version your key was bought for, or buy a key for this version (existing buyers may get an upgrade discount), then activate it with ${ACTIVATE_HOW}.`,
       };
     }
+    case 'offline_malformed':
+      return { message: 'The offline licence is damaged or incomplete (it starts with RWL1. but is not a whole licence).', fix: `Copy the whole licence again from your RenderWeld purchase (one line, nothing cut off) and set it with ${ACTIVATE_HOW}.` };
+    case 'offline_untrusted':
+      return {
+        message: 'This image does not trust the key the offline licence was signed with.',
+        fix: 'Use an official RenderWeld image of the version your licence was issued for, or ask RenderWeld support for a licence signed for this image.',
+      };
+    case 'offline_bad_signature':
+      return { message: 'The offline licence\'s signature does not match its contents, so it was changed after it was issued.', fix: `Set the licence exactly as you received it with ${ACTIVATE_HOW}, or ask RenderWeld support for a new one.` };
+    case 'offline_wrong_instance':
+      return {
+        message: 'This offline licence was issued for other deployments (instance ids) than this one.',
+        fix: 'Send this deployment\'s instance id (`renderweld licence status`) to RenderWeld support for a licence issued for it, or run the licence on the deployment it was issued for.',
+      };
     case 'deactivated':
       return { message: 'This server gave its licence activation back (deactivate_licence).', fix: `Activate again with ${ACTIVATE_HOW}.` };
     case 'grace_expired':
@@ -587,6 +607,8 @@ export interface LicenceManagerOptions {
   itemIds?: readonly string[];
   /** This image's version (build-info.json), for the wrong_version message. */
   version?: string;
+  /** Public keys offline licences may be signed with (`<kid>:<base64url key>`, licence-offline.ts); empty: none. */
+  publicKeys?: readonly string[];
   /** Injectable clock (ms since epoch). */
   now?: () => number;
   checkIntervalMs?: number;
@@ -874,15 +896,21 @@ export class LicenceManager {
       return this.report();
     }
     const activate = !s.activatedAt;
+    // An offline licence is checked here against the built-in public keys: no network, no proxy (licence-offline.ts).
+    const offline = isOfflineLicence(key);
     try {
-      let answer = activate ? await this.opts.api.activate(key, s.instanceId) : await this.opts.api.validate(key, s.instanceId);
+      let answer = offline
+        ? verifyOfflineLicence(key, { publicKeys: this.opts.publicKeys ?? [], instanceId: s.instanceId, now })
+        : activate
+          ? await this.opts.api.activate(key, s.instanceId)
+          : await this.opts.api.validate(key, s.instanceId);
       // The activation was freed elsewhere (seller reset, store account): take a slot again.
-      const reactivated = !activate && !answer.valid && answer.reason === 'not_activated';
+      const reactivated = !offline && !activate && !answer.valid && answer.reason === 'not_activated';
       if (reactivated) answer = await this.opts.api.activate(key, s.instanceId);
       if (answer.valid && !this.itemAccepted(answer.item)) {
         // A key for another major version (D-142): give back the activation this check just took, so it does not
         // hold one of the buyer's activations on an image that refuses it. Best effort; the refusal stands either way.
-        if (activate || reactivated) await this.opts.api.deactivate(key, s.instanceId).catch(() => undefined);
+        if (!offline && (activate || reactivated)) await this.opts.api.deactivate(key, s.instanceId).catch(() => undefined);
         answer = { ...answer, valid: false, reason: 'wrong_version' };
       }
       const at = this.now();
@@ -899,7 +927,7 @@ export class LicenceManager {
         // A fresh success is the reference time again (a clock that was wrong and got fixed).
         s.highWaterAt = this.iso(at);
       } else {
-        if (answer.reason === 'not_activated' || answer.reason === 'limit_reached' || answer.reason === 'not_found' || answer.reason === 'wrong_version') delete s.activatedAt;
+        if (answer.reason === 'not_activated' || answer.reason === 'limit_reached' || answer.reason === 'not_found' || answer.reason === 'wrong_version' || offline) delete s.activatedAt;
         s.highWaterAt = this.iso(Math.max(at, s.highWaterAt ? Date.parse(s.highWaterAt) : 0));
       }
       this.failures = 0;
@@ -1059,6 +1087,7 @@ export class LicenceManager {
       graceUntil: graceUntil !== undefined ? new Date(graceUntil).toISOString() : null,
       nextCheckAt: (key || this.readOnly) && !s.deactivatedAt ? (s.nextCheckAt ?? null) : null,
       item: answer?.item ? { id: answer.item.id, title: answer.item.title } : null,
+      offline: answer?.offline ? { ...answer.offline } : null,
       activations: ak ? { used: ak.activations, limit: ak.activationLimit } : null,
       expiresAt: ak?.expiresAt ?? null,
       activatedAt: forKey ? (s.activatedAt ?? null) : null,
@@ -1118,7 +1147,8 @@ export class LicenceManager {
     const stored = (await this.load()) ?? this.state!;
     let answer: LicenceAnswer;
     try {
-      answer = await this.opts.api.deactivate(key, stored.instanceId);
+      // An offline licence holds no activation at a server: stop using it here, nothing to give back.
+      answer = isOfflineLicence(key) ? { valid: false, reason: null } : await this.opts.api.deactivate(key, stored.instanceId);
     } catch (e) {
       const err = e instanceof LicenceServerError ? e : new LicenceServerError('unreachable', (e as Error).message);
       throw new ApiError('licence_server_unavailable', err.kind === 'rate_limited' ? 429 : 503, `The activation was not given back: ${err.message}. Nothing changed; try again later.`, {
@@ -1185,6 +1215,8 @@ export function createLicenceManager(
     graceDays: lc.offlineGraceDays,
     licenceServer: { url: lc.serverUrl, orgId: lc.orgId },
     itemIds: lc.itemIds,
+    // A release build trusts only the public keys its build fixed (D-039): never one from env, a file or update_config.
+    publicKeys: settings.current.build.edition === 'release' ? ((settings.current.build.locked['licence.publicKeys'] as string[] | undefined) ?? []) : lc.publicKeys,
     version: settings.current.build.version,
     now: opts.now,
     checkIntervalMs: opts.checkIntervalMs,
@@ -1215,5 +1247,8 @@ function sanitize(a: LicenceAnswer): Record<string, unknown> {
       : {}),
     ...(a.item ? { item: { id: String(a.item.id), title: String(a.item.title) } } : {}),
     ...(a.instance ? { instance: { instance: String(a.instance.instance), activatedAt: String(a.instance.activatedAt) } } : a.instance === null ? { instance: null } : {}),
+    ...(a.offline
+      ? { offline: { id: String(a.offline.id), tier: a.offline.tier, issuedAt: String(a.offline.issuedAt), ...(a.offline.licensee ? { licensee: String(a.offline.licensee) } : {}) } }
+      : {}),
   };
 }

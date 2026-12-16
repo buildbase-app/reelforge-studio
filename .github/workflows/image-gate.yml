@@ -93,6 +93,8 @@ jobs:
       PUSH: ${{ inputs.push && 'true' || 'false' }}
       IMAGE: ${{ inputs.image }}
       ITEM_IDS: ${{ inputs.item-ids || vars.LICENCE_ITEM_IDS }}
+      # Public keys only (#953): the keys offline licences may be signed with. Empty: no offline licences.
+      PUBLIC_KEYS: ${{ vars.LICENCE_PUBLIC_KEYS }}
       RELEASE_NAME: ${{ inputs.image || vars.RELEASE_IMAGE || 'docker.io/renderweld/renderweld' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -108,6 +110,17 @@ jobs:
           # The image name the compose file from `renderweld init` points at (the Dockerfile adds the version).
           echo "RELEASE_NAME=${RELEASE_NAME,,}" >> "$GITHUB_ENV"
           mkdir -p reports
+      - name: Docker Hub sign-in that works (#956)
+        # The runner signs in to Docker Hub with GitHub's own account. When Docker Hub refuses
+        # that sign-in ("incorrect username or password", "too many failed login attempts"),
+        # every pull from docker.io fails, BuildKit's own image included. Keep the sign-in while
+        # it works; otherwise sign out and pull without signing in, as verify-published does.
+        run: |
+          if ! docker pull -q moby/buildkit:buildx-stable-1 >/dev/null 2>&1; then
+            echo "::warning::Docker Hub refused the runner's sign-in; pulling from Docker Hub without signing in."
+            docker logout
+            docker pull -q moby/buildkit:buildx-stable-1
+          fi
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: env.PUSH == 'true'
@@ -129,6 +142,7 @@ jobs:
             VCS_REF=${{ env.REF }}
             RENDERWELD_IMAGE_NAME=${{ env.RELEASE_NAME }}
             LICENCE_ITEM_IDS=${{ env.ITEM_IDS }}
+            LICENCE_PUBLIC_KEYS=${{ env.PUBLIC_KEYS }}
           provenance: mode=max
           sbom: true
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
@@ -156,6 +170,7 @@ jobs:
             VCS_REF=${{ env.REF }}
             RENDERWELD_IMAGE_NAME=${{ env.RELEASE_NAME }}
             LICENCE_ITEM_IDS=${{ env.ITEM_IDS }}
+            LICENCE_PUBLIC_KEYS=${{ env.PUBLIC_KEYS }}
           cache-from: type=gha,scope=release-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=release-${{ matrix.arch }}
       - name: Build the release edition with the mock licence server baked in (licence tests only, never pushed)

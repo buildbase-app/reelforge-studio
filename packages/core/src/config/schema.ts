@@ -1690,13 +1690,13 @@ export const ConfigSchema = z.object({
       description:
         'What happens without a valid licence (D-028). `required`: renders and previews are refused until a key is activated (everything else works). `off`: development and CI only; nothing is refused, a configured key is still checked and reported. `trial` is reserved and not built yet (behaves as `required`).',
     }),
-    key: setting(z.string().trim().min(1).max(500).regex(/^[^\r\n]*$/, 'must be a single line').optional(), {
+    key: setting(z.string().trim().min(1).max(4000).regex(/^[^\r\n]*$/, 'must be a single line').optional(), {
       kind: 'string',
       scope: 'runtime',
       env: 'RENDERWELD_LICENCE_KEY',
       secret: true,
       description:
-        'Licence key from your RenderWeld purchase (D-028). Activated on start and when set; validated daily. Setting it with `activate_licence` / `POST /v1/licence` stores it encrypted (needs `RENDERWELD_SECRET_KEY`). Only the key and a random instance id are sent to the licence server (docs/PRIVACY.md).',
+        'Licence key from your RenderWeld purchase (D-028). Activated on start and when set; validated daily. Setting it with `activate_licence` / `POST /v1/licence` stores it encrypted (needs `RENDERWELD_SECRET_KEY`). Only the key and a random instance id are sent to the licence server (docs/PRIVACY.md). An offline licence (one line starting `RWL1.`) goes here too: it is checked on this machine against `licence.publicKeys` and never sent anywhere, so no network is needed.',
     }),
     offlineGraceDays: setting(z.number().int().min(0).max(14), {
       kind: 'integer',
@@ -1727,6 +1727,15 @@ export const ConfigSchema = z.object({
       example: 'itm_renderweld1_personal,itm_renderweld1_commercial',
       description:
         'The BuildBase items whose keys this image accepts: the items sold for its major version (a key covers one major version, D-142). A key bought for another item is refused (`wrong_version`) and its activation is given back. Empty: any item of `licence.orgId`. A release build of version 1.0.0 or later fixes a non-empty list (build arg `LICENCE_ITEM_IDS`).',
+    }),
+    publicKeys: setting(z.array(z.string().regex(/^[A-Za-z0-9_-]{1,32}:[A-Za-z0-9_-]{43}$/, '<kid>:<base64url Ed25519 public key>')).max(20), {
+      kind: 'list',
+      scope: 'startup',
+      env: 'RENDERWELD_LICENCE_PUBLIC_KEYS',
+      default: [],
+      example: 'rw1:<43-character base64url public key>',
+      description:
+        'Public keys that offline licences (`RWL1.` licences in `licence.key`) may be signed with, as `<kid>:<base64url of the raw 32-byte Ed25519 key>`. Empty: offline licences are refused. A release build fixes this list (build arg `LICENCE_PUBLIC_KEYS`) and ignores any other value, so an operator cannot trust a key of their own.',
     }),
   }),
 });
