@@ -51,6 +51,15 @@ describe('composition builder', () => {
     expect(doc).toContain('data-duration="2"');
     expect(doc).toContain('data-width="360" data-height="640"');
   });
+  it('hyperframes-title reads the theme motion.ease and motion.exitEase (#311), with its own curves as fallbacks', () => {
+    const scene: RenderScene = { id: 's', engine: 'hyperframes', template: 'hyperframes-title', durationFrames: 60, props: { headline: 'Hi' } };
+    const plain = buildComposition(scene, output, theme);
+    expect(plain).not.toContain('--rf-ease:');
+    expect(plain).toContain('var(--rf-ease,cubic-bezier(.2,.8,.2,1))');
+    expect(plain).toContain('var(--rf-ease-exit,ease-in)');
+    const themed = buildComposition(scene, output, { ...theme, motion: { ease: 'out-quint', exitEase: 'in-cubic' } });
+    expect(themed).toContain('--rf-ease:cubic-bezier(0.22,1,0.36,1);--rf-ease-exit:cubic-bezier(0.32,0,0.67,0);');
+  });
   it('injects the CSP into full documents and checks their size', () => {
     const full = '<!doctype html><html><head><title>x</title></head><body><div data-composition-id="main" data-width="360" data-height="640"></div></body></html>';
     expect(buildComposition({ id: 's', engine: 'hyperframes', durationFrames: 30, props: {}, html: full }, output, theme)).toMatch(/<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy"/);

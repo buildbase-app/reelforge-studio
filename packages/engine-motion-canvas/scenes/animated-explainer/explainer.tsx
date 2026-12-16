@@ -11,6 +11,7 @@ import {
   waitFor,
 } from '@motion-canvas/core';
 import { frameLayout } from '@renderweld/project-schema/layout';
+import { easeFunction, type MotionTokens } from '@renderweld/project-schema/motion';
 import { fitMedia, logoBox, mediaKey, mediaUrlAt, type FitMode, type LogoCorner, type MediaBox, type SceneMedia } from '@renderweld/project-schema/media';
 
 interface ThemeVars {
@@ -18,6 +19,7 @@ interface ThemeVars {
   fontFamily: string;
   headingWeight: number;
   motionSpeed: number;
+  motion?: MotionTokens;
 }
 
 interface MediaVar {
@@ -208,16 +210,20 @@ export default makeScene2D(function* (view) {
   const pointsTime = duration * 0.55;
   const holdTime = duration - titleTime - pointsTime;
   const perPoint = pointsTime / Math.max(points.length, 1);
+  // The theme's motion.ease (#311) eases every entrance; without it, the template's own curves.
+  const themeEase = theme.motion?.ease ? easeFunction(theme.motion.ease) : null;
+  const enter = themeEase ?? easeOutCubic;
+  const move = themeEase ?? easeInOutCubic;
 
   yield* all(
-    titleRef().opacity(1, titleTime * 0.8, easeOutCubic),
-    titleRef().x(0, titleTime * 0.8, easeOutCubic),
-    underline().width(24 * u, titleTime, easeInOutCubic)
+    titleRef().opacity(1, titleTime * 0.8, enter),
+    titleRef().x(0, titleTime * 0.8, enter),
+    underline().width(24 * u, titleTime, move)
   );
   yield* sequence(
     perPoint,
     ...rows.map((row) =>
-      all(row().opacity(1, perPoint * 0.9, easeOutCubic), row().x(0, perPoint * 0.9, easeOutCubic))
+      all(row().opacity(1, perPoint * 0.9, enter), row().x(0, perPoint * 0.9, enter))
     )
   );
   yield* waitFor(holdTime);

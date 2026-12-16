@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { hexColor } from './common';
+import { EASE_PRESET_NAMES } from './motion';
 
 /**
  * Brand themes: named sets of design tokens that templates read. A project
@@ -131,6 +132,28 @@ export const captionStylePatch = z
   .object(Object.fromEntries(Object.entries(captionStyle.shape).map(([k, f]) => [k, (k === 'region' ? captionRegionFields.partial() : innerType(f as z.ZodType)).nullable().optional()])))
   .strict() as unknown as z.ZodType<CaptionStylePatch>;
 
+/**
+ * Motion tokens (#311): numbers a template's animation reads, so one theme
+ * moves the same way in every engine. All optional; a template keeps its own
+ * curve for a token that is not set, so older themes render as before.
+ * Speed stays in `motionSpeed`.
+ */
+const easeToken = z.union([
+  z.enum(EASE_PRESET_NAMES),
+  z.tuple([z.number().min(0).max(1), z.number().min(-1).max(2), z.number().min(0).max(1), z.number().min(-1).max(2)]),
+]);
+export const themeMotion = z
+  .object({
+    /** Easing of entrances and moves: a preset ("out-expo", "ease-out", ...) or cubic-bezier [x1, y1, x2, y2] (x in 0..1). */
+    ease: easeToken.optional(),
+    /** Easing of exits. */
+    exitEase: easeToken.optional(),
+    /** Spring of templates that spring: damping ratio (1 critical, below 1 overshoots) and natural frequency in Hz. */
+    spring: z.object({ dampingRatio: z.number().min(0.1).max(4), frequency: z.number().min(0.1).max(10) }).strict().optional(),
+  })
+  .strict();
+export type ThemeMotion = z.infer<typeof themeMotion>;
+
 export const themeTokens = z
   .object({
     colors: themeColors,
@@ -143,6 +166,8 @@ export const themeTokens = z
     /** Animation speed multiplier: 2 = twice as fast. Templates that list `motionSpeed` honour it. */
     motionSpeed: z.number().min(0.25).max(4).default(1),
     captionStyle: captionStyle.default({ position: 'bottom', fontScale: 0.05, color: '#ffffff', background: '#000000' }),
+    /** Easing and spring tokens; templates that list `motion.*` read them. */
+    motion: themeMotion.optional(),
   })
   .strict();
 
@@ -159,6 +184,8 @@ export const themeTokensPatch = z
     spacing: z.number().min(0.5).max(2).optional(),
     motionSpeed: z.number().min(0.25).max(4).optional(),
     captionStyle: captionStyleOverride.optional(),
+    /** Merged field by field over the base theme's motion tokens. */
+    motion: themeMotion.optional(),
   })
   .strict();
 
@@ -234,6 +261,7 @@ export function mergeTokens(base: ThemeTokens, patch: ThemeTokensPatch | undefin
     ...stripUndefined(patch),
     colors: { ...base.colors, ...stripUndefined(patch.colors ?? {}) },
     captionStyle: { ...base.captionStyle, ...stripUndefined(patch.captionStyle ?? {}) },
+    ...(base.motion || patch.motion ? { motion: { ...base.motion, ...stripUndefined(patch.motion ?? {}) } } : {}),
   });
 }
 

@@ -9,9 +9,10 @@ import {
 } from 'remotion';
 import type { KineticTitleProps, SceneMedia, ThemeTokens } from '@renderweld/project-schema';
 import { fitText, frameLayout } from '@renderweld/project-schema/layout';
+import { easeFunction, spring as themeSpring } from '@renderweld/project-schema/motion';
 import { BackgroundMedia, Logo } from './Media';
 
-type ThemeLike = Pick<ThemeTokens, 'colors' | 'fontFamily' | 'headingWeight'>;
+type ThemeLike = Pick<ThemeTokens, 'colors' | 'fontFamily' | 'headingWeight' | 'motion'>;
 
 const FALLBACK: ThemeLike = {
   colors: {
@@ -47,6 +48,10 @@ const FALLBACK: ThemeLike = {
  * Optional `media` (#299): a background image or video under a dim layer of
  * the background colour, fitted contain / cover / blur-fill; `logo`: an image
  * in a corner of the content safe area (Media.tsx).
+ *
+ * Theme motion tokens (#311): `motion.spring` springs the words and the bar,
+ * `motion.ease` eases the subline in and `motion.exitEase` the exit. Without
+ * them the template keeps its own curves (an overdamped spring, linear, ease-in cubic).
  */
 
 const LINE_HEIGHT = 1.05;
@@ -86,19 +91,22 @@ export const KineticTitle: React.FC<KineticTitleProps & { theme?: ThemeLike; pla
   const words = headline.split(/\s+/).filter(Boolean);
   const stagger = Math.max(2, Math.round(fps * 0.08));
   const exitStart = Math.round(durationInFrames * 0.85);
+  const motion = theme.motion;
+  const springIn = (f: number) =>
+    motion?.spring ? themeSpring({ frame: f, fps, config: motion.spring }) : spring({ frame: f, fps, config: { damping: 200 } });
 
   const exit = interpolate(frame, [exitStart, durationInFrames - 1], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
-    easing: Easing.in(Easing.cubic),
+    easing: motion?.exitEase ? easeFunction(motion.exitEase) : Easing.in(Easing.cubic),
   });
 
-  const barIn = 0.15 + 0.85 * spring({ frame: frame - words.length * stagger, fps, config: { damping: 200 } });
+  const barIn = 0.15 + 0.85 * springIn(frame - words.length * stagger);
   const sublineIn = interpolate(
     frame,
     [words.length * stagger + fps * 0.2, words.length * stagger + fps * 0.6],
     [0, 1],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', ...(motion?.ease ? { easing: easeFunction(motion.ease) } : {}) }
   );
 
   const push = interpolate(frame, [0, durationInFrames], [1, PUSH]);
@@ -163,7 +171,7 @@ export const KineticTitle: React.FC<KineticTitleProps & { theme?: ThemeLike; pla
           }}
         >
           {words.map((word, i) => {
-            const s = spring({ frame: frame - i * stagger, fps, config: { damping: 200 } });
+            const s = springIn(frame - i * stagger);
             return (
               <span
                 key={`${word}-${i}`}

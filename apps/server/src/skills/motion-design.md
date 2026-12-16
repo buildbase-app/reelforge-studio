@@ -43,8 +43,13 @@ description: Easing, durations in frames, staggering, springs and holds, so anim
   seeked frame by frame, so timing is exact; write durations as CSS times
   computed from frames (frames ÷ fps). `--rf-speed` is the theme's speed
   multiplier (`motionSpeed`); multiply durations by it if you honour it.
+  `var(--rf-ease, <your curve>)` and `var(--rf-ease-exit, <your curve>)`
+  are the theme's easings when it sets them.
 - Built-in templates have their own timing; change their pace with the
-  theme's `motionSpeed`, not by stretching the scene.
+  theme's `motionSpeed`, not by stretching the scene. Rule 11's curves are
+  the theme's `motion` tokens: `ease` (entrances and moves), `exitEase` and
+  `spring` (`dampingRatio` 1 for no overshoot, `frequency` in Hz). The
+  templates that read them list `motion.*` in `list_templates`.
 - Look at the motion before the final render: `preview_scene` renders one
   scene at low resolution.
 
