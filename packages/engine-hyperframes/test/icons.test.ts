@@ -32,7 +32,7 @@ const scene = (props: Record<string, unknown>): RenderScene => ({ id: 'icon', en
 describe('hyperframes-title icon prop (#441): markup', () => {
   it('inlines the sanitised Lucide SVG above the headline; without an icon the composition is unchanged', () => {
     const doc = buildComposition(scene({ icon: 'rocket' }), output, theme());
-    expect(doc).toMatch(/<span id="hf-icon" class="rf-icon" aria-hidden="true"><svg xmlns="http:\/\/www.w3.org\/2000\/svg"[^>]* stroke="currentColor"/);
+    expect(doc).toMatch(/<span id="hf-icon" class="rf-icon" aria-hidden="true"><svg [^>]* stroke="currentColor"/);
     expect(doc).toContain('stroke-width:calc(var(--rf-heading-weight,800) / 400)');
     expect(doc).toMatch(/#hf-icon\{[^}]*color:var\(--rf-accent\)/);
     expect(doc.indexOf('id="hf-icon"')).toBeLessThan(doc.indexOf('id="hf-head"'));

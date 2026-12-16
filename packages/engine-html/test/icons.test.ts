@@ -26,9 +26,9 @@ const scene = (props: Record<string, unknown>): RenderScene => ({ id: 'icon', en
 describe('html-title icon prop (#441): markup', () => {
   it('inlines the sanitised Lucide SVG, stroked with currentColor, inside an accent-coloured box', () => {
     const { html, css } = sceneSource(scene({ icon: 'rocket' }), 1.5);
-    expect(html).toMatch(/<span class="rf-icon rf-t-icon" aria-hidden="true"><svg xmlns="http:\/\/www.w3.org\/2000\/svg"[^>]* stroke="currentColor"/);
+    expect(html).toMatch(/<span class="rf-icon rf-t-icon" aria-hidden="true"><svg [^>]* stroke="currentColor"/);
     expect(html).toContain('<path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5">');
-    expect(html).not.toMatch(/<!--|<\?xml/);
+    expect(html).not.toMatch(/<!--|<\?xml|https?:/);
     expect(css).toContain('.rf-t-icon{width:calc(var(--rf-unit)*11);height:calc(var(--rf-unit)*11);color:var(--rf-accent)');
     expect(css).toContain('stroke-width:calc(var(--rf-heading-weight,800) / 400)');
   });

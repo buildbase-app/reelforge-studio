@@ -56,9 +56,11 @@ describe('the built-in icon library', () => {
   it('every icon goes through the upload SVG sanitiser: the inline SVG is exactly its output', () => {
     for (const i of lib.icons) {
       const file = readFileSync(join(lib.dir, `${i.name}.svg`), 'utf8');
-      const clean = sanitizeSvg(file).toString('utf8').replace(/^<\?xml[^>]*\?>\s*/, '').trim();
-      expect(lib.svg(i.name), i.name).toBe(clean);
-      expect(clean, i.name).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"[^>]* stroke="currentColor"/);
+      const clean = sanitizeSvg(file).toString('utf8');
+      expect(clean, i.name).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>\n<svg xmlns="http:\/\/www.w3.org\/2000\/svg" /);
+      // Inline: the same markup without the XML declaration and the namespace attribute (the HTML parser adds it).
+      expect(lib.svg(i.name), i.name).toBe(clean.replace(/^<\?xml[^>]*\?>\n<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/, '<svg').trim());
+      expect(lib.svg(i.name), i.name).toMatch(/^<svg [^>]* stroke="currentColor"/);
     }
   });
 

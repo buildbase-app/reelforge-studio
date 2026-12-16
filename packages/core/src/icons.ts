@@ -59,7 +59,7 @@ export interface IconLibrary extends IconSet {
   icons: readonly BuiltinIcon[];
   /** The icon a name or alias stands for. */
   get(name: string): BuiltinIcon | undefined;
-  /** The sanitised SVG of an icon (XML declaration removed, for inline use), or undefined for an unknown name. */
+  /** The sanitised SVG of an icon for inline use (inlineSvg), or undefined for an unknown name. */
   svg(name: string): string | undefined;
   /** Icons matching a search (name, alias or tag), best first; every icon by name when `q` is empty. */
   search(q?: string): BuiltinIcon[];
@@ -82,13 +82,26 @@ const ISC_AND_MIT: IconLicence = {
   redistributable: true,
 };
 
-/** The drawing of an icon file without its per-name parts (licence comment, class), to find aliases. */
-function drawing(svg: string): string {
-  return svg
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\sclass="[^"]*"/, '')
-    .replace(/\s+/g, ' ')
+/**
+ * Sanitised SVG (sanitizeSvg's output) for inline use in an HTML page: without the XML declaration and the
+ * namespace attribute, which the HTML parser gives an inline `<svg>` anyway.
+ */
+export function inlineSvg(sanitised: Buffer | string): string {
+  return sanitised
+    .toString()
+    .replace(/^<\?xml[^>]*\?>\s*/, '')
+    .replace(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, '<svg')
     .trim();
+}
+
+/**
+ * The drawing of an icon file without its per-name parts, to find aliases: what follows the opening `<svg ...>` tag
+ * (the licence comment before it and the per-name class on it are left out). Only compared, never output.
+ */
+function drawing(svg: string): string {
+  const start = svg.search(/<svg[\s>]/);
+  const end = start < 0 ? -1 : svg.indexOf('>', start);
+  return end < 0 ? svg : svg.slice(end + 1).split(/\s+/).join(' ').trim();
 }
 
 /** Icon names listed after "derived from the Feather project:" in the package LICENSE (empty if the wording changed). */
@@ -150,8 +163,7 @@ export function loadIconLibrary(pkgDir: string): IconLibrary {
       if (!icon) return undefined;
       let s = svgCache.get(icon.name);
       if (s === undefined) {
-        // The same allowlist as an uploaded SVG (#299), then without the XML declaration, for inline use.
-        s = sanitizeSvg(raw.get(icon.name)!).toString('utf8').replace(/^<\?xml[^>]*\?>\s*/, '').trim();
+        s = inlineSvg(sanitizeSvg(raw.get(icon.name)!));
         svgCache.set(icon.name, s);
       }
       return s;
