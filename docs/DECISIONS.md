@@ -3375,3 +3375,38 @@ D-014's and D-018's "experimental until v1.0".\
 through 1.x". Breaking manifest changes keep their own rule: a new `schemaVersion` with an automatic migration.
 *Why:* "experimental until v1.0" was out of date once v1.0.0 shipped, and integrators need to know what they can
 rely on.
+
+### D-147 --- Scene transitions: made by FFmpeg at assembly over the incoming scene's first frames; the timeline keeps its length
+
+**Status:** DECIDED (reversible), issue #119. Number assigned at merge. Updates D-009 ("transitions are a later
+schema version"): they are an optional, backward-compatible part of manifest v0.2.\
+**Decision:** a scene's `transitionIn` is `cut` (default), `crossfade`, `fade` (through black, white, the theme's
+background or `#rrggbb`), `wipe`, `push` or `slide` (left, right, up, down) or `zoom`, with `durationFrames`
+(default 0.4 s, clamped to the shorter neighbour; an explicit value longer than either neighbour is a validation
+error) and an easing (`linear`, `ease-in`, `ease-out`, `ease-in-out`, default `ease-in-out`). **Timing:** the
+incoming scene starts on its own start frame, exactly as with a cut; the transition takes its first
+`durationFrames` frames, and under them the outgoing scene's last frame is held. The total length, every scene's
+start frame, caption cues, SFX, the voice and the music do not move (the audio is mixed once over the timeline, so
+there is nothing to crossfade: the music runs on). Frame k of an n-frame transition is at (k + 1) / (n + 1),
+eased. **Engine-independent:** engines render exactly as for a cut; `assemble()` splits the clips around each
+join and makes the transition with FFmpeg 5.1 filters (xfade's built-in fade, wipe*, slide*, zoomin; fade to and
+from a colour; overlay with a per-frame position for slide), so every engine and every output format (MP4, MOV and
+ProRes with alpha, WebM, GIF, PNG sequence) gets it. xfade has no easing on 5.1 and reads its progress from the
+frames' timestamps, so the transition frames get eased timestamps and are retimed after. **Fan-out:** a join
+whose project has a transition runs that filter graph over the units' normalised clips (one re-encode of the whole
+picture, as a single-worker render does) instead of stream-copying; engine rendering still runs in parallel, and a
+chunk plan keeps a transition's frames inside the scene's first chunk. **Validation:** the first scene can only
+cut; `direction` only on wipe/push/slide, `color` only on fade; `fade` and `slide` are refused when an output (or a
+variant) keeps alpha. `get_capabilities` lists the types, options and defaults under `transitions`.
+*Why:* the benchmark of 2026-11-24 faked transitions inside scenes (whips, sweeps, tilts at the scene edges), and
+the sync check found picture changes 0.1 to 0.27 s before their sound. Starting the transition on the incoming
+scene's own frame keeps the picture change and a sound cued there together; holding the outgoing frame needs no
+engine to render extra frames, so it works with every engine and template.
+*Rejected:* shortening the timeline by the overlap (every cue, SFX and the voice would have to move, and
+`startFrame` would no longer be the running total); pre-rolling the incoming scene (its picture would appear before
+its own start, the problem the benchmark found); asking engines to render extra tail frames (templates time their
+exits to their duration, and not every engine renders more frames than the scene); xfade `custom` expressions (per
+pixel: about 2 s per 1080x1920 frame); re-encoding only the transition segments in a fan-out join and copying the
+rest (needs a key frame where each transition ends, so a change to the units' encoding; a follow-up if joins with
+transitions become a bottleneck).
+*Not built:* theme motion presets (shared speed and easing tokens, the rest of #119).

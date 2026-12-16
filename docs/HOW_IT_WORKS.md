@@ -146,12 +146,17 @@ every 10 %, to `job.progress` subscribers.
 ## 7. Assembly and audio
 
 Assembly runs FFmpeg once: it normalises the clips
-(pixel format, exact frame counts), concatenates them, and mixes the project's
+(pixel format, exact frame counts), concatenates them (with a scene's
+`transitionIn` made between two clips: xfade, fade or overlay over the
+incoming scene's first frames, the outgoing scene's last frame held under
+them, so the length and every scene's start frame stay the same), and mixes the project's
 audio (`audio.music` with volume and fade-out, `audio.voice` at its start frame,
 `audio.sfx` at their frames) into AAC. A preview of a scene subset gets silence
 instead, because its timing differs. A fan-out join concatenates the units'
 clips with the concat demuxer and stream copy (no second encode) and mixes the
-audio once over the whole timeline. FFmpeg comes from `render.ffmpegPath` /
+audio once over the whole timeline; when the project has a transition, the join
+runs the assembly filter graph over the units' clips instead (one re-encode of
+the picture). FFmpeg comes from `render.ffmpegPath` /
 `render.ffprobePath` (Debian's FFmpeg 5.1 in the image).
 
 Voice-overs are made before the render, not during it: `generate_voice`

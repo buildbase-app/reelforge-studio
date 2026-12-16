@@ -11,6 +11,7 @@ import {
 } from './project';
 import { BUILTIN_CATALOG, SHORT_SCENE_WARN_SECONDS, type TemplateCatalog } from './templates';
 import { fpsLabel, fpsValue, framesToSeconds } from './common';
+import { resolveTransition, type ResolvedTransition } from './transitions';
 import {
   CAPTION_RULES,
   isLanguageTag,
@@ -41,6 +42,7 @@ export * from './textqa';
 export * from './media';
 export * from './assetRefs';
 export * from './readability';
+export * from './transitions';
 export { projectV01, V01_SCHEMA_VERSION, type ProjectV01, type ProjectV01Input } from './v01';
 
 export interface ValidationIssue {
@@ -292,16 +294,21 @@ export interface TimelineScene extends Scene {
   durationFrames: number;
   startFrame: number;
   endFrame: number;
+  /** The transition from the previous scene with its defaults filled in (#119); absent for a cut. */
+  transition?: ResolvedTransition;
 }
 
 /** Scenes with their duration in frames and computed start/end frames (end exclusive). */
 export function timeline(p: Project): TimelineScene[] {
   let cursor = 0;
+  let previousFrames: number | null = null;
   return p.scenes.map((s) => {
     const frames = sceneFrames(s, p.output.fps);
     const start = cursor;
     cursor += frames;
-    return { ...s, durationFrames: frames, startFrame: start, endFrame: cursor };
+    const transition = resolveTransition(s.transitionIn, { previousFrames, frames }, p.output.fps);
+    previousFrames = frames;
+    return { ...s, durationFrames: frames, startFrame: start, endFrame: cursor, ...(transition ? { transition } : {}) };
   });
 }
 

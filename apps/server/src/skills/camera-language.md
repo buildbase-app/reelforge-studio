@@ -41,8 +41,12 @@ writing a prompt for a video generator, or editing cuts.
     between unrelated scenes.
 
 ## In RenderWeld
-- Scenes play back to back with hard cuts; motivated transitions inside a
-  scene are your own HTML/CSS.
+- Scenes cut by default. A scene's `transitionIn` (`crossfade`, `fade`,
+  `wipe`, `push`, `slide`, `zoom`) is made at assembly: it runs over the
+  scene's first `durationFrames` (default 0.4 s) while the previous scene
+  holds its last frame, so cue and sound times do not move. Put the sound of
+  a change on the incoming scene's first frame. Do not fake transitions at
+  scene edges in HTML/CSS: they make the picture change before its sound.
 - A camera move on an image or clip in an html scene: animate `transform`
   (translate and scale) of the media element with an ease-in-out curve over
   the scene; keep the scale change within rule 8.

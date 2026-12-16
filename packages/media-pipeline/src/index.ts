@@ -12,3 +12,4 @@ export * from './videoqa';
 export * from './flashes';
 export * from './motion';
 export * from './framegrid';
+export * from './transitions';

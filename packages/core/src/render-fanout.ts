@@ -169,6 +169,9 @@ export function planChunks(project: Project, policy: ChunkPolicy | null): Record
   timeline(project).forEach((s, index) => {
     if (s.durationFrames < policy.minSceneFrames || !policy.canSplit(s)) return;
     const ranges = chunkRanges(s.durationFrames, policy.chunkFrames);
+    // A transition into the scene (#119) takes its first frames: they stay in its first chunk, so the join finds
+    // them in one clip.
+    while (s.transition && ranges.length > 1 && ranges[0]![1] + 1 < s.transition.frames) ranges.splice(0, 2, [ranges[0]![0], ranges[1]![1]]);
     if (ranges.length > 1) chunks[String(index)] = ranges;
   });
   return chunks;

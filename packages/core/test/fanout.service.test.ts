@@ -172,6 +172,42 @@ describe('render fan-out in the service (fake engine)', () => {
     for (const s of [api, ...workers]) await s.settings.refresh();
   }, 120_000);
 
+  it('FAN-17 scene transitions (#119): the join re-encodes with the transitions, and has the same frames, rate and duration as one worker', async () => {
+    const scenes: Array<Record<string, unknown>> = manifest('x').scenes.map((sc) => ({ ...sc }));
+    scenes[1]!.transitionIn = { type: 'crossfade', durationFrames: 15 };
+    scenes[3]!.transitionIn = { type: 'push', direction: 'up' };
+    await api.createProject({ schemaVersion: '0.2', projectId: 'fan-tr', title: 'fan-out with transitions', output: { width: 360, height: 640, fps: 30, format: 'mp4' }, scenes });
+    const rendersDir = join(dir, 'data', 'projects', 'fan-tr', 'renders');
+    const results = [];
+    for (const fanOut of ['scenes', 'off'] as const) {
+      await workers[0]!.updateConfig({ 'render.fanOut': fanOut });
+      for (const s of [api, ...workers]) await s.settings.refresh();
+      const job = await api.startRender('fan-tr');
+      const done = await api.waitForJob(job.id, 60);
+      expect(done.status, JSON.stringify(done.error)).toBe('succeeded');
+      expect(done.result).toMatchObject({ frames: TOTAL });
+      expect((await children(job)).filter((k) => k.type === UNIT_JOB_TYPE)).toHaveLength(fanOut === 'scenes' ? 4 : 0);
+      const runId = (job.params as { runId: string }).runId;
+      const rm = JSON.parse(readFileSync(join(rendersDir, runId, 'render-manifest.json'), 'utf8'));
+      if (fanOut === 'scenes') {
+        expect(rm.join).toEqual({ method: 'filter graph, re-encoded (scene transitions)', clips: 4 });
+        expect(rm.checks).toMatchObject({ timestamps: 'pass', avDuration: 'pass' });
+      }
+      expect(rm.transitions).toEqual([
+        { sceneId: 'b', type: 'crossfade', frames: 15, easing: 'ease-in-out', direction: 'left', color: '#000000' },
+        { sceneId: 'd', type: 'push', frames: 12, easing: 'ease-in-out', direction: 'up', color: '#000000' },
+      ]);
+      const file = join(rendersDir, runId, 'final.mp4');
+      const info = await probe(resolveTools().ffprobe, file);
+      expect(info.frames).toBe(TOTAL);
+      expect(await checkTimestamps(resolveTools().ffprobe, file, TOTAL, 30)).toEqual([]);
+      results.push({ ...info, file: '', sizeBytes: 0, bitRate: 0 });
+    }
+    expect(results[0]).toEqual(results[1]);
+    await workers[0]!.updateConfig({ 'render.fanOut': 'scenes' });
+    for (const s of [api, ...workers]) await s.settings.refresh();
+  }, 120_000);
+
   it('FAN-11 previews and one-scene renders never fan out', async () => {
     await api.createProject({ ...manifest('one'), scenes: [scene('solo', 'remotion', 45)] });
     const solo = await api.waitForJob((await api.startRender('one')).id, 30);
