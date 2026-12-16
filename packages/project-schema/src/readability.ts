@@ -38,6 +38,20 @@ export function contrastRatio(a: string, b: string): number | null {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
+/** The sRGB hex the browser paints for colour `top` at `alpha` over `under` (both hex); null for anything else. */
+export function blendHex(top: string, under: string, alpha: number): string | null {
+  const rgb = (hex: string) => {
+    const m = HEX.exec(hex.trim());
+    if (!m) return null;
+    const h = m[1]!.length === 3 ? [...m[1]!].map((c) => c + c).join('') : m[1]!;
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  };
+  const a = rgb(top);
+  const b = rgb(under);
+  if (!a || !b) return null;
+  return '#' + a.map((c, i) => Math.round(alpha * c + (1 - alpha) * b[i]!).toString(16).padStart(2, '0')).join('');
+}
+
 /** The project's theme tokens when they can be resolved here (a built-in theme, plus inline tokens); else null. */
 function themeTokens(p: Project): ThemeTokens | null {
   if (typeof p.theme === 'string') return builtinTheme(p.theme)?.tokens ?? null;
@@ -45,7 +59,7 @@ function themeTokens(p: Project): ThemeTokens | null {
   return base ? mergeTokens(base, p.theme.tokens) : null;
 }
 
-type PaneProps = { panes?: Array<{ color?: string; headline?: string; body?: string }>; lowerThird?: { name?: string; title?: string; background?: string; text?: string } };
+type PaneProps = { panes?: Array<{ color?: string; headline?: string; body?: string }>; lowerThird?: { name?: string; title?: string; background?: string; text?: string }; scrim?: number; background?: string; subline?: string };
 
 export function readabilityWarnings(p: Project): ValidationWarning[] {
   const warnings: ValidationWarning[] = [];
@@ -87,6 +101,21 @@ export function readabilityWarnings(p: Project): ValidationWarning[] {
         warnings.push({ path: `scenes.${i}.props.panes.${j}.color`, message: `${where}: its colour ${pane.color} and the body text colour ${mutedText} contrast ${body.toFixed(2)}:1, under ${READABILITY.contrastNormal}:1 (WCAG 2.2 SC 1.4.3). Pick a pane colour further from ${mutedText}, or change the theme's mutedText colour` });
       }
     });
+    // title-over-media (#382): the text over the scrim, over the worst picture (white under light text, black under dark).
+    if (scene.template === 'title-over-media') {
+      const alpha = typeof props.scrim === 'number' ? props.scrim : 0.75;
+      const bg = props.background ?? tokens.colors.background;
+      const light = (relativeLuminance(text) ?? 0) > (relativeLuminance(bg) ?? 0);
+      const behind = blendHex(bg, light ? '#ffffff' : '#000000', alpha);
+      const min = props.subline ? READABILITY.contrastNormal : READABILITY.contrastLarge;
+      const r = behind ? low(text, behind, min) : null;
+      if (r !== null) {
+        warnings.push({
+          path: `scenes.${i}.props.scrim`,
+          message: `scene "${scene.id}": over a ${light ? 'white' : 'black'} part of the picture, the scrim (${alpha}) leaves ${behind} behind the text, which contrasts ${r.toFixed(2)}:1 with the text colour ${text}, under ${min}:1 (WCAG 2.2 SC 1.4.3). Raise \`scrim\` (up to 0.95)`,
+        });
+      }
+    }
     const lt = props.lowerThird;
     if (lt?.name) {
       const bg = lt.background ?? tokens.colors.surface;

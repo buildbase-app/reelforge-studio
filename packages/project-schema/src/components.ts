@@ -343,6 +343,58 @@ export const logoRevealProps = z
   })
   .strict();
 
+export const titleOverMediaProps = z
+  .object({
+    headline: z.string().min(1).max(80).meta(field('content', 'The title, as a short sentence', { maxChars: 48, example: 'A week on the north coast path' })),
+    subline: z.string().max(120).optional().meta(field('content', 'One line under the headline', { maxChars: 80, example: 'Five days on foot, from the harbour to the lighthouse' })),
+    media: mediaRef
+      .extend({ dim: z.number().min(0).max(0.9).default(0).describe('How much the background colour covers the whole picture: 0 (none, the default here: the scrim keeps the text readable) to 0.9') })
+      .meta(field('content', 'The picture or clip behind the title: the id of an image or video in the manifest\'s assets, its fit, focus and in-point')),
+    scrim: z.number().min(0.5).max(0.95).default(0.75).meta(field('style', 'How strongly the background colour covers the picture behind the text, 0.5 to 0.95; it fades out above the text. The validator warns when the text would not meet WCAG contrast over the brightest (or darkest) picture')),
+    accent: colourOverrides.accent,
+    background: colourOverrides.background,
+    logo: templateMediaProps.logo,
+  })
+  .strict();
+
+export const tickerProps = z
+  .object({
+    label: z.string().max(20).optional().meta(field('content', 'A short fixed label before the moving line, e.g. "Today" or "Schedule"', { maxChars: 12, example: 'Today' })),
+    items: z
+      .array(z.string().min(1).max(60).meta(field('content', 'One item, as a short line', { maxChars: 40, example: 'Doors open at 9:30' })))
+      .min(2)
+      .max(12)
+      .meta(field('content', '2-12 items that scroll past in order and repeat without a gap')),
+    speed: z
+      .number()
+      .min(20)
+      .max(600)
+      .default(120)
+      .meta(field('timing', 'Scroll speed in pixels per second of scene time, measured on a frame whose shorter side is 1080 px; it scales with the frame, so every size moves the same share of the frame per second. The theme speed does not change it')),
+    position: z.enum(['bottom', 'top', 'middle']).default('bottom').meta(field('layout', 'Where the band sits in the content safe area')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+
+export const outroProps = z
+  .object({
+    name: z.string().min(1).max(48).meta(field('content', 'Who is signing off: a name, a channel or a handle', { maxChars: 28, example: 'The workshop journal' })),
+    handle: z.string().max(40).optional().meta(field('content', 'A handle or a second name line, printed as written', { maxChars: 24, example: '@workshop.example' })),
+    link: z.string().max(60).optional().meta(field('content', 'A link line, printed as written and small', { maxChars: 36, example: 'example.org/journal' })),
+    mark: z
+      .object({
+        asset: slugId.describe("Id of an image in the manifest's assets (PNG, JPEG, WebP, GIF or SVG)"),
+        size: z.number().min(6).max(30).default(14).describe('Height of the logo in layout units (1 % of the shorter side)'),
+      })
+      .strict()
+      .optional()
+      .meta(field('content', 'A logo above the name, part of the card (unlike `logo`, which sits in a corner)')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+
 /** Asset references of the images a template places under the props `keys` (each `{ asset }`), then the scene's own media and logo. */
 const placedImageRefs =
   (...keys: string[]) =>
@@ -371,6 +423,9 @@ export type CtaEndCardProps = z.infer<typeof ctaEndCardProps>;
 export type FeatureCardProps = z.infer<typeof featureCardProps>;
 export type CalloutProps = z.infer<typeof calloutProps>;
 export type LogoRevealProps = z.infer<typeof logoRevealProps>;
+export type TitleOverMediaProps = z.infer<typeof titleOverMediaProps>;
+export type TickerProps = z.infer<typeof tickerProps>;
+export type OutroProps = z.infer<typeof outroProps>;
 
 export const iconRowProps = z
   .object({
@@ -746,5 +801,56 @@ export const COMPONENT_TEMPLATES = {
     themeTokens: TOKENS,
     mediaAssets: placedImageRefs('mark'),
     examples: [{ mark: { asset: 'logo' }, tagline: 'Furniture made to be repaired' }, { mark: { asset: 'logo', size: 40 } }],
+  },
+  'title-over-media': {
+    engine: 'html',
+    title: 'Title over media',
+    jobs: ['title', 'hook'],
+    tags: ['title', 'photo', 'video', 'cover', 'opener'],
+    description:
+      'A headline and an optional subline over a picture or clip (`media`, required): an accent rule draws, the headline rises in at the bottom of the content safe area, and a scrim of the background colour (`scrim`) covers the picture behind the text and fades out above it. The text shrinks to fit. 2-12 s. The example names an image asset `photo`: use the id of your own. Optional `logo`.',
+    props: titleOverMediaProps,
+    minSeconds: 2,
+    maxSeconds: 12,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      { headline: 'A week on the north coast path', subline: 'Five days on foot, from the harbour to the lighthouse', media: { asset: 'photo' } },
+      { headline: 'Planting the spring beds', media: { asset: 'photo', focus: { x: 50, y: 70 } }, scrim: 0.85 },
+    ],
+  },
+  ticker: {
+    engine: 'html',
+    title: 'Ticker',
+    jobs: ['list', 'lower-third'],
+    tags: ['ticker', 'crawl', 'news', 'schedule', 'overlay'],
+    description:
+      'A band with an optional fixed label and a line of 2-12 short items that scrolls from right to left at `speed` (pixels per second of scene time at 1080 px, scaled with the frame) and repeats without a gap. The band sits at the bottom, top or middle of the content safe area and grows taller on square and tall frames. Paint no background with `output.alpha` to overlay it on footage. 3-30 s.' + MEDIA,
+    props: tickerProps,
+    minSeconds: 3,
+    maxSeconds: 30,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      { label: 'Today', items: ['Doors open at 9:30', 'Joinery basics in the main hall at 10:00', 'Lunch from 12:30 in the yard', 'Open benches all afternoon'] },
+      { items: ['The library opens late on Thursdays', 'Bring your card to borrow tools', 'Repair cafe every first Saturday'], speed: 90, position: 'top' },
+    ],
+  },
+  outro: {
+    engine: 'html',
+    title: 'Outro',
+    jobs: ['end-card'],
+    tags: ['outro', 'sign-off', 'end screen', 'handle', 'channel'],
+    description:
+      'A quiet sign-off: an optional logo (`mark`, an image asset), the name, an optional handle and a small link line, centred under a short accent rule, each fading up in turn. No call to action: for one, use cta-end-card. 2-10 s.' + MEDIA,
+    props: outroProps,
+    minSeconds: 2,
+    maxSeconds: 10,
+    themeTokens: TOKENS,
+    mediaAssets: placedImageRefs('mark'),
+    examples: [
+      { name: 'The workshop journal', handle: '@workshop.example', link: 'example.org/journal' },
+      { name: 'Thanks for watching', handle: 'Amara Okafor', mark: { asset: 'logo', size: 12 } },
+    ],
   },
 } as const satisfies Record<string, TemplateDefinition>;

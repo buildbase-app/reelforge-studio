@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
 import { builtinIcons } from '@renderweld/core';
-import { COMPONENT_TEMPLATES, builtinTheme, frameLayout, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
+import { COMPONENT_TEMPLATES, FIT_TEXT_SCRIPT, blendHex, builtinTheme, frameLayout, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
 import { chromium } from 'playwright-core';
 import { HTML_COMPONENTS, buildDocument, htmlEngine, niceTicks, odometer, renderHtmlScene, sceneSource, type DigitColumn } from '../src/index';
 import { EXAMPLE_IMAGES, writeExampleImages } from '../../media-pipeline/test/media-fixtures';
@@ -67,6 +67,9 @@ describe('builders', () => {
       HTML_COMPONENTS['feature-card']!({ kicker: bad, title: bad, points: [bad] }, ctx),
       HTML_COMPONENTS.callout!({ title: bad, screenshot: { asset: 'pic' }, callouts: [{ x: 1, y: 1, label: bad }] }, ctx),
       HTML_COMPONENTS['logo-reveal']!({ mark: { asset: 'pic' }, tagline: bad }, ctx),
+      HTML_COMPONENTS['title-over-media']!({ headline: bad, subline: bad, media: { asset: 'pic' } }, ctx),
+      HTML_COMPONENTS.ticker!({ label: '<img src=x>', items: [bad, bad] }, ctx),
+      HTML_COMPONENTS.outro!({ name: bad, handle: bad, link: bad }, ctx),
     ];
     for (const d of doms) {
       expect(d.html).not.toMatch(/<img|<b>|<i>/);
@@ -311,6 +314,68 @@ describe('feature-card, callout, logo-reveal', () => {
   });
 });
 
+describe('title-over-media, ticker, outro', () => {
+  const wide = { ...ctx, width: 1920, height: 1080 };
+  const square = { ...ctx, width: 1080, height: 1080 };
+  const accents = (d: { html: string; css: string }) => (d.html + d.css).match(/var\(--rf-accent\)/g)?.length ?? 0;
+
+  it('title-over-media: the scrim spans the frame from below its bottom to just above the fitted text, which is at most 60 % of the safe area', () => {
+    const d = HTML_COMPONENTS['title-over-media']!({ headline: 'A title', subline: 'A line', media: { asset: 'pic' }, scrim: 0.8 }, wide);
+    const l = frameLayout(1920, 1080);
+    const tone = 'color-mix(in srgb,var(--rf-bg) 80%,transparent)';
+    // The wrapper spans the safe area's width at its bottom: the scrim reaches out to the frame's edges and 3 units under it.
+    expect(d.css).toContain(`.rfc-tm-wrap::before{content:'';position:absolute;z-index:-1;left:-${l.box.x}px;right:-${1920 - l.box.x - l.box.width}px;top:calc(var(--rf-unit)*-20);bottom:calc(-${1080 - l.box.y - l.box.height}px - var(--rf-unit)*3);`);
+    expect(d.css).toContain(`background:linear-gradient(to bottom,transparent 0,${tone} calc(var(--rf-unit)*14),${tone} 100%)`);
+    expect(d.css).toContain(`.rfc-tm{max-height:${Math.round(l.box.height * 0.6 * 100) / 100}px`);
+    // The fitted box holds only the text; the scrim is on its wrapper. The rule is the only accent.
+    expect(d.html).toMatch(/^<div class="rfc rfc-tm-host"[^>]*><div class="rfc-body"><div class="rfc-tm-wrap"><div class="rfc-tm" data-rf-fit/);
+    expect(accents(d)).toBe(1);
+    expect(HTML_COMPONENTS['title-over-media']!({ headline: 'A title', media: { asset: 'pic' } }, ctx).html).not.toContain('rfc-tm-sub');
+  });
+
+  it('ticker: a clock over the whole scene (not scaled by the theme speed), speed x seconds in frame units, enough copies to cover the band and the distance', () => {
+    const p = { label: 'Today', items: ['One', 'Two', 'Three'], speed: 216 };
+    const run = (c: typeof ctx) => /animation:rfc-tk-run ([\d.]+)s linear 0s 1 both">/.exec(HTML_COMPONENTS.ticker!(p, c).html);
+    const d = HTML_COMPONENTS.ticker!(p, { ...wide, seconds: 5 });
+    expect(run({ ...wide, seconds: 5 })?.[1]).toBe('5');
+    // 216 px/s at a 1080 px shorter side is 20 units a second: 100 units in 5 s.
+    expect(d.css).toContain('translateX(calc(var(--rf-unit)*-100))');
+    // The theme speed changes the entrances only, never the line.
+    const line = (c: typeof ctx) => HTML_COMPONENTS.ticker!(p, c).html.match(/<div class="rfc-tk-line"[\s\S]*?<\/div>/)![0];
+    expect(line({ ...wide, seconds: 5, speed: 4 })).toBe(line({ ...wide, seconds: 5 }));
+    expect(HTML_COMPONENTS.ticker!(p, { ...wide, seconds: 5, speed: 4 }).css).toContain('translateX(calc(var(--rf-unit)*-100))');
+    // The copies, at the narrowest character, cover the band width plus the distance.
+    const l = frameLayout(1920, 1080);
+    const copies = (d.html.match(/rfc-tk-item/g)?.length ?? 0) / 3;
+    const copyPx = ['One', 'Two', 'Three'].reduce((s, t) => s + (t.length * 0.15 + 2.2) * 4.4 * l.unit, 0);
+    expect(copies * copyPx).toBeGreaterThanOrEqual(l.box.width + 100 * l.unit);
+    expect(d.html).toContain('data-layout-allow-overflow');
+    // The band grows with the frame shape, and sits where `position` says.
+    expect(d.html).toContain('rfc-tk-wide');
+    expect(HTML_COMPONENTS.ticker!(p, square).html).toContain('rfc-tk-square');
+    expect(HTML_COMPONENTS.ticker!(p, ctx).html).toContain('rfc-tk-tall');
+    expect(HTML_COMPONENTS.ticker!({ ...p, position: 'top' }, ctx).css).toContain('.rfc-tk-host .rfc-body{justify-content:flex-start}');
+    expect(accents(d)).toBe(1);
+    expect(HTML_COMPONENTS.ticker!({ items: ['a', 'b'] }, ctx).html).not.toContain('rfc-tk-label');
+  });
+
+  it('outro: logo, rule, name, handle and link in that order, each in turn; no action and one accent', () => {
+    const media = { image: (id: string) => (id === 'logo' ? 'logo-url' : undefined) };
+    const d = HTML_COMPONENTS.outro!({ name: 'N', handle: 'H', link: 'L', mark: { asset: 'logo', size: 10 } }, { ...ctx, media });
+    const order = ['rfc-ou-mark', 'rfc-ou-rule', 'rfc-ou-name', 'rfc-ou-handle', 'rfc-ou-link'].map((c) => d.html.indexOf(c));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(d.html).toContain('src="logo-url"');
+    const delays = [...d.html.matchAll(/rfc-ou-in [\d.]+s \S+ ([\d.]+)s both/g)].map((m) => Number(m[1]));
+    expect(delays).toHaveLength(4);
+    expect(delays).toEqual([...delays].sort((a, b) => a - b));
+    expect(new Set(delays).size).toBe(4);
+    expect(accents(d)).toBe(1);
+    // A link is a line of text, never a button or an underline.
+    expect(d.css).not.toMatch(/text-decoration|border-bottom/);
+    expect(HTML_COMPONENTS.outro!({ name: 'N', mark: { asset: 'logo' } }, ctx).html).not.toContain('<img');
+  });
+});
+
 describe('odometer (big-number)', () => {
   it('one column per digit of the formatted value; grouping and decimal signs stay still', () => {
     const cells = odometer({ value: 48210, from: 0, decimals: 0 });
@@ -543,6 +608,108 @@ describe.skipIf(!hasBrowser)('callout: rings on the own points of the picture, n
       await b.close();
     }
   }, 90_000);
+});
+
+describe.skipIf(!hasBrowser)('ticker: seeked, the line is at speed x time, repeats without a gap and never runs out (#382)', () => {
+  it('at wide and tall frames, with the narrowest items, at the top speed over the longest scene', async () => {
+    const b = await chromium.launch({ executablePath: browser!, headless: true });
+    try {
+      for (const [width, height] of [[1920, 1080], [1080, 1920]] as const) {
+        for (const p of [{ label: 'Today', items: ['Doors open at 9:30', 'Lunch in the yard'], speed: 120 }, { items: ['il', 'i.l', 'ii'], speed: 600 }]) {
+          const seconds = 30;
+          const dom = HTML_COMPONENTS.ticker!(p, { ...ctx, seconds, width, height });
+          const output: OutputSettings = { width, height, fps: 30, format: 'mp4' };
+          const doc = buildDocument({ html: dom.html, css: dom.css, theme, output, durationSeconds: seconds });
+          const page = await b.newPage({ viewport: { width, height } });
+          await page.setContent(doc, { waitUntil: 'load' });
+          const at = (ms: number) =>
+            page.evaluate((ms) => {
+              for (const a of document.getAnimations()) {
+                a.pause();
+                a.currentTime = ms;
+              }
+              const line = document.querySelector('.rfc-tk-line')!;
+              const view = document.querySelector('.rfc-tk-view')!.getBoundingClientRect();
+              const items = [...line.querySelectorAll('.rfc-tk-item')].map((el) => el.getBoundingClientRect().left);
+              return { x: new DOMMatrix(getComputedStyle(line).transform).m41, right: line.getBoundingClientRect().right, viewRight: view.right, items };
+            }, ms);
+          const unit = frameLayout(width, height).unit;
+          const where = `${p.items[0]} at ${width}x${height}`;
+          for (const ms of [0, 1000, 7500, 29_000, 29_990]) {
+            const got = await at(ms);
+            expect(got.x, `${where} at ${ms} ms`).toBeCloseTo(-((p.speed * ms) / 1000 / 10.8) * unit, 0);
+            // The line still covers the band at every moment, to the last frame.
+            expect(got.right, `${where} at ${ms} ms`).toBeGreaterThan(got.viewRight);
+          }
+          // Item i and item i + n are always one copy apart: the line repeats without a gap.
+          const { items } = await at(0);
+          const n = p.items.length;
+          const period = items[n]! - items[0]!;
+          for (let i = 0; i + n < items.length; i++) expect(items[i + n]! - items[i]!, `${where}: item ${i}`).toBeCloseTo(period, 1);
+          await page.close();
+        }
+      }
+    } finally {
+      await b.close();
+    }
+  }, 90_000);
+});
+
+describe.skipIf(!hasBrowser)('title-over-media: the scrim keeps the text on the background colour over a white picture (#382)', () => {
+  it('at wide and tall frames the pixel behind the text is the blend the validator checks; the top of the picture stays clear', async () => {
+    const white = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="#ffffff"/></svg>').toString('base64')}`;
+    const b = await chromium.launch({ executablePath: browser!, headless: true });
+    try {
+      for (const [width, height] of [[1920, 1080], [1080, 1920]] as const) {
+        const media = { bg: { url: white, fit: 'cover' as const, dim: 0, tag: 'img' as const } };
+        const dom = HTML_COMPONENTS['title-over-media']!({ headline: 'Spring planting, by the gate', media: { asset: 'white' }, scrim: 0.75 }, { ...ctx, width, height, media });
+        const output: OutputSettings = { width, height, fps: 30, format: 'mp4' };
+        const doc = buildDocument({ html: dom.html, css: dom.css, theme, output, durationSeconds: ctx.seconds });
+        const page = await b.newPage({ viewport: { width, height } });
+        await page.setContent(doc, { waitUntil: 'load' });
+        // A one-line title with descenders keeps its full size: only text that does not fit shrinks.
+        await page.evaluate(FIT_TEXT_SCRIPT);
+        const size = await page.evaluate(() => getComputedStyle(document.querySelector('.rfc-tm')!).fontSize);
+        expect(size, `${width}x${height}`).toBe(`${Math.round(frameLayout(width, height).unit * (width > height ? 9 : 9.5) * 1000) / 1000}px`);
+        await page.evaluate(() => {
+          for (const a of document.getAnimations()) {
+            a.pause();
+            a.currentTime = 2000;
+          }
+          for (const el of document.querySelectorAll<HTMLElement>('.rfc-tm')) el.style.visibility = 'hidden';
+        });
+        const head = await page.evaluate(() => {
+          const r = document.querySelector('.rfc-tm')!.getBoundingClientRect();
+          return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+        });
+        const shot = await page.screenshot({ type: 'png' });
+        await page.close();
+        const pixel = await (async () => {
+          const p2 = await b.newPage({ viewport: { width: 4, height: 4 } });
+          const read = await p2.evaluate(async ({ data, pts }) => {
+            const img = new Image();
+            img.src = `data:image/png;base64,${data}`;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const g = c.getContext('2d')!;
+            g.drawImage(img, 0, 0);
+            return pts.map(([x, y]) => [...g.getImageData(x, y, 1, 1).data.slice(0, 3)]);
+          }, { data: shot.toString('base64'), pts: [[Math.round((head.l + head.r) / 2), Math.round((head.t + head.b) / 2)], [Math.round(width / 2), 4]] });
+          await p2.close();
+          return read;
+        })();
+        const hex = (rgb: number[]) => '#' + rgb.map((c) => c.toString(16).padStart(2, '0')).join('');
+        const want = blendHex(theme.colors.background, '#ffffff', 0.75)!;
+        const near = (got: number[], w: string) => got.every((c, i) => Math.abs(c - parseInt(w.slice(1 + i * 2, 3 + i * 2), 16)) <= 2);
+        expect(near(pixel[0]!, want), `behind the text at ${width}x${height}: ${hex(pixel[0]!)} vs ${want}`).toBe(true);
+        expect(near(pixel[1]!, '#ffffff'), `top of the picture at ${width}x${height}: ${hex(pixel[1]!)}`).toBe(true);
+      }
+    } finally {
+      await b.close();
+    }
+  }, 60_000);
 });
 
 describe.skipIf(!hasBrowser)('countdown: the number changes exactly on whole seconds of scene time (#382)', () => {
