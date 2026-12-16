@@ -3510,9 +3510,9 @@ engine.
 (#434), and a repeat-render golden-frame check (#311): repeat renders of html-engine scenes on the test machine
 differed slightly in text antialiasing, for the existing `html-title` too.
 
-### D-151 --- Charts share one data input: `data: { columns, rows }`, a column mapping per template, one number format
+### D-152 --- Charts share one data input: `data: { columns, rows }`, a column mapping per template, one number format
 
-**Status:** DECIDED (reversible), issues #382 and #437. Number assigned at merge. Builds on D-150 (motion
+**Status:** DECIDED (reversible), issues #382 and #437. Builds on D-151 (motion
 component templates).\
 **Decision:** every chart template (first three: `bar-chart`, `line-chart`, `stat-grid`) takes the same `data`
 prop: `columns` (2-8 unique names) and `rows` (1-24 arrays, one cell per column; a cell is a number, a string or
