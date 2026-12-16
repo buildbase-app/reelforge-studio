@@ -114,7 +114,8 @@ The preset of a render is, first found wins:
 ```json
 "audio": {
   "music": { "asset": "music", "volume": 0.8, "fadeInSeconds": 0.25, "fadeOutSeconds": 1,
-             "ducking": { "depthDb": 18, "attackMs": 120, "releaseMs": 400 } },
+             "ducking": { "depthDb": 18, "attackMs": 120, "releaseMs": 400 },
+             "sfxDucking": { "depthDb": 8 } },
   "voice": { "asset": "voice", "startFrame": 15 },
   "sfx": [{ "asset": "whoosh", "atFrame": 90 }],
   "gainDb": { "music": -3, "voice": 0, "sfx": -2 },
@@ -143,23 +144,31 @@ both RMS over the cue's first half second (or all of it when shorter, at least
 - the bed under it: the mix without sound effects (music and voice with their
   volumes, fades, bus gains and ducking).
 
-A cue less than `render.audio.sfxMaskingDb` (default 3 dB) over the bed gets a
-warning in `audio.qa.issues`. The render still succeeds:
+A cue less than `render.audio.sfxMaskingDb` (default 3 dB) over the bed gets an
+issue in `audio.qa.issues`. By default it is a warning and the render still
+succeeds; with `render.audio.sfxMaskingQa: fail` the render fails with the same
+message:
 
 ```json
 { "rule": "sfx.masked", "severity": "warn", "cue": 0, "asset": "whoosh", "atSeconds": 2.5,
-  "marginDb": -14.2, "suggestedVolume": 2,
-  "message": "sound effect 0 (\"whoosh\" at 2.5 s) is 14.2 dB under the music and voice under it (first 0.5 s; wanted at least 3 dB over), so it will barely be heard: raise its volume to 2 (now 0.5) and lower the music by about 8 dB (audio.music.volume or audio.gainDb.music), or raise audio.gainDb.sfx" }
+  "marginDb": -14.2, "suggestedVolume": 2, "suggestedDuckingDb": 21,
+  "message": "sound effect 0 (\"whoosh\" at 2.5 s) is 14.2 dB under the music and voice under it (first 0.5 s; wanted at least 3 dB over), so it will barely be heard: raise its volume to 2 (now 0.5) and lower the music by about 8 dB (audio.music.volume or audio.gainDb.music), or raise audio.gainDb.sfx; or duck the music under sound effects (audio.music.sfxDucking: { \"depthDb\": 21 })" }
 ```
 
-`suggestedVolume` is the cue volume that puts it 3 dB past the threshold. A cue
-volume stops at 2, so when 2 is not enough, the message also says how much to
-lower the music. `checks.sfx` is `warn` when any cue is masked, `pass`
+Two fixes are suggested; either one clears the issue:
+
+- `suggestedVolume` is the cue volume that puts it 3 dB past the threshold. A
+  cue volume stops at 2, so when 2 is not enough, the message also says how much
+  to lower the music.
+- `suggestedDuckingDb` is the depth of ducking under sound effects (see below)
+  that does the same. Ducking lowers the bed under the cue by exactly its depth,
+  so the margin grows by that much. It is left out when only a voice plays
+  under the cue (only the music ducks) or when more than 24 dB would be needed. `checks.sfx` is `warn` when any cue is masked, `pass`
 otherwise, and `skipped` when no sound effect plays over music or a voice. Each
 cue's figures are in `audio.sfxAudibility` (`cueDb`, `bedDb`, `marginDb`,
 `windowSeconds`). The check needs no model: FFmpeg's `astats` on the stems the
-mixer already has. Ducking the music under sound effects is a separate mix
-feature; this check only reports.
+mixer already has. The bed it measures is ducked as it will play, so a cue that
+ducking makes audible passes.
 
 ### Ducking
 
@@ -182,6 +191,32 @@ what you set, whatever the voice's level. Pauses shorter than attack + release
 keep the music down, so it does not pump between words. The segments are in
 the render manifest (`audio.ducking.windows`). The threshold is in dBFS of the
 voice file as uploaded; a very quiet voice file may need a lower threshold.
+
+### Ducking under sound effects
+
+`music.sfxDucking` dips the music under every sound effect, so a whoosh on a cut
+or a hit on a card is heard over a loud bed:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `depthDb` | 8 | How far the music goes down under a cue (0 to 24 dB) |
+| `attackMs` | 40 | Ramp down; it ends where the cue starts |
+| `releaseMs` | 300 | Ramp back up after the cue's file ends |
+
+`true` uses the defaults, an object tunes them, and `false` turns it off. Left
+unset, it follows the server setting `render.audio.sfxDuckingDb` (default 0,
+off), with the attack and release above. Like voice ducking, it is a volume
+curve on the music computed from the cue times and each file's length, not a
+compressor listening to the effects: the dip is exactly `depthDb`, it is down
+before the cue's first sample, and the same project always mixes the same.
+Cues closer together than attack + release share one dip. Where a cue plays
+during speech, the music goes to the deeper of the two duckings, never their
+sum. The windows are in the render manifest (`audio.sfxDucking.windows`).
+
+Ducking does not change the loudness target: normalisation runs after the mix,
+so the finished file still meets the preset (and its true-peak limit). It makes
+the cue stand out; it does not make it louder. A cue far under the bed may need
+a higher `volume` as well.
 
 ## Toggles and mute
 
@@ -230,7 +265,8 @@ when one reaches its frame limit, which would cut the audio short.
 ## In the render manifest
 
 `audio` in `render-manifest.json` has the tracks that played, `toggles`,
-`gainDb`, `ducking` (with the speech windows), `loudness` (`preset`, `target`,
+`gainDb`, `ducking` (with the speech windows), `sfxDucking` (with the cue
+windows), `loudness` (`preset`, `target`,
 `input` as measured before normalisation, `normalisation`, `gainDb`, `limiter`, `measured`
 after the final encode), `avSync`, `sfxAudibility` (each sound effect against its
 bed) and `qa` (`ok`, `mode`, `issues`). `checks` has `avSync`, `loudness` and
