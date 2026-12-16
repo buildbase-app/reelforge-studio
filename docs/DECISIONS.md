@@ -3376,7 +3376,56 @@ through 1.x". Breaking manifest changes keep their own rule: a new `schemaVersio
 *Why:* "experimental until v1.0" was out of date once v1.0.0 shipped, and integrators need to know what they can
 rely on.
 
-### D-147 --- Scene transitions: made by FFmpeg at assembly over the incoming scene's first frames; the timeline keeps its length
+### D-147 --- Music ducks under sound effects by volume automation from the cue times (off by default); a masked cue can fail a render
+
+**Status:** DECIDED (reversible), issue #930 (follow-up to #459). Number assigned at merge.\
+**Decision:** `audio.music.sfxDucking` (`true`, `false` or `{ depthDb, attackMs, releaseMs }`; defaults 8 dB,
+40 ms, 300 ms; depth 0 to 24 dB) dips the music under every sound effect, from the cue's frame for its file's
+length. It is the same kind of curve as D-116's voice ducking: an FFmpeg `volume` expression from known windows, the
+attack ending where the cue starts and windows closer than attack + release merged. With voice ducking too, the
+mixer takes the lower gain of the two at each moment (`min()`), never their sum. Left unset it follows
+`render.audio.sfxDuckingDb` (runtime, default **0 = off**). The #474 audibility check measures the bed as ducked, so
+a cue that ducking makes audible passes, and each `sfx.masked` issue now also carries `suggestedDuckingDb`, the depth
+that clears it (when music plays and it is at most 24 dB). `render.audio.sfxMaskingQa: fail` (default `warn`) turns
+masked cues into a render failure, like `render.audio.loudnessQa`. `validate_project` runs the same measurement
+before a render (where the server renders; an api instance whose workers render skips it) and reports each masked
+cue at `audio.sfx.N`, a warning or, in fail mode, an error; `render_project` does not repeat it before queueing.
+*Why:* an earshot check of six test reels found whooshes on cuts 14 dB under the bed with no level change at the
+cut (#459). #474 made that visible; this gives the mix a way to make room and lets an operator refuse such renders.
+*Off by default:* turning it on would change the mix of every existing project with music and sound effects, and a
+dip is a creative choice (a reel cut to music may want the bed untouched); the warning names the fix instead.
+*Rejected:* `sidechaincompress` keyed on the sfx bus (D-116's reasons: its depth depends on the effects' level and
+the ratio, it reacts after the transient, and it is not exact or repeatable across FFmpeg versions); one depth
+for voice and effects (speech wants 12 to 20 dB for its whole length, a hit a short shallow dip); a project-level
+`audio.ducking` with a list of trigger buses (voice ducking already lives at `audio.music.ducking`, and each trigger
+needs its own depth and timing, so one key per trigger is simpler and keeps old manifests valid).
+Proof: `packages/media-pipeline/test/audio.test.ts` (AUD-24: the envelope, sampled) and
+`packages/core/test/audio.test.ts` (AUD-25..27), also run on Debian bookworm's FFmpeg 5.1.9.
+
+### D-148 --- Caption chips and highlight boxes are ASS drawings around text measured by libass; styles live in `captionStyle`
+
+**Status:** DECIDED (agent, 2026-12-16, #397; reversible). Number assigned at merge. Extends D-107.\
+**Decision:** rounded caption boxes ("chips"), a box behind the spoken or emphasised word, entry animations, cue
+grouping (`maxWordsPerCue`, `minCueSeconds`) and a caption region are caption style tokens (`captionStyle` in a
+theme, `captions.style` in the manifest), so a theme can carry a whole caption look and `update_captions { style }`
+and `update_project` set it with the same JSON merge patch. They stay on the libass path of D-107: when a style
+needs boxes that libass cannot draw (a radius above 0, or `highlightStyle: "box"`), each line becomes its own ASS
+event at a computed `\pos`, and the boxes are ASS vector drawings (`\p1`, Bézier corners) sized from a measuring
+pass in which libass draws every line and word as an opaque box (BorderStyle 3) on a black canvas in the caption
+font; the box edges are read back from the pixels. Other styles keep libass's own layout, unchanged. Entry
+animations are `\fad`, `\move`, `\fscx`/`\fscy` and `\t` on every event of a cue; a popping event away from the
+cue's centre also moves, so boxes and text stay aligned. A region is in fractions of the output and is cut to the
+caption safe area. Every tag is in libass 0.17.1, the release image's version (Debian 12, FFmpeg 5.1).
+*Why:* the benchmark of five short-form styles (#397) needed pill chips, a box behind the key word, 1-3 word cues
+every half second and captions inside a card. Measuring with libass, not with our own font tables, matches shaping,
+kerning, fallback glyphs and variable-font weights exactly, and keeps burned captions engine-independent: one extra
+FFmpeg pass of a few small frames per render, only for those styles. *Rejected:* drawing captions in a scene engine
+(engine-dependent, and sidecar-only renders would differ from burned ones); reading glyph advances from the font
+file (no shaping or kerning, and the variable bundled fonts' bold widths need HVAR deltas); libass's opaque box with
+`\blur` for soft corners (blurred edges, not round ones); a separate caption-region field outside the style (a theme
+could not carry it).
+
+### D-149 --- Scene transitions: made by FFmpeg at assembly over the incoming scene's first frames; the timeline keeps its length
 
 **Status:** DECIDED (reversible), issue #119. Number assigned at merge. Updates D-009 ("transitions are a later
 schema version"): they are an optional, backward-compatible part of manifest v0.2.\

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_PROJECT_SECONDS } from './common';
-import { captionStyle } from './themes';
+import { captionStyleOverride } from './themes';
 import { checkGlossary, type GlossaryEntry, type GlossaryIssue } from './glossary';
 
 /**
@@ -83,8 +83,18 @@ export const captionCue = z
      * <track kind="descriptions">; never burned, not in SRT or ASS.
      */
     kind: z.enum(CUE_KINDS).optional(),
+    /**
+     * Key words (#397): indexes of words in `text` (split on spaces, from 0)
+     * drawn in the highlight style for the whole cue, e.g. a box behind them.
+     * Burned captions only; sidecars keep plain text.
+     */
+    emphasis: z.array(z.number().int().min(0).max(199)).max(50).optional(),
   })
-  .strict();
+  .strict()
+  .refine((c) => !c.emphasis || c.emphasis.every((i) => i < normalizeCaptionText(c.text).split(' ').length), {
+    message: 'emphasis indexes must point at words of the text (split on spaces, from 0)',
+    path: ['emphasis'],
+  });
 
 /** The cues of one more language (captions.tracks). */
 export const captionTrack = z
@@ -144,7 +154,7 @@ export const projectCaptions = z
       .strict()
       .optional(),
     /** Caption style on top of the theme's captionStyle tokens. */
-    style: captionStyle.partial().optional(),
+    style: captionStyleOverride.optional(),
     /** "word" highlights the word being spoken when the cue has word timings (the default then); "none" never does. */
     highlight: z.enum(['none', 'word']).optional(),
     /** Line length for the automatic line break (≤ 42). Default: 42 for landscape and square output, 32 for portrait. */
@@ -241,6 +251,10 @@ export interface CueBuildOptions {
   endSeconds?: number;
   /** A pause at least this long starts a new cue. */
   pauseSeconds?: number;
+  /** Most words in a cue (#397). Default: no limit beyond maxCharsPerCue. */
+  maxWords?: number;
+  /** Shortest time on screen (#397). Default CAPTION_RULES.minSeconds (0.833 s). */
+  minSeconds?: number;
 }
 
 const SENTENCE_END = /[.!?…]["')\]”’]*$/;
@@ -258,6 +272,8 @@ const round3 = (n: number) => Math.round(n * 1000) / 1000;
 export function buildCuesFromWords(words: readonly CaptionWord[], o: CueBuildOptions): CaptionCue[] {
   const offset = o.offsetSeconds ?? 0;
   const pause = o.pauseSeconds ?? 0.7;
+  const maxWords = o.maxWords ?? Infinity;
+  const minSeconds = o.minSeconds ?? CAPTION_RULES.minSeconds;
   const groups: CaptionWord[][] = [];
   let cur: CaptionWord[] = [];
   const len = (ws: CaptionWord[]) => ws.reduce((n, w) => n + w.text.length, 0) + Math.max(0, ws.length - 1);
@@ -266,6 +282,9 @@ export function buildCuesFromWords(words: readonly CaptionWord[], o: CueBuildOpt
     if (!w.text) continue;
     const last = cur.at(-1);
     if (last && w.start - last.end >= pause) {
+      groups.push(cur);
+      cur = [];
+    } else if (last && cur.length >= maxWords) {
       groups.push(cur);
       cur = [];
     } else if (last && (len([...cur, w]) > o.maxCharsPerCue || w.end - cur[0]!.start > CAPTION_RULES.maxSeconds)) {
@@ -292,8 +311,8 @@ export function buildCuesFromWords(words: readonly CaptionWord[], o: CueBuildOpt
   for (let i = 0; i + 1 < groups.length; i++) {
     const g = groups[i]!;
     const next = groups[i + 1]!;
-    const short = g.at(-1)!.end - g[0]!.start < CAPTION_RULES.minSeconds && next[0]!.start - g.at(-1)!.end < CAPTION_RULES.minSeconds;
-    if (short && len([...g, ...next]) <= o.maxCharsPerCue && next.at(-1)!.end - g[0]!.start <= CAPTION_RULES.maxSeconds) {
+    const short = g.at(-1)!.end - g[0]!.start < minSeconds && next[0]!.start - g.at(-1)!.end < minSeconds;
+    if (short && g.length + next.length <= maxWords && len([...g, ...next]) <= o.maxCharsPerCue && next.at(-1)!.end - g[0]!.start <= CAPTION_RULES.maxSeconds) {
       groups.splice(i, 2, [...g, ...next]);
       i--;
     }
@@ -306,8 +325,8 @@ export function buildCuesFromWords(words: readonly CaptionWord[], o: CueBuildOpt
     const start = g[0]!.start;
     if (start >= end) return;
     const nextStart = groups[i + 1]?.[0]!.start ?? Infinity;
-    // At least 0.833 s; a gap under half a second to the next cue is closed to two frames ("chaining").
-    let stop = Math.max(g.at(-1)!.end, start + CAPTION_RULES.minSeconds, nextStart - g.at(-1)!.end < 0.5 ? nextStart - gap : 0);
+    // At least minSeconds (0.833 s by default); a gap under half a second to the next cue is closed to two frames ("chaining").
+    let stop = Math.max(g.at(-1)!.end, start + minSeconds, nextStart - g.at(-1)!.end < 0.5 ? nextStart - gap : 0);
     stop = Math.min(stop, start + CAPTION_RULES.maxSeconds, nextStart - gap, end);
     if (stop <= start) stop = Math.min(g.at(-1)!.end, end);
     if (stop <= start) return;
@@ -382,8 +401,9 @@ export function cueChars(text: string): number {
  * 0.833-7 s on screen, at least two frames between cues, in time order and
  * inside the video.
  */
-export function checkCaptions(cues: readonly CaptionCue[], o: { fps: number; maxLineChars?: number; endSeconds?: number }): CaptionQa {
+export function checkCaptions(cues: readonly CaptionCue[], o: { fps: number; maxLineChars?: number; endSeconds?: number; minSeconds?: number }): CaptionQa {
   const maxLineChars = o.maxLineChars ?? CAPTION_RULES.maxLineChars;
+  const minSeconds = o.minSeconds ?? CAPTION_RULES.minSeconds;
   const issues: CaptionIssue[] = [];
   const eps = 1e-6;
   let maxCps = 0;
@@ -397,7 +417,7 @@ export function checkCaptions(cues: readonly CaptionCue[], o: { fps: number; max
     const cps = d > 0 ? cueChars(c.text) / d : Infinity;
     maxCps = Math.max(maxCps, Number.isFinite(cps) ? cps : 0);
     if (cps > CAPTION_RULES.maxCharsPerSecond + eps) add('readingSpeed', `${cps.toFixed(1)} characters per second (max ${CAPTION_RULES.maxCharsPerSecond}); show it longer or shorten it`);
-    if (d < CAPTION_RULES.minSeconds - eps) add('minDuration', `on screen for ${d.toFixed(3)}s (min ${CAPTION_RULES.minSeconds}s)`);
+    if (d < minSeconds - eps) add('minDuration', `on screen for ${d.toFixed(3)}s (min ${minSeconds}s)`);
     if (d > CAPTION_RULES.maxSeconds + eps) add('maxDuration', `on screen for ${d.toFixed(3)}s (max ${CAPTION_RULES.maxSeconds}s)`);
     if (o.endSeconds !== undefined && c.end > o.endSeconds + eps) add('pastEnd', `ends at ${c.end}s, after the end of the video (${o.endSeconds}s); it is cut there`);
     const next = cues[i + 1];
@@ -412,7 +432,7 @@ export function checkCaptions(cues: readonly CaptionCue[], o: { fps: number; max
   return {
     ok: issues.length === 0,
     cues: cues.length,
-    rules: { ...CAPTION_RULES, maxLineChars },
+    rules: { ...CAPTION_RULES, maxLineChars, minSeconds },
     maxCps: Math.round(maxCps * 10) / 10,
     issues,
   };
@@ -441,7 +461,8 @@ export function formatSrt(cues: readonly CaptionCue[], maxLineChars: number = CA
 const vttEscape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** WebVTT, with inline word timestamps (`<00:00:01.200>`) when the cue has word timings. */
-export function formatVtt(cues: readonly CaptionCue[], o: { maxLineChars?: number; language?: string; kind?: 'descriptions' } = {}): string {
+export function formatVtt(cues: readonly CaptionCue[], o: { maxLineChars?: number; language?: string; kind?: 'descriptions'; settings?: string } = {}): string {
+  const settings = o.settings ? ` ${o.settings}` : '';
   const language = o.language && isLanguageTag(o.language) ? o.language : undefined;
   const head = `WEBVTT${o.kind ? `\nKind: ${o.kind}` : ''}${language ? `\nLanguage: ${language}` : ''}\n\n`;
   return (
@@ -466,10 +487,28 @@ export function formatVtt(cues: readonly CaptionCue[], o: { maxLineChars?: numbe
             )
             .join('\n');
         }
-        return `${formatTimestamp(c.start, '.')} --> ${formatTimestamp(c.end, '.')}\n${body}\n`;
+        return `${formatTimestamp(c.start, '.')} --> ${formatTimestamp(c.end, '.')}${settings}\n${body}\n`;
       })
       .join('\n')
   );
+}
+
+/**
+ * WebVTT cue settings for a caption position and region (#397), so players
+ * place sidecar cues where the burned ones go: `line` (the vertical place in
+ * percent, anchored at the cue's start, centre or end), `position` and `size`
+ * (the region's centre and width). Bottom with no region: none (the player's
+ * default, the bottom).
+ */
+export function vttCueSettings(position: 'top' | 'center' | 'bottom', region?: { x: number; y: number; width: number; height: number }): string | undefined {
+  const r = region ?? { x: 0, y: 0, width: 1, height: 1 };
+  if (!region && position === 'bottom') return undefined;
+  const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
+  const line = position === 'top' ? `${pct(r.y)},start` : position === 'center' ? `${pct(r.y + r.height / 2)},center` : `${pct(r.y + r.height)},end`;
+  const parts = [`line:${line}`];
+  if (region) parts.push(`position:${pct(r.x + r.width / 2)},center`, `size:${pct(r.width)}`);
+  parts.push('align:center');
+  return parts.join(' ');
 }
 
 /**

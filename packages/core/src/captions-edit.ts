@@ -4,6 +4,7 @@ import {
   CUE_KINDS,
   MAX_PROJECT_SECONDS,
   captionCue,
+  captionStylePatch,
   isLanguageTag,
   languageTag,
   resolveCaptions,
@@ -11,11 +12,13 @@ import {
   type CaptionCue,
   type CaptionMode,
   type CaptionQa,
+  type CaptionStyle,
   type Project,
   type ResolvedCaptionTrack,
 } from '@renderweld/project-schema';
 import { captionsEtag, type CaptionManifest } from './captions';
 import { ApiError, badRequest, notFound } from './errors';
+import { applyMergePatch } from './mergePatch';
 
 /**
  * Caption approval (#300, D-114): what get_captions shows, and how
@@ -38,6 +41,7 @@ export const updateCaptionsInput = z
             text: z.string().min(1).max(500).optional(),
             start: z.number().min(0).max(MAX_PROJECT_SECONDS).optional(),
             end: z.number().min(0).max(MAX_PROJECT_SECONDS).optional(),
+            emphasis: z.array(z.number().int().min(0).max(199)).max(50).optional().describe('Key words of the cue (indexes of its words, from 0), drawn in the highlight style; [] clears.'),
             delete: z.literal(true).optional(),
           })
           .strict()
@@ -47,6 +51,7 @@ export const updateCaptionsInput = z
     mode: z.enum(CAPTION_MODES).optional(),
     burnLanguage: languageTag.nullable().optional(),
     highlight: z.enum(['none', 'word']).optional(),
+    style: captionStylePatch.optional().describe('Caption style as a JSON merge patch of captions.style (docs/CAPTIONS.md#style): chips (background, backgroundOpacity, boxRadius, boxPadding), highlightStyle "box", entry and entryMs, maxWordsPerCue and minCueSeconds, region { x, y, width, height }, textTransform. null removes a field.'),
     approve: z.boolean().optional().describe('true: record that the user approved the captions as they are after this update; false: withdraw an approval.'),
   })
   .strict();
@@ -101,8 +106,8 @@ export interface CaptionLanguageView {
 }
 
 /** get_captions for a project: every language's cues and quality check, the etag and the approval state. */
-export function projectCaptionsView(project: Project, version: number, defaultMode: CaptionMode, language?: string) {
-  const r = resolveCaptions(project, { defaultMode });
+export function projectCaptionsView(project: Project, version: number, defaultMode: CaptionMode, language?: string, themeCaptionStyle?: Partial<CaptionStyle>) {
+  const r = resolveCaptions(project, { defaultMode, ...(themeCaptionStyle ? { themeCaptionStyle } : {}) });
   const etag = captionsEtag(project, r);
   const tracks = language ? r.tracks.filter((t) => sameLanguage(t.language, language)) : r.tracks;
   if (language && !tracks.length) throw notFound('caption language', language, { languages: r.tracks.map((t) => t.language) });
@@ -116,6 +121,9 @@ export function projectCaptionsView(project: Project, version: number, defaultMo
     burnLanguage: r.burnLanguage,
     highlight: r.highlight,
     maxLineChars: r.maxLineChars,
+    ...(r.maxWordsPerCue ? { maxWordsPerCue: r.maxWordsPerCue } : {}),
+    minCueSeconds: r.minCueSeconds,
+    style: project.captions.style ?? {},
     approved: approval?.etag === etag,
     approval,
     languages: tracks.map(
@@ -156,8 +164,8 @@ const byStart = (a: CaptionCue, b: CaptionCue) => a.start - b.start;
  * captions.cues), and sets mode, burn language and highlight. Each kind is
  * kept in time order.
  */
-export function applyCaptionUpdate(project: Project, input: UpdateCaptionsInput, defaultMode: CaptionMode): { captions: Record<string, unknown>; etagBefore: string; language: string | null; cues?: number } {
-  const r = resolveCaptions(project, { defaultMode });
+export function applyCaptionUpdate(project: Project, input: UpdateCaptionsInput, defaultMode: CaptionMode, themeCaptionStyle?: Partial<CaptionStyle>): { captions: Record<string, unknown>; etagBefore: string; language: string | null; cues?: number } {
+  const r = resolveCaptions(project, { defaultMode, ...(themeCaptionStyle ? { themeCaptionStyle } : {}) });
   const etagBefore = captionsEtag(project, r);
   if (unquote(input.etag) !== unquote(etagBefore)) {
     throw new ApiError('captions_conflict', 409, 'the captions changed since you read them; call get_captions again, show the user the current captions, then retry with the new etag', { etag: etagBefore });
@@ -195,8 +203,13 @@ export function applyCaptionUpdate(project: Project, input: UpdateCaptionsInput,
       }
       if (e.text !== undefined && e.text !== cue.text) {
         cue.text = e.text;
-        // Word timings belong to the old text: the highlight would be wrong.
+        // Word timings and key words belong to the old text: the highlight would be wrong.
         delete cue.words;
+        delete cue.emphasis;
+      }
+      if (e.emphasis !== undefined) {
+        if (e.emphasis.length) cue.emphasis = e.emphasis;
+        else delete cue.emphasis;
       }
       if (e.start !== undefined) cue.start = e.start;
       if (e.end !== undefined) cue.end = e.end;
@@ -219,6 +232,12 @@ export function applyCaptionUpdate(project: Project, input: UpdateCaptionsInput,
   }
   if (input.mode !== undefined) captions.mode = input.mode;
   if (input.highlight !== undefined) captions.highlight = input.highlight;
+  if (input.style !== undefined) {
+    // A merge patch (RFC 7396) of captions.style, as update_project would apply it; the manifest is validated after.
+    const style = applyMergePatch(captions.style ?? {}, input.style) as Record<string, unknown>;
+    if (Object.keys(style).length) captions.style = style;
+    else delete captions.style;
+  }
   if (input.burnLanguage === null) delete captions.burnLanguage;
   else if (input.burnLanguage !== undefined) captions.burnLanguage = input.burnLanguage;
   if (input.approve === false) delete captions.approval;

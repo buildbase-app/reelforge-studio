@@ -78,6 +78,39 @@ export function resolveDucking(d: z.infer<typeof musicDucking> | undefined): Duc
 }
 
 /**
+ * Ducking of the music under sound effects (follow-up to #459): volume
+ * automation over each cue, from its frame for as long as its file plays. The
+ * cues are known in advance, so the ramp down ends where the cue starts.
+ */
+export const sfxDuckingSettings = z
+  .object({
+    /** How far the music goes down under a sound effect, dB. */
+    depthDb: z.number().min(0).max(24).optional(),
+    /** Ramp down, ms; it ends where the cue starts. */
+    attackMs: z.number().int().min(5).max(1000).optional(),
+    /** Ramp back up after the cue ends, ms. */
+    releaseMs: z.number().int().min(20).max(3000).optional(),
+  })
+  .strict();
+
+export const SFX_DUCKING_DEFAULTS = { depthDb: 8, attackMs: 40, releaseMs: 300 } as const;
+export type SfxDuckingSettings = { depthDb: number; attackMs: number; releaseMs: number };
+
+/** `music.sfxDucking`: true (defaults), false, or tuned settings; unset: the server's render.audio.sfxDuckingDb. */
+export const musicSfxDucking = z.union([z.boolean(), sfxDuckingSettings]);
+
+/**
+ * The ducking under sound effects a music track asks for, with defaults filled
+ * in; null when off. Unset uses `serverDepthDb` (render.audio.sfxDuckingDb, 0 = off).
+ */
+export function resolveSfxDucking(d: z.infer<typeof musicSfxDucking> | undefined, serverDepthDb = 0): SfxDuckingSettings | null {
+  if (d === undefined) return serverDepthDb > 0 ? { ...SFX_DUCKING_DEFAULTS, depthDb: serverDepthDb } : null;
+  if (!d) return null;
+  const s: SfxDuckingSettings = { ...SFX_DUCKING_DEFAULTS, ...(d === true ? {} : Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))) };
+  return s.depthDb > 0 ? s : null;
+}
+
+/**
  * render_project's `audio` option: overrides the manifest for one render.
  * `mute` silences everything; `voice` / `music` / `sfx` switch a bus on or off.
  */

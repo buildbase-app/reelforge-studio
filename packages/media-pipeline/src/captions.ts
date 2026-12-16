@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { basename, dirname, resolve } from 'node:path';
+import { readFile, rm } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
 import { H264_ARGS, PipelineError, run } from './ffmpeg';
 
 export interface BurnOptions {
@@ -43,4 +44,25 @@ export async function burnSubtitles(o: BurnOptions): Promise<{ args: string[] }>
   const args = ['-hide_banner', '-v', 'error', '-y', '-i', resolve(o.input), '-map', '0:v:0', '-map', '0:a?', '-vf', `ass=${name}${o.fontsDir ? `:fontsdir=${o.fontsDir}` : ''}${o.alpha ? ':alpha=1' : ''}`, ...(o.video ?? H264_ARGS), '-c:a', 'copy', resolve(o.out)];
   await run(o.ffmpeg, args, 'captions:burn', { signal: o.signal, cwd: dirname(resolve(o.assFile)) });
   return { args };
+}
+
+/**
+ * Render an ASS file onto a black canvas and return the frames as 8-bit grey
+ * pixels (frame after frame, row after row): frame f is the subtitle state at
+ * f seconds. Used to measure caption boxes with libass itself (#397). Runs in
+ * the ASS file's directory like burnSubtitles.
+ */
+export async function renderAssFrames(o: { ffmpeg: string; assFile: string; width: number; height: number; frames: number; fontsDir?: string; signal?: AbortSignal }): Promise<Buffer> {
+  if (!hasLibass(o.ffmpeg)) throw new PipelineError('captions:measure', `${o.ffmpeg} has no libass "ass" filter`);
+  const name = basename(o.assFile);
+  if (!/^[\w.-]+$/.test(name)) throw new PipelineError('captions:measure', `unsafe subtitle file name "${name}"`);
+  if (o.fontsDir !== undefined && !/^[\w-]+$/.test(o.fontsDir)) throw new PipelineError('captions:measure', `unsafe fonts folder name "${o.fontsDir}"`);
+  const cwd = dirname(resolve(o.assFile));
+  const out = `${name}.gray`;
+  const args = ['-hide_banner', '-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=black:s=${o.width}x${o.height}:r=1:d=${o.frames}`, '-vf', `ass=${name}${o.fontsDir ? `:fontsdir=${o.fontsDir}` : ''}`, '-frames:v', String(o.frames), '-f', 'rawvideo', '-pix_fmt', 'gray', out];
+  await run(o.ffmpeg, args, 'captions:measure', { signal: o.signal, cwd });
+  const px = await readFile(join(cwd, out));
+  await rm(join(cwd, out), { force: true });
+  if (px.length !== o.width * o.height * o.frames) throw new PipelineError('captions:measure', `expected ${o.frames} frames of ${o.width}x${o.height}, got ${px.length} bytes`);
+  return px;
 }

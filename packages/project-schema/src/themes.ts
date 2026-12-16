@@ -43,6 +43,32 @@ export function captionColor<T extends string | null | undefined>(c: T): T | nul
   return c === 'none' ? null : c;
 }
 
+/** Caption entry animations (#397): how each cue (and each highlighted word's box) appears. */
+export const CAPTION_ENTRIES = ['none', 'pop', 'fade', 'slide-up'] as const;
+export type CaptionEntry = (typeof CAPTION_ENTRIES)[number];
+
+/**
+ * A rectangle captions are laid out in (#397), in fractions of the output
+ * width and height, so the same region works at any size (copy a layout
+ * pane's rectangle to put captions inside it). It is clamped to the caption
+ * safe area at render time; `position` then aligns the captions inside it.
+ */
+const captionRegionFields = z
+  .object({
+    x: z.number().min(0).max(0.95),
+    y: z.number().min(0).max(0.95),
+    width: z.number().min(0.05).max(1),
+    height: z.number().min(0.05).max(1),
+  })
+  .strict();
+export const captionRegion = captionRegionFields
+  .refine((r) => r.x + r.width <= 1 + 1e-9, { message: 'x + width must be at most 1 (the region must lie inside the frame)', path: ['width'] })
+  .refine((r) => r.y + r.height <= 1 + 1e-9, { message: 'y + height must be at most 1 (the region must lie inside the frame)', path: ['height'] });
+export type CaptionRegion = z.infer<typeof captionRegion>;
+
+/** Padding inside a caption box, in em (font sizes): one number for every side, or x (left and right) and y (top and bottom). */
+export const captionBoxPadding = z.union([z.number().min(0).max(1), z.object({ x: z.number().min(0).max(1).optional(), y: z.number().min(0).max(1).optional() }).strict()]);
+
 export const captionStyle = z
   .object({
     /** Inside the safe area: bottom (default), top or centre (docs/CAPTIONS.md#style). */
@@ -60,10 +86,50 @@ export const captionStyle = z
     weight: z.number().int().min(100).max(900).optional(),
     /** Outline colour when there is no box. Default: #000000; null or "none" for none. */
     outline: captionColorOrNone.optional(),
-    /** Colour of the word being spoken (word highlight). Default: the theme's accent. */
+    /** Colour of the word being spoken (word highlight) and of emphasised words: the text colour ("color" style) or the box fill ("box" style). Default: the theme's accent. */
     highlightColor: hexColor.optional(),
+    /** Corner radius of the box behind each line, in em; 0 (default) is square, about 0.5 or more is a pill (clamped to half the box height). Needs a background. */
+    boxRadius: z.number().min(0).max(2).optional(),
+    /** Padding inside the box, in em: a number for every side, or { x, y }. Default 0.22 on every side. */
+    boxPadding: captionBoxPadding.optional(),
+    /** How the spoken word and emphasised words stand out: "color" (default) recolours the text; "box" draws a box in highlightColor behind the word. */
+    highlightStyle: z.enum(['color', 'box']).optional(),
+    /** Text colour of a word on its highlight box ("box" style). Default: the caption colour. */
+    highlightTextColor: hexColor.optional(),
+    /** Burned text in capitals ("uppercase"); sidecars keep the original text. Default "none". */
+    textTransform: z.enum(['none', 'uppercase']).optional(),
+    /** How each cue appears: none (default), pop (scales up), fade, slide-up. A highlight box appears the same way for each word. */
+    entry: z.enum(CAPTION_ENTRIES).optional(),
+    /** Length of the entry animation in milliseconds. Default 120. */
+    entryMs: z.number().int().min(0).max(1000).optional(),
+    /** Most words per cue when cues are built from word timings or scene text (1 = one word at a time). Manual cues are kept as written. */
+    maxWordsPerCue: z.number().int().min(1).max(12).optional(),
+    /** Shortest time a built cue stays on screen, in seconds (default 0.833, the Netflix minimum); the minimum-duration quality rule uses it too. Lower it for fast 1-3 word cues. */
+    minCueSeconds: z.number().min(0.1).max(7).optional(),
+    /** A rectangle (fractions of the output width and height) to lay captions out in, e.g. inside a layout pane; clamped to the safe area. */
+    region: captionRegion.optional(),
   })
   .strict();
+export type CaptionStyle = z.infer<typeof captionStyle>;
+
+/** A JSON merge patch of a caption style (update_captions `style`): null removes a field, so the theme's value applies again; `region` merges field by field. */
+export type CaptionStylePatch = { [K in keyof CaptionStyle]?: (K extends 'region' ? Partial<CaptionRegion> : CaptionStyle[K]) | null };
+
+const innerType = (t: z.ZodType): z.ZodType => (t instanceof z.ZodOptional || t instanceof z.ZodDefault ? innerType(t.unwrap() as z.ZodType) : t);
+
+/**
+ * Caption style fields without defaults, for `captions.style` and theme
+ * token patches: only the fields given are set, so the rest comes from the
+ * theme. (`captionStyle.partial()` would fill position, colour, background
+ * and fontScale with their defaults in Zod 4, overriding the theme.)
+ */
+export const captionStyleOverride = z
+  .object(Object.fromEntries(Object.entries(captionStyle.shape).map(([k, f]) => [k, innerType(f as z.ZodType).optional()])))
+  .strict() as unknown as z.ZodType<Partial<CaptionStyle>>;
+
+export const captionStylePatch = z
+  .object(Object.fromEntries(Object.entries(captionStyle.shape).map(([k, f]) => [k, (k === 'region' ? captionRegionFields.partial() : innerType(f as z.ZodType)).nullable().optional()])))
+  .strict() as unknown as z.ZodType<CaptionStylePatch>;
 
 export const themeTokens = z
   .object({
@@ -92,7 +158,7 @@ export const themeTokensPatch = z
     radius: z.number().min(0).max(2).optional(),
     spacing: z.number().min(0.5).max(2).optional(),
     motionSpeed: z.number().min(0.25).max(4).optional(),
-    captionStyle: captionStyle.partial().optional(),
+    captionStyle: captionStyleOverride.optional(),
   })
   .strict();
 

@@ -630,10 +630,11 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     }
     await ffmpegSpan('ffmpeg decode check', () => assertDecodable(tools.ffmpeg, finalTmp));
   }
-  // Audio after the final encode: A/V sync (always a failure) and loudness against the preset (render.audio.loudnessQa).
+  // Audio after the final encode: A/V sync (always a failure), loudness against the preset (render.audio.loudnessQa)
+  // and masked sound effects (render.audio.sfxMaskingQa).
   // Formats without audio (GIF, PNG sequence) and muted renders without a track skip both; audio-only files have no
   // video to be in sync with, so only their loudness is checked.
-  const audioQa = await ffmpegSpan('ffmpeg audio check', () => verifyAudio(tools, outputTmp, fpsValue(output.fps), audio.manifest, audioPlan.qa, signal, { sync: !audioOnly }));
+  const audioQa = await ffmpegSpan('ffmpeg audio check', () => verifyAudio(tools, outputTmp, fpsValue(output.fps), audio.manifest, audioPlan.qa, signal, { sync: !audioOnly, sfxQa: audioPlan.sfxQa }));
   problems.push(...audioQa.syncProblems, ...audioQa.failures);
   if (problems.length) throw new PipelineError('validate:output', problems.join('; '));
   for (const issue of audioQa.manifest.qa?.issues ?? []) log(`audio qa (${issue.severity}): ${issue.message}`);

@@ -27,7 +27,7 @@ import {
 } from './templates';
 import { themeId, themeTokensPatch } from './themes';
 import { MAX_CAPTION_LANGUAGES, captionWord, isLanguageTag, projectCaptions, sameLanguage, type CaptionCue } from './captions';
-import { audioBusGains, audioToggles, loudnessPreset, musicDucking } from './audio';
+import { audioBusGains, audioToggles, loudnessPreset, musicDucking, musicSfxDucking } from './audio';
 import { assetRefsInMarkup } from './assetRefs';
 import { transitionIn, transitionIssues } from './transitions';
 
@@ -161,6 +161,8 @@ export const musicTrack = z
     volume: z.number().min(0).max(1).default(0.8),
     /** Lower the music under the voice: true (defaults), false, or { depthDb, attackMs, releaseMs, thresholdDb }. */
     ducking: musicDucking.default(false),
+    /** Lower the music under sound effects: true (defaults), false, or { depthDb, attackMs, releaseMs }; unset: the server's render.audio.sfxDuckingDb. */
+    sfxDucking: musicSfxDucking.optional(),
     /** Fade-in at the start of the video, seconds (unset: 0.25). */
     fadeInSeconds: z.number().min(0).max(10).optional(),
     fadeOutSeconds: z.number().min(0).max(10).default(1),
