@@ -211,6 +211,13 @@ describe('REST v1', () => {
     expect((await req('PUT', '/v1/themes/default', { body: { name: 'x', tokens } })).status).toBe(409);
     expect((await req('PUT', '/v1/projects/sample-reel/theme', { body: { theme: 'acme' } })).status).toBe(200);
     expect((await req('POST', '/v1/themes', { body: { id: 'bad', name: 'Bad', tokens: { colors: {} } } })).status).toBe(422);
+    // Motion tokens (#311): set and read back through the theme API, validated with a path.
+    const motion = { ease: 'out-expo', exitEase: [0.42, 0, 1, 1], spring: { dampingRatio: 0.8, frequency: 2 } };
+    expect((await req('PUT', '/v1/themes/acme', { body: { name: 'Acme 3', tokens: { ...tokens, motion } } })).status).toBe(200);
+    expect(((await (await req('GET', '/v1/themes/acme')).json()) as any).tokens.motion).toEqual(motion);
+    const bad = await req('POST', '/v1/themes', { body: { id: 'bad', name: 'Bad', tokens: { ...tokens, motion: { ease: [2, 0, 1, 1] } } } });
+    expect(bad.status).toBe(422);
+    expect(JSON.stringify(await bad.json())).toContain('tokens.motion.ease');
   });
 
   it('uploads assets (multipart) and refuses unsafe URLs', async () => {

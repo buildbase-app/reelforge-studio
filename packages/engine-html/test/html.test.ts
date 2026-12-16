@@ -103,6 +103,20 @@ describe.skipIf(!hasBrowser)('renderHtmlScene (needs RENDERWELD_CHROMIUM_PATH)',
     expect(checkExpectation(await probe(tools.ffprobe, out), { width: 2560, height: 1440, fps: 30, frames: 3, audio: false })).toEqual([]);
   }, 120_000);
 
+  it('html-title eases its entrances with the theme motion.ease (#311); without it, its own curves', async () => {
+    const scene: RenderScene = { id: 'ease', engine: 'html', template: 'html-title', durationFrames: 12, props: { headline: 'Motion' } };
+    const own = join(dir, 'ease-own.mp4');
+    const late = join(dir, 'ease-late.mp4');
+    await renderHtmlScene({ scene, output, theme, out: own, ffmpeg: tools.ffmpeg });
+    // cubic-bezier(1,0,1,0) stays near the start until the very end of each animation.
+    await renderHtmlScene({ scene, output, theme: { ...theme, motion: { ease: [1, 0, 1, 0] } }, out: late, ffmpeg: tools.ffmpeg });
+    // 0.3 s in: the template's out-expo curve shows the headline almost fully; the theme curve barely starts it.
+    const a = await frameStats(tools.ffmpeg, own, 9);
+    const b = await frameStats(tools.ffmpeg, late, 9);
+    expect(a.yMax).toBeGreaterThan(200);
+    expect(a.yMax - b.yMax).toBeGreaterThan(50);
+  }, 120_000);
+
   it('seeks CSS animations deterministically (frame N shows the animation at N/fps)', async () => {
     // A white box whose opacity goes 0 -> 1 linearly over 1 s on a black page.
     const scene: RenderScene = {

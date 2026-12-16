@@ -3459,3 +3459,35 @@ pixel: about 2 s per 1080x1920 frame); re-encoding only the transition segments 
 rest (needs a key frame where each transition ends, so a change to the units' encoding; a follow-up if joins with
 transitions become a bottleneck).
 *Not built:* theme motion presets (shared speed and easing tokens, the rest of #119).
+
+### D-150 --- Motion primitives: one closed-form motion library for every engine, and theme motion tokens
+
+**Status:** DECIDED (reversible), issue #311. Number assigned at merge. Builds the theme motion presets that D-149
+left out (the rest of #119).\
+**Decision:** `@renderweld/project-schema/motion` (`packages/project-schema/src/motion.ts`) is the motion library
+of the built-in templates and of any engine code: springs, easings (`easing.*`, `cubicBezier`, named presets),
+`interpolate`, `stagger` and the beat grid. It has no dependencies, like `layout.ts`, so the Remotion compositions
+and Motion Canvas scenes bundle it; the engines hash it into their bundle cache key. **Closed form:** every value
+is a pure function of the frame (no simulation steps, no state), so frame N is the same whether it is rendered
+alone, in a chunk or in a single pass. The spring is the exact solution of m x'' + c x' + k (x - 1) = 0 for the
+under-, critically and over-damped cases, given by `{stiffness, damping, mass}` (as in Remotion) or by
+`{dampingRatio, frequency}` (ζ, natural frequency in Hz). `interpolate` clamps by default. The frame of beat n is
+offset + n × fps × 60 / BPM, fractional; `snapToBeat` rounds to a whole frame. **Theme tokens:** speed stays
+`motionSpeed`; the new optional `motion` object holds `ease` and `exitEase` (a preset name or cubic-bezier
+`[x1, y1, x2, y2]`, x in 0..1, y in -1..2) and `spring` (`dampingRatio` 0.1-4, `frequency` 0.1-10 Hz). It is part
+of `themeTokens` and `themeTokensPatch`, so `create_theme`, `update_theme`, `POST`/`PUT /v1/themes` and inline project tokens set and
+validate it; a patch merges it field by field. DOM scenes get `--rf-ease` and `--rf-ease-exit` only when set.
+**Templates:** kinetic-title (spring, ease, exitEase), html-title and hyperframes-title (ease, exitEase, as
+`var(--rf-ease, <own curve>)`), animated-explainer (ease). A template keeps its own curve for each token that is
+not set: renders of the four templates with the built-in themes have the same decoded frames as before (md5 of the
+frames, measured against main).
+*Why:* each template had its own constants (CSS keyframe curves, a Remotion spring, Motion Canvas easings), so a
+brand could change colours and fonts but not how things move, and the same curve could not be shared across
+engines. Cubic-bezier tokens are numbers that mean the same in CSS and in code.
+*Rejected:* a `durationScale` token beside `motionSpeed` (two names for one thing); spring tokens by stiffness and
+damping (unitless to a designer, and the mass makes three numbers for two degrees of freedom); replacing the
+Remotion spring when no token is set (its numerical spring differs slightly from the exact one, so old renders would
+change); adjective tokens such as "snappy" (vague; a strict mode that rejects them is not built).
+*Not built:* the layout templates (remotion-, motion-canvas-, html-, hyperframes-layout) keep `LAYOUT_STYLE.motion`
+and do not read the tokens; html and hyperframes templates do not read `motion.spring` (CSS has no spring; a
+sampled `linear()` easing would be the way).

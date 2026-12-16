@@ -24,6 +24,7 @@
  * - content: per side, the larger of title safe and ui. Built-in templates keep
  *   all text inside it.
  */
+import { cubicBezier } from './motion';
 
 export interface Insets {
   top: number;
@@ -566,38 +567,8 @@ export const LAYOUT_STYLE = {
   },
 } as const;
 
-/** A CSS `cubic-bezier(x1, y1, x2, y2)` timing function (for engines that animate without CSS). */
-export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
-  const a = (p1: number, p2: number) => 1 - 3 * p2 + 3 * p1;
-  const b = (p1: number, p2: number) => 3 * p2 - 6 * p1;
-  const c = (p1: number) => 3 * p1;
-  const at = (t: number, p1: number, p2: number) => ((a(p1, p2) * t + b(p1, p2)) * t + c(p1)) * t;
-  const slope = (t: number, p1: number, p2: number) => 3 * a(p1, p2) * t * t + 2 * b(p1, p2) * t + c(p1);
-  return (x: number) => {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    // Newton steps, then bisection if the slope is too flat.
-    let t = x;
-    for (let i = 0; i < 8; i++) {
-      const d = at(t, x1, x2) - x;
-      if (Math.abs(d) < 1e-7) return at(t, y1, y2);
-      const s = slope(t, x1, x2);
-      if (Math.abs(s) < 1e-6) break;
-      t -= d / s;
-    }
-    let lo = 0;
-    let hi = 1;
-    t = x;
-    for (let i = 0; i < 40; i++) {
-      const v = at(t, x1, x2);
-      if (Math.abs(v - x) < 1e-7) break;
-      if (v < x) lo = t;
-      else hi = t;
-      t = (lo + hi) / 2;
-    }
-    return at(t, y1, y2);
-  };
-}
+/** A CSS `cubic-bezier(x1, y1, x2, y2)` timing function; it lives with the other motion primitives (motion.ts). */
+export { cubicBezier };
 
 /** Progress (0-1) of a CSS-style animation with fill `both` at time `t`. */
 export function animationProgress(t: number, a: { delay: number; duration: number; ease: readonly number[] }): number {

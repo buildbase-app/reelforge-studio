@@ -294,8 +294,13 @@ structured come from the brief and the user.
   seeked frame by frame, so timing is exact; write durations as CSS times
   computed from frames (frames ÷ fps). `--rf-speed` is the theme's speed
   multiplier (`motionSpeed`); multiply durations by it if you honour it.
+  `var(--rf-ease, <your curve>)` and `var(--rf-ease-exit, <your curve>)`
+  are the theme's easings when it sets them.
 - Built-in templates have their own timing; change their pace with the
-  theme's `motionSpeed`, not by stretching the scene.
+  theme's `motionSpeed`, not by stretching the scene. Rule 11's curves are
+  the theme's `motion` tokens: `ease` (entrances and moves), `exitEase` and
+  `spring` (`dampingRatio` 1 for no overshoot, `frequency` in Hz). The
+  templates that read them list `motion.*` in `list_templates`.
 - Look at the motion before the final render: `preview_scene` renders one
   scene at low resolution.
 
@@ -765,10 +770,11 @@ a render.
 ### In RenderWeld
 - A theme is the brand kit in the renderer: `create_theme` with
   `colors` (background, surface, text, mutedText, accent, accent2),
-  `fontFamily`, `headingWeight`, `motionSpeed` and caption style; apply it
-  with `set_theme`. Templates and html scenes read the same tokens
-  (`--rf-bg`, `--rf-text`, `--rf-muted`, `--rf-accent`, `--rf-font`,
-  `--rf-heading-weight`, `--rf-speed`).
+  `fontFamily`, `headingWeight`, `motionSpeed`, `motion` (ease, exitEase,
+  spring) and caption style; apply it with `set_theme`. Templates and html
+  scenes read the same tokens (`--rf-bg`, `--rf-text`, `--rf-muted`,
+  `--rf-accent`, `--rf-font`, `--rf-heading-weight`, `--rf-speed`,
+  `--rf-ease`, `--rf-ease-exit`).
 - Fonts: upload the font files as assets and name the family in the theme;
   they render offline in every engine and in burned captions.
 - Logos: upload as assets (vector SVG is stored sanitised) and place them in

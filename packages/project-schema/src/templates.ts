@@ -99,7 +99,10 @@ export type ThemeTokenName =
   | 'colors.accent2'
   | 'fontFamily'
   | 'headingWeight'
-  | 'motionSpeed';
+  | 'motionSpeed'
+  | 'motion.ease'
+  | 'motion.exitEase'
+  | 'motion.spring';
 
 export interface TemplateDefinition {
   engine: string;
@@ -145,7 +148,7 @@ export const TEMPLATES = {
     props: kineticTitleProps,
     minSeconds: 1.5,
     maxSeconds: 8,
-    themeTokens: COMMON_TOKENS,
+    themeTokens: [...COMMON_TOKENS, 'motion.ease', 'motion.exitEase', 'motion.spring'],
     mediaAssets: builtinMediaRefs,
   },
   'animated-explainer': {
@@ -155,7 +158,7 @@ export const TEMPLATES = {
     props: animatedExplainerProps,
     minSeconds: 2,
     maxSeconds: 20,
-    themeTokens: COMMON_TOKENS,
+    themeTokens: [...COMMON_TOKENS, 'motion.ease'],
     mediaAssets: builtinMediaRefs,
   },
   'html-title': {
@@ -165,7 +168,7 @@ export const TEMPLATES = {
     props: htmlTitleProps,
     minSeconds: 1,
     maxSeconds: 12,
-    themeTokens: [...COMMON_TOKENS, 'colors.surface', 'motionSpeed'],
+    themeTokens: [...COMMON_TOKENS, 'colors.surface', 'motionSpeed', 'motion.ease', 'motion.exitEase'],
     mediaAssets: builtinMediaRefs,
   },
   'remotion-layout': {
@@ -211,7 +214,7 @@ export const TEMPLATES = {
     props: hyperframesTitleProps,
     minSeconds: 1,
     maxSeconds: 12,
-    themeTokens: COMMON_TOKENS,
+    themeTokens: [...COMMON_TOKENS, 'motion.ease', 'motion.exitEase'],
     mediaAssets: builtinMediaRefs,
   },
 } as const satisfies Record<string, TemplateDefinition>;

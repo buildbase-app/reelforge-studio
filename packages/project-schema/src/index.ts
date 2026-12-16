@@ -37,6 +37,7 @@ export * from './glossary';
 export * from './audio';
 export * from './migrate';
 export * from './layout';
+export * from './motion';
 export * from './layouts';
 export * from './layout-dom';
 export * from './textqa';

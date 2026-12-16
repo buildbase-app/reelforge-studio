@@ -31,6 +31,7 @@ import {
   framesToSeconds,
   hyperframesTitleProps,
   layoutCssVars,
+  motionCssVars,
   MAX_SOURCE_BYTES,
   TEMPLATES,
   layoutSceneDom,
@@ -104,7 +105,7 @@ function escapeHtml(s: string): string {
 /** Theme and layout (#287) as CSS custom properties, the same names as the html engine. */
 function themeVars(theme: ThemeTokens, output: OutputSettings, platform?: string): string {
   const c = theme.colors;
-  return `:root{--rf-bg:${c.background};--rf-surface:${c.surface};--rf-text:${c.text};--rf-muted:${c.mutedText};--rf-accent:${c.accent};--rf-accent2:${c.accent2};--rf-font:${theme.fontFamily};--rf-heading-weight:${theme.headingWeight};${layoutCssVars(output.width, output.height, platform)}}`;
+  return `:root{--rf-bg:${c.background};--rf-surface:${c.surface};--rf-text:${c.text};--rf-muted:${c.mutedText};--rf-accent:${c.accent};--rf-accent2:${c.accent2};--rf-font:${theme.fontFamily};--rf-heading-weight:${theme.headingWeight};${motionCssVars(theme.motion)}${layoutCssVars(output.width, output.height, platform)}}`;
 }
 
 /**
@@ -130,9 +131,9 @@ export function hyperframesTitle(props: HyperframesTitleProps, output: OutputSet
   return `<style>
 #hf-wrap{${accent}${bg}position:absolute;inset:0;background:var(--rf-bg);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:${px(c.top)} ${side(c.right)} ${px(c.bottom)} ${side(c.left)};font-family:var(--rf-font)}
 #hf-wrap>*{flex-shrink:0;${measure}}
-#hf-head{flex-shrink:1;min-height:0;width:100%;color:var(--rf-text);font-size:${px(l.type.display)};font-weight:var(--rf-heading-weight);line-height:1.05;margin:0;animation:hf-in .8s cubic-bezier(.2,.8,.2,1) both, hf-out ${exitLen}s ease-in ${exitAt}s both}
-#hf-line{height:${px(1.4 * u)};width:45%;background:var(--rf-accent);border-radius:999px;margin-top:${px(3.5 * u)};transform-origin:left;animation:hf-grow .9s cubic-bezier(.3,.8,.2,1) .2s both, hf-out ${exitLen}s ease-in ${exitAt}s both}
-#hf-sub{color:var(--rf-muted);text-wrap:pretty;font-size:${px(l.type.caption)};margin:${px(4 * u)} 0 0;animation:hf-fade .6s ease-out .45s both, hf-out ${exitLen}s ease-in ${exitAt}s both}
+#hf-head{flex-shrink:1;min-height:0;width:100%;color:var(--rf-text);font-size:${px(l.type.display)};font-weight:var(--rf-heading-weight);line-height:1.05;margin:0;animation:hf-in .8s var(--rf-ease,cubic-bezier(.2,.8,.2,1)) both, hf-out ${exitLen}s var(--rf-ease-exit,ease-in) ${exitAt}s both}
+#hf-line{height:${px(1.4 * u)};width:45%;background:var(--rf-accent);border-radius:999px;margin-top:${px(3.5 * u)};transform-origin:left;animation:hf-grow .9s var(--rf-ease,cubic-bezier(.3,.8,.2,1)) .2s both, hf-out ${exitLen}s var(--rf-ease-exit,ease-in) ${exitAt}s both}
+#hf-sub{color:var(--rf-muted);text-wrap:pretty;font-size:${px(l.type.caption)};margin:${px(4 * u)} 0 0;animation:hf-fade .6s var(--rf-ease,ease-out) .45s both, hf-out ${exitLen}s var(--rf-ease-exit,ease-in) ${exitAt}s both}
 @keyframes hf-in{from{opacity:.35;transform:translateX(${px(-6 * u)})}to{opacity:1;transform:none}}
 @keyframes hf-grow{from{transform:scaleX(.15)}to{transform:scaleX(1)}}
 @keyframes hf-fade{from{opacity:0}to{opacity:1}}

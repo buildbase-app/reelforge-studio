@@ -35,10 +35,11 @@ description: Logo rules, colour tokens, type, motion and sound kept identical ac
 ## In RenderWeld
 - A theme is the brand kit in the renderer: `create_theme` with
   `colors` (background, surface, text, mutedText, accent, accent2),
-  `fontFamily`, `headingWeight`, `motionSpeed` and caption style; apply it
-  with `set_theme`. Templates and html scenes read the same tokens
-  (`--rf-bg`, `--rf-text`, `--rf-muted`, `--rf-accent`, `--rf-font`,
-  `--rf-heading-weight`, `--rf-speed`).
+  `fontFamily`, `headingWeight`, `motionSpeed`, `motion` (ease, exitEase,
+  spring) and caption style; apply it with `set_theme`. Templates and html
+  scenes read the same tokens (`--rf-bg`, `--rf-text`, `--rf-muted`,
+  `--rf-accent`, `--rf-font`, `--rf-heading-weight`, `--rf-speed`,
+  `--rf-ease`, `--rf-ease-exit`).
 - Fonts: upload the font files as assets and name the family in the theme;
   they render offline in every engine and in burned captions.
 - Logos: upload as assets (vector SVG is stored sanitised) and place them in

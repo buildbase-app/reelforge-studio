@@ -231,9 +231,10 @@ function sourceHash(): string {
     }
   };
   walk(scenesDir);
-  // The scenes import the shared layout and media modules (#287, #299); a change to them must rebuild the bundle.
+  // The scenes import the shared layout, media and motion modules (#287, #299, #311); a change to them must rebuild the bundle.
   h.update(readFileSync(createRequire(import.meta.url).resolve('@renderweld/project-schema/layout')));
   h.update(readFileSync(createRequire(import.meta.url).resolve('@renderweld/project-schema/media')));
+  h.update(readFileSync(createRequire(import.meta.url).resolve('@renderweld/project-schema/motion')));
   return h.digest('hex');
 }
 

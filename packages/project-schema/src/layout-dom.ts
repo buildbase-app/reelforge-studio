@@ -1,3 +1,4 @@
+import { motionCssVars } from './motion';
 import { clearOfLowerThird, frameLayout, layoutCssVars, layoutPanes, lowerThirdBox, LAYOUT_DEFAULTS, LAYOUT_STYLE, type LayoutResult, type PaneBox } from './layout';
 import { toLayoutSpec, type LayoutPane, type LayoutSceneProps } from './layouts';
 import type { ThemeTokens } from './themes';
@@ -48,7 +49,7 @@ export interface LayoutDom {
  */
 export function domThemeCss(theme: ThemeTokens, size: { width: number; height: number }, durationSeconds: number, platform?: string): string {
   const c = theme.colors;
-  return `:root{--rf-bg:${c.background};--rf-surface:${c.surface};--rf-text:${c.text};--rf-muted:${c.mutedText};--rf-accent:${c.accent};--rf-accent2:${c.accent2};--rf-font:${theme.fontFamily};--rf-heading-weight:${theme.headingWeight};--rf-radius:${theme.radius};--rf-spacing:${theme.spacing};--rf-speed:${theme.motionSpeed};--rf-width:${size.width}px;--rf-height:${size.height}px;--rf-duration:${durationSeconds}s;${layoutCssVars(size.width, size.height, platform)}}`;
+  return `:root{--rf-bg:${c.background};--rf-surface:${c.surface};--rf-text:${c.text};--rf-muted:${c.mutedText};--rf-accent:${c.accent};--rf-accent2:${c.accent2};--rf-font:${theme.fontFamily};--rf-heading-weight:${theme.headingWeight};--rf-radius:${theme.radius};--rf-spacing:${theme.spacing};--rf-speed:${theme.motionSpeed};--rf-width:${size.width}px;--rf-height:${size.height}px;--rf-duration:${durationSeconds}s;${motionCssVars(theme.motion)}${layoutCssVars(size.width, size.height, platform)}}`;
 }
 
 const S = LAYOUT_STYLE;

@@ -104,14 +104,14 @@ export function htmlTitle(props: HtmlTitleProps, durationSeconds: number, media:
     '</div>';
   const css = `
 .rf-t{position:absolute;inset:0;background:var(--rf-bg);display:flex;align-items:center;padding:var(--rf-safe-top) max(var(--rf-safe-right),calc(var(--rf-unit)*9*var(--rf-spacing))) var(--rf-safe-bottom) max(var(--rf-safe-left),calc(var(--rf-unit)*9*var(--rf-spacing)));overflow:hidden}
-.rf-card{position:relative;z-index:1;width:100%;max-height:100%;display:flex;flex-direction:column;align-items:flex-start;animation:rf-exit ${exitLen}s ease-in ${exitAt}s both}
+.rf-card{position:relative;z-index:1;width:100%;max-height:100%;display:flex;flex-direction:column;align-items:flex-start;animation:rf-exit ${exitLen}s var(--rf-ease-exit,ease-in) ${exitAt}s both}
 [data-rf-direction=row] .rf-card{max-width:calc(var(--rf-unit)*150)}
 .rf-card>*{flex-shrink:0}
-.rf-kicker{display:inline-block;font-size:calc(var(--rf-unit)*4);font-weight:700;letter-spacing:.12em;color:var(--rf-bg);background:var(--rf-accent);padding:.35em .7em;border-radius:calc(var(--rf-radius)*.4em);margin-bottom:calc(var(--rf-unit)*4);animation:rf-fade calc(.5s / var(--rf-speed)) ease-out both}
+.rf-kicker{display:inline-block;font-size:calc(var(--rf-unit)*4);font-weight:700;letter-spacing:.12em;color:var(--rf-bg);background:var(--rf-accent);padding:.35em .7em;border-radius:calc(var(--rf-radius)*.4em);margin-bottom:calc(var(--rf-unit)*4);animation:rf-fade calc(.5s / var(--rf-speed)) var(--rf-ease,ease-out) both}
 .rf-card>h1{flex-shrink:1;min-height:0;width:100%;margin:0;font-size:calc(var(--rf-unit)*10.5);line-height:1.05;font-weight:var(--rf-heading-weight);letter-spacing:-.02em;color:var(--rf-text);overflow-wrap:normal}
-h1 span{display:inline-block;animation:rf-rise calc(.7s / var(--rf-speed)) cubic-bezier(.16,1,.3,1) both}
-.rf-bar{height:calc(var(--rf-unit)*1.4);background:var(--rf-accent);border-radius:999px;margin-top:calc(var(--rf-unit)*3.5);transform-origin:left center;animation:rf-bar calc(.8s / var(--rf-speed)) cubic-bezier(.3,.8,.2,1) calc(.25s / var(--rf-speed)) both;width:45%}
-p{margin:calc(var(--rf-unit)*4) 0 0;max-width:100%;text-wrap:pretty;font-size:calc(var(--rf-unit)*4.8);font-weight:500;color:var(--rf-muted);animation:rf-fade calc(.6s / var(--rf-speed)) ease-out calc(.5s / var(--rf-speed)) both}
+h1 span{display:inline-block;animation:rf-rise calc(.7s / var(--rf-speed)) var(--rf-ease,cubic-bezier(.16,1,.3,1)) both}
+.rf-bar{height:calc(var(--rf-unit)*1.4);background:var(--rf-accent);border-radius:999px;margin-top:calc(var(--rf-unit)*3.5);transform-origin:left center;animation:rf-bar calc(.8s / var(--rf-speed)) var(--rf-ease,cubic-bezier(.3,.8,.2,1)) calc(.25s / var(--rf-speed)) both;width:45%}
+p{margin:calc(var(--rf-unit)*4) 0 0;max-width:100%;text-wrap:pretty;font-size:calc(var(--rf-unit)*4.8);font-weight:500;color:var(--rf-muted);animation:rf-fade calc(.6s / var(--rf-speed)) var(--rf-ease,ease-out) calc(.5s / var(--rf-speed)) both}
 @keyframes rf-rise{from{opacity:.3;transform:translateY(.45em) scale(.94)}to{opacity:1;transform:none}}
 @keyframes rf-fade{from{opacity:0;transform:translateY(.6em)}to{opacity:1;transform:none}}
 @keyframes rf-bar{from{transform:scaleX(.15)}to{transform:scaleX(1)}}

@@ -197,7 +197,7 @@ export const TOOLS: ToolDef[] = [
     name: 'create_theme',
     title: 'Create a theme',
     description:
-      'Creates a reusable brand theme. tokens needs colors {background, surface, text, mutedText, accent, accent2} as #rrggbb and fontFamily (a CSS font-family list); optional headingWeight (100-900), radius, spacing, motionSpeed (0.25-4), captionStyle. Apply it with set_theme.',
+      'Creates a reusable brand theme. tokens needs colors {background, surface, text, mutedText, accent, accent2} as #rrggbb and fontFamily (a CSS font-family list); optional headingWeight (100-900), radius, spacing, motionSpeed (0.25-4), captionStyle, motion {ease, exitEase: a preset such as "out-expo" or cubic-bezier [x1, y1, x2, y2]; spring {dampingRatio, frequency}}. Apply it with set_theme.',
     scope: 'write',
     input: {
       id: z.string().describe('Lowercase id, e.g. "acme".'),

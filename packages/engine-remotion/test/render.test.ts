@@ -81,6 +81,19 @@ describe.skipIf(!hasBrowser)('renderRemotionScene (needs RENDERWELD_CHROMIUM_PAT
     expect((err as Error).message).toMatch(/not inside the scene's 60 frames/);
   }, 240_000);
 
+  it('the theme spring (#311) springs the words in; without motion tokens the template keeps its own spring', async () => {
+    const tools = resolveTools();
+    const midnight = builtinTheme('midnight')!.tokens;
+    const plain = join(dir, 'spring-plain.mp4');
+    const bouncy = join(dir, 'spring-bouncy.mp4');
+    const short = { ...scene, durationFrames: 20 };
+    await renderRemotionScene({ scene: short, output, theme: midnight, out: plain, cacheDir, concurrency: 2 });
+    await renderRemotionScene({ scene: short, output, theme: { ...midnight, motion: { spring: { dampingRatio: 0.3, frequency: 3 } } }, out: bouncy, cacheDir, concurrency: 2 });
+    const psnr = await framePsnr(tools.ffmpeg, plain, bouncy);
+    expect(psnr[0]).toBeGreaterThan(45); // frame 0: both springs at rest (lossy encodes of the same picture)
+    expect(Math.min(...psnr.slice(3, 12))).toBeLessThan(30);
+  }, 240_000);
+
   it('ENG-REM-SUB a kinetic title without a subline gets no placeholder subline (#320)', async () => {
     // Remotion merges a composition's defaultProps into the render's inputProps; Studio placeholder text must not.
     const serveUrl = await bundleCompositions(cacheDir);

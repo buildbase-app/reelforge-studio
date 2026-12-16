@@ -53,6 +53,20 @@ describe('resolveBrowser', () => {
 });
 
 describe.skipIf(!browserAvailable())('renderMotionCanvasScene (needs Chromium)', () => {
+  it('animated-explainer eases its entrances with the theme motion.ease (#311)', async () => {
+    const tools = resolveTools();
+    const midnight = builtinTheme('midnight')!.tokens;
+    const own = join(dir, 'mc-ease-own.mp4');
+    const late = join(dir, 'mc-ease-late.mp4');
+    await renderMotionCanvasScene({ scene, output, theme: midnight, out: own, cacheDir, ffmpeg: tools.ffmpeg });
+    await renderMotionCanvasScene({ scene, output, theme: { ...midnight, motion: { ease: [1, 0, 1, 0] } }, out: late, cacheDir, ffmpeg: tools.ffmpeg });
+    // Frame 8 of 60: the title fade (0.4 s) is well under way with ease-out cubic, barely started with the late curve.
+    const a = await frameStats(tools.ffmpeg, own, 8);
+    const b = await frameStats(tools.ffmpeg, late, 8);
+    expect(a.yAvg - b.yAvg).toBeGreaterThan(1);
+    expect(a.yMax - b.yMax).toBeGreaterThan(30);
+  }, 240_000);
+
   it('renders the exact frame count at the requested size and frame rate', async () => {
     const tools = resolveTools();
     const out = join(dir, 'mc.mp4');

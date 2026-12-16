@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./layout": "./src/layout.ts",
-    "./media": "./src/media.ts"
+    "./media": "./src/media.ts",
+    "./motion": "./src/motion.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
