@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { PipelineError, burnSubtitles, type Tools } from '@renderweld/media-pipeline';
+import { PipelineError, burnSubtitles, hasLibass, type Tools } from '@renderweld/media-pipeline';
 import {
   breakLines,
   captionColor,
@@ -12,6 +12,7 @@ import {
   formatSrt,
   formatVtt,
   fpsValue,
+  vttCueSettings,
   resolveCaptions,
   type CaptionCue,
   type CaptionMode,
@@ -20,8 +21,11 @@ import {
   type OutputSettings,
   type Project,
   type ThemeTokens,
+  type CaptionEntry,
+  type CaptionRegion,
 } from '@renderweld/project-schema';
 import { BUNDLED_FONTS, bundledFontFaces, readFontInfo } from './fonts';
+import { CHAR_EM, assText, entryTags, estimateLine, measureCaptionLines, roundedRect, type CaptionMetrics } from './caption-layout';
 import type { ResolvedAsset } from './plugins';
 
 /**
@@ -68,10 +72,24 @@ export interface CaptionRenderStyle {
   maxLineChars: number;
   /** Where the burned font comes from (#447): a project font asset, the bundled set, the system, or fontconfig's closest match for a family that is none of these. */
   fontSource?: CaptionFontSource;
+  /** Box padding in pixels (#397): left and right, top and bottom. */
+  padX: number;
+  padY: number;
+  /** Corner radius of the line boxes and highlight boxes in pixels; 0 is square. */
+  radiusPx: number;
+  highlightStyle: 'color' | 'box';
+  /** Text colour of a word on its highlight box. */
+  highlightTextColor: string;
+  uppercase: boolean;
+  entry: CaptionEntry;
+  entryMs: number;
+  /** captions.style.region as given, or null. */
+  region: CaptionRegion | null;
+  /** Where captions are laid out, in pixels: the region clamped to the safe area, or the safe area. */
+  area: { left: number; top: number; right: number; bottom: number };
+  /** The region reached outside the safe area and was cut to it (or lay wholly outside it: then the safe area is used). */
+  regionClamped: boolean;
 }
-
-/** Average advance of a character in em, for the "does a full line fit" estimate (bold sans fonts are about 0.5-0.55). */
-const CHAR_EM = 0.55;
 
 /** The first family of a CSS font-family list, unquoted (libass takes one name and asks fontconfig for the closest match). */
 export function firstFontFamily(list: string): string {
@@ -164,13 +182,34 @@ export async function captionFont(list: string, assets: ReadonlyMap<string, Reso
   return { ...choice, files: [] };
 }
 
+/** Default box padding, in em. */
+const BOX_PAD_EM = 0.22;
+
+/**
+ * Where captions go (#397): the region (fractions of the output) cut to the
+ * caption safe area, or the safe area. A region wholly outside the safe area
+ * (or thinner than a tenth of it) falls back to the safe area.
+ */
+export function captionArea(output: Pick<OutputSettings, 'width' | 'height'>, safeArea: SafeArea, region: CaptionRegion | null | undefined): { area: CaptionRenderStyle['area']; clamped: boolean } {
+  const safe = { left: safeArea.left, top: safeArea.top, right: output.width - safeArea.right, bottom: output.height - safeArea.bottom };
+  if (!region) return { area: safe, clamped: false };
+  const r = { left: region.x * output.width, top: region.y * output.height, right: (region.x + region.width) * output.width, bottom: (region.y + region.height) * output.height };
+  const cut = { left: Math.max(r.left, safe.left), top: Math.max(r.top, safe.top), right: Math.min(r.right, safe.right), bottom: Math.min(r.bottom, safe.bottom) };
+  const round = (a: typeof r) => ({ left: Math.round(a.left), top: Math.round(a.top), right: Math.round(a.right), bottom: Math.round(a.bottom) });
+  if (cut.right - cut.left < (safe.right - safe.left) / 10 || cut.bottom - cut.top < (safe.bottom - safe.top) / 10) return { area: safe, clamped: true };
+  const clamped = cut.left > r.left + 0.5 || cut.top > r.top + 0.5 || cut.right < r.right - 0.5 || cut.bottom < r.bottom - 0.5;
+  return { area: round(cut), clamped };
+}
+
 export function captionRenderStyle(project: Project, theme: ThemeTokens, output: OutputSettings, maxLineChars: number): CaptionRenderStyle {
-  const s = { ...theme.captionStyle, ...Object.fromEntries(Object.entries(project.captions.style ?? {}).filter(([, v]) => v !== undefined)) };
+  const s = { ...theme.captionStyle, ...Object.fromEntries(Object.entries(project.captions.style ?? {}).filter(([, v]) => v !== undefined)) } as ThemeTokens['captionStyle'];
   const safeArea = captionSafeArea(output.width, output.height);
+  const { area, clamped } = captionArea(output, safeArea, s.region);
   const background = captionColor(s.background);
+  const padEm = typeof s.boxPadding === 'number' ? { x: s.boxPadding, y: s.boxPadding } : { x: s.boxPadding?.x ?? BOX_PAD_EM, y: s.boxPadding?.y ?? BOX_PAD_EM };
   const wanted = s.fontScale * Math.min(output.width, output.height);
-  const pad = background ? wanted * 0.22 : 0;
-  const safeWidth = output.width - safeArea.left - safeArea.right - 2 * pad;
+  const pad = background ? wanted * padEm.x : 0;
+  const safeWidth = area.right - area.left - 2 * pad;
   const fontPx = Math.max(8, Math.round(Math.min(wanted, safeWidth / (maxLineChars * CHAR_EM))));
   return {
     fontName: firstFontFamily(s.fontFamily ?? theme.fontFamily),
@@ -184,7 +223,40 @@ export function captionRenderStyle(project: Project, theme: ThemeTokens, output:
     position: s.position,
     safeArea,
     maxLineChars,
+    padX: Math.round(fontPx * padEm.x),
+    padY: Math.round(fontPx * padEm.y),
+    radiusPx: Math.round(fontPx * (s.boxRadius ?? 0)),
+    highlightStyle: s.highlightStyle ?? 'color',
+    highlightTextColor: s.highlightTextColor ?? s.color,
+    uppercase: s.textTransform === 'uppercase',
+    entry: s.entry ?? 'none',
+    entryMs: s.entryMs ?? 120,
+    region: s.region ?? null,
+    area,
+    regionClamped: clamped,
   };
+}
+
+/**
+ * Whether the ASS needs our own layout (#397): rounded line boxes ("chips")
+ * and highlight boxes are vector drawings placed around measured text. Other
+ * styles keep libass's own layout (one event per cue, BorderStyle 3 box).
+ */
+export function usesCaptionLayout(st: Pick<CaptionRenderStyle, 'background' | 'radiusPx' | 'highlightStyle'>): boolean {
+  return (st.background !== null && st.radiusPx > 0) || st.highlightStyle === 'box';
+}
+
+/** A cue's lines as burned: our line break, then capitals when textTransform is "uppercase". */
+export function displayLines(c: CaptionCue, st: Pick<CaptionRenderStyle, 'maxLineChars' | 'uppercase'>, language?: string | null): string[] {
+  const lines = breakLines(c.text, st.maxLineChars);
+  if (!st.uppercase) return lines;
+  return lines.map((l) => {
+    try {
+      return l.toLocaleUpperCase(language ?? undefined);
+    } catch {
+      return l.toUpperCase();
+    }
+  });
 }
 
 /** "#rrggbb" + opacity -> ASS "&HAABBGGRR" (AA = transparency). */
@@ -193,6 +265,12 @@ export function assColor(hex: string, opacity = 1): string {
   const a = Math.round((1 - opacity) * 255);
   const to = (n: number) => n.toString(16).toUpperCase().padStart(2, '0');
   return `&H${to(a)}${h.slice(4, 6).toUpperCase()}${h.slice(2, 4).toUpperCase()}${h.slice(0, 2).toUpperCase()}`;
+}
+
+/** "#rrggbb" -> "&HBBGGRR&", the form of the \\1c override tag. */
+export function assRgb(hex: string): string {
+  const h = hex.replace('#', '').toUpperCase();
+  return `&H${h.slice(4, 6)}${h.slice(2, 4)}${h.slice(0, 2)}&`;
 }
 
 /** Seconds -> ASS "h:mm:ss.cc". */
@@ -204,58 +282,166 @@ export function assTime(seconds: number): string {
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`;
 }
 
-/** Text for an ASS event: braces would start override blocks and a backslash an escape, so neither reaches libass as such. */
-function assText(s: string): string {
-  return s.replace(/\\/g, '\\⁠').replace(/\{/g, '(').replace(/\}/g, ')');
-}
-
 /**
- * An ASS script for the cues: one style from the theme tokens (PlayRes = the
- * output size, so every number is a pixel), lines broken by our line breaker
- * (WrapStyle 0 only as a safety net). With word timings and
- * `highlight: "word"`, a second layer draws only the word being spoken, in
- * the highlight colour and with the same layout (the other words are fully
- * transparent), so the box under the cue stays one piece.
+ * An ASS script for the cues (PlayRes = the output size, so every number is
+ * a pixel), lines broken by our line breaker (WrapStyle 0 only as a safety
+ * net). Two layouts:
+ *
+ * - libass layout (square box, outline, or no box): one event per cue in the
+ *   area (the safe area, or captions.style.region cut to it). With word
+ *   timings and `highlight: "word"`, a second layer draws only the word being
+ *   spoken in the highlight colour with the same layout (the other words are
+ *   fully transparent), so the box under the cue stays one piece.
+ * - our layout (#397; rounded boxes or `highlightStyle: "box"`): one event
+ *   per line at a computed `\pos`, a rounded box per line drawn as a vector
+ *   shape (`\p1`) behind it, and a box behind the spoken word (one event per
+ *   word time span) and behind emphasised words. Box sizes come from
+ *   `metrics` (libass measurements, measureCaptionLines) or an estimate.
+ *
+ * `entry` adds the same animation to every event of a cue (`\fad`, `\move`,
+ * `\fscx`/`\fscy` with `\t`); a highlight box appears the same way per word.
  */
-export function toAss(cues: readonly CaptionCue[], output: Pick<OutputSettings, 'width' | 'height'>, st: CaptionRenderStyle, highlight: 'none' | 'word', language?: string | null): string {
+export function toAss(cues: readonly CaptionCue[], output: Pick<OutputSettings, 'width' | 'height'>, st: CaptionRenderStyle, highlight: 'none' | 'word', language?: string | null, metrics?: CaptionMetrics): string {
   const box = st.background !== null;
-  const pad = Math.round(st.fontPx * 0.22);
-  const outlineWidth = box ? pad : st.outline ? Math.max(1, Math.round(st.fontPx * 0.08)) : 0;
+  const layout = usesCaptionLayout(st);
+  const outlineWidth = box ? st.padY : st.outline ? Math.max(1, Math.round(st.fontPx * 0.08)) : 0;
   const edge = box ? assColor(st.background!, st.backgroundOpacity) : assColor(st.outline ?? '#000000');
+  const { area } = st;
   const alignment = st.position === 'top' ? 8 : st.position === 'center' ? 5 : 2;
-  const marginV = st.position === 'top' ? st.safeArea.top : st.position === 'bottom' ? st.safeArea.bottom : 0;
-  const styleLine = (name: string, primary: string, borderStyle: number, outline: number) =>
-    [name, st.fontName.replace(/,/g, ' '), st.fontPx, primary, primary, edge, edge, st.bold ? -1 : 0, 0, 0, 0, 100, 100, 0, 0, borderStyle, outline, 0, alignment, st.safeArea.left, st.safeArea.right, marginV, 1].join(',');
+  // libass layout margins: the region's insets, or the safe area's (unchanged from before regions).
+  const inset = st.region ? { left: area.left, right: output.width - area.right, top: area.top, bottom: output.height - area.bottom } : st.safeArea;
+  const marginV = st.position === 'top' ? inset.top : st.position === 'bottom' ? inset.bottom : 0;
+  const style = (name: string, primary: string, edgeColour: string, borderStyle: number, outline: number, align: number, margins: [number, number, number]) =>
+    `Style: ${[name, st.fontName.replace(/,/g, ' '), st.fontPx, primary, primary, edgeColour, edgeColour, st.bold ? -1 : 0, 0, 0, 0, 100, 100, 0, 0, borderStyle, outline, 0, align, ...margins, 1].join(',')}`;
   const events: string[] = [];
-  const event = (layer: number, style: string, start: number, end: number, text: string) => {
+  const event = (layer: number, name: string, start: number, end: number, text: string) => {
     if (assTime(end) === assTime(start)) return;
-    events.push(`Dialogue: ${layer},${assTime(start)},${assTime(end)},${style},,0,0,0,,${text}`);
+    events.push(`Dialogue: ${layer},${assTime(start)},${assTime(end)},${name},,0,0,0,,${text}`);
   };
-  let highlighted = false;
-  for (const c of cues) {
-    const lines = breakLines(c.text, st.maxLineChars);
-    event(0, 'Caption', c.start, c.end, lines.map(assText).join('\\N'));
-    const tokens = highlight === 'word' ? cueTokens(c) : null;
-    if (!tokens) continue;
-    highlighted = true;
+  const ms = st.entry === 'none' ? 0 : st.entryMs;
+  const hl = assColor(st.highlightColor);
+  const onBox = st.highlightStyle === 'box';
+  // The colour an emphasised word's text takes: on its box, highlightTextColor; else the highlight colour.
+  const emphasisText = `{\\1c${assRgb(onBox ? st.highlightTextColor : st.highlightColor)}}`;
+  const plainText = `{\\1c${assRgb(st.color)}}`;
+  /** The word time spans of a cue; with an entry animation, no span but the first starts before it ends, so overlays match the animated base. */
+  const spans = (c: CaptionCue) => {
     const words = c.words!;
-    const only = (active: number) => {
-      let k = 0;
-      const text = lines
-        .map((line) =>
-          line
-            .split(' ')
-            .map((w) => (tokens[k++]!.word === active ? `{\\1a&H00&}${assText(w)}{\\1a&HFF&}` : assText(w)))
-            .join(' ')
-        )
-        .join('\\N');
-      return `{\\1a&HFF&}${text}`;
-    };
-    words.forEach((w, i) => {
-      const end = i + 1 < words.length ? words[i + 1]!.start : c.end;
-      event(1, 'Word', Math.max(w.start, c.start), Math.min(end, c.end), only(i));
+    const starts = words.map((w, i) => {
+      const s = Math.max(w.start, c.start);
+      return i > 0 && ms ? Math.max(s, c.start + ms / 1000) : s;
+    });
+    return words.map((_, i) => ({ start: starts[i]!, end: Math.min(i + 1 < words.length ? starts[i + 1]! : c.end, c.end), first: i === 0 }));
+  };
+  let overlay = false;
+  let boxes = false;
+
+  for (const c of cues) {
+    const lines = displayLines(c, st, language);
+    const tokens = highlight === 'word' ? cueTokens(c) : null;
+    const emphasis = new Set(c.emphasis ?? []);
+    const lineTokens: number[][] = [];
+    let k = 0;
+    for (const l of lines) lineTokens.push(l.split(' ').map(() => k++));
+    const word = (i: number, t: string) => (emphasis.has(i) ? `${emphasisText}${assText(t)}${plainText}` : assText(t));
+    /** Line text with only the tokens of word `active` visible (others transparent, same layout); the event starts with \\1a&HFF&. */
+    const only = (line: number, active: number) =>
+      lines[line]!
+        .split(' ')
+        .map((t, j) => (tokens![lineTokens[line]![j]!]!.word === active ? `{\\1a&H00&}${assText(t)}{\\1a&HFF&}` : assText(t)))
+        .join(' ');
+
+    if (!layout) {
+      // libass layout: an anchor point is needed for an animation or a centred region.
+      const usePos = ms > 0 || (st.region !== null && st.position === 'center');
+      const anchor = { x: (area.left + area.right) / 2, y: st.position === 'top' ? area.top : st.position === 'bottom' ? area.bottom : (area.top + area.bottom) / 2 };
+      /** Override tags of an event (no braces): its position and, for `animated`, the entry; box padding when x and y differ. */
+      const tags = (animated: boolean) =>
+        (usePos ? entryTags(animated ? st.entry : 'none', animated ? ms : 0, anchor, anchor, st.fontPx * 0.4) : '') + (box && st.padX !== st.padY ? `\\xbord${st.padX}\\ybord${st.padY}` : '');
+      const head = tags(true);
+      // The base text is one run: a colour change inside it would split the opaque box into overlapping pieces.
+      event(0, 'Caption', c.start, c.end, (head ? `{${head}}` : '') + lines.map(assText).join('\\N'));
+      if (emphasis.size) {
+        // Key words: an overlay with only them visible, in the highlight colour.
+        overlay = true;
+        event(1, 'Word', c.start, c.end, `{${head}\\1a&HFF&}${lines.map((l, i) => l.split(' ').map((t, j) => (emphasis.has(lineTokens[i]![j]!) ? `{\\1a&H00&}${assText(t)}{\\1a&HFF&}` : assText(t))).join(' ')).join('\\N')}`);
+      }
+      if (!tokens) continue;
+      overlay = true;
+      for (const [i, sp] of spans(c).entries()) {
+        event(1, 'Word', sp.start, sp.end, `{${tags(sp.first)}\\1a&HFF&}${lines.map((_, li) => only(li, i)).join('\\N')}`);
+      }
+      continue;
+    }
+
+    // Our layout: one event per line, boxes as drawings.
+    const m = lines.map((l) => (metrics ?? ((x: string) => estimateLine(x, st.fontPx)))(l));
+    const lineH = Math.max(...m.map((x) => x.y1 - x.y0));
+    const boxH = box ? lineH + 2 * st.padY : lineH;
+    const gap = box ? Math.round(st.fontPx * 0.08) : 0;
+    const blockH = lines.length * boxH + (lines.length - 1) * gap;
+    const top = st.position === 'top' ? area.top : st.position === 'bottom' ? area.bottom - blockH : (area.top + area.bottom - blockH) / 2;
+    const cx = (area.left + area.right) / 2;
+    const wordPadX = Math.round(st.fontPx * 0.1);
+    // The whole cue animates around the centre of its block of lines.
+    const B = { x: cx, y: top + blockH / 2 };
+    const wordH = box ? lineH + st.padY : lineH + Math.round(st.fontPx * 0.16);
+    const slide = st.fontPx * 0.4;
+    lines.forEach((line, li) => {
+      const lm = m[li]!;
+      const L = { x: cx, y: top + li * (boxH + gap) + boxH / 2 };
+      // The text's \an5 point, so that its measured box is centred on L.
+      const T = { x: L.x - (lm.x0 + lm.x1) / 2, y: L.y - (lm.y0 + lm.y1) / 2 };
+      if (box) {
+        const w = lm.x1 - lm.x0 + 2 * st.padX;
+        event(0, 'Box', c.start, c.end, `{${entryTags(st.entry, ms, L, B, slide)}\\p1}${roundedRect(w, boxH, st.radiusPx)}{\\p0}`);
+      }
+      const wordBox = (j: number) => {
+        const [a, b] = lm.words[j] ?? [lm.x0, lm.x1];
+        const w = b - a + 2 * wordPadX;
+        return { center: { x: T.x + (a + b) / 2, y: L.y }, shape: roundedRect(w, wordH, Math.min(st.radiusPx, wordH / 2)) };
+      };
+      if (onBox) {
+        line.split(' ').forEach((_, j) => {
+          if (!emphasis.has(lineTokens[li]![j]!)) return;
+          boxes = true;
+          const wb = wordBox(j);
+          event(1, 'HBox', c.start, c.end, `{${entryTags(st.entry, ms, wb.center, B, slide)}\\p1}${wb.shape}{\\p0}`);
+        });
+      }
+      event(2, 'Caption', c.start, c.end, `{${entryTags(st.entry, ms, T, B, slide)}\\q2}${line.split(' ').map((t, j) => word(lineTokens[li]![j]!, t)).join(' ')}`);
+      if (!tokens) return;
+      for (const [i, sp] of spans(c).entries()) {
+        const js = line.split(' ').map((_, j) => j).filter((j) => tokens[lineTokens[li]![j]!]!.word === i);
+        if (!js.length) continue;
+        if (onBox) {
+          boxes = true;
+          for (const j of js) {
+            const wb = wordBox(j);
+            // The first word appears with its line; later words get their own entry around their own centre.
+            const tags = sp.first ? entryTags(st.entry, ms, wb.center, B, slide) : entryTags(st.entry, ms, wb.center, wb.center, st.fontPx * 0.15);
+            event(1, 'HBox', sp.start, sp.end, `{${tags}\\p1}${wb.shape}{\\p0}`);
+          }
+          if (st.highlightTextColor === st.color) continue;
+        }
+        overlay = true;
+        event(3, 'Word', sp.start, sp.end, `{${sp.first ? entryTags(st.entry, ms, T, B, slide) : entryTags('none', 0, T, T, 0)}\\q2\\1a&HFF&}${only(li, i)}`);
+      }
     });
   }
+
+  const wordColour = assColor(onBox ? st.highlightTextColor : st.highlightColor);
+  const styles = layout
+    ? [
+        style('Caption', assColor(st.color), edge, 1, box ? 0 : outlineWidth, 5, [0, 0, 0]),
+        ...(overlay ? [style('Word', wordColour, edge, 1, 0, 5, [0, 0, 0])] : []),
+        ...(box ? [style('Box', assColor(st.background!, st.backgroundOpacity), edge, 1, 0, 5, [0, 0, 0])] : []),
+        ...(boxes ? [style('HBox', hl, hl, 1, 0, 5, [0, 0, 0])] : []),
+      ]
+    : [
+        style('Caption', assColor(st.color), edge, box ? 3 : 1, outlineWidth, alignment, [inset.left, inset.right, marginV]),
+        ...(overlay ? [style('Word', assColor(st.highlightColor), edge, 1, 0, alignment, [inset.left, inset.right, marginV])] : []),
+      ];
   return [
     '[Script Info]',
     '; Generated by RenderWeld (captions, docs/CAPTIONS.md)',
@@ -269,8 +455,7 @@ export function toAss(cues: readonly CaptionCue[], output: Pick<OutputSettings, 
     '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    `Style: ${styleLine('Caption', assColor(st.color), box ? 3 : 1, outlineWidth)}`,
-    ...(highlighted ? [`Style: ${styleLine('Word', assColor(st.highlightColor), 1, 0)}`] : []),
+    ...styles,
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
@@ -404,7 +589,7 @@ export interface CaptionPassInput {
  * Returns null when captions are off.
  */
 export async function captionPass(i: CaptionPassInput, finalFile: string): Promise<CaptionManifest | null> {
-  const r = resolveCaptions(i.project, { ...(i.modeOverride ? { mode: i.modeOverride } : {}), ...(i.defaultMode ? { defaultMode: i.defaultMode } : {}) });
+  const r = resolveCaptions(i.project, { ...(i.modeOverride ? { mode: i.modeOverride } : {}), ...(i.defaultMode ? { defaultMode: i.defaultMode } : {}), themeCaptionStyle: i.theme.captionStyle });
   if (r.mode === 'off') return null;
   const fit = (cs: readonly CaptionCue[]) =>
     (i.subset ? mapCuesToClips(cs, i.subset, fpsValue(i.output.fps)) : [...cs])
@@ -421,7 +606,7 @@ export async function captionPass(i: CaptionPassInput, finalFile: string): Promi
       cues,
       descriptions: fit(t.descriptions).map(({ words: _w, ...c }) => ({ ...c, kind: 'description' as const })),
       files: {},
-      qa: checkCaptions(cues, { fps: fpsValue(i.output.fps), maxLineChars: r.maxLineChars, endSeconds: i.durationSeconds }),
+      qa: checkCaptions(cues, { fps: fpsValue(i.output.fps), maxLineChars: r.maxLineChars, endSeconds: i.durationSeconds, minSeconds: r.minCueSeconds }),
     };
   });
   const primary = tracks[0]!;
@@ -446,13 +631,30 @@ export async function captionPass(i: CaptionPassInput, finalFile: string): Promi
   style.fontName = font.family;
   style.fontSource = font.source;
   if (font.source === 'fallback') i.log(`captions: font "${font.requested}" is not a font asset of the project, a bundled font or installed; using "${font.family}"`);
+  if (style.regionClamped) i.log(`captions: the caption region reaches outside the safe area; cut to x ${style.area.left}-${style.area.right}, y ${style.area.top}-${style.area.bottom} px`);
+  const burn = r.mode === 'burned' || r.mode === 'both' ? tracks[r.tracks.findIndex((t) => t.burned)] : undefined;
+  // libass loads the caption font from workDir/fonts (#447), for the measuring pass and the burn.
+  if (font.files.length && (burn?.cues.length || usesCaptionLayout(style))) {
+    await mkdir(join(i.workDir, 'fonts'), { recursive: true });
+    await Promise.all(font.files.map((f, n) => copyFile(f, join(i.workDir, 'fonts', `f${n}${extname(f).toLowerCase()}`))));
+  }
+  // Chips and highlight boxes (#397): measure every line that gets an ASS file with libass, so the boxes fit the text exactly.
+  let metrics: CaptionMetrics | undefined;
+  if (usesCaptionLayout(style)) {
+    const lines = tracks.filter((t) => t === burn || sidecar).flatMap((t) => t.cues.flatMap((c) => displayLines(c, style, t.language)));
+    if (hasLibass(i.tools.ffmpeg)) {
+      const measured = await measureCaptionLines(lines, { ffmpeg: i.tools.ffmpeg, fontName: style.fontName, fontPx: style.fontPx, bold: style.bold, dir: i.workDir, ...(font.files.length ? { fontsDir: 'fonts' } : {}), words: style.highlightStyle === 'box', signal: i.signal });
+      metrics = (l) => measured.get(l) ?? estimateLine(l, style.fontPx);
+    } else i.log('captions: FFmpeg has no libass, so caption boxes in the ASS file are sized from an estimate');
+  }
+  const vttSettings = vttCueSettings(style.position, style.region ? { x: style.area.left / i.output.width, y: style.area.top / i.output.height, width: (style.area.right - style.area.left) / i.output.width, height: (style.area.bottom - style.area.top) / i.output.height } : undefined);
   for (const t of tracks) {
     const names = captionFileNames(t.language, t.primary);
     const lang = t.language ? { language: t.language } : {};
     if (sidecar && t.cues.length) {
       await writeFile(join(i.dir, names.srt), formatSrt(t.cues, r.maxLineChars));
-      await writeFile(join(i.dir, names.vtt), formatVtt(t.cues, { maxLineChars: r.maxLineChars, ...lang }));
-      await writeFile(join(i.dir, names.ass), toAss(t.cues, i.output, style, r.highlight, t.language));
+      await writeFile(join(i.dir, names.vtt), formatVtt(t.cues, { maxLineChars: r.maxLineChars, ...lang, ...(vttSettings ? { settings: vttSettings } : {}) }));
+      await writeFile(join(i.dir, names.ass), toAss(t.cues, i.output, style, r.highlight, t.language, metrics));
       Object.assign(t.files, { srt: names.srt, vtt: names.vtt, ass: names.ass });
     }
     // Audio description as text (WebVTT for <track kind="descriptions">): never burned, so written in every mode but off.
@@ -462,7 +664,6 @@ export async function captionPass(i: CaptionPassInput, finalFile: string): Promi
     }
   }
   const manifest: CaptionManifest = { ...base, cues: primary.cues.length, burned: false, files: primary.files, style, qa: primary.qa, tracks };
-  const burn = r.mode === 'burned' || r.mode === 'both' ? tracks[r.tracks.findIndex((t) => t.burned)] : undefined;
   if (burn?.cues.length) {
     const names = captionFileNames(burn.language, burn.primary);
     let assFile = join(i.dir, names.ass);
@@ -470,11 +671,7 @@ export async function captionPass(i: CaptionPassInput, finalFile: string): Promi
     // With font files the burn runs from workDir (fonts/ next to the ASS), never from the render's output folder.
     if (!burn.files.ass || font.files.length) {
       assFile = join(i.workDir, names.ass);
-      await writeFile(assFile, toAss(burn.cues, i.output, style, r.highlight, burn.language));
-    }
-    if (font.files.length) {
-      await mkdir(join(i.workDir, 'fonts'), { recursive: true });
-      await Promise.all(font.files.map((f, n) => copyFile(f, join(i.workDir, 'fonts', `f${n}${extname(f).toLowerCase()}`))));
+      await writeFile(assFile, toAss(burn.cues, i.output, style, r.highlight, burn.language, metrics));
     }
     i.log(
       `captions: burning ${burn.cues.length} cue(s)${burn.language ? ` in ${burn.language}` : ''} (${burn.source}, ${style.fontName} (${font.source}) ${style.fontPx}px, ${style.position}${r.highlight === 'word' && burn.cues.some((c) => c.words?.length) ? ', word highlight' : ''})`

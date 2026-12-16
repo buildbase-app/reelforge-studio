@@ -72,12 +72,20 @@ when both fit. Timing: at least 0.833 s on screen (extended into the silence
 after it), at most 7 s, at least two frames before the next cue, and gaps under
 half a second closed to two frames.
 
+Two style tokens change the grouping (#397), for the fast 1-3 word cues of
+short-form reels: `maxWordsPerCue` (1-12) ends a cue after that many words, and
+`minCueSeconds` (0.1-7, default 0.833) is the shortest time on screen, used in
+place of 0.833 s above and by the `minDuration` quality rule. With
+`maxWordsPerCue: 2` and `minCueSeconds: 0.4`, speech at four words a second gives
+a new two-word cue about every 0.5 s. Manual cues (`captions.cues`) are kept as
+written.
+
 ## Model
 
 | Field | Meaning |
 | --- | --- |
 | `captions.mode` | `off` (default), `burned`, `sidecar`, `both`. `render_project`'s `captions` overrides it per render. |
-| `captions.cues[]` | `{ start, end, text, words?, kind? }`, seconds of video time, in time order per kind, `end > start`. `text` may contain `\n` to force a line break. `words[]` = `{ text, start, end }`. `kind`: `caption` (default) or `description` (audio description, below). |
+| `captions.cues[]` | `{ start, end, text, words?, kind?, emphasis? }`, seconds of video time, in time order per kind, `end > start`. `text` may contain `\n` to force a line break. `words[]` = `{ text, start, end }`. `kind`: `caption` (default) or `description` (audio description, below). `emphasis`: key words, indexes of the words of `text` (split on spaces, from 0), drawn in the highlight style for the whole cue (burned only). |
 | `captions.language` | The primary language, a BCP 47 tag (`en`, `pt-BR`); written into the WebVTT and ASS headers and the render manifest. Default: `brief.language` when it is a valid tag. |
 | `captions.tracks` | More languages: `{ "<tag>": { cues: [...] } }`, at most 19 (20 languages in all), never the primary one, each tag once (case-insensitive). |
 | `captions.burnLanguage` | The one language burned in (modes `burned` and `both`). Default: the primary language. Must be the primary language or a key of `tracks`. |
@@ -102,11 +110,49 @@ From the theme's `captionStyle` tokens, then `captions.style`:
 | `background` | `#000000` | box behind each line; `null` or `"none"` = no box, outlined text |
 | `backgroundOpacity` | `0.8` | |
 | `outline` | `#000000` | outline colour when there is no box; `null` or `"none"` = none |
-| `highlightColor` | theme `accent` | the word being spoken |
+| `highlightColor` | theme `accent` | the word being spoken and the key words: their text colour, or their box with `highlightStyle: "box"` |
+| `boxRadius` | `0` | corner radius of the line boxes and highlight boxes in em (font sizes); `0` is square, `0.5` or more a pill (clamped to half the box height) |
+| `boxPadding` | `0.22` | padding inside the box in em: a number for every side, or `{ "x": 0.4, "y": 0.2 }` |
+| `highlightStyle` | `color` | `color` recolours the spoken word and the key words; `box` draws a box in `highlightColor` behind them |
+| `highlightTextColor` | `color` | text colour of a word on its highlight box |
+| `textTransform` | `none` | `uppercase`: burned text in capitals (by the cue language's rules); sidecars keep the original text |
+| `entry` | `none` | how each cue appears: `pop` (grows from 70 %), `fade`, `slide-up`; with `highlightStyle: "box"` each word's box appears the same way |
+| `entryMs` | `120` | length of the entry animation, 0-1000 ms |
+| `maxWordsPerCue` | none | most words per cue built from word timings or scene text, 1-12 ([grouping](#building-cues-from-words)) |
+| `minCueSeconds` | `0.833` | shortest time a built cue is on screen, 0.1-7 s; also the `minDuration` rule |
+| `region` | none | `{ x, y, width, height }` in fractions of the output width and height: a rectangle to lay captions out in, e.g. a layout pane or the footer of a card (copy the pane's rectangle). `x + width` and `y + height` must be at most 1, `width` and `height` at least 0.05. `position` aligns the captions inside it |
 
-`update_project` takes a JSON merge patch, where `null` deletes a key (and the
-default comes back), so switch the box or outline off with `"none"` there:
+All of them can be set in a theme's `captionStyle` tokens (`create_theme`,
+inline `theme.tokens`), in `captions.style`, with `update_captions { style }` or
+with `update_project`. `update_captions` `style` and `update_project` both take a
+JSON merge patch (RFC 7396): fields merge, `region` merges field by field, and
+`null` deletes a key so the theme's value applies again. Because of that, switch
+the box or outline off with `"none"`:
 `{ "captions": { "style": { "background": "none" } } }`.
+
+Example, a karaoke style for 9:16: two-word cues every half second in rounded
+chips, the spoken word in a yellow box with dark text, popping in:
+
+```json
+{ "captions": { "mode": "burned", "style": {
+  "boxRadius": 0.5, "boxPadding": { "x": 0.4, "y": 0.2 }, "backgroundOpacity": 0.85,
+  "highlightStyle": "box", "highlightColor": "#ffd400", "highlightTextColor": "#111111",
+  "entry": "pop", "maxWordsPerCue": 2, "minCueSeconds": 0.4 } } }
+```
+
+Captions inside the lower card of a layout (the card spans x 6-94 %, y 62-80 %):
+`"region": { "x": 0.06, "y": 0.62, "width": 0.88, "height": 0.18 }, "position": "center"`.
+
+Contact sheets of these styles burned at 1080x1920 and 1920x1080 (each tile is a
+real libass burn of the style, one frame):
+[9:16](proofs/captions/styles-1080x1920.jpg), [16:9](proofs/captions/styles-1920x1080.jpg).
+
+**Region and safe area:** the region is cut to the safe area below (a region
+that reaches into the bottom 20 % of a 9:16 frame is moved up to its edge); a
+region wholly outside it, or thinner than a tenth of it, falls back to the safe
+area. The render log says so, and the manifest records the area used
+(`style.area`, `style.regionClamped`). The font shrinks to fit a line of
+`maxLineChars` in the region's width, so lower `maxLineChars` for a narrow region.
 
 **Safe area** (a local helper until the shared one of #287 lands): portrait
 12 % top, 20 % bottom (platform buttons, caption and progress bar), 8 % sides;
@@ -126,10 +172,34 @@ After the scenes are assembled with audio:
   H.264 settings, audio is copied, every frame is kept; the usual ffprobe and
   full-decode checks then run on the burned file. With word timings, a second ASS
   layer draws only the word being spoken in `highlightColor`.
+- **Chips and highlight boxes** (`boxRadius` above 0 with a box, or
+  `highlightStyle: "box"`): each line becomes its own ASS event at a computed
+  `\pos`, with its box drawn behind it as an ASS vector shape (`\p1`, Bézier
+  corners) and a box per spoken word (one event per word time span) or key word.
+  To fit the boxes to the text, libass first measures every line and word in the
+  caption font (one small FFmpeg pass that draws opaque boxes, BorderStyle 3, on
+  a black canvas, read back as pixels), so shaping, kerning and variable fonts
+  match the burn exactly. Without libass (sidecar only) the ASS file uses an
+  estimate. Other styles keep libass's own layout: one event per cue and a
+  BorderStyle 3 box, as before.
+- **Entry animations** are override tags on every event of a cue: `\fad`
+  (fade), `\move` (slide-up, and pop for events away from the cue's centre, so
+  boxes and text stay aligned) and `\fscx`/`\fscy` with `\t` (pop). Every tag
+  used (`\pos`, `\move`, `\fad`, `\t`, `\fscx`, `\fscy`, `\p`, `\1c`,
+  `\1a`, `\3a`, `\xbord`, `\ybord`, `\q`) is in libass 0.17.1, the version of
+  the release image (Debian 12: FFmpeg 5.1) and of Ubuntu 24.04 (FFmpeg 6.1),
+  where the pixel tests run. Drawing coordinates are whole pixels (libass misreads
+  decimals in drawings).
+- **WebVTT cue settings:** with a `region`, or `position` `top` or `center`,
+  every cue in `captions.vtt` gets `line`, `position`, `size` and `align`
+  settings so players put it where the burned captions go (bottom without a
+  region: none, the player's default). SRT has no positions and stays plain text;
+  neither sidecar gets `textTransform` or the key-word marks.
 
 The render manifest gets a `captions` block: `mode`, `modeSource`, `source`,
 `language`, cue count, `burned`, `burnLanguage`, `files`, the resolved `style` (font
-actually used, pixel size, safe area), `qa`, `etag`, `approved`, the burn `burnArgs`,
+actually used, pixel size, safe area, padding and radius in pixels, highlight style,
+entry, the area used), `qa`, `etag`, `approved`, the burn `burnArgs`,
 and `tracks` (per language: the cues and descriptions as rendered, `files`, `qa`).
 The top-level cue fields describe the primary language. A preview of one scene shows that
 scene's cues at preview time.
@@ -155,12 +225,14 @@ render manifest (`captions.qa`). Defaults from the Netflix Timed Text Style Guid
 | `lineLength` | ≤ `maxLineChars` (≤ 42) characters per line after the line break |
 | `lineCount` | ≤ 2 lines |
 | `readingSpeed` | ≤ 20 characters per second (text with whitespace collapsed, line breaks count as a space) |
-| `minDuration` / `maxDuration` | 0.833 s to 7 s on screen |
+| `minDuration` / `maxDuration` | 0.833 s (or the style's `minCueSeconds`) to 7 s on screen |
 | `gap` | ≥ 2 frames between cues (overlaps reported too) |
 | `order` | cues in time order |
 | `pastEnd` | cue ends after the video (it is cut there) |
 
 They are warnings, not errors: a deliberately fast caption is the author's call.
+Setting `minCueSeconds` says the short cues are deliberate, so `minDuration` uses
+it; `readingSpeed` still warns on cues too fast to read.
 
 **Line breaking:** one line when it fits; otherwise the best two-line split:
 after sentence or clause punctuation, before a conjunction or preposition, never
@@ -336,7 +408,8 @@ is not built.
 - A recorded audio-description voice track mixed into the audio (only the text
   track exists).
 - Machine translation of cues into other languages (the agent writes them).
-- Animated "social" caption styles beyond the word highlight; per-character line
-  breaking for CJK.
+- A glow behind the text, per-word entry for the colour highlight, and cue
+  grouping or `region` for manual cues per scene; per-character line breaking
+  for CJK.
 - Speech-to-text as a background job with progress (it runs inside the request, up to
   `captions.stt.timeoutSeconds`).

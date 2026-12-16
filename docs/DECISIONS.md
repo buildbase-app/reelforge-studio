@@ -3401,3 +3401,26 @@ for voice and effects (speech wants 12 to 20 dB for its whole length, a hit a sh
 needs its own depth and timing, so one key per trigger is simpler and keeps old manifests valid).
 Proof: `packages/media-pipeline/test/audio.test.ts` (AUD-24: the envelope, sampled) and
 `packages/core/test/audio.test.ts` (AUD-25..27), also run on Debian bookworm's FFmpeg 5.1.9.
+
+### D-148 --- Caption chips and highlight boxes are ASS drawings around text measured by libass; styles live in `captionStyle`
+
+**Status:** DECIDED (agent, 2026-12-16, #397; reversible). Number assigned at merge. Extends D-107.\
+**Decision:** rounded caption boxes ("chips"), a box behind the spoken or emphasised word, entry animations, cue
+grouping (`maxWordsPerCue`, `minCueSeconds`) and a caption region are caption style tokens (`captionStyle` in a
+theme, `captions.style` in the manifest), so a theme can carry a whole caption look and `update_captions { style }`
+and `update_project` set it with the same JSON merge patch. They stay on the libass path of D-107: when a style
+needs boxes that libass cannot draw (a radius above 0, or `highlightStyle: "box"`), each line becomes its own ASS
+event at a computed `\pos`, and the boxes are ASS vector drawings (`\p1`, Bézier corners) sized from a measuring
+pass in which libass draws every line and word as an opaque box (BorderStyle 3) on a black canvas in the caption
+font; the box edges are read back from the pixels. Other styles keep libass's own layout, unchanged. Entry
+animations are `\fad`, `\move`, `\fscx`/`\fscy` and `\t` on every event of a cue; a popping event away from the
+cue's centre also moves, so boxes and text stay aligned. A region is in fractions of the output and is cut to the
+caption safe area. Every tag is in libass 0.17.1, the release image's version (Debian 12, FFmpeg 5.1).
+*Why:* the benchmark of five short-form styles (#397) needed pill chips, a box behind the key word, 1-3 word cues
+every half second and captions inside a card. Measuring with libass, not with our own font tables, matches shaping,
+kerning, fallback glyphs and variable-font weights exactly, and keeps burned captions engine-independent: one extra
+FFmpeg pass of a few small frames per render, only for those styles. *Rejected:* drawing captions in a scene engine
+(engine-dependent, and sidecar-only renders would differ from burned ones); reading glyph advances from the font
+file (no shaping or kerning, and the variable bundled fonts' bold widths need HVAR deltas); libass's opaque box with
+`\blur` for soft corners (blurred edges, not round ones); a separate caption-region field outside the style (a theme
+could not carry it).

@@ -34,6 +34,8 @@ import {
   splitCueKinds,
   type CaptionCue,
   type CaptionMode,
+  type CaptionStyle,
+  builtinTheme,
   ALPHA_CODECS,
   FORMAT_CODECS,
   OUTPUT_FILES,
@@ -1211,7 +1213,12 @@ export class RenderWeldService {
 
   /** Validate an arbitrary manifest without storing it. */
   async validateManifest(input: unknown, projectId: string | null = null): Promise<ValidationReport> {
-    const r = parseProject(input, { catalog: this.registry.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
+    let r = parseProject(input, { catalog: this.registry.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
+    // A theme made with create_theme can group the cues (#397); the schema only knows the built-in themes.
+    if (r.ok && typeof r.project.theme === 'string' && !builtinTheme(r.project.theme)) {
+      const themeCaptionStyle = await this.captionTheme(r.project);
+      if (themeCaptionStyle) r = parseProject(input, { catalog: this.registry.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, themeCaptionStyle });
+    }
     if (!r.ok) return { ok: false, errors: r.issues, warnings: [], migratedFrom: null };
     const deep = await this.deepChecks(r.project, projectId);
     const errors = deep.errors;
@@ -1398,6 +1405,15 @@ export class RenderWeldService {
   private estimateOn(backendId: string, req: EstimateRequest): BackendEstimate | undefined {
     try {
       return this.registry.backend(backendId).estimate(req);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** The caption tokens of a project's theme, or undefined when the theme cannot be resolved (validation reports that). */
+  private async captionTheme(p: Project): Promise<Partial<CaptionStyle> | undefined> {
+    try {
+      return (await this.themes.resolve(p.theme)).captionStyle;
     } catch {
       return undefined;
     }
@@ -1746,7 +1762,7 @@ export class RenderWeldService {
       return renderCaptionsView(q.renderId, projectId, m, q.language);
     }
     const { manifest, meta } = await this.projects.get(q.projectId!);
-    return projectCaptionsView(manifest, meta.version, this.settings.current.config.captions.defaultMode, q.language);
+    return projectCaptionsView(manifest, meta.version, this.settings.current.config.captions.defaultMode, q.language, await this.captionTheme(manifest));
   }
 
   /**
@@ -1759,20 +1775,22 @@ export class RenderWeldService {
     const u = parseInput(updateCaptionsInput, input, 'update_captions arguments');
     const defaultMode = this.settings.current.config.captions.defaultMode;
     let change: ReturnType<typeof applyCaptionUpdate> | undefined;
+    // The theme's caption tokens can group the cues (#397); a theme change in this call is not possible (update_project changes the theme).
+    const themeCaptionStyle = await this.captionTheme((await this.projects.get(id)).manifest);
     const stored = await this.projects.update(
       id,
       (current) => {
-        change = applyCaptionUpdate(current, u, defaultMode);
+        change = applyCaptionUpdate(current, u, defaultMode, themeCaptionStyle);
         let next = this.parseOrThrow({ ...current, captions: change.captions }).project;
         if (u.approve) {
-          const etag = captionsEtag(next, resolveCaptions(next, { defaultMode }));
+          const etag = captionsEtag(next, resolveCaptions(next, { defaultMode, ...(themeCaptionStyle ? { themeCaptionStyle } : {}) }));
           next = this.parseOrThrow({ ...next, captions: { ...next.captions, approval: { etag, approvedAt: new Date(this.now()).toISOString() } } }).project;
         }
         return next;
       },
       expectedVersion
     );
-    const view = projectCaptionsView(stored.manifest, stored.meta.version, defaultMode);
+    const view = projectCaptionsView(stored.manifest, stored.meta.version, defaultMode, undefined, themeCaptionStyle);
     const auth = currentRequest()?.auth;
     await this.audit({
       actorType: auth ? 'api_key' : 'system',
@@ -1785,6 +1803,7 @@ export class RenderWeldService {
         ...(change!.cues !== undefined ? { cues: change!.cues } : {}),
         ...(u.edits?.length ? { edits: u.edits.length } : {}),
         ...(u.mode ? { mode: u.mode } : {}),
+        ...(u.style ? { style: Object.keys(u.style) } : {}),
         ...(u.approve !== undefined ? { approved: u.approve } : {}),
         etagBefore: change!.etagBefore,
         etag: view.etag,
@@ -1867,7 +1886,7 @@ export class RenderWeldService {
       },
       expectedVersion
     );
-    const view = projectCaptionsView(stored.manifest, stored.meta.version, this.settings.current.config.captions.defaultMode);
+    const view = projectCaptionsView(stored.manifest, stored.meta.version, this.settings.current.config.captions.defaultMode, undefined, await this.captionTheme(stored.manifest));
     return {
       provider: plugin.id,
       engine: result.engine,
