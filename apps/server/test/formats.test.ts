@@ -19,6 +19,7 @@ import { chromium } from 'playwright-core';
 import { HTML_COMPONENTS, buildDocument, htmlTitle } from '@renderweld/engine-html';
 import { buildComposition } from '@renderweld/engine-hyperframes';
 import { checkExpectation, probe, resolveTools } from '@renderweld/media-pipeline';
+import { EXAMPLE_IMAGES } from '../../../packages/media-pipeline/test/media-fixtures';
 import type { ResolvedAsset } from '@renderweld/core';
 import { FIT_TEXT_SCRIPT, frameLayout, htmlTitleProps, layoutPanes, layoutSceneDom, layoutSceneProps, toLayoutSpec, type OutputSettings } from '@renderweld/project-schema';
 import { LAYOUT_ENGINES, LAYOUT_FORMATS, LAYOUT_SAMPLES, LAYOUT_STRESS_SAMPLES, renderLayout, type LayoutSample } from './formats/layouts';
@@ -285,7 +286,81 @@ const COMPONENT_STRESS: Array<{ template: string; seconds: number; settled: numb
       ],
     },
   },
+  {
+    template: 'feature-card',
+    seconds: 4,
+    settled: 0.9,
+    selectors: ['.rfc-fc-pic', '.rfc-fc-text', '.rfc-fc-kicker', '.rfc-fc-title', '.rfc-fc-text li'],
+    props: {
+      kicker: 'A kicker at the forty character limit ok',
+      title: 'Internationalisation-and-localisation: sixty characters long',
+      points: Array.from({ length: 3 }, (_, i) => (i === 1 ? 'Pneumonoultramicroscopicsilicovolcanoconiosis and then more words, 72' : `Point ${i + 1}: a line at the seventy-two character limit of the schema, ok`).slice(0, 72)),
+      image: { asset: 'phone', fit: 'contain' },
+    },
+  },
+  {
+    template: 'feature-card',
+    seconds: 4,
+    settled: 0.9,
+    selectors: ['.rfc-fc-text', '.rfc-fc-kicker', '.rfc-fc-title', '.rfc-fc-text li'],
+    props: {
+      kicker: 'A kicker at the forty character limit ok',
+      title: 'Internationalisation-and-localisation: sixty characters long',
+      points: Array.from({ length: 3 }, (_, i) => `Point ${i + 1}: a line at the seventy-two character limit of the schema, ok`.slice(0, 72)),
+    },
+  },
+  {
+    template: 'callout',
+    seconds: 4,
+    settled: 0.9,
+    selectors: ['.rfc-co-title', '.rfc-co-shot img', '.rfc-co-ring', '.rfc-co-num', '.rfc-co-key', '.rfc-co-key li'],
+    props: {
+      title: 'Internationalisation-and-localisation, at sixty characters',
+      screenshot: { asset: 'phone' },
+      callouts: [
+        { x: 0, y: 0, label: 'Pneumonoultramicroscopicsilicovolcanoconiosis ok' },
+        { x: 100, y: 100, label: 'A label that runs to the forty-eight char limit' },
+        { x: 100, y: 0, label: 'A third label at the forty-eight character limit' },
+      ],
+    },
+  },
+  {
+    template: 'callout',
+    seconds: 4,
+    settled: 0.9,
+    selectors: ['.rfc-co-shot img', '.rfc-co-ring', '.rfc-co-num', '.rfc-co-key', '.rfc-co-key li'],
+    props: { screenshot: { asset: 'banner' }, callouts: [{ x: 0, y: 100, label: 'A label that runs to the forty-eight char limit' }, { x: 50, y: 50, label: 'Centre' }] },
+  },
+  {
+    template: 'logo-reveal',
+    seconds: 3,
+    settled: 0.8,
+    selectors: ['.rfc-lr-mark', '.rfc-lr-rule', '.rfc-lr-tag'],
+    props: { mark: { asset: 'wordmark', size: 60 }, tagline: 'Internationalisation-and-localisation: sixty characters long' },
+  },
+  {
+    template: 'logo-reveal',
+    seconds: 3,
+    settled: 0.8,
+    selectors: ['.rfc-lr-mark', '.rfc-lr-rule', '.rfc-lr-tag'],
+    props: { mark: { asset: 'tall', size: 60 }, tagline: 'A tagline that runs to the sixty character limit, and wraps' },
+  },
 ];
+
+/** Pictures the image templates place, as the html renderer hands them to a builder: the example images, and plain boxes of awkward shapes. */
+const PICTURES: Record<string, string> = {
+  ...EXAMPLE_IMAGES,
+  ...Object.fromEntries(
+    Object.entries({ phone: [600, 1300], banner: [3000, 600], wordmark: [1000, 160], tall: [200, 600] }).map(([id, [w, h]]) => [id, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#8a8f98"/></svg>`])
+  ),
+};
+const pictureMedia = {
+  image: (id: string) => (PICTURES[id] ? `data:image/svg+xml;base64,${Buffer.from(PICTURES[id]).toString('base64')}` : undefined),
+  size: (id: string) => {
+    const m = PICTURES[id] && /width="(\d+)" height="(\d+)"/.exec(PICTURES[id]);
+    return m ? { width: Number(m[1]), height: Number(m[2]) } : undefined;
+  },
+};
 
 describe.skipIf(!hasBrowser)('motion component templates at real sizes: text inside the safe area, nothing overflows (#382, #287)', () => {
   const sizes = [...FORMATS, FORMAT_4K, { id: '21x9', label: '21:9', width: 2560, height: 1080 }];
@@ -294,7 +369,7 @@ describe.skipIf(!hasBrowser)('motion component templates at real sizes: text ins
       const output: OutputSettings = { width: f.width, height: f.height, fps: 30, format: 'mp4' };
       const samples = SAMPLES.filter((s) => HTML_COMPONENTS[s.template]).map((s) => ({ ...s, selectors: COMPONENT_STRESS.find((c) => c.template === s.template)!.selectors }));
       for (const c of [...samples, ...COMPONENT_STRESS]) {
-        const dom = HTML_COMPONENTS[c.template]!(c.props, { seconds: c.seconds, width: f.width, height: f.height, speed: THEME.motionSpeed });
+        const dom = HTML_COMPONENTS[c.template]!(c.props, { seconds: c.seconds, width: f.width, height: f.height, speed: THEME.motionSpeed, media: pictureMedia });
         const doc = buildDocument({ html: dom.html, css: dom.css, theme: THEME, output, durationSeconds: c.seconds });
         expectInsideSafeArea(await measureDom(doc, f, c.seconds * 1000 * c.settled, true, c.selectors), f);
       }

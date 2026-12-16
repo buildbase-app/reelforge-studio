@@ -17,6 +17,9 @@ import {
   ctaEndCardProps,
   iconRowProps,
   BUILTIN_CATALOG,
+  calloutProps,
+  featureCardProps,
+  logoRevealProps,
   formatNumber,
   localeDigits,
   lowerThirdProps,
@@ -26,23 +29,27 @@ import {
   type TemplateCatalog,
 } from '../src/index';
 
-/** A v0.2 project with one scene of a template, at its shortest designed length or 3 s. */
-function projectWith(template: string, props: Record<string, unknown>) {
+/** A v0.2 project with one scene of a template, at its shortest designed length or 3 s; `assets` lists the images it names. */
+function projectWith(template: string, props: Record<string, unknown>, assets?: Array<{ id: string; uri: string; mediaType: string; license?: object }>) {
   const def = TEMPLATES[template as keyof typeof TEMPLATES];
   return {
     schemaVersion: '0.2',
     projectId: 'components',
     title: 'Components',
     output: { width: 1080, height: 1920, fps: 30, format: 'mp4' },
+    ...(assets?.length ? { assets } : {}),
     scenes: [{ id: 's1', engine: def.engine, template, durationFrames: Math.round(Math.max(3, def.minSeconds) * 30), props }],
   };
 }
+
+/** The image assets a catalogue example names (the picture templates' examples name `screenshot` and `logo`). */
+const exampleAssets = (t: { mediaAssets: (p: unknown) => Array<{ asset: string }> }, ex: unknown) => [...new Set(t.mediaAssets(ex).map((r) => r.asset))].map((id) => ({ id, uri: `project://${id}.svg`, mediaType: 'image', license: { name: 'user-provided', redistributable: false } }));
 
 describe('motion component templates (#382)', () => {
   const ids = Object.keys(COMPONENT_TEMPLATES);
 
   it('are in the built-in catalogue on the html engine', () => {
-    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row']);
+    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row', 'feature-card', 'callout', 'logo-reveal']);
     for (const id of ids) expect(TEMPLATES[id as keyof typeof TEMPLATES].engine).toBe('html');
   });
 
@@ -60,7 +67,7 @@ describe('motion component templates (#382)', () => {
   it('every example is a valid scene of a v0.2 project, without warnings', () => {
     for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
       for (const ex of t.examples) {
-        const r = parseProject(projectWith(id, ex as Record<string, unknown>));
+        const r = parseProject(projectWith(id, ex as Record<string, unknown>, exampleAssets(t, ex)));
         expect(r.ok ? [] : r.issues, `${id} ${JSON.stringify(ex)}`).toEqual([]);
         if (r.ok) expect(r.warnings, id).toEqual([]);
       }
@@ -125,6 +132,32 @@ describe('motion component templates (#382)', () => {
       expect.stringMatching(/^scenes\.0\.props\.items\.0\.icon: built-in icons are turned off/),
       expect.stringMatching(/^scenes\.0\.props\.items\.1\.icon: built-in icons are turned off/),
     ]);
+  });
+
+  it('feature-card, callout and logo-reveal: strict props, callouts kept apart, pictures only from image assets', () => {
+    expect(featureCardProps.safeParse({ title: 't', points: [] }).success).toBe(false);
+    expect(featureCardProps.safeParse({ title: 't', points: ['a', 'b', 'c', 'd'] }).success).toBe(false);
+    expect(featureCardProps.parse({ title: 't', points: ['a'], image: { asset: 'pic' } }).image?.fit).toBe('cover');
+    const shot = { asset: 'pic' };
+    expect(calloutProps.safeParse({ screenshot: shot, callouts: [] }).success).toBe(false);
+    expect(calloutProps.safeParse({ screenshot: shot, callouts: [{ x: 101, y: 0, label: 'a' }] }).success).toBe(false);
+    expect(calloutProps.safeParse({ screenshot: shot, callouts: Array.from({ length: 4 }, (_, i) => ({ x: i * 30, y: 0, label: 'a' })) }).success).toBe(false);
+    // Points closer than 12 % of the picture would put one ring over the other.
+    const close = calloutProps.safeParse({ screenshot: shot, callouts: [{ x: 10, y: 10, label: 'a' }, { x: 50, y: 50, label: 'b' }, { x: 55, y: 58, label: 'c' }] });
+    expect(close.error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`)).toEqual(['callouts.2: callouts 2 and 3 are closer than 12 percent of the screenshot; their markers would overlap']);
+    expect(logoRevealProps.parse({ mark: { asset: 'pic' } }).mark.size).toBe(30);
+    expect(logoRevealProps.safeParse({ mark: { asset: 'pic', size: 61 } }).success).toBe(false);
+    expect(logoRevealProps.safeParse({ tagline: 'no mark' }).success).toBe(false);
+    const assets = [{ id: 'pic', uri: 'project://a.png', mediaType: 'image' }, { id: 'clip', uri: 'project://a.mp4', mediaType: 'video' }];
+    const issues = (template: string, props: Record<string, unknown>) => {
+      const r = parseProject(projectWith(template, props, assets));
+      return r.ok ? [] : r.issues.map((i) => `${i.path}: ${i.message}`);
+    };
+    expect(issues('feature-card', { title: 't', points: ['a'], image: { asset: 'pic' } })).toEqual([]);
+    expect(issues('feature-card', { title: 't', points: ['a'], image: { asset: 'clip' } }).join()).toMatch(/image\.asset.*is video; expected image/);
+    expect(issues('callout', { screenshot: { asset: 'nope' }, callouts: [{ x: 1, y: 1, label: 'a' }] }).join()).toMatch(/screenshot\.asset.*unknown asset id "nope"/);
+    expect(issues('logo-reveal', { mark: { asset: 'clip' } }).join()).toMatch(/mark\.asset.*is video; expected image/);
+    expect(issues('logo-reveal', { mark: { asset: 'pic' }, tagline: 'A line' })).toEqual([]);
   });
 
   it('the props JSON Schema carries field roles and length guidance (#381)', () => {

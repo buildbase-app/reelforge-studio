@@ -136,11 +136,15 @@ export function sceneSource(
     return item ? { url: assetBase + item.name, fit: m.fit, ...(m.focus ? { focus: m.focus } : {}), dim: m.dim, tag: 'img', ...(item.frames ? { videoKey: item.key } : {}) } : undefined;
   };
   // Background media and logo of a built-in template, and a resolver for the templates that place more pictures.
-  const media = (props: { media?: MediaRef | undefined; logo?: LogoRef | undefined }): { bg?: DomMediaLayer; logo?: DomLogo; layer: typeof layer; image: (asset: string) => string | undefined } => {
+  const size = (asset: string) => {
+    const it = staged?.items.get(asset);
+    return it?.mediaType === 'image' ? { width: it.width, height: it.height } : undefined;
+  };
+  const media = (props: { media?: MediaRef | undefined; logo?: LogoRef | undefined }): { bg?: DomMediaLayer; logo?: DomLogo; layer: typeof layer; image: (asset: string) => string | undefined; size: typeof size } => {
     const bg = props.media ? layer(props.media) : undefined;
     const logoItem = props.logo ? staged?.items.get(props.logo.asset) : undefined;
     const logo: DomLogo | undefined = props.logo && logoItem ? { url: assetBase + logoItem.name, corner: props.logo.corner, size: props.logo.size } : undefined;
-    return { ...(bg ? { bg } : {}), ...(logo ? { logo } : {}), layer, image: url };
+    return { ...(bg ? { bg } : {}), ...(logo ? { logo } : {}), layer, image: url, size };
   };
   if (scene.template === 'html-title') {
     const props = htmlTitleProps.parse(scene.props);

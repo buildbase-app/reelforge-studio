@@ -6,9 +6,10 @@ import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
 import { builtinIcons } from '@renderweld/core';
-import { COMPONENT_TEMPLATES, builtinTheme, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
+import { COMPONENT_TEMPLATES, builtinTheme, frameLayout, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
 import { chromium } from 'playwright-core';
-import { HTML_COMPONENTS, buildDocument, htmlEngine, niceTicks, odometer, renderHtmlScene, type DigitColumn } from '../src/index';
+import { HTML_COMPONENTS, buildDocument, htmlEngine, niceTicks, odometer, renderHtmlScene, sceneSource, type DigitColumn } from '../src/index';
+import { EXAMPLE_IMAGES, writeExampleImages } from '../../media-pipeline/test/media-fixtures';
 
 /**
  * The motion component templates (#382) on the html engine: builders (no
@@ -22,6 +23,8 @@ const dir = mkdtempSync(join(tmpdir(), 'renderweld-components-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
 const theme = builtinTheme('midnight')!.tokens;
 const ctx = { seconds: 4, width: 1080, height: 1920, speed: 1 };
+/** The images the picture templates' examples name (`screenshot`, `logo`), as project assets. */
+const exampleAssets = writeExampleImages(join(dir, 'example-images'));
 
 const columns = (cells: Array<string | DigitColumn>) => cells.filter((c): c is DigitColumn => typeof c !== 'string');
 
@@ -61,6 +64,9 @@ describe('builders', () => {
       HTML_COMPONENTS['before-after']!({ title: bad, before: { label: '<img src=x>', text: bad }, after: { text: bad } }, ctx),
       HTML_COMPONENTS['cta-end-card']!({ headline: bad, action: bad }, ctx),
       HTML_COMPONENTS['icon-row']!({ title: bad, items: [{ icon: 'rocket', label: bad }, { icon: 'timer', label: 'b' }] }, ctx),
+      HTML_COMPONENTS['feature-card']!({ kicker: bad, title: bad, points: [bad] }, ctx),
+      HTML_COMPONENTS.callout!({ title: bad, screenshot: { asset: 'pic' }, callouts: [{ x: 1, y: 1, label: bad }] }, ctx),
+      HTML_COMPONENTS['logo-reveal']!({ mark: { asset: 'pic' }, tagline: bad }, ctx),
     ];
     for (const d of doms) {
       expect(d.html).not.toMatch(/<img|<b>|<i>/);
@@ -238,6 +244,73 @@ describe('icon-row', () => {
   });
 });
 
+describe('feature-card, callout, logo-reveal', () => {
+  const wide = { ...ctx, width: 1920, height: 1080 };
+  const staged = (sizes: Record<string, [number, number]>) => ({
+    image: (id: string) => (sizes[id] ? `${id}-url` : undefined),
+    size: (id: string) => (sizes[id] ? { width: sizes[id]![0], height: sizes[id]![1] } : undefined),
+  });
+  const accents = (d: { html: string; css: string }) => (d.html + d.css).match(/var\(--rf-accent\)/g)?.length ?? 0;
+
+  it('feature-card: the picture only when staged, beside the text on wide frames and above it on tall ones; points in order; the rule is the only accent', () => {
+    const p = { title: 't', points: ['a', 'b', 'c'], image: { asset: 'pic', fit: 'contain', focus: { x: 20, y: 80 } } };
+    expect(HTML_COMPONENTS['feature-card']!(p, ctx).html).toContain('rfc-fc-solo');
+    expect(HTML_COMPONENTS['feature-card']!(p, ctx).html).not.toContain('<img');
+    const media = staged({ pic: [800, 600] });
+    expect(HTML_COMPONENTS['feature-card']!(p, { ...wide, media }).html).toContain('rfc-fc-across');
+    const down = HTML_COMPONENTS['feature-card']!(p, { ...ctx, media });
+    expect(down.html).toContain('rfc-fc-down');
+    expect(down.html).toMatch(/<img src="pic-url" alt="" style="object-fit:contain;object-position:20% 80%;/);
+    const points = [...down.html.matchAll(/<li style="animation:rfc-rise [\d.]+s \S+ ([\d.]+)s both">/g)].map((m) => Number(m[1]));
+    expect(points).toHaveLength(3);
+    expect(points).toEqual([...points].sort((x, y) => x - y));
+    expect(accents(down)).toBe(1);
+  });
+
+  it('callout: the box takes the aspect of the picture, rings sit at the points, numbers lean towards the middle, labels only in the list', () => {
+    const p = { screenshot: { asset: 'shot' }, callouts: [{ x: 9, y: 30, label: 'Sidebar' }, { x: 82, y: 80, label: 'Save' }] };
+    const d = HTML_COMPONENTS.callout!(p, { ...wide, media: staged({ shot: [1200, 2400] }) });
+    expect(d.html).toContain('--rfc-ar:0.5"');
+    expect(d.html).toContain('<img src="shot-url" alt="">');
+    expect(d.html).toContain('rfc-co-across');
+    expect(d.html).toMatch(/rfc-co-mark" style="left:9%;top:30%"><span class="rfc-co-ring"[^>]*><\/span><span class="rfc-co-num" style="left:100%;top:100%;/);
+    expect(d.html).toMatch(/rfc-co-mark" style="left:82%;top:80%"><span class="rfc-co-ring"[^>]*><\/span><span class="rfc-co-num" style="right:100%;bottom:100%;/);
+    // The picture holds rings and numbers only; the labels are list items after it.
+    const shot = d.html.slice(d.html.indexOf('rfc-co-shot'), d.html.indexOf('rfc-co-key'));
+    expect(shot).not.toMatch(/Sidebar|Save/);
+    expect(d.html.slice(d.html.indexOf('rfc-co-key'))).toMatch(/Sidebar[\s\S]*Save/);
+    // Without the staged picture: a 16:10 box and no image; stacked on tall frames.
+    const bare = HTML_COMPONENTS.callout!(p, ctx).html;
+    expect(bare).toContain('--rfc-ar:1.6"');
+    expect(bare).not.toContain('<img');
+    expect(bare).toContain('rfc-co-down');
+    // Ring i and list item i arrive together, in order.
+    const rings = [...d.html.matchAll(/rfc-co-ring [\d.]+s \S+ ([\d.]+)s both/g)].map((m) => Number(m[1]));
+    expect(rings[1]).toBeGreaterThan(rings[0]!);
+  });
+
+  it('the renderer passes a staged picture URL and pixel size to the builder (callout, logo-reveal)', () => {
+    const item = (id: string, width: number, height: number) => [id, { key: id, id, mediaType: 'image', contentType: 'image/png', name: `${id}.png`, file: '', width, height }] as const;
+    const staged = { items: new Map([item('shot', 1200, 600), item('mark', 300, 100)]) } as unknown as Parameters<typeof sceneSource>[2];
+    const opts = { output: { width: 1920, height: 1080, fps: 30, format: 'mp4' } as OutputSettings, speed: 1 };
+    const co = sceneSource({ id: 'c', engine: 'html', template: 'callout', durationFrames: 120, props: { screenshot: { asset: 'shot' }, callouts: [{ x: 50, y: 50, label: 'a' }] } }, 4, staged, 'base/', opts);
+    expect(co.html).toContain('--rfc-ar:2"');
+    expect(co.html).toContain('<img src="base/shot.png" alt="">');
+    const lr = sceneSource({ id: 'l', engine: 'html', template: 'logo-reveal', durationFrames: 120, props: { mark: { asset: 'mark', size: 20 } } }, 4, staged, 'base/', opts);
+    expect(lr.html).toContain('aspect-ratio:3;width:min(100%,648px)');
+  });
+
+  it('logo-reveal: the box keeps the aspect of the logo, narrows to the safe area, and moves only by mask and scale', () => {
+    const wideLogo = HTML_COMPONENTS['logo-reveal']!({ mark: { asset: 'logo', size: 30 } }, { ...wide, media: staged({ logo: [400, 100] }) });
+    expect(wideLogo.html).toContain('aspect-ratio:4;width:min(100%,1296px)');
+    const big = HTML_COMPONENTS['logo-reveal']!({ mark: { asset: 'logo', size: 60 }, tagline: 't' }, { ...wide, media: staged({ logo: [100, 100] }) });
+    expect(big.html).toContain('aspect-ratio:1;width:min(100%,648px)');
+    expect(wideLogo.css).not.toMatch(/rotate|blur|shadow|infinite/);
+    expect(accents(wideLogo)).toBe(1);
+    expect(HTML_COMPONENTS['logo-reveal']!({ mark: { asset: 'logo' } }, ctx).html).not.toContain('<img');
+  });
+});
+
 describe('odometer (big-number)', () => {
   it('one column per digit of the formatted value; grouping and decimal signs stay still', () => {
     const cells = odometer({ value: 48210, from: 0, decimals: 0 });
@@ -348,7 +421,7 @@ describe.skipIf(!hasBrowser)('every example renders (needs RENDERWELD_CHROMIUM_P
         const frames = seconds * 30;
         const scene: RenderScene = { id: `${id}-${n}`, engine: 'html', template: id, durationFrames: frames, props: example as Record<string, unknown> };
         const out = join(dir, `${scene.id}.mp4`);
-        const res = await renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg, textCheck: true });
+        const res = await renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg, tools, assets: exampleAssets, textCheck: true });
         expect(res.frames).toBe(frames);
         expect(checkExpectation(await probe(tools.ffprobe, out), { width: 270, height: 480, fps: 30, frames, audio: false })).toEqual([]);
         // Something is on screen early (the first element enters at once), the scene settles, and it moves in between.
@@ -404,13 +477,72 @@ describe.skipIf(!hasBrowser)('golden-frame repeat check: two renders give the sa
       const frames = Math.round(t.minSeconds * 30);
       const scene: RenderScene = { id: `repeat-${id}`, engine: 'html', template: id, durationFrames: frames, props: t.examples[0] as Record<string, unknown> };
       const files = [0, 1].map((i) => join(dir, `repeat-${id}-${i}.mp4`));
-      await Promise.all(files.map((out) => renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg })));
+      await Promise.all(files.map((out) => renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg, tools, assets: exampleAssets })));
       const [a, b] = await Promise.all(files.map(frameMd5));
       expect(a, id).toHaveLength(frames);
       const differ = a!.flatMap((h, i) => (h === b![i] ? [] : [i]));
       expect(differ, `${id}: frames that differ between two renders`).toEqual([]);
     }, 180_000);
   }
+});
+
+describe.skipIf(!hasBrowser)('callout: rings on the own points of the picture, numbers on the picture and off the points (#382)', () => {
+  it('at wide, square and tall frames, for a screen-shaped and a phone-shaped screenshot', async () => {
+    const callouts = [{ x: 0, y: 0, label: 'Top left corner' }, { x: 100, y: 100, label: 'Bottom right corner' }, { x: 35, y: 60, label: 'A point inside' }];
+    const pictures: Array<[string, number, number]> = [['shot', 1600, 1000], ['phone', 600, 1300]];
+    const b = await chromium.launch({ executablePath: browser!, headless: true });
+    try {
+      for (const [width, height] of [[1920, 1080], [1080, 1080], [1080, 1920]] as const) {
+        for (const [id, w, h] of pictures) {
+          const svg = id === 'shot' ? EXAMPLE_IMAGES.screenshot! : `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#888"/></svg>`;
+          const media = { image: () => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, size: () => ({ width: w, height: h }) };
+          const c = { ...ctx, width, height, media };
+          const dom = HTML_COMPONENTS.callout!({ title: 'Where things are', screenshot: { asset: id }, callouts }, c);
+          const output: OutputSettings = { width, height, fps: 30, format: 'mp4' };
+          const doc = buildDocument({ html: dom.html, css: dom.css, theme, output, durationSeconds: ctx.seconds });
+          const page = await b.newPage({ viewport: { width, height } });
+          await page.setContent(doc, { waitUntil: 'load' });
+          const got = await page.evaluate(() => {
+            for (const a of document.getAnimations()) {
+              a.pause();
+              a.currentTime = 3000;
+            }
+            const box = (el: Element) => {
+              const r = el.getBoundingClientRect();
+              return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+            };
+            return { shot: box(document.querySelector('.rfc-co-shot')!), rings: [...document.querySelectorAll('.rfc-co-ring')].map(box), nums: [...document.querySelectorAll('.rfc-co-num')].map(box) };
+          });
+          await page.close();
+          const where = `${id} at ${width}x${height}`;
+          const s = got.shot;
+          expect((s.r - s.l) / (s.b - s.t), `${where}: the box has the aspect of the picture`).toBeCloseTo(w / h, 2);
+          callouts.forEach((p, i) => {
+            const px = s.l + ((s.r - s.l) * p.x) / 100;
+            const py = s.t + ((s.b - s.t) * p.y) / 100;
+            const ring = got.rings[i]!;
+            expect(Math.abs((ring.l + ring.r) / 2 - px), `${where}: ring ${i + 1} centred on its point`).toBeLessThan(1);
+            expect(Math.abs((ring.t + ring.b) / 2 - py), `${where}: ring ${i + 1} centred on its point`).toBeLessThan(1);
+            const n = got.nums[i]!;
+            expect(n.l >= s.l - 0.5 && n.r <= s.r + 0.5 && n.t >= s.t - 0.5 && n.b <= s.b + 0.5, `${where}: number ${i + 1} on the picture`).toBe(true);
+            // The number disc (a circle in its box) keeps clear of the ring around the point.
+            const d = Math.hypot((n.l + n.r) / 2 - px, (n.t + n.b) / 2 - py) - (n.r - n.l) / 2;
+            expect(d, `${where}: number ${i + 1} off its ring`).toBeGreaterThan((ring.r - ring.l) / 2);
+          });
+          // The picture and its rings stay inside the content safe area.
+          const sa = frameLayout(width, height).box;
+          for (const r of [s, ...got.rings]) {
+            expect(r.l, where).toBeGreaterThanOrEqual(sa.x - 1);
+            expect(r.t, where).toBeGreaterThanOrEqual(sa.y - 1);
+            expect(r.r, where).toBeLessThanOrEqual(sa.x + sa.width + 1);
+            expect(r.b, where).toBeLessThanOrEqual(sa.y + sa.height + 1);
+          }
+        }
+      }
+    } finally {
+      await b.close();
+    }
+  }, 90_000);
 });
 
 describe.skipIf(!hasBrowser)('countdown: the number changes exactly on whole seconds of scene time (#382)', () => {
