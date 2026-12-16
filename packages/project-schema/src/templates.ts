@@ -14,6 +14,7 @@ import { builtinMediaRefs, templateMediaProps, type PropAssetRef } from './asset
 
 import { hexColor } from './common';
 import { layoutMediaRefs, layoutSceneProps } from './layouts';
+import { COMPONENT_TEMPLATES, type TemplateJob } from './components';
 
 /**
  * The shortest scene, in frames, for scenes that bring their own HTML source
@@ -116,6 +117,14 @@ export interface TemplateDefinition {
    * exactly these files for the scene.
    */
   mediaAssets?: (props: unknown) => PropAssetRef[];
+  /** Catalogue metadata (#381): a short name for people and agents. */
+  title?: string;
+  /** What the template is for (TEMPLATE_JOBS). */
+  jobs?: readonly TemplateJob[];
+  /** Free search words. */
+  tags?: readonly string[];
+  /** One to three complete props sets that validate (a test checks) and render. */
+  examples?: readonly Record<string, unknown>[];
 }
 
 const MEDIA_NOTE = ' Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area).';
@@ -214,6 +223,8 @@ export const TEMPLATES = {
     themeTokens: COMMON_TOKENS,
     mediaAssets: builtinMediaRefs,
   },
+  // The motion component library (#382): components.ts.
+  ...COMPONENT_TEMPLATES,
 } as const satisfies Record<string, TemplateDefinition>;
 
 export type TemplateId = keyof typeof TEMPLATES;

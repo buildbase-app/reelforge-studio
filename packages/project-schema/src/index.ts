@@ -31,6 +31,8 @@ export * from './common';
 export * from './output-formats';
 export * from './project';
 export * from './templates';
+export * from './components';
+export * from './number-format';
 export * from './themes';
 export * from './captions';
 export * from './glossary';

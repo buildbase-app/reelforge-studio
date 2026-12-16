@@ -95,6 +95,48 @@ export const SAMPLES: Sample[] = [
       subline: 'The same scene at 16:9, 1:1, 4:5, 9:16 and 4K, laid out for each one',
     },
   },
+  // The motion component library (#382): realistic long text for each.
+  {
+    template: 'lower-third',
+    engine: 'html',
+    seconds: 3,
+    settled: 0.75,
+    props: { name: 'Dr. Amara Okafor-Lindqvist', title: 'Head of climate research, North Sea Institute for Ocean Studies' },
+  },
+  {
+    template: 'numbered-steps',
+    engine: 'html',
+    seconds: 5,
+    settled: 0.84,
+    props: {
+      title: 'Publish a release in five steps',
+      steps: [
+        { title: 'Freeze the branch', body: 'Merge only fixes from here on' },
+        { title: 'Write the changelog', body: 'One line per change, newest first' },
+        { title: 'Tag the commit', body: 'Use the version number from the changelog' },
+        { title: 'Run the release job', body: 'It builds, signs and uploads the image' },
+        { title: 'Announce it', body: 'Post the notes where your users read them' },
+      ],
+    },
+  },
+  {
+    template: 'big-number',
+    engine: 'html',
+    seconds: 3,
+    settled: 0.8,
+    props: { value: 1234567.5, decimals: 1, prefix: '€', locale: 'de-DE', label: 'Raised for the community garden since the spring of 2024', context: '+38% vs the year before' },
+  },
+  {
+    template: 'quote-card',
+    engine: 'html',
+    seconds: 5,
+    settled: 0.8,
+    props: {
+      quote: 'Perfection is achieved, not when there is nothing more to add, but when there is nothing left to take away.',
+      author: 'Antoine de Saint-Exupéry',
+      source: 'Wind, Sand and Stars, 1939',
+    },
+  },
 ];
 
 export const THEME: ThemeTokens = builtinTheme('midnight')!.tokens;
@@ -110,7 +152,7 @@ export interface Rendered {
 }
 
 /** Render one sample at a size with the engine plugin, the way the render pipeline calls it. */
-export async function renderSample(engine: EnginePlugin, sample: Sample, f: Format, dir: string, cacheDir: string, fps: 24 | 30 = 30): Promise<Rendered> {
+export async function renderSample(engine: EnginePlugin, sample: Sample, f: Format, dir: string, cacheDir: string, fps: 24 | 30 = 30, theme: ThemeTokens = THEME): Promise<Rendered> {
   const output: OutputSettings = { width: f.width, height: f.height, fps, format: 'mp4' };
   const frames = Math.round(sample.seconds * fps);
   const scene: RenderScene = { id: `${sample.template}-${f.id}`, engine: sample.engine, template: sample.template, durationFrames: frames, props: sample.props, assets: [] };
@@ -120,7 +162,7 @@ export async function renderSample(engine: EnginePlugin, sample: Sample, f: Form
   const tools = resolveTools();
   await engine.render(scene, {
     output,
-    theme: THEME,
+    theme,
     out,
     workDir,
     cacheDir,
