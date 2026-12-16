@@ -19,16 +19,71 @@ Templates marked **Needs your own Remotion licence** use an optional engine that
 it is installed separately with your own Remotion licence. Where it is not installed and turned on, `list_templates` marks
 them `available: false` and names the templates to use instead. [Add the Remotion engine](/docs/install/remotion) says how to install it.
 
-| Template | Engine | Duration | What it draws |
-| --- | --- | --- | --- |
-| `kinetic-title` | `remotion` | 1.5-8 s | Bold animated headline (max 60 chars) that springs in word by word, an accent bar and an optional subline. Good as a hook. 1.5-8 s. Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area). **Needs your own Remotion licence** (optional engine, not in the official image); without it use `html-title`. |
-| `animated-explainer` | `motion-canvas` | 2-20 s | A title followed by 1-4 numbered points revealed one by one; long points wrap. Good for steps or lists. 2-20 s. Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area). |
-| `html-title` | `html` | 1-12 s | Headline card built from HTML/CSS with an optional kicker and subline, animated with CSS keyframes. 1-12 s. Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area). |
-| `remotion-layout` | `remotion` | 3 frames to 60 s | Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). Each pane holds an image or video asset with a fit mode (contain, cover, blur-fill), a colour, a label, a headline and body text; an optional lower third (name, title, brand colours) sits in the safe area. Sizes are in layout units (1 % of the shorter side), so the scene reflows for every output size and variant. 3 frames to 60 s. **Needs your own Remotion licence** (optional engine, not in the official image); without it use `html-layout` or `hyperframes-layout`. |
-| `motion-canvas-layout` | `motion-canvas` | 3 frames to 60 s | Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). Each pane holds an image or video asset with a fit mode (contain, cover, blur-fill), a colour, a label, a headline and body text; an optional lower third (name, title, brand colours) sits in the safe area. Sizes are in layout units (1 % of the shorter side), so the scene reflows for every output size and variant. 3 frames to 60 s. |
-| `html-layout` | `html` | 3 frames to 60 s | Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). Each pane holds an image or video asset with a fit mode (contain, cover, blur-fill), a colour, a label, a headline and body text; an optional lower third (name, title, brand colours) sits in the safe area. Sizes are in layout units (1 % of the shorter side), so the scene reflows for every output size and variant. 3 frames to 60 s. |
-| `hyperframes-layout` | `hyperframes` | 3 frames to 60 s | Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). Each pane holds an image or video asset with a fit mode (contain, cover, blur-fill), a colour, a label, a headline and body text; an optional lower third (name, title, brand colours) sits in the safe area. Sizes are in layout units (1 % of the shorter side), so the scene reflows for every output size and variant. 3 frames to 60 s. |
-| `hyperframes-title` | `hyperframes` | 1-12 s | Headline and subline as a HyperFrames composition (CSS keyframes seeked by the HyperFrames runtime; no GSAP), rendered locally by the HyperFrames renderer. 1-12 s. Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area). |
+| Template | Engine | Duration | Jobs | What it draws |
+| --- | --- | --- | --- | --- |
+| `kinetic-title` | `remotion` | 1.5-8 s |  | Bold animated headline (max 60 chars) that springs in word by word, an accent bar and an optional subline. Good as a hook. 1.5-8 s. Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area). **Needs your own Remotion licence** (optional engine, not in the official image); without it use `html-title`. |
+| `animated-explainer` | `motion-canvas` | 2-20 s |  | A title followed by 1-4 numbered points revealed one by one; long points wrap. Good for steps or lists. 2-20 s. Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area). |
+| `html-title` | `html` | 1-12 s |  | Headline card built from HTML/CSS with an optional kicker and subline, animated with CSS keyframes. 1-12 s. Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area). |
+| `remotion-layout` | `remotion` | 3 frames to 60 s |  | Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). Each pane holds an image or video asset with a fit mode (contain, cover, blur-fill), a colour, a label, a headline and body text; an optional lower third (name, title, brand colours) sits in the safe area. Sizes are in layout units (1 % of the shorter side), so the scene reflows for every output size and variant. 3 frames to 60 s. **Needs your own Remotion licence** (optional engine, not in the official image); without it use `html-layout` or `hyperframes-layout`. |
+| `motion-canvas-layout` | `motion-canvas` | 3 frames to 60 s |  | Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). Each pane holds an image or video asset with a fit mode (contain, cover, blur-fill), a colour, a label, a headline and body text; an optional lower third (name, title, brand colours) sits in the safe area. Sizes are in layout units (1 % of the shorter side), so the scene reflows for every output size and variant. 3 frames to 60 s. |
+| `html-layout` | `html` | 3 frames to 60 s |  | Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). Each pane holds an image or video asset with a fit mode (contain, cover, blur-fill), a colour, a label, a headline and body text; an optional lower third (name, title, brand colours) sits in the safe area. Sizes are in layout units (1 % of the shorter side), so the scene reflows for every output size and variant. 3 frames to 60 s. |
+| `hyperframes-layout` | `hyperframes` | 3 frames to 60 s |  | Layout of panes: full frame, split screen (2-4 panes, side by side or stacked, with ratios), picture-in-picture (corner, width and margin in units from the safe area) or grid (n x m, or chosen per frame). Each pane holds an image or video asset with a fit mode (contain, cover, blur-fill), a colour, a label, a headline and body text; an optional lower third (name, title, brand colours) sits in the safe area. Sizes are in layout units (1 % of the shorter side), so the scene reflows for every output size and variant. 3 frames to 60 s. |
+| `hyperframes-title` | `hyperframes` | 1-12 s |  | Headline and subline as a HyperFrames composition (CSS keyframes seeked by the HyperFrames runtime; no GSAP), rendered locally by the HyperFrames renderer. 1-12 s. Optional `media` (a background image or video asset, fit contain, cover or blur-fill, dimmed under the text) and `logo` (an image asset in a corner of the safe area). |
+| `lower-third` | `html` | 2-15 s | lower-third | A name and an optional title on a surface plate in a bottom corner of the safe area; an accent bar draws, the plate wipes open, the text rises in, and it leaves in the last half second. Paint no background with `output.alpha` to overlay it on other footage. 2-15 s. Optional `media` (a background image or video) and `logo`. |
+| `numbered-steps` | `html` | 3-20 s | list, explain | An optional heading and 2-5 numbered steps (title and one line of detail) revealed in order, joined by an accent line that draws from one step to the next. Stacked on tall and square frames; on wide ones side by side (2-3 steps) or in two columns (4-5); text shrinks to fit. 3-20 s. Optional `media` (a background image or video) and `logo`. |
+| `big-number` | `html` | 1.5-10 s | data, hook | One figure that counts up from `from` to `value` with rolling digits (an odometer), with a prefix or suffix, a label and an optional comparison. Digits and grouping follow `locale`. The figure shrinks to fit. 1.5-10 s. Optional `media` (a background image or video) and `logo`. |
+| `quote-card` | `html` | 3-15 s | quote | A quotation with an accent opening mark; the words ink in at reading pace, then the author and source appear under an accent rule. The quote shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+
+Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,
+below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).
+
+## Examples
+
+Complete, valid `props` for the templates that list them; `list_templates` returns the same examples.
+
+### Lower third (`lower-third`)
+
+Tags: name, caption, overlay, interview.
+
+```json
+{"name":"Amara Okafor","title":"Head of climate research, North Sea Institute"}
+```
+
+```json
+{"name":"Lisbon, Portugal","align":"right"}
+```
+
+### Numbered steps (`numbered-steps`)
+
+Tags: steps, how-to, process, sequence.
+
+```json
+{"title":"Ship a release in three steps","steps":[{"title":"Tag the commit","body":"Use the version number from the changelog"},{"title":"Run the release job","body":"It builds, signs and uploads the image"},{"title":"Announce it","body":"Post the notes where your users read them"}]}
+```
+
+### Big number (`big-number`)
+
+Tags: counter, odometer, stat, kpi, number.
+
+```json
+{"value":48210,"label":"Orders shipped in October","context":"+12% vs September"}
+```
+
+```json
+{"value":99.95,"decimals":2,"suffix":"%","label":"Uptime over the last 90 days"}
+```
+
+```json
+{"value":1234567.5,"decimals":1,"prefix":"€","label":"Raised for the community garden","locale":"de-DE"}
+```
+
+### Quote card (`quote-card`)
+
+Tags: quote, testimonial, citation.
+
+```json
+{"quote":"The most dangerous phrase in the language is: we have always done it this way.","author":"Grace Hopper","source":"Computer scientist"}
+```
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and
 may hold up to 256 KB of HTML and CSS. They run with no network access: point images at `asset:<id>` and fonts at their family name ([Fonts](fonts.md)), or inline them as `data:` URLs.

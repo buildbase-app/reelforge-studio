@@ -3482,3 +3482,30 @@ sound and picture gates are reasonably set apart); a separate `report` mode (eve
 mode; `report` would be `warn` without the issue list); keeping failed outputs in a hidden directory (no API could
 reach them, and remote storage would need its own path); a new run id on `retry_job` (breaks the unit reuse of
 fan-out retries).
+
+### D-151 --- Motion component templates: html-engine templates with unprefixed ids, catalogue fields and theme tokens only
+
+**Status:** DECIDED (reversible), issue #382. Number assigned at merge. Builds on D-108 (layout units and safe
+areas), D-118 (layout DOM), D-128 (mechanisms, not content) and D-143 (no Remotion in the official image).\
+**Decision:** the built-in motion components (first four: `lower-third`, `numbered-steps`, `big-number`,
+`quote-card`) are templates of the `html` engine, so every server can render them. Their ids carry no engine prefix:
+they name a job, and a later port to another engine can register the same props under its own engine. Each has
+strict Zod props whose fields carry `role` and, for text, `maxChars` in their JSON Schema (`.meta`), and a
+catalogue entry with `title`, `jobs`, `tags` and valid `examples`, which `list_templates` returns (a first part of
+#381). They read colours, font, radius and speed only from the theme's `--rf-*` variables (an optional `accent` or
+`background` prop overrides one colour), size everything in layout units inside the content safe area, and reflow
+by the frame's direction (wide frames lay out side by side where it reads better). Animation is CSS keyframes that
+the engine seeks per frame, so a frame is a function of its time alone; durations scale with the theme's motion
+speed and every entrance ends before the exit. Text that could overflow is fitted (`data-rf-fit`). Numbers are
+formatted with `Intl.NumberFormat` for a `locale` prop (`formatNumber` in project-schema), ahead of a project-wide
+locale (#431). Every template has a contact sheet at five aspects and a light theme under `docs/proofs/templates/`
+(`pnpm formats:prove-templates`), and the formats test checks each at schema-limit content.
+*Why:* the templates must render on the official image (D-143), stay inside the safe area at every aspect (D-108),
+follow a customer's theme instead of carrying a palette, and be described well enough for an agent to pick one by
+its job.
+*Rejected:* JavaScript animation libraries in the page (the engine's pages run no scripts, and time-seeked CSS is
+exact per frame); per-template palettes; engine-prefixed ids (`html-lower-third`), which tie the job's name to one
+engine.
+*Not built:* the other sixteen templates of #382, template versions (#430), icons (#441), stored data assets
+(#434), and a repeat-render golden-frame check (#311): repeat renders of html-engine scenes on the test machine
+differed slightly in text antialiasing, for the existing `html-title` too.
