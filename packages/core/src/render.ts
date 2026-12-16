@@ -19,6 +19,7 @@ import {
   probe,
   run,
   toolVersion,
+  type ClipTransition,
   type Tools,
 } from '@renderweld/media-pipeline';
 import {
@@ -31,6 +32,7 @@ import {
   formatSpec,
   type FormatSpec,
   toRenderScene,
+  transitionColorHex,
   type CaptionMode,
   type ClipTextCheck,
   type OutputSettings,
@@ -232,6 +234,21 @@ export async function renderSceneClip(input: SceneRenderInput): Promise<SceneCli
     millis: res.millis,
     ...(input.textCheck && res.text ? { text: res.text } : {}),
   };
+}
+
+/**
+ * The clips as assemble() takes them, with each scene's transition (#119) on the clip that starts the scene, when the
+ * clip before it is the previous scene's end (a preview of some scenes cuts between scenes that are not neighbours).
+ * A fade to "theme" takes the theme's background colour.
+ */
+export function clipsWithTransitions(project: Project, clips: SceneClip[], themeBackground: string): Array<SceneClip & { transitionIn?: ClipTransition }> {
+  const scenes = new Map(timeline(project).map((s) => [s.id, s]));
+  return clips.map((c, i) => {
+    const t = scenes.get(c.sceneId)?.transition;
+    const prev = clips[i - 1];
+    if (!t || (c.frameRange && c.frameRange[0] !== 0) || !prev || prev.startFrame + prev.frames !== c.startFrame) return c;
+    return { ...c, transitionIn: { ...t, color: transitionColorHex(t.color, themeBackground) } };
+  });
 }
 
 const even = (n: number) => Math.max(16, Math.round(n / 2) * 2);
@@ -438,15 +455,21 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
 
   input.progress('assemble', 0.87);
   const finalTmp = join(tmp, fmt?.master?.file ?? outName);
-  log(`${f.streamCopy ? 'join (concat, video stream copy)' : 'assemble'}: ${clips.length} clips${music ? ' + music' : ''}${voice ? ' + voice' : ''}${sfx.length ? ` + ${sfx.length} sfx` : ''}`);
-  const assembled = await ffmpegSpan(f.streamCopy ? 'ffmpeg join' : 'ffmpeg assemble', async () => fmt && !fmt.master
+  // Transitions (#119) are made in the assembly graph: a fan-out join with one re-encodes the whole picture from the
+  // units' clips instead of copying them (the engines still render in parallel; D-1xx in docs/DECISIONS.md).
+  const assembleClips = clipsWithTransitions(project, clips, input.theme.colors.background);
+  const transitions = assembleClips.filter((c) => c.transitionIn).length;
+  const streamCopy = f.streamCopy && transitions === 0;
+  if (f.streamCopy && !streamCopy) log(`join: ${transitions} scene transition(s); re-encoding with the filter graph instead of stream copy`);
+  log(`${streamCopy ? 'join (concat, video stream copy)' : 'assemble'}: ${clips.length} clips${transitions ? ` with ${transitions} transition(s)` : ''}${music ? ' + music' : ''}${voice ? ' + voice' : ''}${sfx.length ? ` + ${sfx.length} sfx` : ''}`);
+  const assembled = await ffmpegSpan(streamCopy ? 'ffmpeg join' : 'ffmpeg assemble', async () => fmt && !fmt.master
     ? { totalFrames, ...(await encodeAudioOnly({ ffmpeg: tools.ffmpeg, input: audio.file!, out: finalTmp, seconds: totalSeconds, codecArgs: spec.codec === 'aac' ? ['-c:a', 'aac', '-b:a', `${formatSettings().aacKbps}k`] : ['-c:a', 'pcm_s16le'], signal })) }
-    : f.streamCopy
+    : streamCopy
     ? concatClips({ ffmpeg: tools.ffmpeg, clips, out: finalTmp, fps: output.fps, listFile: join(tmp, 'concat.txt'), ...audioArgs, signal })
     : assemble({
     ffmpeg: tools.ffmpeg,
     ffprobe: tools.ffprobe,
-    clips,
+    clips: assembleClips,
     out: finalTmp,
     width: output.width,
     height: output.height,
@@ -607,10 +630,11 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     }
     await ffmpegSpan('ffmpeg decode check', () => assertDecodable(tools.ffmpeg, finalTmp));
   }
-  // Audio after the final encode: A/V sync (always a failure) and loudness against the preset (render.audio.loudnessQa).
+  // Audio after the final encode: A/V sync (always a failure), loudness against the preset (render.audio.loudnessQa)
+  // and masked sound effects (render.audio.sfxMaskingQa).
   // Formats without audio (GIF, PNG sequence) and muted renders without a track skip both; audio-only files have no
   // video to be in sync with, so only their loudness is checked.
-  const audioQa = await ffmpegSpan('ffmpeg audio check', () => verifyAudio(tools, outputTmp, fpsValue(output.fps), audio.manifest, audioPlan.qa, signal, { sync: !audioOnly }));
+  const audioQa = await ffmpegSpan('ffmpeg audio check', () => verifyAudio(tools, outputTmp, fpsValue(output.fps), audio.manifest, audioPlan.qa, signal, { sync: !audioOnly, sfxQa: audioPlan.sfxQa }));
   problems.push(...audioQa.syncProblems, ...audioQa.failures);
   if (problems.length) throw new PipelineError('validate:output', problems.join('; '));
   for (const issue of audioQa.manifest.qa?.issues ?? []) log(`audio qa (${issue.severity}): ${issue.message}`);
@@ -662,7 +686,8 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     },
     ...(videoQa ? { videoQa } : {}),
     ...(contactSheet ? { contactSheet } : {}),
-    ...(f.streamCopy ? { join: { method: 'concat demuxer, video stream copy', clips: clips.length } } : {}),
+    ...(f.streamCopy ? { join: { method: streamCopy ? 'concat demuxer, video stream copy' : 'filter graph, re-encoded (scene transitions)', clips: clips.length } } : {}),
+    ...(transitions ? { transitions: assembleClips.flatMap((c) => (c.transitionIn ? [{ sceneId: c.sceneId, ...c.transitionIn }] : [])) } : {}),
     project,
   };
   await writeJsonAtomic(join(tmp, 'render-manifest.json'), manifest);

@@ -22,6 +22,7 @@ export * from './idempotency';
 export * from './render';
 export * from './output-formats';
 export * from './captions';
+export * from './caption-layout';
 export * from './audio';
 export * from './service';
 export * from './analytics';

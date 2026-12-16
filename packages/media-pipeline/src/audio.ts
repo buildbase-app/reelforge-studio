@@ -43,9 +43,19 @@ export interface MixOptions {
   sfx?: Array<MixTrack & { atSeconds: number }>;
   /** Bus gains in dB after each track's volume (default 0). */
   gainDb?: { voice?: number; music?: number; sfx?: number };
-  /** Lower the music by `depthDb` over these windows (video seconds), ramping over attack/release. */
-  ducking?: { depthDb: number; attackMs: number; releaseMs: number; windows: Array<[number, number]> } | null;
+  /**
+   * Lower the music by `depthDb` over these windows (video seconds), ramping over attack/release. Several (under
+   * the voice and under sound effects) combine as the deepest at each moment, never stacked.
+   */
+  ducking?: Ducking | Ducking[] | null;
   signal?: AbortSignal;
+}
+
+export interface Ducking {
+  depthDb: number;
+  attackMs: number;
+  releaseMs: number;
+  windows: Array<[number, number]>;
 }
 
 export interface MixResult {
@@ -109,8 +119,8 @@ export function mixGraph(
       ...(fadeIn > 0 ? [`afade=t=in:st=0:d=${fadeIn.toFixed(3)}`] : []),
       ...(fadeOut > 0 ? [`afade=t=out:st=${Math.max(T - fadeOut, 0).toFixed(3)}:d=${fadeOut.toFixed(3)}`] : []),
     ];
-    const d = opts.ducking;
-    if (d && d.windows.length && d.depthDb > 0) chain.push('asetnsamples=n=32:p=0', `volume='${duckingGain(d)}':eval=frame`);
+    const gain = duckingGains(opts.ducking);
+    if (gain) chain.push('asetnsamples=n=32:p=0', `volume='${gain}':eval=frame`);
     filters.push(`${base}${chain.join(',')}[abase]`);
   } else {
     filters.push(`${base}${fmt},atrim=end=${t},asetpts=PTS-STARTPTS[abase]`);
@@ -140,11 +150,23 @@ export function mixGraph(
  * attack + release are merged, so the ramps never overlap and the sum of the
  * trapezoids is their maximum.
  */
-export function duckingGain(d: { depthDb: number; attackMs: number; releaseMs: number; windows: Array<[number, number]> }): string {
+export function duckingGain(d: Ducking): string {
   const a = Math.max(d.attackMs, 1) / 1000;
   const r = Math.max(d.releaseMs, 1) / 1000;
   const terms = mergeWindows(d.windows, a + r).map(([s, e]) => `clip(min((t-(${f(s - a)}))/${f(a)},(${f(e + r)}-t)/${f(r)}),0,1)`);
   return `pow(10,-${f(d.depthDb)}*min(1,${terms.join('+')})/20)`;
+}
+
+/**
+ * One gain expression for every ducking that applies (under the voice, under
+ * sound effects): the lowest gain of them at each moment, so a sound effect
+ * during speech takes the music down to the deeper of the two, not their sum.
+ * null when none applies.
+ */
+export function duckingGains(d: Ducking | Ducking[] | null | undefined): string | null {
+  const list = (Array.isArray(d) ? d : d ? [d] : []).filter((x) => x.windows.length && x.depthDb > 0);
+  if (!list.length) return null;
+  return list.map(duckingGain).reduce((a, b) => `min(${a},${b})`);
 }
 
 /** Sort windows and merge those closer than `gap` seconds. */

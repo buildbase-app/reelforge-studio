@@ -356,8 +356,12 @@ writing a prompt for a video generator, or editing cuts.
     between unrelated scenes.
 
 ### In RenderWeld
-- Scenes play back to back with hard cuts; motivated transitions inside a
-  scene are your own HTML/CSS.
+- Scenes cut by default. A scene's `transitionIn` (`crossfade`, `fade`,
+  `wipe`, `push`, `slide`, `zoom`) is made at assembly: it runs over the
+  scene's first `durationFrames` (default 0.4 s) while the previous scene
+  holds its last frame, so cue and sound times do not move. Put the sound of
+  a change on the incoming scene's first frame. Do not fake transitions at
+  scene edges in HTML/CSS: they make the picture change before its sound.
 - A camera move on an image or clip in an html scene: animate `transform`
   (translate and scale) of the media element with an ease-in-out curve over
   the scene; keep the scale change within rule 8.
@@ -503,6 +507,11 @@ this skill is about levels, placement and timing.
   (`render.audio.loudnessQa` decides warn or fail).
 - Ducking: `audio.music.ducking: true` or `{ depthDb, attackMs, releaseMs,
   thresholdDb }` (defaults 18 dB, 120 ms, 400 ms, -40 dB). It needs a voice.
+- Ducking under sound effects: `audio.music.sfxDucking: true` or `{ depthDb,
+  attackMs, releaseMs }` (defaults 8 dB, 40 ms, 300 ms; unset follows the
+  server's `render.audio.sfxDuckingDb`). The music dips for each cue's length.
+- A cue under `render.audio.sfxMaskingDb` (3 dB) over the music and voice is an
+  `sfx.masked` issue with `suggestedVolume` and `suggestedDuckingDb`: apply one.
 - Balance: each track's `volume`, then bus gains `audio.gainDb.{voice,music,sfx}`.
   Fades: `audio.music.fadeInSeconds` and `fadeOutSeconds`.
 - Sound effects: `audio.sfx: [{ asset, atFrame, volume }]`; `atFrame` is the

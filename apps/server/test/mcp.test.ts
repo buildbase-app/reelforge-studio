@@ -227,3 +227,30 @@ describe('MCP server names (#413)', () => {
     expect(WORKFLOW_GUIDE).toMatch(/^# RenderWeld: /);
   });
 });
+
+describe('caption styles over MCP and REST (#397)', () => {
+  it('update_captions takes a style merge patch; update_project and PATCH /captions set the same fields', async () => {
+    const client = await connect(adminKey);
+    const { tools } = await client.listTools();
+    const schema = tools.find((t) => t.name === 'update_captions')!.inputSchema as any;
+    expect(Object.keys(schema.properties.style.properties)).toEqual(expect.arrayContaining(['boxRadius', 'boxPadding', 'highlightStyle', 'entry', 'entryMs', 'maxWordsPerCue', 'minCueSeconds', 'region']));
+    json(await client.callTool({ name: 'create_project', arguments: { manifest: { ...sample, projectId: 'cap-styles' } } }));
+    let view = json(await client.callTool({ name: 'get_captions', arguments: { projectId: 'cap-styles' } }));
+    view = json(await client.callTool({ name: 'update_captions', arguments: { projectId: 'cap-styles', etag: view.etag, style: { boxRadius: 0.5, entry: 'pop', maxWordsPerCue: 2, region: { x: 0.1, y: 0.6, width: 0.8, height: 0.2 } } } }));
+    expect(view).toMatchObject({ maxWordsPerCue: 2, style: { boxRadius: 0.5, entry: 'pop', region: { y: 0.6 } } });
+    view = json(await client.callTool({ name: 'update_captions', arguments: { projectId: 'cap-styles', etag: view.etag, style: { entry: null, region: { y: 0.5 } } } }));
+    expect(view.style).toEqual({ boxRadius: 0.5, maxWordsPerCue: 2, region: { x: 0.1, y: 0.5, width: 0.8, height: 0.2 } });
+    const bad: any = await client.callTool({ name: 'update_captions', arguments: { projectId: 'cap-styles', etag: view.etag, style: { region: { x: 0.5 } } } });
+    expect(bad.isError).toBe(true);
+    expect(bad.content[0].text).toContain('captions.style.region.width');
+    json(await client.callTool({ name: 'update_project', arguments: { projectId: 'cap-styles', patch: { captions: { style: { highlightStyle: 'box', boxRadius: null } } } } }));
+    const rest = await fetch(`${server.url}/v1/projects/cap-styles/captions`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${adminKey}`, 'content-type': 'application/json', 'if-match': json(await client.callTool({ name: 'get_captions', arguments: { projectId: 'cap-styles' } })).etag },
+      body: JSON.stringify({ style: { textTransform: 'uppercase' } }),
+    });
+    expect(rest.status).toBe(200);
+    expect(((await rest.json()) as any).style).toEqual({ maxWordsPerCue: 2, highlightStyle: 'box', textTransform: 'uppercase', region: { x: 0.1, y: 0.5, width: 0.8, height: 0.2 } });
+    await client.close();
+  });
+});

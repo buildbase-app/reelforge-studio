@@ -48,6 +48,11 @@ this skill is about levels, placement and timing.
   (`render.audio.loudnessQa` decides warn or fail).
 - Ducking: `audio.music.ducking: true` or `{ depthDb, attackMs, releaseMs,
   thresholdDb }` (defaults 18 dB, 120 ms, 400 ms, -40 dB). It needs a voice.
+- Ducking under sound effects: `audio.music.sfxDucking: true` or `{ depthDb,
+  attackMs, releaseMs }` (defaults 8 dB, 40 ms, 300 ms; unset follows the
+  server's `render.audio.sfxDuckingDb`). The music dips for each cue's length.
+- A cue under `render.audio.sfxMaskingDb` (3 dB) over the music and voice is an
+  `sfx.masked` issue with `suggestedVolume` and `suggestedDuckingDb`: apply one.
 - Balance: each track's `volume`, then bus gains `audio.gainDb.{voice,music,sfx}`.
   Fades: `audio.music.fadeInSeconds` and `fadeOutSeconds`.
 - Sound effects: `audio.sfx: [{ asset, atFrame, volume }]`; `atFrame` is the

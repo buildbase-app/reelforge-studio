@@ -11,6 +11,8 @@ import {
 } from './project';
 import { BUILTIN_CATALOG, SHORT_SCENE_WARN_SECONDS, type TemplateCatalog } from './templates';
 import { fpsLabel, fpsValue, framesToSeconds } from './common';
+import { resolveTransition, type ResolvedTransition } from './transitions';
+import { builtinTheme, type CaptionStyle } from './themes';
 import {
   CAPTION_RULES,
   isLanguageTag,
@@ -41,6 +43,7 @@ export * from './textqa';
 export * from './media';
 export * from './assetRefs';
 export * from './readability';
+export * from './transitions';
 export { projectV01, V01_SCHEMA_VERSION, type ProjectV01, type ProjectV01Input } from './v01';
 
 export interface ValidationIssue {
@@ -63,6 +66,8 @@ export interface ParseOptions {
   catalog?: TemplateCatalog;
   /** The server's captions.defaultMode, for the caption warnings of projects without captions.mode. */
   captionsDefaultMode?: CaptionMode;
+  /** The caption tokens of the project's resolved theme (a theme made with create_theme is not known here), for cue grouping (#397). */
+  themeCaptionStyle?: Partial<CaptionStyle>;
 }
 
 /**
@@ -86,12 +91,12 @@ export function parseProject(input: unknown, opts: ParseOptions = {}): ParseResu
   return {
     ok: true,
     project: result.data,
-    warnings: collectWarnings(result.data, opts.captionsDefaultMode),
+    warnings: collectWarnings(result.data, opts.captionsDefaultMode, opts.themeCaptionStyle),
     migratedFrom: migrated.migratedFrom,
   };
 }
 
-function collectWarnings(p: Project, captionsDefaultMode?: CaptionMode): ValidationWarning[] {
+function collectWarnings(p: Project, captionsDefaultMode?: CaptionMode, themeCaptionStyle?: Partial<CaptionStyle>): ValidationWarning[] {
   const warnings: ValidationWarning[] = [];
   p.assets.forEach((a, i) => {
     if (!a.license) {
@@ -125,10 +130,13 @@ function collectWarnings(p: Project, captionsDefaultMode?: CaptionMode): Validat
       }
     }
   });
-  warnings.push(...captionWarnings(p, captionsDefaultMode));
+  warnings.push(...captionWarnings(p, captionsDefaultMode, themeCaptionStyle));
   warnings.push(...readabilityWarnings(p));
   if (p.audio.music?.ducking && !p.audio.voice) {
     warnings.push({ path: 'audio.music.ducking', message: 'ducking lowers the music under the voice, but there is no voice track' });
+  }
+  if (p.audio.music?.sfxDucking && !p.audio.sfx.length) {
+    warnings.push({ path: 'audio.music.sfxDucking', message: 'sfxDucking lowers the music under sound effects, but there are none (audio.sfx is empty)' });
   }
   if (p.audio.voice && !p.audio.voice.asset) {
     warnings.push({
@@ -148,9 +156,9 @@ function collectWarnings(p: Project, captionsDefaultMode?: CaptionMode): Validat
   return warnings;
 }
 
-function captionWarnings(p: Project, defaultMode?: CaptionMode): ValidationWarning[] {
+function captionWarnings(p: Project, defaultMode?: CaptionMode, themeCaptionStyle?: Partial<CaptionStyle>): ValidationWarning[] {
   const warnings: ValidationWarning[] = [];
-  const c = resolveCaptions(p, defaultMode ? { defaultMode } : {});
+  const c = resolveCaptions(p, { ...(defaultMode ? { defaultMode } : {}), ...(themeCaptionStyle ? { themeCaptionStyle } : {}) });
   if (p.captions.enabled && !p.captions.mode) {
     warnings.push({ path: 'captions.enabled', message: 'captions.enabled does nothing; set captions.mode to "burned", "sidecar" or "both" to render captions' });
   }
@@ -214,6 +222,9 @@ export interface ResolvedCaptions {
   maxLineChars: number;
   maxCharsPerCue: number;
   highlight: 'none' | 'word';
+  /** Cue grouping from the caption style (#397): most words per built cue, shortest time on screen. */
+  maxWordsPerCue?: number;
+  minCueSeconds: number;
   /** Quality check of the primary language's caption cues. */
   qa: CaptionQa;
   /** Every language: the primary one first, then captions.tracks in manifest order. */
@@ -228,13 +239,17 @@ export interface ResolvedCaptions {
  * `opts.mode` (render_project's `captions`), else `captions.mode`, else
  * `opts.defaultMode` (the server's captions.defaultMode), else off.
  */
-export function resolveCaptions(p: Project, opts: { mode?: CaptionMode; defaultMode?: CaptionMode } = {}): ResolvedCaptions {
+export function resolveCaptions(p: Project, opts: { mode?: CaptionMode; defaultMode?: CaptionMode; themeCaptionStyle?: Partial<CaptionStyle> } = {}): ResolvedCaptions {
   const fps = fpsValue(p.output.fps);
   const endSeconds = framesToSeconds(totalFrames(p), p.output.fps);
   const portrait = p.output.height > p.output.width;
   const maxLineChars = p.captions.maxLineChars ?? (portrait ? 32 : CAPTION_RULES.maxLineChars);
   const maxCharsPerCue = p.captions.maxCharsPerCue ?? maxLineChars * CAPTION_RULES.maxLines;
-  const qaOf = (cues: CaptionCue[]) => checkCaptions(cues, { fps, maxLineChars, endSeconds });
+  const style = effectiveCaptionStyle(p, opts.themeCaptionStyle);
+  const maxWords = style.maxWordsPerCue;
+  const minSeconds = style.minCueSeconds ?? CAPTION_RULES.minSeconds;
+  const grouping = { ...(maxWords ? { maxWords } : {}), minSeconds };
+  const qaOf = (cues: CaptionCue[]) => checkCaptions(cues, { fps, maxLineChars, endSeconds, minSeconds });
   let source: ResolvedCaptions['source'] = 'none';
   let cues: CaptionCue[] = [];
   const own = splitCueKinds(p.captions.cues ?? []);
@@ -246,12 +261,12 @@ export function resolveCaptions(p: Project, opts: { mode?: CaptionMode; defaultM
     captionIndex = own.captionIndex;
   } else if (voice?.words?.length) {
     source = 'voice';
-    cues = buildCuesFromWords(voice.words, { offsetSeconds: voice.startFrame / fps, maxCharsPerCue, fps, endSeconds });
+    cues = buildCuesFromWords(voice.words, { offsetSeconds: voice.startFrame / fps, maxCharsPerCue, fps, endSeconds, ...grouping });
   } else {
     for (const s of timeline(p)) {
       if (!s.captions?.text || s.captions.source !== 'text') continue;
       source = 'scenes';
-      cues.push(...buildCuesFromText(s.captions.text, s.startFrame / fps, s.endFrame / fps, { maxCharsPerCue, fps, endSeconds }));
+      cues.push(...buildCuesFromText(s.captions.text, s.startFrame / fps, s.endFrame / fps, { maxCharsPerCue, fps, endSeconds, ...grouping }));
     }
   }
   const language = p.captions.language ?? (p.brief?.language && isLanguageTag(p.brief.language) ? p.brief.language : undefined);
@@ -283,25 +298,48 @@ export function resolveCaptions(p: Project, opts: { mode?: CaptionMode; defaultM
     maxLineChars,
     maxCharsPerCue,
     highlight: p.captions.highlight ?? 'word',
+    ...(maxWords ? { maxWordsPerCue: maxWords } : {}),
+    minCueSeconds: minSeconds,
     qa,
     tracks,
   };
+}
+
+/**
+ * The caption style fields a project sets, theme first: `themeCaptionStyle`
+ * (the resolved theme's caption tokens, when the caller has them) or the
+ * built-in base theme with the project's inline tokens, then the project's
+ * `captions.style`. Undefined fields are left out.
+ */
+export function effectiveCaptionStyle(p: Project, themeCaptionStyle?: Partial<CaptionStyle>): Partial<CaptionStyle> {
+  const defined = <T extends object>(o: T | undefined) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined)) as Partial<T>;
+  let theme = themeCaptionStyle;
+  if (!theme) {
+    const ref = p.theme;
+    theme = typeof ref === 'string' ? builtinTheme(ref)?.tokens.captionStyle : { ...builtinTheme(ref.base)?.tokens.captionStyle, ...defined(ref.tokens.captionStyle) };
+  }
+  return { ...defined(theme), ...defined(p.captions.style) };
 }
 
 export interface TimelineScene extends Scene {
   durationFrames: number;
   startFrame: number;
   endFrame: number;
+  /** The transition from the previous scene with its defaults filled in (#119); absent for a cut. */
+  transition?: ResolvedTransition;
 }
 
 /** Scenes with their duration in frames and computed start/end frames (end exclusive). */
 export function timeline(p: Project): TimelineScene[] {
   let cursor = 0;
+  let previousFrames: number | null = null;
   return p.scenes.map((s) => {
     const frames = sceneFrames(s, p.output.fps);
     const start = cursor;
     cursor += frames;
-    return { ...s, durationFrames: frames, startFrame: start, endFrame: cursor };
+    const transition = resolveTransition(s.transitionIn, { previousFrames, frames }, p.output.fps);
+    previousFrames = frames;
+    return { ...s, durationFrames: frames, startFrame: start, endFrame: cursor, ...(transition ? { transition } : {}) };
   });
 }
 
