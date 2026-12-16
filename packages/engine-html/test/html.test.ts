@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -117,6 +118,39 @@ describe.skipIf(!hasBrowser)('renderHtmlScene (needs RENDERWELD_CHROMIUM_PATH)',
     expect(a.yMax).toBeGreaterThan(200);
     expect(a.yMax - b.yMax).toBeGreaterThan(50);
   }, 120_000);
+
+  it('a theme spring pops the html-title accent bar and the layout inset past their size, then settles (D-155)', async () => {
+    // Pixels of one colour in frame n (within 60 of it, summed over R, G and B).
+    const pixels = (file: string, n: number, rgb: readonly number[]) => {
+      const buf = execFileSync(tools.ffmpeg, ['-v', 'error', '-i', file, '-vf', `select=eq(n\\,${n})`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 24 });
+      let c = 0;
+      for (let i = 0; i < buf.length; i += 3) if (Math.abs(buf[i]! - rgb[0]!) + Math.abs(buf[i + 1]! - rgb[1]!) + Math.abs(buf[i + 2]! - rgb[2]!) < 60) c++;
+      return c;
+    };
+    const sprung = { ...theme, motion: { spring: { dampingRatio: 0.4, frequency: 1.5 } } };
+    const title: RenderScene = { id: 'spring', engine: 'html', template: 'html-title', durationFrames: 90, props: { headline: 'Spring' } };
+    const pip = { id: 'spring-pip', engine: 'html', template: 'html-layout', durationFrames: 60, props: { layout: { type: 'pip', width: 60 }, panes: [{ color: '#2a6f97' }, { color: '#e9c46a' }] }, assets: [] } as RenderScene;
+    const files: Record<string, string> = {};
+    for (const [name, scene, t] of [['title-own', title, theme], ['title-spring', title, sprung], ['pip-own', pip, theme], ['pip-spring', pip, sprung]] as const) {
+      files[name] = join(dir, `${name}.mp4`);
+      await renderHtmlScene({ scene, output, theme: t, out: files[name]!, ffmpeg: tools.ffmpeg });
+    }
+    // The accent bar (midnight #7c9cff), measured at 360 x 640: the theme's own curve grows to 651 pixels and stays;
+    // the spring (25 % overshoot at ζ 0.4) reaches about 790 at frame 20, dips below at frame 30 and settles at 651.
+    const accent = [0x7c, 0x9c, 0xff];
+    const bar = (name: string, n: number) => pixels(files[name]!, n, accent);
+    const settled = bar('title-own', 75);
+    for (const n of [10, 20, 30, 50]) expect(bar('title-own', n)).toBeLessThanOrEqual(settled + 2);
+    expect(bar('title-spring', 20)).toBeGreaterThan(settled * 1.15);
+    expect(bar('title-spring', 30)).toBeLessThan(settled);
+    expect(Math.abs(bar('title-spring', 75) - settled)).toBeLessThanOrEqual(3);
+    // The inset (scale 0.94 to 1, so at most 1.5 % larger): 53,925 pixels settled; with the spring 55,237 at frame 18.
+    const inset = (name: string, n: number) => pixels(files[name]!, n, [0xe9, 0xc4, 0x6a]);
+    const full = inset('pip-own', 59);
+    for (const n of [10, 16, 18, 24]) expect(inset('pip-own', n)).toBeLessThanOrEqual(full + 2);
+    expect(inset('pip-spring', 18)).toBeGreaterThan(full * 1.02);
+    expect(Math.abs(inset('pip-spring', 59) - full)).toBeLessThanOrEqual(3);
+  }, 240_000);
 
   it('html-layout: the theme motion.ease replaces the entrance curves (#946); settled frames agree', async () => {
     const tools = resolveTools();

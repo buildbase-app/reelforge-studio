@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -85,6 +86,27 @@ describe.skipIf(!browserAvailable())('renderMotionCanvasScene (needs Chromium)',
     const a2 = await frameStats(tools.ffmpeg, own, 24);
     const b2 = await frameStats(tools.ffmpeg, late, 24);
     expect(Math.abs(a2.yAvg - b2.yAvg)).toBeLessThan(0.2);
+  }, 240_000);
+
+  it('motion-canvas-layout: a theme spring pops the inset past its size, as in the DOM engines (D-155)', async () => {
+    const tools = resolveTools();
+    const midnight = builtinTheme('midnight')!.tokens;
+    const pixels = (file: string, n: number) => {
+      const buf = execFileSync(tools.ffmpeg, ['-v', 'error', '-i', file, '-vf', `select=eq(n\\,${n})`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 24 });
+      let c = 0; // pixels of the inset's colour
+      for (let i = 0; i < buf.length; i += 3) if (Math.abs(buf[i]! - 0xe9) + Math.abs(buf[i + 1]! - 0xc4) + Math.abs(buf[i + 2]! - 0x6a) < 60) c++;
+      return c;
+    };
+    const pip = { id: 'mc-spring', engine: 'motion-canvas', template: 'motion-canvas-layout', durationFrames: 60, props: { layout: { type: 'pip', width: 60 }, panes: [{ color: '#2a6f97' }, { color: '#e9c46a' }] }, assets: [] } as Scene;
+    const own = join(dir, 'mc-pip-own.mp4');
+    const sprung = join(dir, 'mc-pip-spring.mp4');
+    await renderMotionCanvasScene({ scene: pip, output, theme: midnight, out: own, cacheDir, ffmpeg: tools.ffmpeg });
+    await renderMotionCanvasScene({ scene: pip, output, theme: { ...midnight, motion: { spring: { dampingRatio: 0.4, frequency: 1.5 } } }, out: sprung, cacheDir, ffmpeg: tools.ffmpeg });
+    // The html engine's numbers for the same scene (html.test.ts): 53,925 pixels settled, 55,237 at frame 18.
+    const full = pixels(own, 59);
+    for (const n of [10, 16, 18, 24]) expect(pixels(own, n)).toBeLessThanOrEqual(full + 2);
+    expect(pixels(sprung, 18)).toBeGreaterThan(full * 1.02);
+    expect(Math.abs(pixels(sprung, 59) - full)).toBeLessThanOrEqual(3);
   }, 240_000);
 
   it('renders the exact frame count at the requested size and frame rate', async () => {

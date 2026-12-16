@@ -180,6 +180,138 @@ export function spring(o: { frame: number; fps: number; config: SpringConfig; fr
   return from + (to - from) * springAt((o.frame - (o.delay ?? 0)) / o.fps, o.config);
 }
 
+/** Velocity of `springAt` (full moves per second), `seconds` after release; 0 before it. */
+export function springVelocity(seconds: number, config: SpringConfig): number {
+  if (seconds <= 0) return 0;
+  const { omega: w, zeta: z } = springParams(config);
+  const v = config.velocity ?? 0;
+  const t = seconds;
+  if (Math.abs(z - 1) < 1e-9) return Math.exp(-w * t) * (v + (w * w - w * v) * t);
+  if (z < 1) {
+    const wd = w * Math.sqrt(1 - z * z);
+    const b = (v - z * w) / wd;
+    return Math.exp(-z * w * t) * ((z * w + b * wd) * Math.cos(wd * t) + (wd - z * w * b) * Math.sin(wd * t));
+  }
+  const s = w * Math.sqrt(z * z - 1);
+  const r1 = -z * w + s;
+  const r2 = -z * w - s;
+  const c1 = (v + r2) / (r1 - r2);
+  return c1 * r1 * Math.exp(r1 * t) + (-1 - c1) * r2 * Math.exp(r2 * t);
+}
+
+/**
+ * Seconds after which the spring stays within `epsilon` of 1 for good (the
+ * last time it is farther, found on the exact curve). An upper bound on its
+ * envelope gives the search range; the curve is scanned back from there.
+ */
+export function springSettle(config: SpringConfig, epsilon = 5e-4): number {
+  const { omega: w, zeta: z } = springParams(config);
+  const v = config.velocity ?? 0;
+  let k: number; // |x(s) - 1| <= k e^(-rate s) for every s
+  let rate: number;
+  if (Math.abs(z - 1) < 1e-9) {
+    // (1 + a s) e^(-w s) <= (1 + 2a / (e w)) e^(-w s / 2)
+    k = 1 + (2 * Math.abs(v - w)) / (Math.E * w);
+    rate = w / 2;
+  } else if (z < 1) {
+    const wd = w * Math.sqrt(1 - z * z);
+    k = Math.hypot(1, (v - z * w) / wd);
+    rate = z * w;
+  } else {
+    const s = w * Math.sqrt(z * z - 1);
+    const c1 = (v + (-z * w - s)) / (2 * s);
+    k = Math.abs(c1) + Math.abs(1 + c1);
+    rate = z * w - s;
+  }
+  const end = Math.max(0, Math.log(k / epsilon) / rate);
+  const off = (t: number) => Math.abs(springAt(t, config) - 1) > epsilon;
+  const n = 20000;
+  for (let i = n; i > 0; i--) {
+    const t = (end * i) / n;
+    if (!off(t)) continue;
+    let lo = t;
+    let hi = (end * (i + 1)) / n;
+    for (let j = 0; j < 40; j++) {
+      const mid = (lo + hi) / 2;
+      if (off(mid)) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  }
+  return end / n;
+}
+
+/** Options of `springCss`. */
+export interface SpringCssOptions {
+  /** Largest distance of the CSS curve from the exact spring, in full moves (default 0.001). */
+  tolerance?: number;
+  /** The animation ends when the spring stays within this of 1 (default 0.0005, below `tolerance`). */
+  epsilon?: number;
+}
+
+/**
+ * A spring as a CSS easing for DOM engines, which have no spring timing
+ * function: a `linear(...)` easing through points of the exact spring, and
+ * the animation `duration` (seconds, whole milliseconds) after which the
+ * spring stays within `epsilon` of 1. The curve ends at exactly 1. Between
+ * its points it is never more than `tolerance` from `springAt` (points are
+ * placed greedily, each segment checked at 32 points inside it with a 20 %
+ * margin; the tests check the bound at 20,000 points).
+ */
+export function springCss(config: SpringConfig, o: SpringCssOptions = {}): { easing: string; duration: number } {
+  const tol = o.tolerance ?? 1e-3;
+  const duration = Math.ceil(springSettle(config, o.epsilon ?? tol / 2) * 1000) / 1000;
+  const r5 = (n: number) => Math.round(n * 1e5) / 1e5;
+  const at = (u: number) => (u >= 1 ? 1 : springAt(u * duration, config));
+  const fits = (u0: number, y0: number, u1: number, y1: number) => {
+    for (let i = 1; i < 32; i++) {
+      const u = u0 + ((u1 - u0) * i) / 32;
+      if (Math.abs(y0 + ((y1 - y0) * i) / 32 - at(u)) > tol * 0.8) return false;
+    }
+    return true;
+  };
+  const stops: string[] = ['0'];
+  let u0 = 0;
+  let y0 = 0;
+  while (u0 < 1) {
+    // The longest segment that fits: double, then bisect (positions on a 1e-6 grid, as written).
+    const next = (h: number) => Math.min(1, Math.round((u0 + h) * 1e6) / 1e6);
+    let good = next(1e-6);
+    let h = 1e-3;
+    while (next(h) > good && fits(u0, y0, next(h), r5(at(next(h))))) {
+      good = next(h);
+      h *= 2;
+    }
+    let bad = next(h);
+    while (bad > good && bad - good > 1e-6) {
+      const mid = Math.round(((good + bad) / 2) * 1e6) / 1e6;
+      if (mid <= good || mid >= bad) break;
+      if (fits(u0, y0, mid, r5(at(mid)))) good = mid;
+      else bad = mid;
+    }
+    if (bad > good && fits(u0, y0, bad, r5(at(bad)))) good = bad;
+    u0 = good;
+    y0 = r5(at(good));
+    stops.push(u0 >= 1 ? '1' : `${y0} ${Math.round(u0 * 1e8) / 1e6}%`);
+  }
+  return { easing: `linear(${stops.join(',')})`, duration };
+}
+
+/**
+ * Squash and stretch: the scale of a shape moving at `velocity` (its own
+ * sizes per second, along `axis`; the sign is ignored), stretched along the
+ * motion and thinned across it so its area stays the same (scaleX × scaleY
+ * = 1). The stretch is `gain` × speed, at most `max` (default 0.1 per size/s,
+ * at most 0.3: a 30 % longer shape). `squash: true` flattens instead, for the
+ * frames where it hits something. For playful and cartoon brands; not for
+ * interface elements, text or logos.
+ */
+export function squashStretch(velocity: number, o: { gain?: number; max?: number; axis?: 'x' | 'y'; squash?: boolean } = {}): { scaleX: number; scaleY: number } {
+  const amount = Math.min(o.max ?? 0.3, (o.gain ?? 0.1) * Math.abs(velocity));
+  const along = o.squash ? 1 / (1 + amount) : 1 + amount;
+  return (o.axis ?? 'y') === 'y' ? { scaleX: 1 / along, scaleY: along } : { scaleX: along, scaleY: 1 / along };
+}
+
 /** What `interpolate` does outside the input range: hold the end value (clamp), continue the line (extend), or return the input (identity). */
 export type Extrapolate = 'clamp' | 'extend' | 'identity';
 export interface InterpolateOptions {
@@ -257,7 +389,16 @@ export interface MotionTokens {
   spring?: SpringRatio;
 }
 
-/** CSS custom properties for the motion tokens that are set (--rf-ease, --rf-ease-exit); empty when none are. */
+/**
+ * CSS custom properties for the motion tokens that are set; empty when none
+ * are: --rf-ease, --rf-ease-exit, and for a spring --rf-spring (springCss's
+ * `linear()` easing) with --rf-spring-duration (its settle time).
+ */
 export function motionCssVars(m: MotionTokens | undefined): string {
-  return (m?.ease ? `--rf-ease:${easeCss(m.ease)};` : '') + (m?.exitEase ? `--rf-ease-exit:${easeCss(m.exitEase)};` : '');
+  const spring = m?.spring ? springCss(m.spring) : null;
+  return (
+    (m?.ease ? `--rf-ease:${easeCss(m.ease)};` : '') +
+    (m?.exitEase ? `--rf-ease-exit:${easeCss(m.exitEase)};` : '') +
+    (spring ? `--rf-spring:${spring.easing};--rf-spring-duration:${spring.duration}s;` : '')
+  );
 }
