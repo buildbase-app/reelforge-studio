@@ -18,6 +18,8 @@ import {
   SHORT_SCENE_WARN_SECONDS,
   parseCaptions,
   parseProject,
+  styleWordIssues,
+  themeSetsMotion,
   projectJsonSchema,
   sceneFrames,
   SCHEMA_VERSION,
@@ -1249,6 +1251,15 @@ export class RenderWeldService {
     if (!r.ok) return { ok: false, errors: r.issues, warnings: [], migratedFrom: null };
     const deep = await this.deepChecks(r.project, projectId);
     const errors = deep.errors;
+    // Style words no number backs (#311, D-158): warnings, or errors in strict mode. A server setting, so a check of
+    // validation, not of the schema: a stored project stays loadable and editable when the setting changes.
+    const strictStyle = this.settings.current.config.validation.styleWords === 'fail' || r.project.brief?.strictStyle === true;
+    const themeMotion = r.project.brief?.style ? await this.themes.resolve(r.project.theme).then(themeSetsMotion, () => false) : false;
+    const styleWords = styleWordIssues(r.project.brief, { themeMotion }).map(({ path, message }) => ({
+      path,
+      message: strictStyle ? `${message} (strict style words: ${r.project.brief?.strictStyle ? 'brief.strictStyle' : 'validation.styleWords "fail"'})` : message,
+    }));
+    if (strictStyle) errors.push(...styleWords);
     for (const v of renderLimitViolations(r.project, this.settings.current.config.limits)) {
       errors.push({ path: v.limit.endsWith('Dimension') || v.limit.endsWith('Fps') ? 'output' : 'scenes', message: RENDER_LIMIT_PREFIX + v.message });
     }
@@ -1265,7 +1276,7 @@ export class RenderWeldService {
     return {
       ok: errors.length === 0,
       errors,
-      warnings: [...r.warnings, ...deep.warnings],
+      warnings: [...r.warnings, ...deep.warnings, ...(strictStyle ? [] : styleWords)],
       migratedFrom: r.migratedFrom,
       summary: {
         scenes: r.project.scenes.length,

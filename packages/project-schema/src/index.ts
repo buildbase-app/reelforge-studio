@@ -13,6 +13,7 @@ import { BUILTIN_CATALOG, SHORT_SCENE_WARN_SECONDS, type TemplateCatalog } from 
 import { fpsLabel, fpsValue, framesToSeconds } from './common';
 import { resolveTransition, type ResolvedTransition } from './transitions';
 import { builtinTheme, type CaptionStyle } from './themes';
+import { paceWarnings } from './direction';
 import {
   CAPTION_RULES,
   isLanguageTag,
@@ -41,6 +42,7 @@ export * from './audio';
 export * from './migrate';
 export * from './layout';
 export * from './motion';
+export * from './direction';
 export * from './layouts';
 export * from './layout-dom';
 export * from './textqa';
@@ -158,6 +160,7 @@ function collectWarnings(p: Project, captionsDefaultMode?: CaptionMode, themeCap
       });
     }
   }
+  warnings.push(...paceWarnings(p.brief, p.output.fps, timeline(p)));
   return warnings;
 }
 

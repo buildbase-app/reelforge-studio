@@ -1553,6 +1553,16 @@ export const ConfigSchema = z.object({
       }),
     }),
   }),
+  validation: z.object({
+    styleWords: setting(z.enum(['warn', 'fail']), {
+      kind: 'enum',
+      scope: 'runtime',
+      env: 'RENDERWELD_VALIDATION_STYLE_WORDS',
+      default: 'warn',
+      description:
+        'Style words in a project\'s `brief.style` that no number backs (#311, D-158; the list is `STYLE_WORDS` in `packages/project-schema/src/direction.ts`: warm, cool, cold, golden, cinematic, epic, intimate, snappy, smooth, bouncy, punchy, fast, slow, energetic, dynamic, calm, upbeat). A word is backed when the project sets a number that stands for it: `brief.colorTemperatureK`, `brief.lensMm`, `brief.pace.bpm` or `brief.pace.shotSeconds`, or the theme\'s `motion` tokens or a `motionSpeed` other than 1. `warn` (the default) lists each such word in `validate_project`\'s warnings, at `brief.style`, with the field to set; `fail` (strict mode) makes them errors, so `validate_project` is not ok and `render_project` and `preview_scene` refuse the project until it is fixed. Projects are still stored either way. A project can turn strict mode on for itself with `brief.strictStyle: true`. Titles, captions, narration and other copy are never checked.',
+    }),
+  }),
   skills: z.object({
     dir: setting(nonEmpty().max(1024).optional(), {
       kind: 'path',

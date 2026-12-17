@@ -102,6 +102,18 @@ videos look generic. Ask, or write the default down and mark it assumed.
 - Store the answers in the manifest `brief`: `goal`, `audience`, `style`,
   `platform`, `targetSeconds`. `validate_project` warns when the total length
   is more than 10 % off `targetSeconds`.
+- Tone goes in as numbers, not adjectives: `brief.colorTemperatureK`
+  (kelvin, 1000 to 12000: 3200 warm, 5600 daylight, 7500 cool),
+  `brief.lensMm` (full-frame focal length: 24 wide, 50 natural, 85 close),
+  `brief.pace` (`bpm` the cuts follow, `beatOffsetFrames`, `shotSeconds`
+  average scene length) and the theme's motion tokens (see
+  `motion-design`). `brief.style` keeps notes; `validate_project` names each
+  style word in it ("warm", "snappy", "cinematic", "fast"...) that no number
+  backs, with the field to set, and refuses it in strict mode
+  (`brief.strictStyle: true`, or the server's `validation.styleWords`).
+  Kelvin and lens are direction for footage you film, pick or generate: the
+  renderer applies no grade and has no lens. It checks the pace: a cut off
+  the beat grid, or scenes far from `shotSeconds`, is a warning.
 - `brief.platform` changes the safe areas of tall frames (see
   `layout-and-type`). Extra sizes are `variants`; each may set its own
   `platform`.
@@ -112,7 +124,7 @@ videos look generic. Ask, or write the default down and mark it assumed.
 
 ### Signs of a generic, machine-made video
 - A silent default size and length nobody asked for.
-- Tone words with no numbers behind them; invented statistics.
+- Tone words with no numbers behind them (`validate_project` lists them); invented statistics.
 - Default "upbeat" music chosen without the user.
 
 ### Before you render
@@ -388,7 +400,11 @@ writing a prompt for a video generator, or editing cuts.
   (translate and scale) of the media element with an ease-in-out curve over
   the scene; keep the scale change within rule 8.
 - When prompting a generative video provider, write one shot size, one angle
-  and one move with its speed per clip.
+  and one move with its speed per clip, with the brief's `lensMm` (focal
+  length in mm, full frame: 24 mm sees 74° across, 50 mm 40°, 85 mm 24°) and
+  `colorTemperatureK` as numbers. No engine has a lens: for stills and clips
+  you pick or film, match the focal length; for a zoom on an image, the
+  scale is the ratio of focal lengths (35 mm to 50 mm is 1.43x).
 
 ### Signs of a generic, machine-made video
 - A slow push on every shot; drone-style orbits on everything.

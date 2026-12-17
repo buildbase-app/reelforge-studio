@@ -3696,3 +3696,39 @@ could not turn them off); drawing icons as `<img>` (always black: `currentColor`
 weight already says how heavy the brand is); listing every alias as its own icon (duplicates in every search).
 *Not built:* Motion Canvas and Remotion drawing of icons; `icon` props on the component templates (the `icon-row`
 template comes in the next pull request of #382); reading an icon's file over the API (`GET /v1/assets/icon:...`).
+
+### D-158 --- Creative direction as numbers: brief colour temperature, lens and pace; style words backed by a number or refused in strict mode
+
+**Status:** DECIDED (reversible), issue #311. Number assigned at merge. Follows D-154 (theme motion tokens: easing,
+spring, `motionSpeed`), which this does not change.\
+**Decision:** the manifest's `brief` takes the rest of the look as numbers (`packages/project-schema/src/direction.ts`):
+`colorTemperatureK` (integer kelvin, 1000-12000), `lensMm` (full-frame equivalent focal length, 8-800 mm;
+`lensFieldOfView` gives the angles) and `pace` { `bpm` 40-240, `beatOffsetFrames`, `shotSeconds` 0.2-60 }. How things
+move stays in the theme (D-154). **What the renderer does with them, stated:** kelvin and lens change no pixel; they
+are direction for the agent, for footage and stills that are filmed, picked or generated, and for generator prompts
+(no engine has a lens, and the image ships no image or video generator). Pace is checked: `validate_project` warns at
+a scene that starts more than 1 frame from the beat grid of `bpm` (the frame of beat n is offset + n x fps x 60 / bpm,
+the D-154 beat grid) and when the scenes average more than 25 % away from `shotSeconds`. **Style words:** one short
+list, `STYLE_WORDS` (warm, cool, cold, golden, cinematic, epic, intimate, snappy, smooth, bouncy, punchy, fast, slow,
+energetic, dynamic, calm, upbeat), each with the families of numbers that can back it (colour temperature, lens, pace,
+or the resolved theme's motion tokens or a `motionSpeed` other than 1). A word in `brief.style` (the only field
+checked, `STYLE_WORD_FIELDS`) is unresolved when the project sets no number of any of its families; each is reported
+once at `brief.style` with the field to set. The runtime setting `validation.styleWords` (`warn` default, `fail`; file
+< env `RENDERWELD_VALIDATION_STYLE_WORDS` < `update_config`) decides whether they are warnings or errors, and a project
+can turn strict mode on for itself with `brief.strictStyle: true` (never off against the server). Strict errors make
+`validate_project` not ok and `render_project` / `preview_scene` answer `422 validation_failed`; they are checks of
+validation, not of the schema, so a stored project is still stored, loaded and edited when the setting changes (as
+for the render limits). Agents are told to write numbers in `brief_intake`, `plan_reel`, `make_reel` (workflow guide),
+`review_reel` (checklist), the `create_project` description and the `video-brief` and `camera-language` skills.
+*Why:* #311 asks for numeric style fields and a strict mode that rejects unresolved adjectives; a number means the same
+to every model and person, a word does not. Words are allowed as notes when a number stands behind them.
+*Rejected:* a colour grade from `colorTemperatureK` over the finished frame (FFmpeg's `colortemperature` filter would
+apply it on every engine, but it shifts the theme's exact brand colours and the caption colours, so the contrast the
+checks measured would no longer be the contrast delivered); a grade on media layers only (per-engine code in four
+engines for a field no shipped generator reads; possible later); colour temperature and lens as theme tokens (they
+describe the shoot of one video, not a brand's templates); checking every string field, or titles and narration (copy
+legitimately says "warm welcome"; false refusals); a long thesaurus of adjectives (impossible to keep honest; the list
+holds words that only ever describe look or pace); refusing at save in strict mode (a setting change would make
+stored projects uneditable); requiring every family of a word ("cinematic" backed only by both lens and kelvin) rather
+than one (more refusals for little gain).
+*Not built:* applying kelvin or lens to pixels (see above); a camera in any engine; checking words in other fields.

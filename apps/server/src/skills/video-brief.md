@@ -41,6 +41,18 @@ videos look generic. Ask, or write the default down and mark it assumed.
 - Store the answers in the manifest `brief`: `goal`, `audience`, `style`,
   `platform`, `targetSeconds`. `validate_project` warns when the total length
   is more than 10 % off `targetSeconds`.
+- Tone goes in as numbers, not adjectives: `brief.colorTemperatureK`
+  (kelvin, 1000 to 12000: 3200 warm, 5600 daylight, 7500 cool),
+  `brief.lensMm` (full-frame focal length: 24 wide, 50 natural, 85 close),
+  `brief.pace` (`bpm` the cuts follow, `beatOffsetFrames`, `shotSeconds`
+  average scene length) and the theme's motion tokens (see
+  `motion-design`). `brief.style` keeps notes; `validate_project` names each
+  style word in it ("warm", "snappy", "cinematic", "fast"...) that no number
+  backs, with the field to set, and refuses it in strict mode
+  (`brief.strictStyle: true`, or the server's `validation.styleWords`).
+  Kelvin and lens are direction for footage you film, pick or generate: the
+  renderer applies no grade and has no lens. It checks the pace: a cut off
+  the beat grid, or scenes far from `shotSeconds`, is a warning.
 - `brief.platform` changes the safe areas of tall frames (see
   `layout-and-type`). Extra sizes are `variants`; each may set its own
   `platform`.
@@ -51,7 +63,7 @@ videos look generic. Ask, or write the default down and mark it assumed.
 
 ## Signs of a generic, machine-made video
 - A silent default size and length nobody asked for.
-- Tone words with no numbers behind them; invented statistics.
+- Tone words with no numbers behind them (`validate_project` lists them); invented statistics.
 - Default "upbeat" music chosen without the user.
 
 ## Before you render

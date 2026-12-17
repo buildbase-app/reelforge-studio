@@ -221,7 +221,7 @@ export const TOOLS: ToolDef[] = [
     name: 'create_project',
     title: 'Create a project',
     description:
-      'Creates a project from a manifest. Minimal manifest: { schemaVersion: "0.2", projectId, title, output: { width: 1080, height: 1920, fps: 30, format: "mp4" }, scenes: [{ id, engine, template, durationSeconds, props }] }. output can be any even size from 16 to 4096 px, e.g. 1920x1080 (16:9), 1080x1080 (1:1), 1080x1350 (4:5), 1080x1920 (9:16, the usual default) or 3840x2160 (4K); built-in templates lay themselves out for the aspect ratio and keep text inside the safe area. Optional: brief (brief.platform sets the safe area for app overlays), theme, audio, assets (scenes use them by id: template props media and logo, or asset:<id> in html), captions. The manifest is validated against installed engines and templates; on failure you get every problem with its path. v0.1 manifests are migrated automatically.',
+      'Creates a project from a manifest. Minimal manifest: { schemaVersion: "0.2", projectId, title, output: { width: 1080, height: 1920, fps: 30, format: "mp4" }, scenes: [{ id, engine, template, durationSeconds, props }] }. output can be any even size from 16 to 4096 px, e.g. 1920x1080 (16:9), 1080x1080 (1:1), 1080x1350 (4:5), 1080x1920 (9:16, the usual default) or 3840x2160 (4K); built-in templates lay themselves out for the aspect ratio and keep text inside the safe area. Optional: brief (brief.platform sets the safe area for app overlays; the look as numbers, not adjectives: colorTemperatureK, lensMm, pace { bpm, shotSeconds }), theme, audio, assets (scenes use them by id: template props media and logo, or asset:<id> in html), captions. The manifest is validated against installed engines and templates; on failure you get every problem with its path. v0.1 manifests are migrated automatically.',
     scope: 'write',
     input: { manifest: manifestObj, idempotencyKey },
     run: async (a, { service }) => {
@@ -1294,7 +1294,11 @@ export const BRIEF_ESSENTIALS: ReadonlyArray<{ id: string; question: string; fie
   { id: 'platform', question: 'Where will it be published, at what size and aspect ratio (any size works)? One video or several formats?', field: 'brief.platform, output.width/height, variants' },
   { id: 'length', question: 'How long should it be?', field: 'brief.targetSeconds and the scene durations' },
   { id: 'language', question: 'Which language?', field: 'brief.language' },
-  { id: 'style', question: 'What tone and look (calm, energetic, playful, premium...)?', field: 'brief.style and the theme' },
+  {
+    id: 'style',
+    question: 'What tone and look? Turn each word into a number: colour temperature in kelvin, lens in mm, pace (beats per minute of the cuts, average shot seconds), easing and spring.',
+    field: 'brief.colorTemperatureK, brief.lensMm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens and motionSpeed; brief.style for notes only',
+  },
   { id: 'brand', question: 'Which brand colours, fonts and logo, if any? Upload the files or name an existing theme.', field: 'theme (create_theme), assets (upload_asset)' },
   { id: 'captions', question: 'Captions: none, burned into the video, a separate subtitle file, or both?', field: 'captions' },
   { id: 'voice', question: 'A voice-over? If so, whose voice or which provider voice?', field: 'audio.voice (generate_voice, or an uploaded recording)' },
@@ -1327,7 +1331,16 @@ done with tools; there is no UI.
    its length). Every edit returns
    "timing" (start frame and duration of every scene).
 5. Look: set_theme ("midnight" or { base, tokens: { colors: { accent: "#ff8800" } } }),
-   create_theme for a brand.
+   create_theme for a brand. Write direction as numbers, not adjectives:
+   brief.colorTemperatureK (kelvin: 3200 warm, 5600 daylight, 7500 cool),
+   brief.lensMm (full-frame mm: 24 wide, 50 natural, 85 close), brief.pace
+   { bpm, beatOffsetFrames, shotSeconds }, and the theme's motion tokens
+   (motion.ease cubic-bezier, motion.spring { dampingRatio, frequency },
+   motionSpeed). validate_project names each style word in brief.style
+   ("warm", "snappy", "cinematic"...) that no number backs; in strict mode
+   (validation.styleWords "fail" or brief.strictStyle) it refuses them. Kelvin
+   and lens are direction for footage and generator prompts: the renderer
+   applies no grade and has no lens.
 6. Sound (optional): add_asset_from_url or upload_asset (base64) with licence
    metadata, then set_audio { music: { asset, volume } }. generate_voice needs a
    configured TTS provider and acknowledgeCost: true after the user agreed.
@@ -1425,6 +1438,7 @@ const DELIVERY_CHECKLIST = [
   'Every scene has a clear single message; on-screen text is short enough to read in its duration (about 3 words per second).',
   'Scene durations are within each template\'s range; the total matches brief.targetSeconds.',
   'Theme colours have enough contrast (text vs background).',
+  'Style words in brief.style are backed by numbers (brief.colorTemperatureK, brief.lensMm, brief.pace, the theme\'s motion tokens); validate_project names any that are not.',
   'Music, voice and sound effects are assets with licence metadata; no warnings about missing licences remain.',
   'No placeholder text remains (lorem ipsum, TODO, example.com).',
   'validate_project returns no errors; warnings are understood.',
@@ -1629,7 +1643,7 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
                 `Plan a short video for RenderWeld.\n\nBrief: ${brief}\nTarget length: ${targetSeconds ?? '15'} seconds\nPlatform: ${platform ?? 'instagram-reels'}\n\n` +
                 `Installed templates:\n${templates}\n\nThemes:\n${themes}\n\n` +
                 'Steps:\n1. Call list_templates to read each template\'s props schema.\n' +
-                '2. Write a manifest with schemaVersion "0.2", output sized for the platform at 30 fps (1080x1920 for instagram-reels, tiktok and youtube-shorts; 1920x1080 for youtube or the web; 1080x1080 or 1080x1350 for feed posts; any size the user asks for), a brief with that platform, a theme, and 3-6 scenes that add up to the target length. Use durationSeconds within each template\'s range. Open with a hook; keep on-screen text short (about 3 words per second).\n' +
+                '2. Write a manifest with schemaVersion "0.2", output sized for the platform at 30 fps (1080x1920 for instagram-reels, tiktok and youtube-shorts; 1920x1080 for youtube or the web; 1080x1080 or 1080x1350 for feed posts; any size the user asks for), a brief with that platform and the look as numbers, not adjectives (brief.colorTemperatureK in kelvin, brief.lensMm in mm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens), a theme, and 3-6 scenes that add up to the target length. Use durationSeconds within each template\'s range. Open with a hook; keep on-screen text short (about 3 words per second).\n' +
                 '3. Call create_project, then validate_project, and fix every error.\n' +
                 '4. Show the user the scene list with timings before calling render_project.',
             },

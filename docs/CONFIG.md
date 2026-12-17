@@ -329,6 +329,12 @@ logging:
 | `captions.stt.device` | `RENDERWELD_STT_DEVICE` | `cpu` \| `cuda` \| `auto` | `cpu` | runtime |  | `cpu`, `cuda` (an NVIDIA GPU with CUDA libraries in the image) or `auto`. |
 | `captions.stt.timeoutSeconds` | `RENDERWELD_STT_TIMEOUT_SECONDS` | integer | `600` | runtime |  | Longest one transcription may run (10 to 3600 seconds); the process is killed after it. |
 
+## validation
+
+| Key | Env | Type | Default | Scope | Secret | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `validation.styleWords` | `RENDERWELD_VALIDATION_STYLE_WORDS` | `warn` \| `fail` | `warn` | runtime |  | Style words in a project's `brief.style` that no number backs (#311, D-158; the list is `STYLE_WORDS` in `packages/project-schema/src/direction.ts`: warm, cool, cold, golden, cinematic, epic, intimate, snappy, smooth, bouncy, punchy, fast, slow, energetic, dynamic, calm, upbeat). A word is backed when the project sets a number that stands for it: `brief.colorTemperatureK`, `brief.lensMm`, `brief.pace.bpm` or `brief.pace.shotSeconds`, or the theme's `motion` tokens or a `motionSpeed` other than 1. `warn` (the default) lists each such word in `validate_project`'s warnings, at `brief.style`, with the field to set; `fail` (strict mode) makes them errors, so `validate_project` is not ok and `render_project` and `preview_scene` refuse the project until it is fixed. Projects are still stored either way. A project can turn strict mode on for itself with `brief.strictStyle: true`. Titles, captions, narration and other copy are never checked. |
+
 ## skills
 
 | Key | Env | Type | Default | Scope | Secret | Description |
