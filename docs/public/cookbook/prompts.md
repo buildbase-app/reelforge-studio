@@ -46,6 +46,17 @@ slash commands.
 `create_theme` → `set_theme`. For a one-off change, `set_theme` also takes inline
 tokens on top of a base theme.
 
+## A chart from your spreadsheet
+
+> Here is our sales export (sales.csv). Show revenue by region as a bar chart
+> and the same numbers as a table, and keep the file with the project.
+
+`upload_asset` (with `projectId` and `assetId: "sales"`) → `get_asset` (its
+columns) → `add_scene` with `bar-chart` and `table`, each with
+`dataAsset: { asset: "sales" }` and the column names in `label` and `value` →
+`update_project` with `sources: [{ asset: "sales" }]`. The numbers are read
+from the file; nothing is retyped.
+
 ## Edit one scene
 
 > Make the second scene 2 seconds longer and change its headline to "Ship it

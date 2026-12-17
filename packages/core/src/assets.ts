@@ -18,13 +18,14 @@ import { ASSETS_PREFIX } from './storage/keys';
 import { LocalStorageDriver } from './storage/local';
 import { MAX_SVG_BYTES, SvgError, looksLikeSvg, sanitizeSvg } from './svg';
 import { FontError, MAX_FONT_BYTES, readFontInfo, type FontInfo } from './fonts';
+import { DEFAULT_SOURCE_LIMITS, classifySource, declaredSourceKind, kindLabel, sourceMismatch, type SourceLimits } from './documents';
 
 /**
  * Content types the asset store accepts, decided from the file's bytes, not
  * from what the client claims. HTML is deliberately absent; SVG is accepted
  * only through `sanitizeSvg` (AssetStore.store), never as uploaded.
  */
-export function sniffContentType(b: Buffer): { contentType: string; mediaType: StoredAsset['mediaType']; ext: string } | null {
+export function sniffContentType(b: Buffer): { contentType: string; mediaType: Exclude<StoredAsset['mediaType'], 'document' | 'data'>; ext: string } | null {
   const starts = (sig: number[], offset = 0) => sig.every((v, i) => b[offset + i] === v);
   const ascii = (s: string, offset = 0) => b.subarray(offset, offset + s.length).toString('latin1') === s;
   if (starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { contentType: 'image/png', mediaType: 'image', ext: 'png' };
@@ -193,6 +194,8 @@ export interface FetchLimits {
   allowInsecureForTests?: boolean;
   /** Where uploads and URL imports are written while they arrive (D-090). Default <os tmp>/reelforge-uploads. */
   stagingDir?: string;
+  /** Size and row limits of documents and data files (#434; assets.documentMaxBytes, dataMaxBytes, dataMaxRows). */
+  sources?: SourceLimits;
 }
 
 /** An upload or import written to a temporary file while it arrived: its size, sha256 and first bytes (to sniff the type). */
@@ -203,8 +206,8 @@ export interface StagedFile {
   head: Buffer;
 }
 
-/** Bytes kept from the start of a staged file: enough for every signature sniffContentType checks. */
-const HEAD_BYTES = 64;
+/** Bytes kept from the start of a staged file: every signature sniffContentType checks, and enough to tell text (#434). */
+const HEAD_BYTES = 4096;
 
 /**
  * Write a stream to a temporary file in `dir` while hashing it, and stop as
@@ -434,8 +437,13 @@ export class AssetStore {
     readAll: () => Promise<Buffer>
   ): Promise<StoredAsset> {
     if (file.bytes === 0) throw new ApiError('bad_request', 400, 'the file is empty');
-    let sniffed = sniffContentType(file.head);
-    if (!sniffed && looksLikeSvg(file.head)) {
+    let sniffed: { contentType: string; mediaType: StoredAsset['mediaType']; ext: string } | null = sniffContentType(file.head);
+    // Documents and data files (#434): what the client says is checked against the bytes, both ways.
+    const declared = declaredSourceKind(input.declaredContentType, input.originalName);
+    const declaredSource = declared !== null && declared !== 'other' ? declared : null;
+    if (sniffed && declaredSource && declaredSource !== 'text') throw sourceMismatch(kindLabel[declaredSource], `${sniffed.contentType} (${sniffed.mediaType})`);
+    let sourceMetadata: Record<string, unknown> | undefined;
+    if (!sniffed && !declaredSource && looksLikeSvg(file.head)) {
       // SVG (#299): stored only as rewritten from the allowlist (no scripts, handlers, links or remote files).
       if (file.bytes > MAX_SVG_BYTES) throw new ApiError('too_large', 413, `SVG files may be at most ${MAX_SVG_BYTES} bytes`);
       let clean: Buffer;
@@ -450,10 +458,17 @@ export class AssetStore {
       write = (key, contentType) => this.storage.driver.put(key, clean, { contentType });
     }
     if (!sniffed) {
+      const source = await classifySource(file, declared, readAll, this.limits.sources ?? DEFAULT_SOURCE_LIMITS);
+      if (source) {
+        sniffed = { contentType: source.type.contentType, mediaType: source.type.mediaType, ext: source.type.ext };
+        sourceMetadata = source.metadata;
+      }
+    }
+    if (!sniffed) {
       throw new ApiError(
         'unsupported_media_type',
         415,
-        'unsupported file type; accepted: PNG, JPEG, GIF, WebP, SVG (sanitised), MP3, WAV, AAC, M4A, OGG, FLAC, MP4, MOV, WebM, TTF, OTF, WOFF, WOFF2',
+        'unsupported file type; accepted: PNG, JPEG, GIF, WebP, SVG (sanitised), MP3, WAV, AAC, M4A, OGG, FLAC, MP4, MOV, WebM, TTF, OTF, WOFF, WOFF2, and as sources PDF, Markdown, plain text, HTML (kept as text), CSV, TSV, JSON',
         { declaredContentType: input.declaredContentType }
       );
     }
@@ -484,7 +499,7 @@ export class AssetStore {
       storageKey,
       ...(input.originalName ? { originalName: input.originalName.slice(0, 200) } : {}),
       ...(input.license ? { license: input.license } : {}),
-      ...(input.metadata || font ? { metadata: { ...(input.metadata ?? {}), ...(font ? { font } : {}) } } : {}),
+      ...(input.metadata || font || sourceMetadata ? { metadata: { ...(input.metadata ?? {}), ...(font ? { font } : {}), ...(sourceMetadata ?? {}) } } : {}),
     };
     // Bytes first: a row never points at a missing file.
     await write(ASSETS_PREFIX + storageKey, sniffed.contentType);
@@ -548,6 +563,17 @@ export class AssetStore {
     const projects = assetProjects(a);
     if (projects.includes(projectId)) return a;
     return this.updateMetadata(id, { metadata: { ...(a.metadata ?? {}), projects: [...projects, projectId].slice(-1000) } });
+  }
+
+  /**
+   * Delete an asset's row, then its file (delete_asset, #434): a row never points at a missing file for long, and a
+   * file left by a failed delete is only storage. The caller checks that no project uses it.
+   */
+  async delete(id: string): Promise<StoredAsset> {
+    const a = ASSET_ID.test(id) ? await this.repo.get(id) : null;
+    if (!a || !(await this.repo.delete(id))) throw notFound('asset', id);
+    await this.storage.driver.delete(ASSETS_PREFIX + a.storageKey);
+    return toStored(a);
   }
 
   async updateMetadata(id: string, patch: Partial<Pick<StoredAsset, 'durationSeconds' | 'metadata' | 'license'>>): Promise<StoredAsset> {

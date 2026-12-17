@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, existsSync } from 'node:fs';
-import { mkdir, readdir, realpath, rm, stat } from 'node:fs/promises';
+import { mkdir, open as openFile, readFile, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { join, resolve, sep } from 'node:path';
 import { MAX_ZIP_ENTRIES, assHasAlpha, encodersOf, missingEncoders, probeMedia, resolveTools, setEncoderSettings, setFormatSettings, toolPaths, toolVersionAsync, type Tools } from '@renderweld/media-pipeline';
@@ -61,6 +61,13 @@ import {
   TEMPLATE_JOBS,
   MOTION_WARNING_PREFIX,
   motionWarnings,
+  DATA_FILE_LIMITS,
+  DataFileError,
+  parseDataFile,
+  tableFromDataFile,
+  type DataAssetRef,
+  type DataFileFormat,
+  type DataFileTable,
 } from '@renderweld/project-schema';
 import { BUNDLED_FONTS } from './fonts';
 import { CONTACT_SHEET_FILE, FRAMES_DEFAULT_WIDTH, FRAMES_MAX_WIDTH, FRAMES_MIN_WIDTH, framesCacheDir, framesImageWithinBudget, planFrames, sceneSpans, type ContactSheetManifest, type FramesRequest, type PlannedTile } from './frames';
@@ -123,6 +130,9 @@ import { Analytics, type AnalyticsSummary } from './analytics';
 
 /** Successful renders a render plan reads its rates from (#485). */
 const RENDER_PLAN_SAMPLE = 50;
+/** The parsed data files a service keeps (#434): at most this many, and this many cells in all. */
+const DATA_FILE_CACHE_ENTRIES = 32;
+const DATA_FILE_CACHE_CELLS = 2_000_000;
 
 export interface ServiceConfig {
   /**
@@ -886,6 +896,11 @@ export class RenderWeldService {
     const use = (key: string) => (keys === null ? resolved.settings.get(key)?.source === 'runtime' : keys.includes(key));
     if (use('limits.renderConcurrency') && resolved.config.server.workerConcurrency === undefined) this.jobs.setConcurrency(resolved.config.limits.renderConcurrency);
     if (use('limits.maxUploadBytes')) this.assets.limits.maxBytes = resolved.config.limits.maxUploadBytes;
+    // Documents and data files (#434): from every source at start, and each change at once.
+    if (keys === null || keys.some((k) => k === 'assets.documentMaxBytes' || k === 'assets.dataMaxBytes' || k === 'assets.dataMaxRows')) {
+      const { documentMaxBytes, dataMaxBytes, dataMaxRows } = resolved.config.assets;
+      this.assets.limits.sources = { documentMaxBytes, dataMaxBytes, dataMaxRows };
+    }
     if (keys?.includes('limits.maxRunningJobsPerKey')) this.jobs.wake();
     // Output format quality (#302): process-wide in the media pipeline, from every source at start and on each change.
     if (keys === null || keys.some((k) => k.startsWith('render.formats.'))) {
@@ -1066,6 +1081,8 @@ export class RenderWeldService {
       supportedFps: SUPPORTED_FPS.filter((f) => fpsValue(f) <= l.maxRenderFps),
       defaultOutput: DEFAULT_OUTPUT,
       maxUploadBytes: this.assets.limits.maxBytes,
+      /** Source documents and data files (#434): their own size limits, and the data file's rows, columns, cell length and JSON depth. */
+      sources: { documentMaxBytes: this.settings.current.config.assets.documentMaxBytes, dataMaxBytes: this.settings.current.config.assets.dataMaxBytes, dataMaxRows: this.settings.current.config.assets.dataMaxRows, ...DATA_FILE_LIMITS },
       maxHtmlBytes: MAX_SOURCE_BYTES,
       renderConcurrency: this.jobs.concurrency,
       sceneTimeoutSeconds: this.settings.current.config.render.sceneTimeoutSeconds,
@@ -1645,6 +1662,8 @@ export class RenderWeldService {
         }
       }
     }
+    // Charts that read a stored data file (#434): the file's table, checked with the chart's schema.
+    for (const issue of (await this.resolveDataAssets(p, projectId)).issues) if (!errors.some((e) => e.path === issue.path)) errors.push(issue);
     const captionMode = resolveCaptions(p, { defaultMode: this.settings.current.config.captions.defaultMode }).mode;
     if (theme && (captionMode === 'burned' || captionMode === 'both')) {
       const choice = captionFontChoice(captionFontList(p, theme), fontFamiliesInProject);
@@ -2119,10 +2138,113 @@ export class RenderWeldService {
     throw new ApiError('unsupported_output', 422, `this output cannot be rendered on this server: ${issues.map((i) => i.message).join('; ')}`, { issues });
   }
 
-  /** A stored project version as a render sees it: at a variant's size when `variant` is set. */
+  /**
+   * A stored project version as a render sees it: at a variant's size when `variant` is set, and each chart that reads
+   * a stored data file (dataAsset, #434) with that file's table in `data`, so everything after this (the render
+   * manifest, fan-out units, the clip cache key) sees the numbers themselves.
+   */
   private async projectAsRendered(projectId: string, version: number, variant?: string): Promise<Project> {
-    const project = await this.projects.getVersion(projectId, version);
+    const stored = await this.projects.getVersion(projectId, version);
+    const { project, issues } = await this.resolveDataAssets(stored, projectId);
+    if (issues.length) throw invalidManifest(issues, "a chart's data asset cannot be read");
     return variant ? withVariant(project, variant) : project;
+  }
+
+  /** Parsed data files by content hash (#434): least recently used first, bounded by entries and cells. */
+  private readonly dataFiles = new Map<string, { table: DataFileTable; cells: number }>();
+
+  /** The table of a stored data file, parsed once per content (the cache above) with the data file limits. */
+  private async dataFileTable(a: StoredAsset): Promise<DataFileTable> {
+    const hit = this.dataFiles.get(a.sha256);
+    if (hit) {
+      this.dataFiles.delete(a.sha256);
+      this.dataFiles.set(a.sha256, hit);
+      return hit.table;
+    }
+    const format = ((a.metadata?.data as { format?: DataFileFormat } | undefined)?.format ?? (a.contentType === 'application/json' ? 'json' : a.contentType === 'text/tab-separated-values' ? 'tsv' : 'csv')) as DataFileFormat;
+    const table = parseDataFile(await readFile(await this.assets.file(a.id), 'utf8'), format, { maxRows: this.settings.current.config.assets.dataMaxRows });
+    const cells = table.rows.length * table.columns.length;
+    this.dataFiles.set(a.sha256, { table, cells });
+    let total = 0;
+    for (const v of this.dataFiles.values()) total += v.cells;
+    for (const [k, v] of this.dataFiles) {
+      if (this.dataFiles.size <= 1 || (this.dataFiles.size <= DATA_FILE_CACHE_ENTRIES && total <= DATA_FILE_CACHE_CELLS)) break;
+      this.dataFiles.delete(k);
+      total -= v.cells;
+    }
+    return table;
+  }
+
+  /**
+   * Charts that read a stored data file (`dataAsset`, #434): the project with each such scene's table in `data`
+   * (and no `dataAsset`), checked with the template's own schema, and every problem with its path inside the scene.
+   * Only the project's own assets of its workspace are read (the store is per workspace; #299 decides which project
+   * may use an asset). With projectId null (a manifest not stored yet), the workspace's assets.
+   */
+  async resolveDataAssets(p: Project, projectId: string | null): Promise<{ project: Project; issues: ValidationIssue[] }> {
+    const issues: ValidationIssue[] = [];
+    let scenes = p.scenes;
+    const catalog = this.catalog();
+    for (const [i, s] of p.scenes.entries()) {
+      const ref = (s.props as { dataAsset?: DataAssetRef }).dataAsset;
+      if (!s.template || !ref || typeof ref !== 'object') continue;
+      const base = `scenes.${i}.props.dataAsset`;
+      const entry = p.assets.find((a) => a.id === ref.asset);
+      // An unknown id or another media type is the schema's to report (chartAssetRefs).
+      if (!entry || entry.mediaType !== 'data') continue;
+      if (!entry.uri.startsWith('asset://')) {
+        issues.push({ path: `${base}.asset`, message: `data asset "${ref.asset}" must be in the asset store (asset://...): upload the file with upload_asset` });
+        continue;
+      }
+      const stored = await this.assets.find(entry.uri.slice('asset://'.length));
+      // Missing from this workspace's store, or another project's: reported at assets.N.uri by deepChecks.
+      if (!stored || (projectId !== null && !assetUsableBy(stored, projectId))) {
+        if (!stored) issues.push({ path: `${base}.asset`, message: `data asset "${ref.asset}" (${entry.uri}) is not in the asset store` });
+        else issues.push({ path: `${base}.asset`, message: ASSET_OF_OTHER_PROJECT(ref.asset) });
+        continue;
+      }
+      if (stored.mediaType !== 'data') {
+        issues.push({ path: `${base}.asset`, message: `asset "${ref.asset}" is ${stored.contentType} in the store, not a CSV, TSV or JSON data file` });
+        continue;
+      }
+      let file: DataFileTable;
+      try {
+        file = await this.dataFileTable(stored);
+      } catch (e) {
+        if (!(e instanceof DataFileError)) throw e;
+        issues.push({ path: `${base}.asset`, message: `data asset "${ref.asset}" cannot be read: ${e.message}` });
+        continue;
+      }
+      const read = tableFromDataFile(file, ref);
+      if ('issues' in read) {
+        for (const x of read.issues) issues.push({ path: [base, ...x.path].join('.'), message: `data asset "${ref.asset}": ${x.message}` });
+        continue;
+      }
+      const { dataAsset: _ref, ...rest } = s.props as Record<string, unknown>;
+      const props = { ...rest, data: read.table };
+      const checked = catalog.templates[s.template]?.props.safeParse(props);
+      if (checked && !checked.success) {
+        const first = ref.rows?.from ?? 1;
+        for (const x of checked.error.issues) {
+          const [head, kind, a, b] = x.path;
+          if (head !== 'data') {
+            issues.push({ path: `scenes.${i}.props.${x.path.join('.')}`, message: x.message });
+            continue;
+          }
+          const where =
+            kind === 'rows' && typeof a === 'number'
+              ? ` (row ${first + a} of the file${typeof b === 'number' ? `, column "${read.table.columns[b]}"` : ''})`
+              : kind === 'columns' && typeof a === 'number'
+                ? ` (column ${a + 1})`
+                : '';
+          issues.push({ path: base, message: `the table read from data asset "${ref.asset}"${where}: ${x.message}` });
+        }
+        continue;
+      }
+      if (scenes === p.scenes) scenes = [...p.scenes];
+      scenes[i] = { ...s, props };
+    }
+    return { project: scenes === p.scenes ? p : { ...p, scenes }, issues };
   }
 
   /** A low-resolution preview of one scene (or all), at `output` or (with `variant`, #287) at one of the output variants. */
@@ -2537,6 +2659,8 @@ export class RenderWeldService {
   async resolveAssets(project: Project, projectId: string): Promise<Map<string, ResolvedAsset>> {
     const map = new Map<string, ResolvedAsset>();
     for (const a of project.assets) {
+      // Documents and data files (#434) are never handed to an engine; a chart's dataAsset is read as a table instead.
+      if (a.mediaType === 'document' || a.mediaType === 'data') continue;
       let file: string;
       let sha256: string | undefined;
       if (a.uri.startsWith('asset://')) {
@@ -3138,6 +3262,48 @@ export class RenderWeldService {
 
   getAsset(id: string) {
     return this.assets.get(id);
+  }
+
+  /**
+   * The text of a stored text document or data file (#434: Markdown, plain text, HTML, CSV, TSV, JSON), exactly as
+   * uploaded, up to `maxBytes` (cut at a character boundary, `truncated: true`). For get_asset over MCP, where an
+   * agent reads its sources back; a PDF or media file has no text here (download it from /v1/assets/:id/file).
+   */
+  async assetText(id: string, maxBytes = 1024 * 1024): Promise<{ text: string; truncated: boolean; bytes: number }> {
+    const a = await this.assets.get(id);
+    if ((a.mediaType !== 'document' && a.mediaType !== 'data') || a.contentType === 'application/pdf') {
+      throw badRequest(`asset ${a.id} is ${a.contentType}: only text documents and data files have text; download it from /v1/assets/${a.id}/file`);
+    }
+    const fh = await openFile(await this.assets.file(a.id), 'r');
+    try {
+      // A few bytes past the limit, to see whether the cut falls inside a UTF-8 sequence.
+      const buf = Buffer.alloc(Math.min(a.bytes, maxBytes + 4));
+      const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
+      let end = bytesRead;
+      if (bytesRead > maxBytes) {
+        end = maxBytes;
+        while (end > 0 && (buf[end]! & 0xc0) === 0x80) end--;
+      }
+      return { text: buf.subarray(0, end).toString('utf8'), truncated: end < a.bytes, bytes: a.bytes };
+    } finally {
+      await fh.close();
+    }
+  }
+
+  /**
+   * Delete a stored asset and its file (#434: sources and data files; any other type alike). Refused with
+   * `409 asset_in_use` while a project's current manifest lists it: remove it from those projects first. Renders
+   * already made keep their output; an older project version that names it no longer renders.
+   */
+  async deleteAsset(id: string): Promise<{ deleted: string; mediaType: StoredAsset['mediaType']; bytes: number }> {
+    const a = await this.assets.get(id);
+    const uri = `asset://${a.id}`;
+    const users = (await this.repos.projects.list()).filter((p) => p.manifest.assets.some((x) => x.uri === uri)).map((p) => p.meta.id);
+    if (users.length) {
+      throw new ApiError('asset_in_use', 409, `asset ${a.id} is in the assets of project${users.length > 1 ? 's' : ''} ${users.slice(0, 10).join(', ')}${users.length > 10 ? ` and ${users.length - 10} more` : ''}: remove it from their manifests first (update_project)`, { projects: users.slice(0, 100) });
+    }
+    const gone = await this.assets.delete(a.id);
+    return { deleted: gone.id, mediaType: gone.mediaType, bytes: gone.bytes };
   }
 
   /**

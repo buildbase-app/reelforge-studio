@@ -848,8 +848,12 @@ export function createApp(deps: AppDeps) {
     // Uploaded content on this origin: never sniffed, never run (a sanitised SVG still gets no script or origin).
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Content-Security-Policy', "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self'");
-    return sendStored(c, service, o, o.name);
+    // Documents and data files (#434) are downloads, never pages: an attachment, text served with its charset, and an
+    // HTML document as plain text, so a browser that opens the link shows the markup instead of running it.
+    const source = sourceDownload(o.contentType);
+    return source ? sendStored(c, service, { ...o, contentType: source }, o.name, 'attachment') : sendStored(c, service, o, o.name);
   });
+  v1.delete('/assets/:id', need('write'), async (c) => c.json(await service.deleteAsset(c.req.param('id'))));
   v1.post(
     '/assets',
     need('write'),
@@ -1081,12 +1085,20 @@ function parseLicense(s: string) {
 }
 
 /** Stream a stored file through the server, with Range support (video players seek); works on every storage driver. */
-async function sendStored(c: Context, service: RenderWeldService, o: { key: string; contentType: string; bytes: number }, name: string) {
+/** The Content-Type a stored document or data file (#434) is downloaded with, or null for media. HTML goes out as text. */
+export function sourceDownload(contentType: string): string | null {
+  if (contentType === 'application/pdf') return contentType;
+  if (contentType === 'text/html') return 'text/plain; charset=utf-8';
+  if (['text/markdown', 'text/plain', 'text/csv', 'text/tab-separated-values', 'application/json'].includes(contentType)) return `${contentType}; charset=utf-8`;
+  return null;
+}
+
+async function sendStored(c: Context, service: RenderWeldService, o: { key: string; contentType: string; bytes: number }, name: string, disposition: 'inline' | 'attachment' = 'inline') {
   const size = o.bytes;
   const headers: Record<string, string> = {
     'Content-Type': o.contentType,
     'Accept-Ranges': 'bytes',
-    'Content-Disposition': `inline; filename="${name}"`,
+    'Content-Disposition': `${disposition}; filename="${name}"`,
     'Cache-Control': 'private, max-age=0',
   };
   const range = /^bytes=(\d*)-(\d*)$/.exec(c.req.header('range') ?? '');

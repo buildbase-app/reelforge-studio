@@ -1335,6 +1335,9 @@ export function createPrismaRepositories(prisma: PrismaClient, workspaceId: stri
         if (!r.count) return null;
         return toAsset(await prisma.asset.findUniqueOrThrow({ where: { workspaceId_id: { workspaceId, id } } }));
       },
+      async delete(id) {
+        return (await prisma.asset.deleteMany({ where: { ...ws, id } })).count > 0;
+      },
     },
 
     audit: {

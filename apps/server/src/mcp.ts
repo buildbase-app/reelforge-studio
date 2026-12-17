@@ -786,27 +786,46 @@ export const TOOLS: ToolDef[] = [
     name: 'upload_asset',
     title: 'Upload an asset (base64)',
     description:
-      'Uploads a small file you already have (image incl. SVG, audio, video, font) as base64, for example a logo or generated audio. The type is checked from the bytes. With projectId it is added to the project as assetId. MCP messages are limited to a few MB; for larger files use REST POST /v1/assets (multipart) or add_asset_from_url.' +
-      ' Use it in scenes by its manifest id: template props media: { asset, fit: cover|contain|blur-fill, start (video in-point, s), dim } and logo: { asset, corner, size }, or asset:<id> in html scenes (<img src="asset:logo">, <video src="asset:clip">, url(asset:hero)). Video is frame-accurate at any frame rate; SVG is stored sanitised (no scripts, handlers or remote references). A font is used by naming its family (metadata.font.family) in the theme fontFamily; Inter, Source Serif 4 and JetBrains Mono are bundled. With projectId the asset belongs to that project; without, every project of the workspace may use it.',
+      'Uploads a small file you already have (image incl. SVG, audio, video, font, or a source document or data file) as base64, for example a logo, generated audio or the CSV a chart shows. The type is checked from the bytes. With projectId it is added to the project as assetId. MCP messages are limited to a few MB; for larger files use REST POST /v1/assets (multipart) or add_asset_from_url.' +
+      ' Use it in scenes by its manifest id: template props media: { asset, fit: cover|contain|blur-fill, start (video in-point, s), dim } and logo: { asset, corner, size }, or asset:<id> in html scenes (<img src="asset:logo">, <video src="asset:clip">, url(asset:hero)). Video is frame-accurate at any frame rate; SVG is stored sanitised (no scripts, handlers or remote references). A font is used by naming its family (metadata.font.family) in the theme fontFamily; Inter, Source Serif 4 and JetBrains Mono are bundled. With projectId the asset belongs to that project; without, every project of the workspace may use it. Sources: a PDF, Markdown, plain text or HTML page (stored as a document, kept as text, never rendered) and a CSV, TSV or JSON table (a data file, parsed on upload; get_asset shows its columns) are stored next to the project: list them in the manifest\'s `sources` ([{ asset, note }]), and point a chart at a data file with `dataAsset` instead of copying numbers into `data`. The type is checked from the bytes; a file sent as one type whose bytes are another is refused.',
     scope: 'write',
     input: {
       dataBase64: z.string().min(1).describe('File content, base64.'),
-      filename: z.string().optional(),
+      filename: z.string().optional().describe('Original file name; its extension tells text files apart (.md, .txt, .html, .csv, .tsv, .json).'),
+      contentType: z.string().max(100).optional().describe('What the file is, e.g. "text/csv" or "text/markdown" (checked against the bytes).'),
       projectId: projectId.optional(),
       assetId: z.string().optional().describe('Id to use in the manifest, e.g. "logo".'),
       license: licenseObj,
     },
     run: async (a, { service }) =>
-      service.uploadAsset(Buffer.from(a.dataBase64, 'base64'), { filename: a.filename, projectId: a.projectId, assetId: a.assetId, license: a.license }),
+      service.uploadAsset(Buffer.from(a.dataBase64, 'base64'), { filename: a.filename, contentType: a.contentType, projectId: a.projectId, assetId: a.assetId, license: a.license }),
   },
   {
     name: 'get_asset',
     title: 'Get an asset',
-    description: 'Metadata of an asset in the store: content type, media type, size, sha256, source, licence, provider metadata (e.g. TTS word timestamps).',
+    description:
+      'Metadata of an asset in the store: content type, media type, size, sha256, source, licence, provider metadata (e.g. TTS word timestamps); for a data file (CSV, TSV, JSON) metadata.data lists its rows and each column\'s name and kind (number, text), to map the columns of a chart\'s dataAsset. fileUrl downloads the file itself (REST, same Bearer key). includeText: true adds the text of a text document or data file exactly as stored (up to 1 MB; truncated says when it was cut), to read a source back.',
     scope: 'read',
-    input: { assetId: z.string().describe('Store id, e.g. "ast-0123456789abcdef".') },
+    input: {
+      assetId: z.string().describe('Store id, e.g. "ast-0123456789abcdef".'),
+      includeText: z.boolean().optional().describe('Add the text of a Markdown, plain text, HTML, CSV, TSV or JSON asset (not PDFs or media).'),
+    },
     annotations: { readOnlyHint: true },
-    run: async (a, { service }) => service.getAsset(a.assetId),
+    run: async (a, { service }) => {
+      const asset = await service.getAsset(a.assetId);
+      const text = a.includeText === true ? await service.assetText(asset.id) : undefined;
+      return { ...asset, fileUrl: `/v1/assets/${asset.id}/file`, ...(text ? { text: text.text, truncated: text.truncated } : {}) };
+    },
+  },
+  {
+    name: 'delete_asset',
+    title: 'Delete an asset',
+    description:
+      'Deletes a stored asset (a source document, data file or any media) and its file. Refused with asset_in_use while a project\'s manifest lists it: remove it from those projects\' assets (and sources) first. Renders already made keep their output. Cannot be undone; confirm with the user first.',
+    scope: 'write',
+    input: { assetId: z.string().max(64).describe('Store id, e.g. "ast-0123456789abcdef".') },
+    annotations: { destructiveHint: true },
+    run: async (a, { service }) => service.deleteAsset(a.assetId),
   },
   {
     name: 'list_providers',

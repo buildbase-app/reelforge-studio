@@ -456,6 +456,15 @@ describe.each(targets)('repository contract: $name', ({ kind }) => {
       await repos.assets.insertIfAbsent({ ...a, id: 'ast-1111111111111111', storageKey: 'ast-1111111111111111/file.mp4', createdAt: later(10), license: undefined, metadata: undefined } as never);
       expect((await repos.assets.list()).map((x) => x.id)).toEqual(['ast-1111111111111111', a.id]);
     });
+
+    it('deletes one asset row of this workspace (delete_asset, #434)', async () => {
+      const a = { id: 'ast-2222222222222222', sha256: '2'.repeat(64), bytes: 10, contentType: 'text/csv', mediaType: 'data' as const, createdAt: now(), source: 'upload', storageKey: 'ast-2222222222222222/file.csv', metadata: { data: { format: 'csv', rows: 1 } } };
+      await repos.assets.insertIfAbsent(a);
+      expect(await repos.assets.get(a.id)).toEqual(a);
+      expect(await repos.assets.delete(a.id)).toBe(true);
+      expect(await repos.assets.get(a.id)).toBeNull();
+      expect(await repos.assets.delete(a.id)).toBe(false);
+    });
   });
 
   describe('audit log', () => {
@@ -603,6 +612,16 @@ describe.each(targets)('repository contract: $name', ({ kind }) => {
         const t = now();
         await other.projects.create({ meta: { id: 'p1', version: 1, createdAt: t, updatedAt: t }, manifest: manifest('p1', 'Other workspace') });
         expect((await repos.projects.get('p1'))?.manifest.title).not.toBe('Other workspace');
+      });
+
+      it('deletes an asset only in its own workspace (#434)', async () => {
+        await db!.ensureWorkspace('other', 'Other');
+        const other = db!.repositories('other');
+        const a = { id: 'ast-3333333333333333', sha256: '3'.repeat(64), bytes: 5, contentType: 'text/plain', mediaType: 'document' as const, createdAt: now(), source: 'upload', storageKey: 'ast-3333333333333333/file.txt' };
+        await repos.assets.insertIfAbsent(a);
+        expect(await other.assets.get(a.id)).toBeNull();
+        expect(await other.assets.delete(a.id)).toBe(false);
+        expect(await repos.assets.get(a.id)).toEqual(a);
       });
 
       it('imports a data directory only once, and migrates concurrently from two processes on a fresh database', async () => {
