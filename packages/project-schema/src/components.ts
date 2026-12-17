@@ -247,6 +247,108 @@ export const compareProps = z
   })
   .strict();
 
+/** The generic devices of a device frame (#437): plain shapes, no brand outline, notch, button layout or logo. */
+export const DEVICE_KINDS = ['phone', 'tablet', 'laptop', 'browser'] as const;
+/** Camera moves on the device's screen, as #436 names its presets; the move spans the whole scene. */
+export const SCREEN_MOTIONS = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'pan-up', 'pan-down'] as const;
+
+export const deviceFrameProps = z
+  .object({
+    device: z.enum(DEVICE_KINDS).meta(field('layout', 'The generic frame drawn around the screen: phone (9:19.5), tablet (3:4), laptop (16:10, with a base) or browser (a window with an address bar, 16:10)')),
+    landscape: z.boolean().default(false).meta(field('layout', 'Phone and tablet only: turn the device on its side')),
+    screen: mediaRef
+      .omit({ dim: true })
+      .extend({
+        fit: z.enum(['cover', 'contain']).default('cover').describe('cover: fill the screen and crop; contain: show the whole picture inside the screen'),
+        motion: z.enum(SCREEN_MOTIONS).default('none').describe('A slow camera move over the screen from the first frame until the exit: zoom-in, zoom-out, or a pan (pan-left moves the view to the left, so the picture slides right); none keeps it still'),
+      })
+      .meta(field('content', "What is on the screen: the id of an image or video in the manifest's assets, its fit, focus, in-point and motion; never dimmed")),
+    title: z.string().max(60).optional().meta(field('content', 'Heading beside the device (above it when that leaves the device larger)', { maxChars: 40, example: 'Plan the week from your phone' })),
+    caption: z.string().max(120).optional().meta(field('content', 'One or two lines under the heading', { maxChars: 72 })),
+    address: z.string().max(48).optional().meta(field('content', 'Browser only: the text in the address bar, printed as written and muted', { maxChars: 32, example: 'example.org/planner' })),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.landscape && (p.device === 'laptop' || p.device === 'browser')) ctx.addIssue({ code: 'custom', path: ['landscape'], message: `a ${p.device} is always landscape: \`landscape\` is for a phone or a tablet` });
+    if (p.address !== undefined && p.device !== 'browser') ctx.addIssue({ code: 'custom', path: ['address'], message: 'only a browser window has an address bar' });
+  });
+
+/** Asset references of a device frame: the screen's image or video, then the scene's own media and logo. */
+function deviceFrameMediaRefs(props: unknown): PropAssetRef[] {
+  const s = ((props ?? {}) as { screen?: { asset?: unknown; start?: unknown } }).screen;
+  const own: PropAssetRef[] = typeof s?.asset === 'string' ? [{ path: ['screen', 'asset'], asset: s.asset, mediaTypes: ['image', 'video'], ...(typeof s.start === 'number' ? { start: s.start } : {}) }] : [];
+  return [...own, ...builtinMediaRefs(props)];
+}
+
+/** A chat longer than this many characters does not stay readable on a 9:16 frame. */
+export const CHAT_MAX_CHARS = 420;
+
+export const chatProps = z
+  .object({
+    messages: z
+      .array(
+        z
+          .object({
+            side: z.enum(['left', 'right']).meta(field('content', 'Who sends it: right is the person the story follows, left the other person')),
+            text: z.string().min(1).max(140).meta(field('content', 'The message, as written', { maxChars: 90, example: 'Is the workshop still on for Saturday?' })),
+          })
+          .strict()
+      )
+      .min(2)
+      .max(8)
+      .meta(field('content', `2-8 messages, revealed one by one, each held long enough to read; ${CHAT_MAX_CHARS} characters in all at most`)),
+    names: z
+      .object({
+        left: z.string().min(1).max(24).optional().meta(field('content', 'Name over the left messages', { maxChars: 16, example: 'Sam' })),
+        right: z.string().min(1).max(24).optional().meta(field('content', 'Name over the right messages', { maxChars: 16, example: 'Ana' })),
+      })
+      .strict()
+      .optional()
+      .meta(field('content', 'Names printed small over the first message of each turn')),
+    typing: z.boolean().default(false).meta(field('style', 'Show three dots on the left before each left message, as if the other person were typing')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    const chars = p.messages.reduce((n, m) => n + m.text.length, 0);
+    if (chars > CHAT_MAX_CHARS) ctx.addIssue({ code: 'custom', path: ['messages'], message: `the messages are ${chars} characters in all; up to ${CHAT_MAX_CHARS} stay readable on a 9:16 frame: shorten them or split the chat over two scenes` });
+  });
+
+export const pollProps = z
+  .object({
+    question: z.string().min(1).max(100).meta(field('content', 'The question asked', { maxChars: 64, example: 'Which day suits the repair cafe best?' })),
+    options: z
+      .array(
+        z
+          .object({
+            label: z.string().min(1).max(48).meta(field('content', 'The answer', { maxChars: 28, example: 'Saturday morning' })),
+            votes: z.number().finite().min(0).max(1e12).meta(field('content', 'Votes for it (a count, or a share: only the proportions matter)', { example: 412 })),
+          })
+          .strict()
+      )
+      .min(2)
+      .max(5)
+      .meta(field('content', '2-5 answers in the order asked; each gets its share of the votes as a whole percent, adding up to 100')),
+    winner: z.boolean().default(true).meta(field('style', 'Mark the answer with the most votes in the accent (none when two or more tie for the most)')),
+    note: z.string().max(80).optional().meta(field('content', 'A small line under the results, e.g. how many voted and when', { maxChars: 48, example: 'Example data: 1,024 votes' })),
+    locale: numberLocale.optional().meta(field('style', 'BCP 47 tag for the percent signs and digits (default en-US)', { example: 'de-DE' })),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (!p.options.some((o) => o.votes > 0)) ctx.addIssue({ code: 'custom', path: ['options'], message: 'every answer has 0 votes: a poll needs at least one vote to show results' });
+  });
+
+/** The index of the answer with the most votes, or -1 when two or more tie for the most. */
+export function pollWinner(votes: number[]): number {
+  const top = Math.max(...votes);
+  return votes.filter((v) => v === top).length === 1 ? votes.indexOf(top) : -1;
+}
+
 export const checklistProps = z
   .object({
     title: z.string().max(60).optional().meta(field('content', 'Heading above the list', { maxChars: 40, example: 'Before you go live' })),
@@ -519,6 +621,9 @@ export type StatGridProps = z.infer<typeof statGridProps>;
 export type PieChartProps = z.infer<typeof pieChartProps>;
 export type TableProps = z.infer<typeof tableProps>;
 export type CompareProps = z.infer<typeof compareProps>;
+export type DeviceFrameProps = z.infer<typeof deviceFrameProps>;
+export type ChatProps = z.infer<typeof chatProps>;
+export type PollProps = z.infer<typeof pollProps>;
 export type ChecklistProps = z.infer<typeof checklistProps>;
 export type TimelineProps = z.infer<typeof timelineProps>;
 export type SectionDividerProps = z.infer<typeof sectionDividerProps>;
@@ -1044,6 +1149,82 @@ export const COMPONENT_TEMPLATES = {
           { left: 'Replying to every message at once', right: 'Two set times a day for email' },
         ],
       },
+    ],
+  },
+  'device-frame': {
+    engine: 'html',
+    title: 'Device frame',
+    jobs: ['demo', 'explain'],
+    tags: ['device', 'phone', 'laptop', 'browser', 'mockup', 'screen'],
+    description:
+      'An image or clip (`screen`) on the screen of a generic device: a phone, a tablet, a laptop or a browser window (plain shapes: no brand outline, notch, buttons or logo). The device is drawn as large as the safe area allows and rises in; the screen can hold still or carry a slow, even zoom or pan from the first frame until the exit (`screen.motion`). An optional heading and caption sit beside the device, or above it when that leaves the device larger, under a short accent rule. 3-15 s. The examples name image assets `photo` and `screenshot`: use the ids of your own.' + MEDIA,
+    props: deviceFrameProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: deviceFrameMediaRefs,
+    examples: [
+      { device: 'phone', screen: { asset: 'photo', motion: 'pan-left' }, title: 'One photo from every day of the walk', caption: 'Shared from the trail, five days in a row' },
+      { device: 'browser', screen: { asset: 'screenshot' }, address: 'example.org/settings', title: 'Every setting on one page' },
+      { device: 'laptop', screen: { asset: 'screenshot', motion: 'zoom-in', focus: { x: 75, y: 45 } }, caption: 'The export settings, a step closer' },
+    ],
+  },
+  chat: {
+    engine: 'html',
+    title: 'Chat',
+    jobs: ['explain', 'quote', 'hook'],
+    tags: ['chat', 'messages', 'conversation', 'dialogue', 'texts'],
+    description:
+      `A conversation of 2-8 messages (${CHAT_MAX_CHARS} characters in all at most) in plain bubbles on two sides, revealed one by one: each message is held for a reading time that grows with its length, so give the scene about half a second per message plus 1 s for every 15 characters, and 0.8 s for each typing pause (a shorter scene speeds the whole chat up). Right is the person the story follows, in an accent tint; left is the other person, on the surface tone. Optional \`names\` over the first message of each turn, and optional \`typing\` dots before each left message. No platform look. 3-30 s.` + MEDIA,
+    props: chatProps,
+    minSeconds: 3,
+    maxSeconds: 30,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        messages: [
+          { side: 'left', text: 'Is the repair cafe still on for Saturday?' },
+          { side: 'right', text: 'Yes, from ten until one at the library.' },
+          { side: 'left', text: 'Can I bring a lamp that flickers?' },
+          { side: 'right', text: 'Bring it along. Someone will take a look.' },
+        ],
+        names: { left: 'Sam', right: 'Ana' },
+        typing: true,
+      },
+      {
+        messages: [
+          { side: 'right', text: 'My order came without the shelf brackets.' },
+          { side: 'left', text: 'Sorry about that. A set goes in the post today.' },
+          { side: 'right', text: 'Thank you, that helps.' },
+        ],
+      },
+    ],
+  },
+  poll: {
+    engine: 'html',
+    title: 'Poll',
+    jobs: ['data', 'hook', 'compare'],
+    tags: ['poll', 'vote', 'survey', 'results', 'question'],
+    description:
+      'A question and 2-5 answers, each with a result bar: the answers rise in order, then the bars grow to their share of the votes and the percentages appear. Shares are whole percents that add up to exactly 100 (largest remainder). With `winner` the answer with the most votes is the one accent (no answer is marked when two or more tie for the most); the others are neutral. An optional small `note` under the results. Text shrinks to fit. 3-15 s.' + MEDIA,
+    props: pollProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        question: 'Which day suits the repair cafe best?',
+        options: [
+          { label: 'Saturday morning', votes: 412 },
+          { label: 'Saturday afternoon', votes: 268 },
+          { label: 'Sunday morning', votes: 197 },
+          { label: 'A weekday evening', votes: 147 },
+        ],
+        note: 'Example data: 1,024 votes',
+      },
+      { question: 'Would you join an evening class?', options: [{ label: 'Yes', votes: 58 }, { label: 'Maybe', votes: 27 }, { label: 'No', votes: 15 }], note: 'Example data, in percent' },
     ],
   },
 } as const satisfies Record<string, TemplateDefinition>;

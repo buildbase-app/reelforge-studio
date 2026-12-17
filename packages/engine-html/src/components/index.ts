@@ -1,7 +1,7 @@
 import { barChartProps, beforeAfterProps, bigNumberProps, checklistProps, countdownProps, ctaEndCardProps, iconRowProps, lineChartProps, lowerThirdProps, numberedStepsProps, quoteCardProps, sectionDividerProps, statGridProps, timelineProps } from '@renderweld/project-schema';
 import { calloutProps, featureCardProps, logoRevealProps } from '@renderweld/project-schema';
 import { outroProps, tickerProps, titleOverMediaProps } from '@renderweld/project-schema';
-import { compareProps, pieChartProps, tableProps } from '@renderweld/project-schema';
+import { chatProps, compareProps, deviceFrameProps, pieChartProps, pollProps, tableProps } from '@renderweld/project-schema';
 import { barChart } from './bar-chart';
 import { beforeAfter } from './before-after';
 import { bigNumber } from './big-number';
@@ -25,6 +25,9 @@ import { outro } from './outro';
 import { pieChart } from './pie-chart';
 import { table } from './table';
 import { compare } from './compare';
+import { deviceFrame } from './device-frame';
+import { chat } from './chat';
+import { poll } from './poll';
 import type { ComponentContext, ComponentDom } from './shared';
 
 export { barChart } from './bar-chart';
@@ -51,6 +54,9 @@ export { outro } from './outro';
 export { pieChart, pieSlices } from './pie-chart';
 export { table } from './table';
 export { compare } from './compare';
+export { deviceFrame, deviceShape } from './device-frame';
+export { chat, chatTimes, readSeconds } from './chat';
+export { poll } from './poll';
 export { exitTiming, timeScale, type ComponentContext, type ComponentDom } from './shared';
 
 /** The motion component templates (#382) the html engine draws: template id -> builder from raw props. */
@@ -78,4 +84,7 @@ export const HTML_COMPONENTS: Record<string, (props: unknown, ctx: ComponentCont
   'pie-chart': (p, ctx) => pieChart(pieChartProps.parse(p), ctx),
   table: (p, ctx) => table(tableProps.parse(p), ctx),
   compare: (p, ctx) => compare(compareProps.parse(p), ctx),
+  'device-frame': (p, ctx) => deviceFrame(deviceFrameProps.parse(p), ctx),
+  chat: (p, ctx) => chat(chatProps.parse(p), ctx),
+  poll: (p, ctx) => poll(pollProps.parse(p), ctx),
 };

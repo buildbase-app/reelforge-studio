@@ -6,9 +6,9 @@ import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
 import { builtinIcons } from '@renderweld/core';
-import { COMPONENT_TEMPLATES, FIT_TEXT_SCRIPT, TEMPLATES, blendHex, builtinTheme, dataTable, dataTableFromCsv, frameLayout, parseProject, pieChartProps, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
+import { COMPONENT_TEMPLATES, FIT_TEXT_SCRIPT, TEMPLATES, blendHex, builtinTheme, dataTable, dataTableFromCsv, chatProps, frameLayout, parseProject, pieChartProps, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
 import { chromium } from 'playwright-core';
-import { HTML_COMPONENTS, buildDocument, htmlEngine, niceTicks, odometer, pieSlices, renderHtmlScene, sceneSource, type DigitColumn } from '../src/index';
+import { HTML_COMPONENTS, buildDocument, chatTimes, deviceShape, htmlEngine, niceTicks, odometer, pieSlices, readSeconds, renderHtmlScene, sceneSource, type DigitColumn } from '../src/index';
 import { EXAMPLE_CSV, EXAMPLE_IMAGES, writeExampleImages } from '../../media-pipeline/test/media-fixtures';
 
 /**
@@ -73,6 +73,9 @@ describe('builders', () => {
       HTML_COMPONENTS['pie-chart']!({ title: bad, source: bad, data: { columns: [bad, 'v'], rows: [[bad, 1], ['b', 2]] }, show: 'both', format: { prefix: '<b>' } }, ctx),
       HTML_COMPONENTS.table!({ title: bad, source: bad, data: { columns: ['k', 'v'], rows: [['<img src=x>', 1], ['<i>', 2]] }, formats: { v: { suffix: '<b>' } } }, ctx),
       HTML_COMPONENTS.compare!({ title: bad, left: bad, right: '<img src=x>', rows: [{ left: bad, right: bad }] }, ctx),
+      HTML_COMPONENTS['device-frame']!({ device: 'browser', screen: { asset: 'pic' }, title: bad, caption: bad, address: '<img src=x>' }, ctx),
+      HTML_COMPONENTS.chat!({ messages: [{ side: 'left', text: bad }, { side: 'right', text: '<img src=x>' }], names: { left: '<i>', right: '<b>' } }, ctx),
+      HTML_COMPONENTS.poll!({ question: bad, options: [{ label: '<img src=x>', votes: 1 }, { label: bad, votes: 2 }], note: bad }, ctx),
     ];
     for (const d of doms) {
       expect(d.html).not.toMatch(/<img|<b>|<i>/);
@@ -875,4 +878,104 @@ describe.skipIf(!hasBrowser)('countdown: the number changes exactly on whole sec
       await b.close();
     }
   }, 60_000);
+});
+
+describe('device-frame, chat and poll (#437)', () => {
+  const wide = { ...ctx, width: 1920, height: 1080 };
+  const accents = (d: { html: string; css: string }) => (d.html + d.css).match(/var\(--rf-accent\)/g)?.length ?? 0;
+  const delays = (html: string, name: string) => [...html.matchAll(new RegExp(`${name} [\\d.]+s \\S+ ([\\d.]+)s both`, 'g'))].map((m) => Number(m[1]));
+  const sorted = (a: number[]) => a.every((v, i) => i === 0 || v > a[i - 1]!);
+
+  it('device-frame: generic shapes at their own aspect; text beside or above, whichever leaves the device larger', () => {
+    const phone = deviceShape('phone', false);
+    // The screen is 9:19.5 inside an even bezel.
+    expect((phone.w - 2 * phone.bezel) / (phone.h - 2 * phone.bezel)).toBeCloseTo(9 / 19.5, 5);
+    expect(deviceShape('phone', true)).toMatchObject({ w: phone.h, h: phone.w });
+    const tablet = deviceShape('tablet', false);
+    expect((tablet.w - 2 * tablet.bezel) / (tablet.h - 2 * tablet.bezel)).toBeCloseTo(3 / 4, 5);
+    const laptop = deviceShape('laptop', false);
+    expect((laptop.w / 1.12 - 2 * laptop.bezel) / (laptop.h - laptop.base! - 2 * laptop.bezel)).toBeCloseTo(1.6, 5);
+    const browser = deviceShape('browser', false);
+    expect(browser.w / (browser.h - browser.bar!)).toBeCloseTo(1.6, 5);
+    const text = { title: 'Plan the week from your phone', caption: 'A short line under it' };
+    expect(HTML_COMPONENTS['device-frame']!({ device: 'phone', screen: { asset: 'p' }, ...text }, wide).html).toContain('rfc-df-beside');
+    expect(HTML_COMPONENTS['device-frame']!({ device: 'browser', screen: { asset: 'p' }, ...text }, wide).html).toContain('rfc-df-above');
+    // A tall safe area (9:16 without app overlays) puts the text above; the about square one of 9:16 with overlays keeps it beside.
+    expect(HTML_COMPONENTS['device-frame']!({ device: 'phone', screen: { asset: 'p' }, ...text }, { ...ctx, platform: 'none' }).html).toContain('rfc-df-above');
+    expect(HTML_COMPONENTS['device-frame']!({ device: 'phone', screen: { asset: 'p' }, ...text }, ctx).html).toContain('rfc-df-beside');
+    // The accent rule comes with the text only; no brand detail is drawn.
+    expect(accents(HTML_COMPONENTS['device-frame']!({ device: 'phone', screen: { asset: 'p' }, ...text }, wide))).toBe(1);
+    expect(accents(HTML_COMPONENTS['device-frame']!({ device: 'phone', screen: { asset: 'p' } }, wide))).toBe(0);
+  });
+
+  it('device-frame: the screen picture, never dimmed, with a linear camera move until the exit; a clip is swapped per frame', () => {
+    const layer = (m: { asset: string; fit: 'cover' | 'contain' | 'blur-fill'; dim: number }) => ({ url: `base/${m.asset}`, fit: m.fit, dim: m.dim, tag: 'img' as const, ...(m.asset === 'clip' ? { videoKey: 'clip' } : {}) });
+    const c = { ...wide, seconds: 6, media: { layer } };
+    const still = HTML_COMPONENTS['device-frame']!({ device: 'tablet', screen: { asset: 'pic', fit: 'contain' } }, c);
+    expect(still.html).toContain('src="base/pic"');
+    expect(still.html).toContain('object-fit:contain');
+    expect(still.html).not.toContain('rf-dim');
+    expect(still.css).not.toContain('rfc-df-move');
+    const zoom = HTML_COMPONENTS['device-frame']!({ device: 'phone', screen: { asset: 'clip', focus: { x: 80, y: 20 }, motion: 'zoom-in' } }, c);
+    expect(zoom.html).toContain('data-rf-video="clip"');
+    expect(zoom.html).toContain('transform-origin:80% 20%;animation:rfc-df-move 5.51s linear 0s both');
+    expect(zoom.css).toContain('@keyframes rfc-df-move{from{transform:none}to{transform:scale(1.15)}}');
+    // A pan travels the margin of a 15 % zoom: the view moves left, so the picture slides right.
+    const pan = HTML_COMPONENTS['device-frame']!({ device: 'laptop', screen: { asset: 'pic', motion: 'pan-left' } }, { ...c, speed: 2 });
+    expect(pan.css).toContain('@keyframes rfc-df-move{from{transform:scale(1.15) translateX(-6.5%)}to{transform:scale(1.15) translateX(6.5%)}}');
+    // The theme speed shortens the entrance, not the camera move.
+    expect(pan.html).toContain('rfc-df-move 5.51s linear');
+  });
+
+  it('chat: messages one by one, each held for a reading time from its length; typing dots only before left messages', () => {
+    const p = chatProps.parse({
+      messages: [
+        { side: 'left', text: 'Short one.' },
+        { side: 'right', text: 'A much longer reply that takes a while to read through.' },
+        { side: 'right', text: 'And more.' },
+        { side: 'left', text: 'Fine.' },
+      ],
+      names: { left: 'Sam', right: 'Ana' },
+      typing: true,
+    });
+    const { at, end } = chatTimes(p);
+    expect(sorted(at)).toBe(true);
+    // The longer the message, the longer the hold before the next one; a typing pause of 0.8 s before each left message.
+    expect(at[2]! - at[1]!).toBeCloseTo(readSeconds(p.messages[1]!.text), 5);
+    expect(readSeconds(p.messages[1]!.text)).toBeGreaterThan(readSeconds(p.messages[0]!.text));
+    expect(at[0]).toBeCloseTo(0.95, 5);
+    expect(at[3]! - at[2]!).toBeCloseTo(readSeconds('And more.') + 0.8, 5);
+    expect(end).toBeCloseTo(at[3]! + readSeconds('Fine.'), 5);
+    const d = HTML_COMPONENTS.chat!(p, { ...ctx, seconds: 30 });
+    expect(delays(d.html, 'rfc-ct-typing')).toHaveLength(2);
+    // A name over the first message of each turn only: Sam, Ana, Sam.
+    expect([...d.html.matchAll(/rfc-ct-name"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Sam', 'Ana', 'Sam']);
+    expect(accents(d)).toBe(1);
+    expect(HTML_COMPONENTS.chat!({ ...p, typing: false }, ctx).html).not.toContain('rfc-ct-typing');
+    // A scene shorter than the reading time compresses the chat, so the last message is read before the exit.
+    const short = HTML_COMPONENTS.chat!(p, { ...ctx, seconds: 5 });
+    const shown = [...short.html.matchAll(/rfc-ct-bubble" style="animation-delay:([\d.]+)s/g)].map((m) => Number(m[1]));
+    expect(shown).toHaveLength(4);
+    expect(sorted(shown)).toBe(true);
+    // The exit starts at 4.51 s; the timeline is scaled so the last message's reading time ends there.
+    expect(Math.max(...shown)).toBeCloseTo(4.51 - readSeconds('Fine.') * (4.51 / end), 2);
+  });
+
+  it('poll: shares add up to 100, the bars grow together after the answers, and the winner is the one accent (none on a tie)', () => {
+    const p = { question: 'Which day?', options: [{ label: 'Sat', votes: 1 }, { label: 'Sun', votes: 2 }, { label: 'Mon', votes: 2 }, { label: 'Tue', votes: 2 }] };
+    const tie = HTML_COMPONENTS.poll!(p, wide);
+    expect([...tie.html.matchAll(/rfc-pl-pct"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['14%', '29%', '29%', '28%']);
+    expect([...tie.html.matchAll(/rfc-pl-bar" style="width:(\d+)%/g)].map((m) => Number(m[1]))).toEqual([14, 29, 29, 28]);
+    expect(tie.html).not.toContain('rfc-pl-win');
+    const win = HTML_COMPONENTS.poll!({ ...p, options: [...p.options, { label: 'Wed', votes: 5 }], locale: 'de-DE' }, wide);
+    expect(win.html.match(/class="rfc-pl-win"/g)).toHaveLength(1);
+    expect(win.html).toContain('>42\u00a0%<');
+    expect(accents(win)).toBe(1);
+    expect(HTML_COMPONENTS.poll!({ ...p, options: [...p.options, { label: 'Wed', votes: 5 }], winner: false }, wide).html).not.toContain('rfc-pl-win');
+    const rise = delays(win.html, 'rfc-rise').slice(1);
+    const grow = delays(win.html, 'rfc-pl-grow');
+    expect(sorted(rise)).toBe(true);
+    expect(new Set(grow).size).toBe(1);
+    expect(grow[0]).toBeGreaterThan(Math.max(...rise));
+  });
 });
