@@ -697,6 +697,17 @@ export function createApp(deps: AppDeps) {
     const b = await body(c);
     return c.json(await service.validateProject(c.req.param('id'), b.values !== undefined ? { values: b.values } : {}));
   });
+  // brief_check (#297): read scope; recording answers also needs write (checked by the service, as update_project).
+  v1.post('/projects/:id/brief-check', need('read'), async (c) => {
+    const b = await body(c);
+    const ev = expectedVersion(c, b);
+    return c.json(await service.briefCheck({ projectId: c.req.param('id') }, { answers: b.answers, ...(ev ? { expectedVersion: ev } : {}) }));
+  });
+  v1.post('/brief-check', need('read'), json, async (c) => {
+    const b = await body(c);
+    if (b.manifest === undefined) throw new ApiError('bad_request', 400, 'give manifest: a draft ({ brief, output, ... }) or a full manifest; for a saved project use POST /v1/projects/:id/brief-check');
+    return c.json(await service.briefCheck({ manifest: b.manifest }, { answers: b.answers }));
+  });
   v1.post('/projects/:id/resolve', need('read'), json, async (c) => {
     const b = await body(c);
     return c.json(await service.resolveProject(c.req.param('id'), b.values !== undefined ? { values: b.values } : {}));

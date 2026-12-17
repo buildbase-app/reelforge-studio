@@ -56,6 +56,7 @@ export * from './motion-check';
 export * from './transitions';
 export * from './variables';
 export * from './brand-kit';
+export * from './brief-check';
 export { projectV01, V01_SCHEMA_VERSION, type ProjectV01, type ProjectV01Input } from './v01';
 
 export interface ValidationIssue {

@@ -4,7 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { ApiError, PRIORITIES, PRODUCT_NAME, RenderWeldService, SERVER_NAME, SERVER_TITLE, currentRequest, hasScope, runWithRequest, type AuthContext, type Scope } from '@renderweld/core';
 import { auditAction, auditTarget } from './audit';
-import { CUE_KINDS, SCHEMA_VERSION, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, TEMPLATE_JOBS, TONE_GUIDE, TONE_NAMES, templateDurationLabel, toneNumbers } from '@renderweld/project-schema';
+import { BRIEF_ESSENTIALS, CUE_KINDS, SCHEMA_VERSION, briefAnswers, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, TEMPLATE_JOBS, TONE_GUIDE, TONE_NAMES, templateDurationLabel, toneNumbers } from '@renderweld/project-schema';
 import { z } from 'zod';
 import type { ServerConfig } from './config';
 import { assertSafeJson } from './input';
@@ -341,6 +341,23 @@ export const TOOLS: ToolDef[] = [
     input: { projectId, values: valuesArg },
     annotations: { readOnlyHint: true },
     run: async (a, { service }) => service.validateProject(a.projectId, a.values !== undefined ? { values: a.values } : {}),
+  },
+  {
+    name: 'brief_check',
+    title: 'Check the brief: questions to ask first',
+    description:
+      'Call this before designing a video, and again after the person answers: it returns what the brief leaves open as questions, ranked by how much a wrong guess costs, each with id, field (where the answer goes), why it matters, options and a default. kind "missing": no value (goal, audience, platform, length, call to action, tone); "ambiguous": values that contradict each other (a size the platform does not use, a length the scenes or the voice-over do not fit, captions or a voice with no language); "assumed": a value nobody chose (a size with no platform, the default theme, no captions, voice or music). Videos are not always vertical: never assume 9:16 or any size. Ask the person these questions in one message (at most about eight, required first) and wait; do not answer them yourself. Then record the answers with answers { questionId: answer }: they go into brief.answered (never asked again) and into the fields they map to (size "WxH" to output, seconds to brief.targetSeconds, captions mode, tone, language, platform, goal, audience, cta). Give projectId for a saved project (recording answers needs the write scope, as update_project), or manifest for a draft not saved yet (a brief with whatever else is known; with answers it comes back merged). complete: false means required questions are open; with brief.strict or validation.briefStrict "fail" render_project refuses with brief_incomplete until they are answered.',
+    scope: 'read',
+    input: {
+      projectId: projectId.optional(),
+      manifest: z.record(z.string(), z.unknown()).optional().describe('Instead of projectId: a draft not saved yet, e.g. { brief: { goal, platform }, output: { width, height } }, or a full manifest.'),
+      answers: briefAnswers.optional(),
+      expectedVersion,
+    },
+    run: async (a, { service }) => {
+      if (!a.projectId === !a.manifest) throw new ApiError('bad_request', 400, 'give exactly one of projectId (a saved project) or manifest (a draft)');
+      return service.briefCheck(a.projectId ? { projectId: a.projectId } : { manifest: a.manifest }, { answers: a.answers, ...(a.expectedVersion ? { expectedVersion: a.expectedVersion } : {}) });
+    },
   },
   {
     name: 'resolve_project',
@@ -1525,33 +1542,10 @@ export type ResourcePath = (typeof RESOURCES)[number]['path'];
 /** How to pick the first scene (#972): every agent run opened with html-title; the catalogue has openers for more briefs. */
 export const HOOK_GUIDE = 'a number (big-number), a picture or clip (title-over-media), the brand (logo-reveal), a date or deadline (countdown), a question (poll), a chapter (section-divider); html-title is the plain headline when none of those fits';
 
-/** Served as the resource renderweld://guide/workflow (and renderweld://guide/workflow) and inside the make_reel prompt. */
-/**
- * The essentials of a video brief (#313): what the brief_intake prompt has an agent ask when the request leaves
- * them open, and where each answer goes. The studio asks; the user or agent decides.
- */
-export const BRIEF_ESSENTIALS: ReadonlyArray<{ id: string; question: string; field: string }> = [
-  { id: 'goal', question: 'What should a viewer do or remember after watching (the goal and call to action)?', field: 'brief.goal, and the closing scene' },
-  { id: 'audience', question: 'Who is it for?', field: 'brief.audience' },
-  { id: 'platform', question: 'Where will it be published, at what size and aspect ratio (any size works)? One video or several formats?', field: 'brief.platform, output.width/height, variants' },
-  { id: 'length', question: 'How long should it be?', field: 'brief.targetSeconds and the scene durations' },
-  { id: 'language', question: 'Which language?', field: 'brief.language' },
-  {
-    id: 'style',
-    question: 'What tone and look? Pick a tone (calm, friendly or energetic) and turn each word into a number: colour temperature in kelvin, lens in mm, pace (beats per minute of the cuts, average shot seconds), easing and spring.',
-    field: 'brief.tone (with its numbers: ' + TONE_GUIDE + '), brief.colorTemperatureK, brief.lensMm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens and motionSpeed; brief.style for notes only',
-  },
-  {
-    id: 'brand',
-    question: 'Which brand? If this workspace has a brand kit (list_brand_kits), ask which one to use; otherwise ask for the colours, fonts and logo (upload the files) or an existing theme.',
-    field: 'brandKit { id } (it brings theme, logos, fonts, voice, glossary, end card, watermark and rules), or theme (create_theme) and assets (upload_asset)',
-  },
-  { id: 'captions', question: 'Captions: none, burned into the video, a separate subtitle file, or both?', field: 'captions' },
-  { id: 'voice', question: 'A voice-over? If so, whose voice or which provider voice?', field: 'audio.voice (generate_voice, or an uploaded recording)' },
-  { id: 'music', question: 'Background music or sound effects? Upload the track, or none.', field: 'audio.music, audio.sfx' },
-  { id: 'content', question: 'Are there facts, numbers, product names or images that must appear exactly as given?', field: 'scene props and assets' },
-];
+/** The essentials of a video brief (#313); defined with brief_check's questions in @renderweld/project-schema (#297). */
+export { BRIEF_ESSENTIALS };
 
+/** Served as the resource renderweld://guide/workflow (and renderweld://guide/workflow) and inside the make_reel prompt. */
 export const WORKFLOW_GUIDE = `# RenderWeld: making a video with MCP tools only
 
 You decide the scenes; the server validates, renders and checks. Everything is

@@ -2140,6 +2140,229 @@
         ]
       }
     },
+    "/v1/projects/{id}/brief-check": {
+      "post": {
+        "operationId": "brief_check",
+        "summary": "Check the brief: questions to ask first",
+        "description": "Call this before designing a video, and again after the person answers: it returns what the brief leaves open as questions, ranked by how much a wrong guess costs, each with id, field (where the answer goes), why it matters, options and a default. kind \"missing\": no value (goal, audience, platform, length, call to action, tone); \"ambiguous\": values that contradict each other (a size the platform does not use, a length the scenes or the voice-over do not fit, captions or a voice with no language); \"assumed\": a value nobody chose (a size with no platform, the default theme, no captions, voice or music). Videos are not always vertical: never assume 9:16 or any size. Ask the person these questions in one message (at most about eight, required first) and wait; do not answer them yourself. Then record the answers with answers { questionId: answer }: they go into brief.answered (never asked again) and into the fields they map to (size \"WxH\" to output, seconds to brief.targetSeconds, captions mode, tone, language, platform, goal, audience, cta). Give projectId for a saved project (recording answers needs the write scope, as update_project), or manifest for a draft not saved yet (a brief with whatever else is known; with answers it comes back merged). complete: false means required questions are open; with brief.strict or validation.briefStrict \"fail\" render_project refuses with brief_incomplete until they are answered.\n\nREST: Body { answers } records them (also needs write, as update_project); expectedVersion as If-Match or ?expectedVersion=. MCP: asks the person through elicitation when the client supports it.\n\nScope: `read`. MCP tool: `brief_check`.",
+        "tags": [
+          "projects"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Optional optimistic-concurrency check: the project version you last read. The call fails with version_conflict if it changed."
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project version you last read (same as expectedVersion)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answers": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Empty: the open questions. { answers: { questionId: answer } } records them first (also needs the write scope)."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "read"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "read",
+        "x-renderweld-mcp-tool": "brief_check",
+        "x-renderweld-side-effects": [
+          "changes state"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
+      }
+    },
+    "/v1/brief-check": {
+      "post": {
+        "operationId": "brief_check_draft",
+        "summary": "Check the brief: questions to ask first",
+        "description": "Call this before designing a video, and again after the person answers: it returns what the brief leaves open as questions, ranked by how much a wrong guess costs, each with id, field (where the answer goes), why it matters, options and a default. kind \"missing\": no value (goal, audience, platform, length, call to action, tone); \"ambiguous\": values that contradict each other (a size the platform does not use, a length the scenes or the voice-over do not fit, captions or a voice with no language); \"assumed\": a value nobody chose (a size with no platform, the default theme, no captions, voice or music). Videos are not always vertical: never assume 9:16 or any size. Ask the person these questions in one message (at most about eight, required first) and wait; do not answer them yourself. Then record the answers with answers { questionId: answer }: they go into brief.answered (never asked again) and into the fields they map to (size \"WxH\" to output, seconds to brief.targetSeconds, captions mode, tone, language, platform, goal, audience, cta). Give projectId for a saved project (recording answers needs the write scope, as update_project), or manifest for a draft not saved yet (a brief with whatever else is known; with answers it comes back merged). complete: false means required questions are open; with brief.strict or validation.briefStrict \"fail\" render_project refuses with brief_incomplete until they are answered.\n\nREST: A draft not saved yet: { manifest, answers? }; nothing is stored. MCP: brief_check { manifest }.\n\nScope: `read`. MCP tool: `brief_check`.",
+        "tags": [
+          "brief-check"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "manifest"
+                ],
+                "properties": {
+                  "manifest": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "answers": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": false,
+                "description": "A draft not saved yet ({ brief, output, ... }) or a full manifest, and optional answers merged into it; nothing is stored."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "read"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "read",
+        "x-renderweld-mcp-tool": "brief_check",
+        "x-renderweld-side-effects": [
+          "changes state"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
+      }
+    },
     "/v1/projects/{id}/resolve": {
       "post": {
         "operationId": "resolve_project",

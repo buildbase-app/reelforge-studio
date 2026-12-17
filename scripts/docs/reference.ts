@@ -35,7 +35,7 @@ export const TOOL_GROUPS: Array<{ title: string; intro: string; tools: string[] 
   {
     title: 'Projects',
     intro: 'A project is one manifest (v0.2). Every change is stored as a new version.',
-    tools: ['list_projects', 'create_project', 'get_project', 'update_project', 'validate_project', 'resolve_project', 'list_project_versions', 'delete_project'],
+    tools: ['list_projects', 'create_project', 'get_project', 'update_project', 'brief_check', 'validate_project', 'resolve_project', 'list_project_versions', 'delete_project'],
   },
   {
     title: 'Scenes',
