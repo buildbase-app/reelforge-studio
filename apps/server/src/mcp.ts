@@ -9,6 +9,7 @@ import { z } from 'zod';
 import type { ServerConfig } from './config';
 import { resourceMetadataUrl } from './oauth';
 import { findSkill, skillMarkdown, skillNames, skillsFor, skillsIndex, skillSummary } from './skills/index';
+import { UI_EXTENSION, UI_MIME, VIEW_META, VIEWS, appsAvailable, newUiSessionId, servedViewHtml, uiNegotiation, viewData, viewHtml, viewOfTool, viewResourceMeta, viewUri } from './mcpApps';
 
 /**
  * MCP tools are thin wrappers over RenderWeldService (the same methods the REST
@@ -1359,7 +1360,14 @@ export const BRIEF_ESSENTIALS: ReadonlyArray<{ id: string; question: string; fie
 export const WORKFLOW_GUIDE = `# RenderWeld: making a video with MCP tools only
 
 You decide the scenes; the server validates, renders and checks. Everything is
-done with tools; there is no UI.
+done with tools. If your client shows MCP Apps (the io.modelcontextprotocol/ui
+extension), plan_render, validate_project, render_project, preview_scene,
+retry_job and get_render_output also open a view for the user (storyboard, QA
+report, render progress, player). The answer you read is the same either way.
+When the user approves or asks for changes in a view, you receive it as a
+message from them: act on it (render_project with the approvalToken it
+carries, or the change it names at that timecode and scene). Still poll
+get_job yourself; the view does not report back.
 
 ## Steps
 0. Complete the brief with the user before anything else: the brief_intake
@@ -1503,10 +1511,15 @@ const DELIVERY_CHECKLIST = [
   'get_frames on the preview or render: every scene and both sides of every cut look right at phone size; no text outside the safe area (overlay "safe"), cut off or too small.',
 ];
 
-function buildServer(service: RenderWeldService, auth: AuthContext, config: ServerConfig): McpServer {
+/**
+ * One MCP server for one HTTP request. `ui`: the client negotiated MCP Apps (#354) and the views are built; only
+ * then do tools carry `_meta.ui`, the `ui://` views exist and view tools add `_meta["renderweld/view"]`.
+ */
+function buildServer(service: RenderWeldService, auth: AuthContext, config: ServerConfig, ui = false): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, title: SERVER_TITLE, version: service.serverVersion },
     {
+      ...(ui ? { capabilities: { extensions: { [UI_EXTENSION]: {} } } } : {}),
       instructions:
         `${PRODUCT_NAME} renders short videos at any size and aspect ratio (vertical 1080x1920 by default; 16:9, 1:1, 4:5, 4K and others on request) from a JSON manifest. You decide the scenes; the server validates, renders and checks. ` +
         'First complete the brief with the user (prompt brief_intake, or get_skill video-brief): never assume the size, length, platform, tone, captions, voice or music. ' +
@@ -1523,9 +1536,10 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
   const ctx = { service, auth, config };
 
   for (const t of TOOLS) {
+    const view = ui ? viewOfTool(t.name) : undefined;
     server.registerTool(
       t.name,
-      { title: t.title, description: t.description, inputSchema: t.input, annotations: { title: t.title, ...t.annotations } },
+      { title: t.title, description: t.description, inputSchema: t.input, annotations: { title: t.title, ...t.annotations }, ...(view ? { _meta: { ui: { resourceUri: viewUri(view.id) } } } : {}) },
       (async (args: Record<string, unknown>): Promise<CallToolResult> => {
         // One request context per tool call, so the service's own audit entry is seen per call.
         const parent = currentRequest();
@@ -1538,9 +1552,12 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
             if (!hasScope(auth, t.scope)) throw new ApiError('forbidden', 403, `this API key lacks the "${t.scope}" scope needed by ${t.name}`);
             result = await t.run(args ?? {}, ctx);
             const extra = t.extra ? await t.extra(result, args ?? {}, ctx).catch(() => []) : [];
+            // MCP Apps: the view's data (signed links), outside the model's context; a failure leaves the answer as it is.
+            const data = view ? await viewData(service, t.name, args ?? {}, result).catch((e) => void console.error(`[renderweld] view data for ${t.name} failed`, (e as Error).message)) : undefined;
             return {
               content: [{ type: 'text', text: JSON.stringify(result, null, 2) }, ...extra],
               structuredContent: (result && typeof result === 'object' && !Array.isArray(result) ? result : { result }) as Record<string, unknown>,
+              ...(data ? { _meta: { [VIEW_META]: data } } : {}),
             };
           } catch (e) {
             if (e instanceof ApiError) error = e;
@@ -1624,6 +1641,17 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
     } else {
       const text = read[r.path];
       server.registerResource(r.name, resourceUri(r.path), meta, async (uri) => ({ contents: [{ uri: uri.href, mimeType: r.mimeType, text: await text() }] }));
+    }
+  }
+
+  // MCP Apps views (#354): static HTML, no data and no secret in it; the data comes with each tool result.
+  if (ui) {
+    for (const v of VIEWS) {
+      server.registerResource(v.id, viewUri(v.id), { title: v.title, description: v.description, mimeType: UI_MIME }, async (uri) => {
+        const html = await viewHtml(config, v.id);
+        if (html === null) throw new ApiError('not_found', 404, `the ${v.id} view is not built: run \`pnpm --filter @renderweld/dashboard build\``);
+        return { contents: [{ uri: uri.href, mimeType: UI_MIME, text: servedViewHtml(html, service), _meta: viewResourceMeta(service) }] };
+      });
     }
   }
 
@@ -1749,14 +1777,23 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
  * parsed the body (POST /mcp does, to charge the rate limit per message); the transport then does not read it again.
  */
 export async function handleMcp(req: Request, auth: AuthContext, service: RenderWeldService, config: ServerConfig, parsedBody?: unknown): Promise<Response> {
-  const server = buildServer(service, auth, config);
+  const asked = uiNegotiation(req.headers, parsedBody);
+  const ui = asked.ui && (await appsAvailable(service, config));
+  const server = buildServer(service, auth, config, ui);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try {
-    return await transport.handleRequest(req, {
+    const res = await transport.handleRequest(req, {
       authInfo: { token: 'redacted', clientId: auth.keyId, scopes: auth.scopes },
       ...(parsedBody !== undefined ? { parsedBody } : {}),
     });
+    // A 2025-11-25 client that declared MCP Apps in initialize: a session id that says so on its later requests.
+    if (ui && asked.mint && res.ok) {
+      const headers = new Headers(res.headers);
+      headers.set('mcp-session-id', newUiSessionId());
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    }
+    return res;
   } finally {
     void server.close().catch(() => undefined);
   }

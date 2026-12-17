@@ -2,6 +2,7 @@ export * from './app';
 export { DASHBOARD_CSP, DEFAULT_DASHBOARD_DIR, mountDashboard } from './dashboard';
 export * from './config';
 export * from './mcp';
+export { UI_EXTENSION, VIEWS, viewOfTool, viewUri } from './mcpApps';
 export * from './registry';
 export * from './server';
 export * from './routes';

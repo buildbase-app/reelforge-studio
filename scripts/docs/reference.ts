@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { BUILT_IN_SKILLS, REST_ROUTES, TOOLS, TOOL_ALIASES } from '@renderweld/server';
+import { BUILT_IN_SKILLS, REST_ROUTES, TOOLS, TOOL_ALIASES, UI_EXTENSION, VIEWS, viewOfTool, viewUri } from '@renderweld/server';
 import { TEMPLATES, templateDurationLabel, type TemplateDefinition } from '@renderweld/project-schema';
 import { remotionEngine } from '@renderweld/engine-remotion';
 
@@ -222,6 +222,19 @@ export function renderToolsDoc(): string {
     '| --- | --- |',
     ...TOOL_GROUPS.map((g) => `| ${g.title} | ${g.tools.map((n) => `\`${n}\``).join(', ')} |`),
     '',
+    '## Views in MCP Apps clients',
+    '',
+    `A client that declares the MCP Apps extension (\`${UI_EXTENSION}\`, with the \`text/html;profile=mcp-app\` type) gets ${VIEWS.length} interactive views it can show inline, next to the answer. Every other client gets exactly the same tools and answers as before, without links or extra fields. The views appear only when the setting \`mcp.apps\` is on (the default) and the server has its dashboard files (the Docker image has them).`,
+    '',
+    '- **How a client declares it.** A 2025-11-25 client declares it in \`initialize\` (\`capabilities.extensions\`); the answer then carries an \`Mcp-Session-Id\` the client sends back, which only marks the connection as one that shows views. A client of the stateless protocol declares it on each request in \`_meta["io.modelcontextprotocol/clientCapabilities"]\`.',
+    '- **What changes for that client.** The tools below carry \`_meta.ui.resourceUri\` in \`tools/list\`; their results carry the view\'s data in \`_meta["renderweld/view"]\` (signed links to this server\'s media, valid 15 minutes at most). \`content\` and \`structuredContent\` stay the same, so the model reads what any client reads.',
+    '- **Keys.** A view never sees an API key: the host makes its tool calls with the connection\'s own key, so a read-only key\'s view cannot approve or render (the server refuses the call, as for any client). Media comes only from this server through signed links, under a strict content security policy.',
+    '- **Approve and request changes.** Approve calls `approve_render_plan` (an approval token for the agent) or, for a finished render, tells the agent the person approved it; request changes sends the agent a message with the timecode, frame and scene.',
+    '',
+    '| View | Opened by | Shows |',
+    '| --- | --- | --- |',
+    ...VIEWS.map((v) => `| \`${viewUri(v.id)}\` | ${v.tools.map((n) => `\`${n}\``).join(', ')} | ${cell(v.description)} |`),
+    '',
   ];
   for (const g of TOOL_GROUPS) {
     out.push(`## ${g.title}`, '', g.intro, '');
@@ -231,7 +244,7 @@ export function renderToolsDoc(): string {
       out.push(
         `### \`${t.name}\``,
         '',
-        `**${t.title}**. Scope: \`${t.scope}\`${hints(t.annotations)}.${rest.length ? ` REST: ${rest.join(', ')}.` : ''}`,
+        `**${t.title}**. Scope: \`${t.scope}\`${hints(t.annotations)}.${rest.length ? ` REST: ${rest.join(', ')}.` : ''}${viewOfTool(name) ? ` View: \`${viewUri(viewOfTool(name)!.id)}\` (MCP Apps clients).` : ''}`,
         '',
         cell(t.description),
         '',

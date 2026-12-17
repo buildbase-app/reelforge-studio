@@ -88,6 +88,28 @@ attaches it as an image. The dashboard shows it on the render's page.
 Ask the user before anything that costs money (a media provider: those calls
 need `acknowledgeCost: true`) or deletes data.
 
+## Views in MCP Apps clients
+
+Clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps)
+(the `io.modelcontextprotocol/ui` extension) show four views inline, next to
+the agent's answer: render progress (per scene, with cancel), a player
+(play, a frame-exact scrubber, scene timeline, variants side by side), the
+plan as a storyboard and a QA report. The person approves or asks for a change
+at a timecode right there; the agent receives it as a message. The views open
+from `render_project`, `preview_scene`, `retry_job`, `get_render_output`,
+`plan_render` and `validate_project`.
+
+- Only a client that declares the extension gets them. Every other client gets
+  exactly the same tools and answers.
+- A view never holds an API key. Its tool calls go through the client with the
+  connection's own key and scopes, so a read-only key's view cannot approve or
+  render. Media comes from this server only, through links signed for at most
+  15 minutes.
+- Turn them off with the setting `mcp.apps` (`RENDERWELD_MCP_APPS=false`).
+
+The [MCP tool reference](/docs/mcp/tools#views-in-mcp-apps-clients) lists
+which tool opens which view.
+
 ## Resources and prompts
 
 | Name | What it is |

@@ -49,6 +49,15 @@ export interface FramesImageResult {
   args: string[];
 }
 
+/** The gap around and between the tiles of a sheet, in pixels (FFmpeg's tile padding and margin). */
+export const sheetPadding = (tileWidth: number) => Math.max(2, Math.round(tileWidth / 90));
+
+/** Where tile `index` sits in a sheet of `columns` (reading order), for cropping one frame out of it (#354). */
+export function sheetTileRect(index: number, columns: number, tileWidth: number, tileHeight: number): { x: number; y: number; w: number; h: number } {
+  const pad = sheetPadding(tileWidth);
+  return { x: pad + (index % columns) * (tileWidth + pad), y: pad + Math.floor(index / columns) * (tileHeight + pad), w: tileWidth, h: tileHeight };
+}
+
 let drawtext: Map<string, boolean> | undefined;
 
 /** Whether this FFmpeg has `drawtext` (libfreetype): Debian/Ubuntu packages and the release image do. */
@@ -130,7 +139,7 @@ export async function framesImage(o: FramesImageOptions): Promise<FramesImageRes
     }
     const files: string[] = [];
     if (o.layout === 'sheet') {
-      const pad = Math.max(2, Math.round(tileWidth / 90));
+      const pad = sheetPadding(tileWidth);
       graph.push(`${o.tiles.map((_, i) => `[t${i}]`).join('')}concat=n=${o.tiles.length}:v=1:a=0,tile=${columns}x${rows}:padding=${pad}:margin=${pad}:color=0x202020[sheet]`);
       args.push('-filter_complex', graph.join(';'), '-map', '[sheet]', '-frames:v', '1', '-q:v', '4', resolve(o.out));
       files.push(resolve(o.out));
