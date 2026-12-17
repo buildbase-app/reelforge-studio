@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { RenderWeldService, currentRequest, sceneSpans, type RenderSummary } from '@renderweld/core';
@@ -70,8 +69,6 @@ export function uiNegotiation(headers: Headers, body: unknown): { ui: boolean; m
   }
   return { ui, mint };
 }
-
-export const newUiSessionId = () => UI_SESSION_PREFIX + randomBytes(16).toString('hex');
 
 /** Where the built views are: dist/mcp-apps of the dashboard build (the image builds it, D-115). */
 export const viewsDir = (config: ServerConfig) => join(config.dashboardAssetsDir ?? DEFAULT_DASHBOARD_DIR, 'mcp-apps');

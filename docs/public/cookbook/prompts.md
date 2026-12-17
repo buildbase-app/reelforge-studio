@@ -25,6 +25,8 @@ your request leaves open, in one message, each with a default you can accept.
 It writes the answers into the manifest (`brief`, `output`, `theme`, `captions`,
 `audio`). `make_reel` does the same before it plans. Say "you decide" and the
 agent uses the defaults and tells you which.
+It calls `brief_check` for the ranked list; see the
+[brief checklist](/docs/cookbook/brief-checklist) for a good and a bad brief.
 
 ## A reel from a brief
 

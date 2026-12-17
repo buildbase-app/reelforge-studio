@@ -4273,4 +4273,21 @@ size as chosen (the workflow and prompts used to default to 1080x1920, so a stor
 21:9, 4K and odd sizes), `packages/core/test/brief-strict.test.ts` (BST-01..05) and
 `apps/server/test/brief-check.e2e.test.ts` (BCE-01..04: REST/MCP parity, scopes, workspace isolation, strict refusal
 over REST and MCP).
-*Not built in part 1:* MCP elicitation and the agent guidance (next part of #297).
+**Elicitation (part 2):** a client that declares form elicitation in `initialize` is asked through
+`elicitation/create` during `brief_check` (up to 8 questions, required first, one field per question id, prefilled
+with its default, none required) and accepted answers are saved as above; decline or cancel saves nothing; a key
+without `write` is not asked; `ask: false` only returns the questions. This server is stateless (one MCP server per
+HTTP request), so: the `initialize` answer of such a client carries an `Mcp-Session-Id` that only says so
+(`rw1.el.<random>`, `rwui1.el.<random>` with MCP Apps, as the MCP Apps session id of D-164 does); its
+`brief_check` call is answered as an SSE stream so the server can send the request mid-call; the client's answer (a
+POST of JSON-RPC responses with that session id and the same key) is handed to the waiting call's transport in this
+process. One call per session waits at a time (10 minutes at most). A client without elicitation gets exactly the
+REST answer. The SDK takes client capabilities from `initialize` only, so the per-request server is told them from
+the session id before `elicitInput` checks them.
+*Rejected (part 2):* sessions with server-side state for every client (the server stays stateless; only a waiting
+call is held); the 2026-07-28 per-request capabilities for elicitation (no such client sends server-to-client
+requests mid-call; MCP Apps keeps reading them).
+*Limits:* behind several server processes the answer can reach another process; it is dropped there, the form times
+out and `brief_check` returns the questions for the agent to ask (the same as a client without elicitation).
+*Proven (part 2):* `apps/server/test/brief-check-elicitation.e2e.test.ts` (ELI-01..07: a real SDK client with and
+without elicitation, accept, decline, cancel, a read-only key, a draft, two calls of one session, and the guidance in every prompt).

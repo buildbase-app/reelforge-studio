@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult, ElicitRequestFormParams, ElicitResult } from '@modelcontextprotocol/sdk/types.js';
 import { ApiError, PRIORITIES, PRODUCT_NAME, RenderWeldService, SERVER_NAME, SERVER_TITLE, currentRequest, hasScope, runWithRequest, type AuthContext, type Scope } from '@renderweld/core';
 import { auditAction, auditTarget } from './audit';
 import { BRIEF_ESSENTIALS, CUE_KINDS, SCHEMA_VERSION, briefAnswers, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, TEMPLATE_JOBS, TONE_GUIDE, TONE_NAMES, templateDurationLabel, toneNumbers } from '@renderweld/project-schema';
@@ -10,7 +10,8 @@ import type { ServerConfig } from './config';
 import { assertSafeJson } from './input';
 import { resourceMetadataUrl } from './oauth';
 import { findSkill, skillMarkdown, skillNames, skillsFor, skillsIndex, skillSummary } from './skills/index';
-import { UI_EXTENSION, UI_MIME, VIEW_META, VIEWS, appsAvailable, newUiSessionId, servedViewHtml, uiNegotiation, viewData, viewHtml, viewOfTool, viewResourceMeta, viewUri } from './mcpApps';
+import { UI_EXTENSION, UI_MIME, VIEW_META, VIEWS, appsAvailable, servedViewHtml, uiNegotiation, viewData, viewHtml, viewOfTool, viewResourceMeta, viewUri } from './mcpApps';
+import { ELICIT_MAX_QUESTIONS, ELICIT_TIMEOUT_MS, answersFromForm, briefForm, callsTool, deliverAnswers, elicitNegotiation, holdForAnswers, newSessionId, onlyResponses, waitingTransport } from './elicitation';
 
 /**
  * MCP tools are thin wrappers over RenderWeldService (the same methods the REST
@@ -19,6 +20,14 @@ import { UI_EXTENSION, UI_MIME, VIEW_META, VIEWS, appsAvailable, newUiSessionId,
 
 type Shape = Record<string, z.ZodType>;
 
+interface ToolCtx {
+  service: RenderWeldService;
+  auth: AuthContext;
+  config: ServerConfig;
+  /** Ask the person through the client (MCP elicitation, #297); set only when the client takes it on this call. */
+  elicit?: (params: ElicitRequestFormParams) => Promise<ElicitResult>;
+}
+
 interface ToolDef {
   name: string;
   title: string;
@@ -26,7 +35,7 @@ interface ToolDef {
   scope: Scope;
   input: Shape;
   annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint?: boolean };
-  run(args: any, ctx: { service: RenderWeldService; auth: AuthContext; config: ServerConfig }): Promise<unknown>;
+  run(args: any, ctx: ToolCtx): Promise<unknown>;
   /** Optional extra content (e.g. a poster image). */
   extra?(result: any, args: any, ctx: { service: RenderWeldService }): Promise<CallToolResult['content']>;
 }
@@ -293,7 +302,7 @@ export const TOOLS: ToolDef[] = [
     name: 'create_project',
     title: 'Create a project',
     description:
-      'Creates a project from a manifest. Minimal manifest: { schemaVersion: "0.2", projectId, title, output: { width: 1080, height: 1920, fps: 30, format: "mp4" }, scenes: [{ id, engine, template, durationSeconds, props }] }. output can be any even size from 16 to 4096 px, e.g. 1920x1080 (16:9), 1080x1080 (1:1), 1080x1350 (4:5), 1080x1920 (9:16, the usual default) or 3840x2160 (4K); built-in templates lay themselves out for the aspect ratio and keep text inside the safe area. Optional: brandKit { id, version? } (a brand kit from list_brand_kits: its theme, logos as assets "brand-logo", "brand-logo-on-light" and "brand-logo-on-dark", fonts, voice, glossary and watermark apply, and validate_project checks its rules; ask the user which kit before designing when the workspace has any), brief (brief.platform sets the safe area for app overlays; brief.tone: "calm", "friendly" or "energetic", backed by numbers you set (theme motionSpeed, motion.ease, motion.spring, brief.pace.shotSeconds; validate_project gives the preset); the look as numbers, not adjectives: colorTemperatureK, lensMm, pace { bpm, shotSeconds }), theme, audio, assets (scenes use them by id: template props media and logo, or asset:<id> in html), captions. The manifest is validated against installed engines and templates; on failure you get every problem with its path. v0.1 manifests are migrated automatically.',
+      'Creates a project from a manifest. Minimal manifest: { schemaVersion: "0.2", projectId, title, output: { width: 1080, height: 1920, fps: 30, format: "mp4" }, scenes: [{ id, engine, template, durationSeconds, props }] }. output can be any even size from 16 to 4096 px, e.g. 1920x1080 (16:9), 1080x1080 (1:1), 1080x1350 (4:5), 1080x1920 (9:16) or 3840x2160 (4K), as the person chose it (there is no default size; brief_check asks); built-in templates lay themselves out for the aspect ratio and keep text inside the safe area. Optional: brandKit { id, version? } (a brand kit from list_brand_kits: its theme, logos as assets "brand-logo", "brand-logo-on-light" and "brand-logo-on-dark", fonts, voice, glossary and watermark apply, and validate_project checks its rules; ask the user which kit before designing when the workspace has any), brief (brief.platform sets the safe area for app overlays; brief.tone: "calm", "friendly" or "energetic", backed by numbers you set (theme motionSpeed, motion.ease, motion.spring, brief.pace.shotSeconds; validate_project gives the preset); the look as numbers, not adjectives: colorTemperatureK, lensMm, pace { bpm, shotSeconds }), theme, audio, assets (scenes use them by id: template props media and logo, or asset:<id> in html), captions. The manifest is validated against installed engines and templates; on failure you get every problem with its path. v0.1 manifests are migrated automatically.',
     scope: 'write',
     input: { manifest: manifestObj, idempotencyKey },
     run: async (a, { service }) => {
@@ -353,10 +362,31 @@ export const TOOLS: ToolDef[] = [
       manifest: z.record(z.string(), z.unknown()).optional().describe('Instead of projectId: a draft not saved yet, e.g. { brief: { goal, platform }, output: { width, height } }, or a full manifest.'),
       answers: briefAnswers.optional(),
       expectedVersion,
+      ask: z.boolean().optional().describe('Default true: when your client supports MCP elicitation, the person is shown the open questions as a form and the answers are saved. false: only return the questions.'),
     },
-    run: async (a, { service }) => {
+    run: async (a, { service, auth, elicit }) => {
       if (!a.projectId === !a.manifest) throw new ApiError('bad_request', 400, 'give exactly one of projectId (a saved project) or manifest (a draft)');
-      return service.briefCheck(a.projectId ? { projectId: a.projectId } : { manifest: a.manifest }, { answers: a.answers, ...(a.expectedVersion ? { expectedVersion: a.expectedVersion } : {}) });
+      const target = a.projectId ? { projectId: a.projectId as string } : { manifest: a.manifest };
+      const first = await service.briefCheck(target, { answers: a.answers, ...(a.expectedVersion ? { expectedVersion: a.expectedVersion } : {}) });
+      // Without elicitation the answer is the REST one: the agent asks the person itself.
+      if (!elicit || a.ask === false || first.questions.length === 0) return first;
+      if (a.projectId && !hasScope(auth, 'write')) return { ...first, elicitation: { asked: [], action: 'skipped', reason: 'this key cannot record answers (it lacks the "write" scope): ask the person yourself' } };
+      const asked = first.questions.slice(0, ELICIT_MAX_QUESTIONS);
+      const ids = asked.map((q) => q.id);
+      let reply: ElicitResult;
+      try {
+        reply = await elicit(briefForm(asked));
+      } catch (e) {
+        return { ...first, elicitation: { asked: ids, action: 'failed', reason: `${(e as Error).message}: ask the person yourself` } };
+      }
+      const answers = reply.action === 'accept' ? answersFromForm(reply.content, asked) : {};
+      // The form's answers bypass the request-body check (#289): the same NUL and depth rule applies to them here.
+      assertSafeJson(answers, 'elicitation answers');
+      if (!Object.keys(answers).length) return { ...first, elicitation: { asked: ids, action: reply.action, recorded: [] } };
+      // Saved against the version the questions came from, so an edit made meanwhile is not overwritten.
+      const next = 'version' in first ? { projectId: first.projectId } : { manifest: 'manifest' in first && first.manifest !== undefined ? first.manifest : a.manifest };
+      const after = await service.briefCheck(next, { answers, ...('version' in first ? { expectedVersion: first.version } : {}) });
+      return { ...after, elicitation: { asked: ids, action: 'accept', recorded: Object.keys(answers) } };
     },
   },
   {
@@ -1559,10 +1589,17 @@ carries, or the change it names at that timecode and scene). Still poll
 get_job yourself; the view does not report back.
 
 ## Steps
-0. Complete the brief with the user before anything else: the brief_intake
-   prompt (or get_skill video-brief) lists what to ask. Never assume the
-   size, length, platform, tone, captions, voice or music; ask in one message
-   with suggested defaults, and read the brief back for a yes.
+0. Complete the brief with the user before anything else: call brief_check
+   (manifest: the draft you have, or projectId once it is saved). It returns
+   the open questions ranked by impact, each with options and a default, and
+   flags values nobody chose (a size with no platform, no captions). If your
+   client supports elicitation, it shows the person a form and saves the
+   answers; otherwise ask the person those questions in one message and
+   record the answers with brief_check { answers }. Never assume the size,
+   length, platform, tone, captions, voice or music (videos are not always
+   vertical), never answer for the person, and read the brief back for a yes.
+   With brief.strict or validation.briefStrict "fail", render_project
+   refuses with brief_incomplete until the required questions are answered.
    Brand first: call list_brand_kits before designing. If the workspace has
    kits, ask which one to use (or use the one the user named), read it with
    get_brand_kit and set brandKit { id } in the manifest; design inside its
@@ -1696,7 +1733,7 @@ av-sync, brand-consistency, review-and-qa.
 `;
 
 const DELIVERY_CHECKLIST = [
-  'Size and frame rate match where the video goes (1080x1920 for Reels/TikTok/Shorts, 1920x1080 for YouTube and the web, 1080x1080 or 1080x1350 for feed posts; default 1080x1920 at 30 fps).',
+  'Size and frame rate match where the video goes (1080x1920 for Reels/TikTok/Shorts, 1920x1080 for YouTube and the web, 1080x1080 or 1080x1350 for feed posts), as the person chose it, not assumed; 30 fps unless asked otherwise.',
   'The first frame is not empty (platforms use it as a thumbnail).',
   'Every scene has a clear single message; on-screen text is short enough to read in its duration (about 3 words per second).',
   'Scene durations are within each template\'s range; the total matches brief.targetSeconds.',
@@ -1714,14 +1751,14 @@ const DELIVERY_CHECKLIST = [
  * One MCP server for one HTTP request. `ui`: the client negotiated MCP Apps (#354) and the views are built; only
  * then do tools carry `_meta.ui`, the `ui://` views exist and view tools add `_meta["renderweld/view"]`.
  */
-function buildServer(service: RenderWeldService, auth: AuthContext, config: ServerConfig, ui = false): McpServer {
+function buildServer(service: RenderWeldService, auth: AuthContext, config: ServerConfig, ui = false, elicit = false): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, title: SERVER_TITLE, version: service.serverVersion },
     {
       ...(ui ? { capabilities: { extensions: { [UI_EXTENSION]: {} } } } : {}),
       instructions:
-        `${PRODUCT_NAME} renders short videos at any size and aspect ratio (vertical 1080x1920 by default; 16:9, 1:1, 4:5, 4K and others on request) from a JSON manifest. You decide the scenes; the server validates, renders and checks. ` +
-        'First complete the brief with the user (prompt brief_intake, or get_skill video-brief): never assume the size, length, platform, tone, captions, voice or music. ' +
+        `${PRODUCT_NAME} renders short videos at any size and aspect ratio (vertical 9:16, landscape 16:9, square, 4:5, 4K and others; ask which, there is no default) from a JSON manifest. You decide the scenes; the server validates, renders and checks. ` +
+        'First complete the brief with the user: call brief_check (with projectId, or manifest for a draft) before designing; it returns the open questions ranked, and asks the person itself when your client supports elicitation. Ask the person the rest in one message, record the answers with brief_check answers, and never assume the size, length, platform, tone, captions, voice or music (prompt brief_intake, get_skill video-brief). ' +
         'Brand first: list_brand_kits before designing; if the workspace has kits, ask which one (or use the one named) and set brandKit { id } in the manifest. ' +
         `Pick every scene's template by its job (get_capabilities lists the jobs), the opener too: ${HOOK_GUIDE}. ` +
         'brief.tone (calm, friendly or energetic) is backed by numbers you set: the theme\'s motionSpeed, motion.ease and motion.spring, and brief.pace.shotSeconds; validate_project gives the preset. ' +
@@ -1733,14 +1770,19 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
         'Tool names are stable through 1.x.',
     }
   );
-  const ctx = { service, auth, config };
+  const ctx: ToolCtx = { service, auth, config };
+  if (elicit) {
+    // The SDK takes client capabilities from initialize only, which a stateless server never sees on a later request;
+    // elicitInput checks them. The session id said this client declared form elicitation (elicitation.ts).
+    Object.assign(server.server, { _clientCapabilities: { elicitation: { form: {} } } });
+  }
 
   for (const t of TOOLS) {
     const view = ui ? viewOfTool(t.name) : undefined;
     server.registerTool(
       t.name,
       { title: t.title, description: t.description, inputSchema: t.input, annotations: { title: t.title, ...t.annotations }, ...(view ? { _meta: { ui: { resourceUri: viewUri(view.id) } } } : {}) },
-      (async (args: Record<string, unknown>): Promise<CallToolResult> => {
+      (async (args: Record<string, unknown>, sdk: { requestId: string | number }): Promise<CallToolResult> => {
         // One request context per tool call, so the service's own audit entry is seen per call.
         const parent = currentRequest();
         const call = { ...(parent ?? { requestId: 'mcp', via: 'mcp' as const }), auth, audited: false, idempotentReplay: false };
@@ -1751,7 +1793,8 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
           try {
             if (!hasScope(auth, t.scope)) throw new ApiError('forbidden', 403, `this API key lacks the "${t.scope}" scope needed by ${t.name}`);
             assertSafeJson(args, 'arguments');
-            result = await t.run(args ?? {}, ctx);
+            const asking = elicit ? { elicit: (p: ElicitRequestFormParams) => server.server.elicitInput(p, { relatedRequestId: sdk.requestId, timeout: ELICIT_TIMEOUT_MS }) } : {};
+            result = await t.run(args ?? {}, { ...ctx, ...asking });
             const extra = t.extra ? await t.extra(result, args ?? {}, ctx).catch(() => []) : [];
             // MCP Apps: the view's data (signed links), outside the model's context; a failure leaves the answer as it is.
             const data = view ? await viewData(service, t.name, args ?? {}, result).catch((e) => void console.error(`[renderweld] view data for ${t.name} failed`, (e as Error).message)) : undefined;
@@ -1873,11 +1916,12 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
             type: 'text',
             text:
               `Before planning this video, make sure the brief is complete. The user asked:\n\n${request}\n\n` +
+              'First call brief_check with a draft manifest of what the request states (manifest: { brief: {...}, output: { width, height } only if the user gave a size }). It returns the open questions ranked, with options and defaults, and asks the user itself when the client supports elicitation. ' +
               'Go through the essentials below. For each one the request already answers, use that answer. For each one it leaves open, ask the user; ' +
-              'ask all open questions in one short message, each with a sensible default they can accept ("vertical 1080x1920 unless you say otherwise"). ' +
+              'ask all open questions in one short message (required ones first, at most about eight), each with a sensible default they can accept ("30 seconds unless you say otherwise"). There is no default size: ask for it. ' +
               'Do not invent answers. If the user says "you decide", use the defaults and say which ones you used.\n\n' +
               `${BRIEF_ESSENTIALS.map((e, i) => `${i + 1}. ${e.question} Goes to: ${e.field}.`).join('\n')}\n\n` +
-              'Then write the answers into the manifest (create_project or update_project) and continue with plan_reel or make_reel.',
+              'Then record the answers with brief_check { answers: { questionId: answer } } (they go into brief.answered and the fields they map to, and are not asked again), write the rest into the manifest (create_project or update_project) and continue with plan_reel or make_reel.',
           },
         },
       ],
@@ -1897,7 +1941,7 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
           role: 'user',
           content: {
             type: 'text',
-            text: `Make a short video about: ${topic}\n\nUse the size the user asked for (vertical 1080x1920 if they did not say). Follow this guide exactly, using only the RenderWeld tools. If the topic leaves essentials open (audience, platform and size, length, tone, brand, call to action, captions, voice, music), ask me those first, as the brief_intake prompt lists them; do not assume. Show me the scene list with timings before rendering. If the reel has captions, show me them (get_captions) and ask me to approve or change them before the final render; do not assume I approve. Give me the downloadUrl at the end.\n\n${WORKFLOW_GUIDE}`,
+            text: `Make a short video about: ${topic}\n\nUse the size the user asked for; if they did not say, ask (videos are not always vertical). Follow this guide exactly, using only the RenderWeld tools. Before designing, call brief_check with what the topic states and ask me the open questions it returns (audience, platform and size, length, tone, brand, call to action, captions, voice, music, as the brief_intake prompt lists them), in one message; do not assume, and record my answers with brief_check answers. Show me the scene list with timings before rendering. If the reel has captions, show me them (get_captions) and ask me to approve or change them before the final render; do not assume I approve. Give me the downloadUrl at the end.\n\n${WORKFLOW_GUIDE}`,
           },
         },
       ],
@@ -1911,7 +1955,7 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
       description: 'Turns a brief into a RenderWeld manifest using the templates installed on this server.',
       argsSchema: {
         brief: z.string().describe('What the video is about, for whom, and the call to action.'),
-        targetSeconds: z.string().optional().describe('Target length in seconds (default 15).'),
+        targetSeconds: z.string().optional().describe('Target length in seconds (ask the user if not given).'),
         platform: z.string().optional().describe('e.g. instagram-reels, tiktok, youtube-shorts.'),
       },
     },
@@ -1931,7 +1975,8 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
             content: {
               type: 'text',
               text:
-                `Plan a short video for RenderWeld.\n\nBrief: ${brief}\nTarget length: ${targetSeconds ?? '15'} seconds\nPlatform: ${platform ?? 'instagram-reels'}\n\n` +
+                `Plan a short video for RenderWeld.\n\nBrief: ${brief}\nTarget length: ${targetSeconds ? `${targetSeconds} seconds` : 'not given: ask'}\nPlatform: ${platform ?? 'not given: ask'}\n\n` +
+                'Before designing, call brief_check with a draft manifest of what is known (brief, and output only if a size was given). Ask the user the open questions it returns in one message (it asks them itself when the client supports elicitation), record the answers with brief_check answers, and do not guess the platform, size or length.\n\n' +
                 `Installed templates:\n${templates}\n\nThemes:\n${themes}\n\nBrand kits in this workspace:\n${kits || '(none)'}\n\n` +
                 'Brand first: if the brief names a brand and a kit above matches it, use it (brandKit { id } in the manifest; get_brand_kit shows its palette, logos, voice and rules). If there are kits and the brief does not say which, ask the user before designing. Use no colour outside the kit.\n' +
                 'Steps:\n1. Pick templates from the list above, then call list_templates { templates: [their ids] } to read their props schemas (all of them at once is over 100 KB).\n' +
@@ -1984,23 +2029,52 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
 export async function handleMcp(req: Request, auth: AuthContext, service: RenderWeldService, config: ServerConfig, parsedBody?: unknown): Promise<Response> {
   const asked = uiNegotiation(req.headers, parsedBody);
   const ui = asked.ui && (await appsAvailable(service, config));
-  const server = buildServer(service, auth, config, ui);
-  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  const el = elicitNegotiation(req.headers, parsedBody);
+  const sessionId = req.headers.get('mcp-session-id');
+  const authInfo = { token: 'redacted', clientId: auth.keyId, scopes: auth.scopes };
+  // The client's answer to a form a brief_check call of this session is waiting on (#297): that call's transport takes it.
+  if (el.elicit && sessionId && onlyResponses(parsedBody)) {
+    const held = waitingTransport(sessionId, auth.keyId);
+    if (held) return deliverAnswers(held, parsedBody, authInfo);
+  }
+  // brief_check from a client that takes elicitation: an SSE answer, so the server can ask in the middle of the call.
+  const sse = Boolean(el.elicit && sessionId && callsTool(parsedBody, 'brief_check'));
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: !sse });
+  // One call per session waits for the person; another one of the same session runs without asking.
+  const release = sse && sessionId ? holdForAnswers(sessionId, auth.keyId, transport) : null;
+  const server = buildServer(service, auth, config, ui, release !== null);
   await server.connect(transport);
+  let streaming = false;
   try {
-    const res = await transport.handleRequest(req, {
-      authInfo: { token: 'redacted', clientId: auth.keyId, scopes: auth.scopes },
-      ...(parsedBody !== undefined ? { parsedBody } : {}),
-    });
-    // A 2025-11-25 client that declared MCP Apps in initialize: a session id that says so on its later requests.
-    if (ui && asked.mint && res.ok) {
+    const res = await transport.handleRequest(req, { authInfo, ...(parsedBody !== undefined ? { parsedBody } : {}) });
+    // A 2025-11-25 client that declared MCP Apps or elicitation in initialize: a session id that says so on its later requests.
+    if ((ui || el.elicit) && (asked.mint || el.mint) && res.ok) {
       const headers = new Headers(res.headers);
-      headers.set('mcp-session-id', newUiSessionId());
+      headers.set('mcp-session-id', newSessionId(ui, el.elicit));
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    }
+    if (sse && res.body && (res.headers.get('content-type') ?? '').startsWith('text/event-stream')) {
+      // The call runs on after this returns: close the server when its stream ends (or after the longest wait).
+      streaming = true;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        release?.();
+        void server.close().catch(() => undefined);
+      };
+      const timer = setTimeout(finish, ELICIT_TIMEOUT_MS + 60_000);
+      timer.unref?.();
+      const body = res.body.pipeThrough(new TransformStream({ flush: finish }));
+      return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
     }
     return res;
   } finally {
-    void server.close().catch(() => undefined);
+    if (!streaming) {
+      release?.();
+      void server.close().catch(() => undefined);
+    }
   }
 }
 
