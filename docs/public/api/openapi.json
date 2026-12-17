@@ -817,6 +817,543 @@
         "x-renderweld-mcp-tool": "delete_theme"
       }
     },
+    "/v1/brand-kits": {
+      "get": {
+        "operationId": "list_brand_kits",
+        "summary": "List brand kits",
+        "description": "Lists this workspace's brand kits (#296): id, name, newest version, status. Ask for the user's brand kit, or pick one here, BEFORE designing a reel for a brand, and name it in the manifest (brandKit: { id }). get_brand_kit has the logos, palette, fonts, voice, end card and rules. Archived kits are left out unless includeArchived is true. Returns one page, newest first: at most `limit` items (default 50, max 200) and `nextCursor`. When nextCursor is not null there are more: call again with the same arguments plus `cursor: nextCursor` until it is null. Without a cursor you get the first (newest) page only, not everything.\n\nREST: Query ?includeArchived=true lists archived kits too.\n\nScope: `read`. MCP tool: `list_brand_kits`.",
+        "tags": [
+          "brand-kits"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "Page size: 1 to 200, default 50."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "description": "nextCursor from the previous page of this list (same filters), unchanged. Omit for the first page."
+          },
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Also list archived kits."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "read"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "read",
+        "x-renderweld-mcp-tool": "list_brand_kits"
+      },
+      "post": {
+        "operationId": "create_brand_kit",
+        "summary": "Create a brand kit",
+        "description": "Creates a brand kit for this workspace (version 1). Fields: name (required), description, theme (tokens laid over the project theme: colors {background, surface, text, mutedText, accent, accent2} as #rrggbb, fontFamily, headingWeight, radius, spacing, motionSpeed, motion, captionStyle), logos { onLight, onDark: { asset: \"ast-...\", safeSpace } } (images uploaded with upload_asset WITHOUT projectId), fonts [{ asset, licenseNote }], voice { provider, voiceId, tone: calm|friendly|energetic, notes }, glossary (as the project glossary), musicMood, endCard { template: cta-end-card|outro|logo-reveal, durationSeconds, props }, watermark { logo: auto|on-light|on-dark, corner, size }, rules { allowedColors, minLogoSize, requireEndCard, bannedWords, maxFontFamilies, minContrast, strict }. Returns the kit and warnings (text under the contrast minimum, palette colours outside allowedColors). Needs the admin scope; audit-logged.\n\nScope: `admin`. MCP tool: `create_brand_kit`.",
+        "tags": [
+          "brand-kits"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "Optional idempotency key (e.g. a UUID you generate once per intended action): retrying the call with the same key and arguments returns the first result instead of doing it twice; the same key with different arguments fails with idempotency_conflict. Kept 24 h."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brandKit": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {},
+                    "description": "The kit's fields (see the description)."
+                  }
+                },
+                "required": [
+                  "brandKit"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "admin"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "admin",
+        "x-renderweld-mcp-tool": "create_brand_kit"
+      }
+    },
+    "/v1/brand-kits/{id}": {
+      "get": {
+        "operationId": "get_brand_kit",
+        "summary": "Get a brand kit",
+        "description": "Returns one version of a brand kit (default the newest): logos (onLight, onDark: stored image ids, safe space), theme tokens (the palette by role, fontFamily, motion, captionStyle), fonts (stored font ids with licence notes), voice (provider, voiceId, tone, notes), glossary, musicMood, endCard (a closing scene to copy), watermark, and rules (allowedColors, minLogoSize, requireEndCard, bannedWords, maxFontFamilies, minContrast, strict): validate_project checks a project that names the kit against them. Design within them.\n\nREST: Query ?version=N for an older version.\n\nScope: `read`. MCP tool: `get_brand_kit`.",
+        "tags": [
+          "brand-kits"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Brand kit id (\"bk_...\", list_brand_kits)."
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "An older version; default the newest."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "read"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "read",
+        "x-renderweld-mcp-tool": "get_brand_kit"
+      },
+      "patch": {
+        "operationId": "update_brand_kit",
+        "summary": "Update a brand kit",
+        "description": "Saves a new version of a brand kit from a JSON merge patch of the newest version (null removes a field; arrays such as fonts and rules.bannedWords are replaced whole). Older versions stay readable, and a project pinned to one (brandKit: { id, version }) keeps it; projects without a version use the new one. Needs the admin scope; audit-logged.\n\nREST: The body is a JSON merge patch; expectedVersion as If-Match or ?expectedVersion=.\n\nScope: `admin`. MCP tool: `update_brand_kit`.",
+        "tags": [
+          "brand-kits"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "The kit version you last read; refused with version_conflict if it changed."
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project version you last read (same as expectedVersion)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "patch": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {},
+                    "description": "JSON merge patch of the kit's fields."
+                  }
+                },
+                "required": [
+                  "patch"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "admin"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "admin",
+        "x-renderweld-mcp-tool": "update_brand_kit"
+      }
+    },
+    "/v1/brand-kits/{id}/archive": {
+      "post": {
+        "operationId": "archive_brand_kit",
+        "summary": "Archive a brand kit",
+        "description": "Archives a brand kit: list_brand_kits leaves it out, and projects that name it still render with it (validate_project warns). Nothing is deleted; restore_brand_kit undoes it. Needs the admin scope; audit-logged.\n\nScope: `admin`. MCP tool: `archive_brand_kit`.",
+        "tags": [
+          "brand-kits"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "admin"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "admin",
+        "x-renderweld-mcp-tool": "archive_brand_kit"
+      }
+    },
+    "/v1/brand-kits/{id}/restore": {
+      "post": {
+        "operationId": "restore_brand_kit",
+        "summary": "Restore a brand kit",
+        "description": "Restores an archived brand kit to the list. Needs the admin scope; audit-logged.\n\nScope: `admin`. MCP tool: `restore_brand_kit`.",
+        "tags": [
+          "brand-kits"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "admin"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "admin",
+        "x-renderweld-mcp-tool": "restore_brand_kit"
+      }
+    },
     "/v1/projects": {
       "get": {
         "operationId": "list_projects",
