@@ -123,6 +123,8 @@ export function sceneAssetUses(scene: RenderScene, template?: Pick<TemplateDefin
   const uses: SceneAssetUse[] = [];
   if (scene.template && template?.mediaAssets) {
     for (const r of template.mediaAssets(scene.props)) {
+      // A chart's data file (#434) is read as a table before the render, never staged for the page.
+      if (r.mediaTypes?.every((t) => t === 'data')) continue;
       uses.push({ asset: r.asset, ...(r.start ? { start: r.start } : {}), ...(r.mediaTypes ? { mediaTypes: r.mediaTypes } : {}), where: `props.${r.path.join('.')}` });
     }
   }

@@ -122,6 +122,9 @@ videos look generic. Ask, or write the default down and mark it assumed.
 - Store what the reel is made from: upload the user's PDF, notes, post or
   spreadsheet (`upload_asset` with `projectId`) and list it in the manifest's
   `sources` (`[{ "asset", "note" }]`), so the inputs stay with the reel.
+- Real numbers come from a stored data file: upload the user's CSV, TSV or
+  JSON once and point each chart at it with `dataAsset` (`get_asset` lists its
+  columns), instead of retyping numbers into `data`.
 - Captions: `update_captions { mode }`; voice: `generate_voice` needs the
   user's agreement to the cost (`acknowledgeCost: true`).
 

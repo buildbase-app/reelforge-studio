@@ -266,6 +266,42 @@ in the manifest's `sources` with an optional note:
   `409 asset_in_use` and the projects' ids; remove it from their `assets` and
   `sources` first. Renders already made keep their output.
 
+### A chart from a stored data file: `dataAsset`
+
+The chart templates (`bar-chart`, `line-chart`, `pie-chart`, `stat-grid`,
+`table`) take their table inline in `data` or from a stored data file by its
+manifest id in `dataAsset`, never both. Use `dataAsset` for real numbers: the
+file is stored once, kept as a source, and the same file feeds every chart.
+
+```json
+{ "id": "revenue", "engine": "html", "template": "bar-chart", "durationSeconds": 5,
+  "props": { "title": "Revenue by region", "dataAsset": { "asset": "sales" }, "label": "Region", "value": "Revenue" } }
+{ "id": "units", "engine": "html", "template": "pie-chart", "durationSeconds": 5,
+  "props": { "dataAsset": { "asset": "sales", "columns": ["Region", "Units"] }, "value": "Units" } }
+{ "id": "detail", "engine": "html", "template": "table", "durationSeconds": 5,
+  "props": { "dataAsset": { "asset": "sales", "columns": ["Region", "rev_usd"], "rename": { "rev_usd": "Revenue" }, "rows": { "from": 1, "count": 8 } } } }
+```
+
+- `asset`: the id of a `data` entry in the manifest's `assets`.
+- `columns`: the file's columns to read, in order (2 to 8). Needed when the
+  file has more than 8 columns.
+- `rename`: display names for columns (`{ "file name": "chart name" }`). The
+  mapping props (`label`, `value`, `x`, `series`, `context`, `show`,
+  `formats`) name the columns after the rename.
+- `rows`: `{ "from", "count" }`, counted from 1 under the header. Needed when
+  the file has more than 24 rows; each chart has its own limit too (10 bars,
+  8 table rows).
+
+`validate_project` reads the file and runs the chart's own checks on its
+table, with the path of the problem: `scenes.0.props.value` for a column that
+is missing or holds text where numbers are needed,
+`scenes.0.props.dataAsset.columns.1` for a column the file does not have,
+`scenes.0.props.dataAsset` with the file's row for a cell the chart cannot
+show. A render reads the same table before anything is drawn: the engine, the
+render manifest and the scene clip cache see the numbers themselves, so a
+different file always gives a fresh chart. Only the project's own data files of
+its workspace are read, and each file is parsed once per content.
+
 ## 3. Sound: the audio bed
 
 Audio assets are mixed by the media pipeline, not drawn by an engine. Put
