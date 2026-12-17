@@ -158,7 +158,8 @@ export const libraryView: View = (ctx, main, projectId) => {
     const p = projects.find((x) => x.id === pid);
     const heading = h('h2', { id: 'project-h' }, p?.title || pid);
     fill(pane, h('div', { class: 'pane-head' }, heading, h('span', { class: 'meta mono' }, pid)), h('p', { class: 'meta' }, 'Loading renders'));
-    const { renders } = await ctx.api.get<{ renders: RenderSummary[] }>(`/v1/projects/${encodeURIComponent(pid)}/renders`, ac.signal);
+    // The newest 200 (list_renders is paged, #201); "200+" says there are more.
+    const { renders, nextCursor } = await ctx.api.get<{ renders: RenderSummary[]; nextCursor: string | null }>(`/v1/projects/${encodeURIComponent(pid)}/renders?limit=200`, ac.signal);
     if (!renders.length) {
       fill(pane, h('div', { class: 'pane-head' }, heading, h('span', { class: 'meta mono' }, pid)), h('p', { class: 'empty' }, 'No renders of this project yet.'));
       return;
@@ -166,7 +167,7 @@ export const libraryView: View = (ctx, main, projectId) => {
     const now = Date.now();
     fill(
       pane,
-      h('div', { class: 'pane-head' }, heading, h('span', { class: 'meta' }, `${renders.length} ${renders.length === 1 ? 'output' : 'outputs'}`)),
+      h('div', { class: 'pane-head' }, heading, h('span', { class: 'meta' }, `${renders.length}${nextCursor ? '+' : ''} ${renders.length === 1 && !nextCursor ? 'output' : 'outputs'}`)),
       h(
         'ul',
         { class: 'render-grid' },

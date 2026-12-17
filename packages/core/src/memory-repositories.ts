@@ -170,6 +170,9 @@ export function createMemoryRepositories(workspaceId = DEFAULT_WORKSPACE_ID, opt
   const projects = new Map<string, { meta: ProjectMeta; versions: Map<number, Project> }>();
   const keys = new Map<string, ApiKeyRecord>();
   const jobs = new Map<string, JobRecord>();
+  /** Stored renders by job id (#201), apart from the records so job writes never touch them. */
+  const runRenders = new Map<string, Record<string, unknown>>();
+  const jobsOfRun = (runId: string) => [...jobs.values()].filter((j) => runIdOf(j) === runId).sort(byNewest);
   const leases = new Map<string, InstanceLeaseRecord>();
   const rateWindows = new Map<string, { windowStart: string; count: number }>();
   const holds = (id: string, fence?: { workerId: string; attempts: number }) => {
@@ -342,6 +345,9 @@ export function createMemoryRepositories(workspaceId = DEFAULT_WORKSPACE_ID, opt
     keys: {
       async list() {
         return [...keys.values()].map(clone).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+      },
+      async page(req) {
+        return pageOf([...keys.values()].sort(byNewest), req).map(clone);
       },
       async get(id) {
         const k = keys.get(id);
@@ -565,6 +571,26 @@ export function createMemoryRepositories(workspaceId = DEFAULT_WORKSPACE_ID, opt
       async projectOfRun(runId) {
         for (const j of jobs.values()) if (runIdOf(j) === runId && j.projectId) return j.projectId;
         return null;
+      },
+      async setRunRender(runId, render) {
+        const all = jobsOfRun(runId);
+        for (const j of all) runRenders.delete(j.id);
+        if (render && all[0]) runRenders.set(all[0].id, clone(render));
+      },
+      async patchRunRender(runId, patch) {
+        for (const j of jobsOfRun(runId)) {
+          const r = runRenders.get(j.id);
+          if (r) runRenders.set(j.id, { ...r, ...clone(patch) });
+        }
+      },
+      async renderPage(projectId, req) {
+        const rows = [...jobs.values()].filter((j) => j.projectId === projectId && runRenders.has(j.id)).sort(byNewest);
+        return pageOf(rows, req).map((j) => ({ id: j.id, createdAt: j.createdAt, runId: runIdOf(j)!, projectId, render: clone(runRenders.get(j.id)!) }));
+      },
+      async storedRenders() {
+        return [...jobs.values()]
+          .filter((j) => runRenders.has(j.id) && j.projectId)
+          .map((j) => ({ runId: runIdOf(j)!, projectId: j.projectId!, ...(j.finishedAt ? { finishedAt: j.finishedAt } : {}) }));
       },
       async listUnfinished() {
         return [...jobs.values()].filter((j) => j.status === 'queued' || j.status === 'running').map(clone);

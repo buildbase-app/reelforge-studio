@@ -296,7 +296,14 @@ export const keysView: View = (ctx, main) => {
   };
 
   const load = async () => {
-    const { keys } = await ctx.api.get<{ keys: KeyRecord[] }>('/v1/keys', ac.signal);
+    // Every key, a page at a time (list_keys is paged, #201): the table sorts them by status.
+    const keys: KeyRecord[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: { keys: KeyRecord[]; nextCursor: string | null } = await ctx.api.get(`/v1/keys?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, ac.signal);
+      keys.push(...page.keys);
+      cursor = page.nextCursor;
+    } while (cursor);
     keys.sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1) || b.createdAt.localeCompare(a.createdAt));
     const now = Date.now();
     fill(

@@ -71,7 +71,7 @@ const licenseObj = z
   .optional()
   .describe('Licence metadata for the asset (recommended; missing licences produce a warning).');
 
-/** Paged lists (D-102): the same arguments and nextCursor on list_projects, list_jobs and list_assets. */
+/** Paged lists (D-102): the same arguments and nextCursor on list_projects, list_jobs, list_assets, list_renders and list_keys (#201). */
 const PAGING =
   ' Returns one page, newest first: at most `limit` items (default 50, max 200) and `nextCursor`. When nextCursor is not null there are more: call again with the same arguments plus `cursor: nextCursor` until it is null. Without a cursor you get the first (newest) page only, not everything.';
 const pageArgs = {
@@ -773,11 +773,11 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'list_renders',
     title: 'List renders of a project',
-    description: 'Lists finished renders and previews of a project, newest first, with output URLs, size, fps, frames and duration.',
+    description: 'Lists finished renders and previews of a project (also those kept after missing a quality gate), with output URLs, size, fps, frames and duration.' + PAGING,
     scope: 'read',
-    input: { projectId },
+    input: { projectId, ...pageArgs },
     annotations: { readOnlyHint: true },
-    run: async (a, { service }) => ({ renders: await service.listRenders(a.projectId) }),
+    run: async (a, { service }) => service.listRenders(a.projectId, { limit: a.limit, cursor: a.cursor }),
   },
   {
     name: 'delete_render',
@@ -1080,11 +1080,12 @@ export const TOOLS: ToolDef[] = [
     name: 'list_keys',
     title: 'List API keys (admin)',
     description:
-      'Lists API keys: id, name, scopes, prefix, status (active, expired, revoked), created, last used, expiry, limits, quotas, IP allowlist and, after a rotation, until when the old secret works. Never returns secrets. Needs the admin scope.',
+      'Lists API keys: id, name, scopes, prefix, status (active, expired, revoked), created, last used, expiry, limits, quotas, IP allowlist and, after a rotation, until when the old secret works. Never returns secrets. Needs the admin scope.' +
+      PAGING,
     scope: 'admin',
-    input: {},
+    input: { ...pageArgs },
     annotations: { readOnlyHint: true },
-    run: async (_a, { service }) => ({ keys: await service.listKeys() }),
+    run: async (a, { service }) => service.listKeys({ limit: a.limit, cursor: a.cursor }),
   },
   {
     name: 'get_key',

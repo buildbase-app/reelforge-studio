@@ -561,7 +561,7 @@ describe('RenderWeldService with a licence', () => {
     await expect(svc.preview('sample-reel')).rejects.toMatchObject({ code: 'licence_invalid' });
     await expect(svc.retryJob(job.id)).rejects.toMatchObject({ code: 'licence_invalid' });
     expect((await svc.listProjects()).projects.length).toBe(1);
-    const renders = await svc.listRenders('sample-reel');
+    const { renders } = await svc.listRenders('sample-reel');
     expect(renders.length).toBe(1);
     expect((await svc.renderFile(renders[0]!.renderId)).path).toMatch(/final\.mp4$/);
     expect(svc.capabilities().licence).toMatchObject({ status: 'invalid', reason: 'revoked', renderAllowed: false });

@@ -3,6 +3,7 @@ import { BlockList, isIP } from 'node:net';
 import { ApiError, badRequest, notFound } from './errors';
 import { newId } from './fsutil';
 import { weakKeyReason } from './keyStrength';
+import { parsePageQuery, readPage } from './paging';
 import { PRIORITIES, isPriority, type JobPriority } from './priority';
 import {
   SCOPES,
@@ -248,6 +249,13 @@ export class KeyStore {
 
   async list(): Promise<PublicKey[]> {
     return (await this.repo.list()).map((k) => this.toPublic(k));
+  }
+
+  /** One page of keys, newest first (list_keys, D-102, #201): `limit` and `cursor` as every paged list. */
+  async page(q: { limit?: unknown; cursor?: unknown } = {}): Promise<{ keys: PublicKey[]; nextCursor: string | null }> {
+    const req = parsePageQuery('keys', '', q);
+    const { items, nextCursor } = await readPage('keys', '', req, (r) => this.repo.page(r));
+    return { keys: items.map((k) => this.toPublic(k)), nextCursor };
   }
 
   async get(id: string): Promise<PublicKey> {

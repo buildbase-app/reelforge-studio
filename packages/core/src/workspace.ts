@@ -196,6 +196,10 @@ export function createWorkspaceRouter(opts: WorkspaceRouterOptions): WorkspaceRo
     page: async (filter, req) => tagJobs(currentWorkspaceId(), await here().jobs.page(filter, req)),
     projectOfRun: (runId) => here().jobs.projectOfRun(runId),
     jobOfRun: (runId) => here().jobs.jobOfRun(runId),
+    setRunRender: (runId, render) => here().jobs.setRunRender(runId, render),
+    patchRunRender: (runId, patch) => here().jobs.patchRunRender(runId, patch),
+    renderPage: (projectId, req) => here().jobs.renderPage(projectId, req),
+    storedRenders: () => here().jobs.storedRenders(),
     listUnfinished: async () => (await Promise.all((await workspaceIds()).map(async (ws) => tagJobs(ws, await bind(ws).jobs.listUnfinished())))).flat(),
     claim: async (o) => {
       const candidates = o.id !== undefined ? [await jobWorkspace(o.id)] : await workspaceIds({ active: true });

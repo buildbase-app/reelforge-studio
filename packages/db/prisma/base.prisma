@@ -143,6 +143,8 @@ model ApiKey {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId])
+  /// Keyset pages of list_keys (#201, D-102).
+  @@index([workspaceId, createdAt, id])
   @@index([prefix])
   @@index([prevPrefix])
 }
@@ -185,6 +187,9 @@ model Job {
   priority          Int       @default(1)
   /// Render jobs of a render_batch (#308; params.batchId): the batch's counts are one grouped read.
   batchId           String?   @@ID@@
+  /// Render and preview jobs: JSON of the render while it is in storage (its facts from the manifest, no links), on the
+  /// newest job of the run; null before it is stored and after it is deleted. list_renders pages these (#201).
+  storedRender      String?   @@LONGTEXT@@
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   events    JobEvent[]

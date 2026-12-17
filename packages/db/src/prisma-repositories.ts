@@ -711,6 +711,10 @@ export function createPrismaRepositories(prisma: PrismaClient, workspaceId: stri
       async list() {
         return (await prisma.apiKey.findMany({ where: ws, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] })).map(toKey);
       },
+      async page(req) {
+        // Index (workspaceId, createdAt, id), migration 0017. On the primary, as every key read: a key just created is listed.
+        return (await prisma.apiKey.findMany({ where: { ...ws, ...keyset(req) }, orderBy: NEWEST, take: req.limit })).map(toKey);
+      },
       async get(id) {
         const r = await prisma.apiKey.findFirst({ where: { ...ws, id } });
         return r ? toKey(r) : null;
@@ -1179,11 +1183,46 @@ export function createPrismaRepositories(prisma: PrismaClient, workspaceId: stri
         const row = await prisma.job.findFirst({ where: { ...ws, runId, projectId: { not: null } }, select: { projectId: true } });
         return row?.projectId ?? null;
       },
+      async setRunRender(runId, render) {
+        // Index (workspaceId, runId); a run has one job, or a few when retry_job reused its run id.
+        if (render === null) {
+          await prisma.job.updateMany({ where: { ...ws, runId }, data: { storedRender: null } });
+          return;
+        }
+        const newest = await prisma.job.findFirst({ where: { ...ws, runId }, orderBy: NEWEST, select: { id: true } });
+        if (!newest) return;
+        await prisma.$transaction([
+          prisma.job.updateMany({ where: { ...ws, runId, id: { not: newest.id } }, data: { storedRender: null } }),
+          prisma.job.updateMany({ where: { ...ws, id: newest.id }, data: { storedRender: json(render) } }),
+        ]);
+      },
+      async patchRunRender(runId, patch) {
+        const row = await prisma.job.findFirst({ where: { ...ws, runId, storedRender: { not: null } }, select: { id: true, storedRender: true } });
+        if (!row?.storedRender) return;
+        const next = { ...parse<Record<string, unknown>>(row.storedRender), ...patch };
+        await prisma.job.updateMany({ where: { ...ws, id: row.id, storedRender: { not: null } }, data: { storedRender: json(next) } });
+      },
+      async renderPage(projectId, req) {
+        // Index (workspaceId, projectId, createdAt, id), migration 0008: the project's jobs newest first, those with a render.
+        const rows = await replica.job.findMany({
+          where: { ...ws, projectId, storedRender: { not: null }, ...keyset(req) },
+          orderBy: NEWEST,
+          take: req.limit,
+          select: { id: true, createdAt: true, runId: true, storedRender: true },
+        });
+        return rows.map((r) => ({ id: r.id, createdAt: r.createdAt.toISOString(), runId: r.runId ?? '', projectId, render: parse<Record<string, unknown>>(r.storedRender!) }));
+      },
+      async storedRenders() {
+        const rows = await prisma.job.findMany({ where: { ...ws, storedRender: { not: null } }, select: { runId: true, projectId: true, finishedAt: true } });
+        return rows
+          .filter((r) => r.runId && r.projectId)
+          .map((r) => ({ runId: r.runId!, projectId: r.projectId!, ...(r.finishedAt ? { finishedAt: r.finishedAt.toISOString() } : {}) }));
+      },
       async listUnfinished() {
         return (await prisma.job.findMany({ where: { ...ws, status: { in: ['queued', 'running'] } } })).map(toJob);
       },
       async countByBatch(batchId) {
-        // Index (workspaceId, batchId, status), migration 0016.
+        // Index (workspaceId, batchId, status), migration 0017.
         const rows = await prisma.job.groupBy({ by: ['status'], where: { ...ws, batchId, type: 'render' }, _count: { _all: true } });
         return Object.fromEntries(rows.map((r) => [r.status, r._count._all])) as Partial<Record<JobStatus, number>>;
       },

@@ -346,6 +346,21 @@ export interface RenderSummary {
   contactSheet?: Omit<ContactSheetManifest, 'file'> & { file: typeof CONTACT_SHEET_FILE; url: string; downloadUrl: string; downloadUrlExpiresAt: string; downloadVia: 'bucket' | 'server' };
 }
 
+/**
+ * What a stored render is (#201): get_render_output without its links, retention and storage location, which
+ * withLinks adds when it is read. Kept with the render's job while the render is in storage, so list_renders reads the
+ * database and never storage.
+ */
+export type RenderFacts = Omit<
+  RenderSummary,
+  'outputUrl' | 'posterUrl' | 'manifestUrl' | 'downloadUrl' | 'downloadUrlExpiresAt' | 'downloadVia' | 'retention' | 'storage' | 'captions' | 'contactSheet'
+> & {
+  captions?: Omit<RenderCaptions, 'files'> & { files: Array<Omit<RenderCaptions['files'][number], 'url' | 'downloadUrl' | 'downloadUrlExpiresAt'>> };
+  contactSheet?: Omit<ContactSheetManifest, 'file'> & { file: typeof CONTACT_SHEET_FILE };
+  /** When the output was first downloaded (#487), recorded with the stored render by this server's download route. */
+  downloadedAt?: string;
+};
+
 export interface RenderAudio {
   track: 'mixed' | 'silent' | 'none';
   /** Why there is no loudness normalisation or no audio at all, e.g. "muted", "gif has no audio" (#302). */
@@ -505,6 +520,7 @@ export class RenderWeldService {
       dataDir: this.dataDir,
       cacheDir: this.cacheDir,
       activeRunIds: () => this.activeRunIds(),
+      listedRenders: { list: () => this.repos.jobs.storedRenders(), forget: (runId) => this.repos.jobs.setRunRender(runId, null) },
       ...(isWorkspaceRouter(config.repositories)
         ? {
             workspaces: () => (config.repositories as WorkspaceRouter).workspaceIds(),
@@ -578,11 +594,11 @@ export class RenderWeldService {
       repo: this.repos.jobs,
       concurrency: cfg.server.workerConcurrency ?? config.renderConcurrency ?? 1,
       handlers: {
-        render: (ctx) => this.runRenderJob(ctx),
-        preview: (ctx) => this.runRenderJob(ctx),
+        render: (ctx) => this.listedRender(ctx, () => this.runRenderJob(ctx)),
+        preview: (ctx) => this.listedRender(ctx, () => this.runRenderJob(ctx)),
         // Render fan-out (D-097): only ever queued by a fanned-out render on the database queue.
         [UNIT_JOB_TYPE]: (ctx) => renderUnit(this.fanOutDeps(), ctx),
-        [JOIN_JOB_TYPE]: (ctx) => this.runRenderJoin(ctx),
+        [JOIN_JOB_TYPE]: (ctx) => this.listedRender(ctx, () => this.runRenderJoin(ctx)),
       },
       telemetry: this.telemetry,
       mode: queueMode,
@@ -2944,6 +2960,7 @@ export class RenderWeldService {
     const run = (await this.storage.renders.listRuns(projectId)).find((r) => r.runId === runId);
     if (run) await this.storage.deleteRender(run);
     this.renderIndex.delete(this.rk(runId));
+    await this.repos.jobs.setRunRender(runId, null);
   }
 
   /** Assets of a project as local files. */
@@ -3118,6 +3135,12 @@ export class RenderWeldService {
 
   async getRender(runId: string): Promise<RenderSummary> {
     const { projectId } = await this.findRender(runId);
+    const facts = await this.renderFacts(projectId, runId);
+    return this.withLinks(projectId, runId, facts, await this.storage.renders.downloadedAt(projectId, runId));
+  }
+
+  /** What a stored render is, from its manifest (#201): get_render_output without links, retention or storage location. */
+  private async renderFacts(projectId: string, runId: string): Promise<RenderFacts> {
     const m = await this.storage.renders.readManifest<{
       kind: string;
       createdAt: string;
@@ -3131,16 +3154,15 @@ export class RenderWeldService {
       contactSheet?: ContactSheetManifest;
     }>(projectId, runId);
     if (!m) throw notFound('render', runId);
-    const base = `/v1/renders/${runId}/output`;
     // The delivered file (#302); only names this server writes (the manifest is data, not a list of paths to serve).
     const outFile = m.output.file && OUTPUT_FILE_PATTERN.test(m.output.file) ? m.output.file : 'final.mp4';
     const poster = m.output.poster === undefined && outFile === 'final.mp4' ? 'poster.png' : m.output.poster === 'poster.png' ? 'poster.png' : null;
-    let captions: RenderCaptions | undefined;
+    let captions: RenderFacts['captions'];
     if (m.captions) {
       const c = m.captions;
       // Renders before languages (#316) have only the primary language's files.
       const tracks = c.tracks ?? [{ language: c.language, primary: true, burned: c.burned, source: c.source, cues: [], descriptions: [], files: c.files, qa: c.qa }];
-      const files: RenderCaptions['files'] = [];
+      const files: NonNullable<RenderFacts['captions']>['files'] = [];
       for (const t of tracks) {
         const names = captionFileNames(t.language, t.primary);
         const wanted = [
@@ -3152,8 +3174,7 @@ export class RenderWeldService {
         for (const [format, kind, file, expected] of wanted) {
           // Only the names this server writes: the manifest is data, not a list of paths to serve.
           if (!file || file !== expected || !CAPTION_FILE_PATTERN.test(file)) continue;
-          const { downloadUrl, downloadUrlExpiresAt } = await this.downloadLink(projectId, runId, file);
-          files.push({ format, kind, language: t.language, file, url: this.url(`${base}?file=${file}`), downloadUrl, downloadUrlExpiresAt });
+          files.push({ format, kind, language: t.language, file });
         }
       }
       const { mode, burned, cues, source, language, qa } = c;
@@ -3171,10 +3192,7 @@ export class RenderWeldService {
       };
     }
     // The stored contact sheet (#379): only the name this server writes.
-    let contactSheet: RenderSummary['contactSheet'];
-    if (m.contactSheet?.file === CONTACT_SHEET_FILE) {
-      contactSheet = { ...m.contactSheet, file: CONTACT_SHEET_FILE, url: this.url(`${base}?file=${CONTACT_SHEET_FILE}`), ...(await this.downloadLink(projectId, runId, CONTACT_SHEET_FILE)) };
-    }
+    const contactSheet = m.contactSheet?.file === CONTACT_SHEET_FILE ? { ...m.contactSheet, file: CONTACT_SHEET_FILE as typeof CONTACT_SHEET_FILE } : undefined;
     const planned = (await this.repos.jobs.jobOfRun(runId))?.params.estimate as RenderJobEstimate | undefined;
     const actualSeconds = typeof m.wallClockMillis === 'number' ? Math.round(m.wallClockMillis / 100) / 10 : null;
     const estimate =
@@ -3199,17 +3217,77 @@ export class RenderWeldService {
       contentType: contentTypeFor(outFile),
       ...(m.output.frameRate ? { frameRate: m.output.frameRate } : {}),
       files: [outFile, ...(poster ? [poster] : []), ...(contactSheet ? [CONTACT_SHEET_FILE] : []), 'render-manifest.json', ...(captions?.files.map((f) => f.file) ?? []), ...m.scenes.map((s) => s.file)],
-      outputUrl: this.url(outFile === 'final.mp4' ? base : `${base}?file=${outFile}`),
-      ...(poster ? { posterUrl: this.url(`${base}?file=poster.png`) } : {}),
-      manifestUrl: this.url(`${base}?file=render-manifest.json`),
-      ...(await this.downloadLink(projectId, runId, outFile)),
-      retention: await this.renderRetention(projectId, runId, m.createdAt),
       ...(captions ? { captions } : {}),
       ...(m.audio?.loudness && m.audio.track ? { audio: renderAudio(m.audio as AudioManifest) } : {}),
       ...(m.videoQa ? { videoQa: m.videoQa } : {}),
       ...(m.qaFailure ? { qaFailure: m.qaFailure } : {}),
       ...(contactSheet ? { contactSheet } : {}),
       ...(clipCacheSummary(m.scenes) ?? {}),
+    };
+  }
+
+  /**
+   * A render's facts with what changes over time: links (signed now, with the current public URL and download
+   * setting), retention under the current policy and the storage location. Reads the database only (the workspace's
+   * retention), never storage, so list_renders can build a page of them (#201). `own`: the workspace's retention, when
+   * the caller already read it.
+   */
+  private async withLinks(
+    projectId: string,
+    runId: string,
+    facts: RenderFacts,
+    downloadedAt: string | null,
+    own?: { retention: WorkspaceRetention | undefined }
+  ): Promise<RenderSummary> {
+    const ws = own ?? { retention: await this.workspaceRetention(currentWorkspaceId()) };
+    const link = (file: string) => this.downloadLink(projectId, runId, file, ws);
+    const base = `/v1/renders/${runId}/output`;
+    // Rebuilt field by field: a stored render written before #201 (a job result) also carries old links, never served.
+    const { estimate, kind, createdAt, durationSeconds, frames, width, height, fps, format, codec, alpha, file: outFile, contentType, frameRate, files, captions: c, audio, videoQa, qaFailure, contactSheet: cs, clipCache } = facts;
+    let captions: RenderCaptions | undefined;
+    if (c) {
+      const out: RenderCaptions['files'] = [];
+      for (const f of c.files) {
+        if (!CAPTION_FILE_PATTERN.test(f.file)) continue;
+        const { downloadUrl, downloadUrlExpiresAt } = await link(f.file);
+        out.push({ format: f.format, kind: f.kind, language: f.language, file: f.file, url: this.url(`${base}?file=${f.file}`), downloadUrl, downloadUrlExpiresAt });
+      }
+      captions = { mode: c.mode, burned: c.burned, burnLanguage: c.burnLanguage, cues: c.cues, source: c.source, language: c.language, languages: c.languages, approved: c.approved, files: out, qa: c.qa };
+    }
+    let contactSheet: RenderSummary['contactSheet'];
+    if (cs?.file === CONTACT_SHEET_FILE) {
+      const { url: _u, downloadUrl: _d, downloadUrlExpiresAt: _e, downloadVia: _v, ...sheet } = cs as typeof cs & { url?: string; downloadUrl?: string; downloadUrlExpiresAt?: string; downloadVia?: string };
+      contactSheet = { ...sheet, file: CONTACT_SHEET_FILE, url: this.url(`${base}?file=${CONTACT_SHEET_FILE}`), ...(await link(CONTACT_SHEET_FILE)) };
+    }
+    return {
+      ...(estimate ? { estimate } : {}),
+      renderId: runId,
+      projectId,
+      kind,
+      createdAt,
+      durationSeconds,
+      frames,
+      width,
+      height,
+      fps,
+      format,
+      codec,
+      alpha,
+      file: outFile,
+      contentType,
+      ...(frameRate ? { frameRate } : {}),
+      files,
+      outputUrl: this.url(outFile === 'final.mp4' ? base : `${base}?file=${outFile}`),
+      ...(files.includes('poster.png') ? { posterUrl: this.url(`${base}?file=poster.png`) } : {}),
+      manifestUrl: this.url(`${base}?file=render-manifest.json`),
+      ...(await link(outFile)),
+      retention: this.retentionOf(createdAt, downloadedAt, ws.retention),
+      ...(captions ? { captions } : {}),
+      ...(audio ? { audio } : {}),
+      ...(videoQa ? { videoQa } : {}),
+      ...(qaFailure ? { qaFailure } : {}),
+      ...(contactSheet ? { contactSheet } : {}),
+      ...(clipCache ? { clipCache } : {}),
       storage: { driver: this.storage.driver.id, prefix: renderPrefix(projectId, runId) },
     };
   }
@@ -3238,16 +3316,16 @@ export class RenderWeldService {
     const { projectId } = await this.findRender(runId);
     const at = await this.storage.renders.markDownloaded(projectId, runId, file, new Date(this.now()).toISOString());
     if (!at) return;
+    // list_renders shows it without reading storage (#201).
+    await this.repos.jobs.patchRunRender(runId, { downloadedAt: at });
     if (this.downloaded.size > 10_000) this.downloaded.clear();
     this.downloaded.add(memo);
   }
   private readonly downloaded = new Set<string>();
 
   /** When the sweep will delete this render under its workspace's policy (#487), and when it was first downloaded. */
-  private async renderRetention(projectId: string, runId: string, createdAt: string): Promise<RenderRetention> {
-    const own = await this.workspaceRetention(currentWorkspaceId());
+  private retentionOf(createdAt: string, downloadedAt: string | null, own: WorkspaceRetention | undefined): RenderRetention {
     const policy = workspacePolicy(this.storage.policy(), own);
-    const downloadedAt = await this.storage.renders.downloadedAt(projectId, runId);
     const due = renderDeletesAt(policy, { createdAt, downloadedAt });
     return {
       downloadedAt,
@@ -3264,9 +3342,9 @@ export class RenderWeldService {
    * A workspace that deletes renders after their first download gets server links (#487): only this server sees a
    * download, so a bucket link would never start the grace.
    */
-  private async downloadLink(projectId: string, runId: string, file = 'final.mp4') {
+  private async downloadLink(projectId: string, runId: string, file = 'final.mp4', own?: { retention: WorkspaceRetention | undefined }) {
     const ttl = this.config.signedUrlTtlSeconds ?? 3600;
-    const tracked = Boolean((await this.workspaceRetention(currentWorkspaceId()))?.deleteAfterDownloadMinutes);
+    const tracked = Boolean((own ? own.retention : await this.workspaceRetention(currentWorkspaceId()))?.deleteAfterDownloadMinutes);
     const url = tracked ? null : await this.storage.bucketUrl(renderPrefix(projectId, runId) + file, ttl, { filename: file.split('/').pop(), contentType: contentTypeFor(file) });
     if (url) return { downloadUrl: url, downloadUrlExpiresAt: new Date(Date.now() + Math.min(ttl, 7 * 24 * 3600) * 1000).toISOString(), downloadVia: 'bucket' as const };
     return { ...this.signedDownload(runId, file, ttl), downloadVia: 'server' as const };
@@ -3292,18 +3370,45 @@ export class RenderWeldService {
     return this.storage.renders.readManifest(projectId, runId);
   }
 
-  async listRenders(projectId: string): Promise<RenderSummary[]> {
+  /**
+   * One page of a project's renders and previews, newest first (D-102, #201): `limit` and `cursor` as every paged list.
+   * Read from the database (the stored render kept with each render's job), never from storage: no listing and no
+   * manifest read, so its cost does not grow with the renders in the bucket. Ordered by when the render was asked for
+   * (its job), which is the order of `createdAt` except for renders that finished out of order.
+   */
+  async listRenders(projectId: string, q: { limit?: unknown; cursor?: unknown } = {}): Promise<{ renders: RenderSummary[]; nextCursor: string | null }> {
     await this.projects.get(projectId);
-    const out: RenderSummary[] = [];
-    for (const run of (await this.storage.renders.listRuns(projectId)).filter((r) => r.complete)) {
-      this.renderIndex.set(this.rk(run.runId), projectId);
-      try {
-        out.push(await this.getRender(run.runId));
-      } catch {
-        // incomplete or foreign directory
-      }
+    const req = parsePageQuery('renders', projectId, q);
+    const { items, nextCursor } = await readPage('renders', projectId, req, (r) => this.repos.jobs.renderPage(projectId, r));
+    const own = { retention: items.length ? await this.workspaceRetention(currentWorkspaceId()) : undefined };
+    const renders: RenderSummary[] = [];
+    for (const row of items) {
+      const facts = row.render as unknown as RenderFacts;
+      this.renderIndex.set(this.rk(row.runId), projectId);
+      renders.push(await this.withLinks(projectId, row.runId, facts, typeof facts.downloadedAt === 'string' ? facts.downloadedAt : null, own));
     }
-    return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return { renders, nextCursor };
+  }
+
+  /** Keep a stored render's facts with its job (#201), for list_renders. */
+  private async listRender(projectId: string, runId: string): Promise<void> {
+    await this.repos.jobs.setRunRender(runId, (await this.renderFacts(projectId, runId)) as unknown as Record<string, unknown>);
+  }
+
+  /**
+   * A render, preview or join job, and the database's list of stored renders (#201): a render it stored is listed
+   * once it is committed, including the kept files of a render that missed a quality gate (#294).
+   */
+  private async listedRender(ctx: JobContext, run: () => Promise<Record<string, unknown>>): Promise<Record<string, unknown>> {
+    const p = ctx.job.params as unknown as RenderJobParams;
+    try {
+      const result = await run();
+      if (typeof result.renderId === 'string') await this.listRender(p.projectId, result.renderId);
+      return result;
+    } catch (e) {
+      if (e instanceof QaFailedError) await this.listRender(p.projectId, p.runId).catch((err: Error) => ctx.log(`render ${p.runId} is kept but could not be listed: ${err.message}`));
+      throw e;
+    }
   }
 
   /**
@@ -3317,6 +3422,7 @@ export class RenderWeldService {
     if (!run) throw notFound('render', runId);
     await this.storage.deleteRender(run);
     this.renderIndex.delete(this.rk(runId));
+    await this.repos.jobs.setRunRender(runId, null);
     return { deleted: runId, projectId, files: run.keys.length };
   }
 
@@ -4161,8 +4267,9 @@ export class RenderWeldService {
 
   // ---- keys -----------------------------------------------------------------
 
-  listKeys() {
-    return this.keys.list();
+  /** One page of API keys, newest first (list_keys, D-102, #201). */
+  listKeys(q: { limit?: unknown; cursor?: unknown } = {}) {
+    return this.keys.page(q);
   }
 
   /**

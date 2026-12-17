@@ -2121,7 +2121,8 @@ export const JobScalarFieldEnum = {
   pendingChildren: 'pendingChildren',
   runId: 'runId',
   priority: 'priority',
-  batchId: 'batchId'
+  batchId: 'batchId',
+  storedRender: 'storedRender'
 } as const
 
 export type JobScalarFieldEnum = (typeof JobScalarFieldEnum)[keyof typeof JobScalarFieldEnum]
