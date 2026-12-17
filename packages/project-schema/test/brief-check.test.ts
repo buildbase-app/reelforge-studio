@@ -143,6 +143,9 @@ describe('brief_check questions (#297)', () => {
     expect(r.questions.find((x) => x.id === 'captions')).toMatchObject({ current: 'off', required: false });
     // Assumed defaults are asked, never required: the render is not blocked on them.
     expect(r.required).toEqual([]);
+    // A brand kit is a brand choice: the default theme under a kit is not an assumed brand.
+    const kit = briefCheck(withBrief({ answered: {} }, { theme: undefined, brandKit: { id: 'bk_acme' }, captions: {}, audio: { voice: null } }), { captionsDefaultMode: 'off' });
+    expect(kit.assumed).toEqual(['captions', 'voice', 'music']);
   });
 
   it('BRF-10 an answered question is not asked again, a conflict included', () => {
