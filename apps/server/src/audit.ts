@@ -30,7 +30,7 @@ export function auditAction(tool: string): string {
 }
 
 /** REST route params (":id") under the MCP argument name, by the route's first path segment. */
-const ID_ARG: Record<string, string> = { projects: 'projectId', themes: 'themeId', jobs: 'jobId', keys: 'keyId', providers: 'providerId', renders: 'renderId', assets: 'assetId', webhooks: 'webhookId' };
+const ID_ARG: Record<string, string> = { projects: 'projectId', themes: 'themeId', 'brand-kits': 'brandKitId', jobs: 'jobId', keys: 'keyId', providers: 'providerId', renders: 'renderId', assets: 'assetId', webhooks: 'webhookId' };
 
 export function restArgs(path: string, params: Record<string, string>): Record<string, unknown> {
   const segment = path.split('/')[2] ?? '';
@@ -47,6 +47,7 @@ const TARGETS: Array<[string, string]> = [
   ['projectId', 'project'],
   ['jobId', 'job'],
   ['themeId', 'theme'],
+  ['brandKitId', 'brand_kit'],
   ['providerId', 'provider'],
   ['renderId', 'render'],
   ['assetId', 'asset'],
@@ -67,6 +68,7 @@ export function auditTarget(tool: string, args: Record<string, unknown>, result?
   if (typeof r.record?.id === 'string') return { targetType: 'key', targetId: r.record.id, data };
   if (typeof r.asset?.id === 'string') return { targetType: 'asset', targetId: r.asset.id, data };
   if (tool.endsWith('_theme') && typeof r.id === 'string') return { targetType: 'theme', targetId: r.id, data };
+  if (tool.endsWith('_brand_kit') && typeof r.brandKit?.id === 'string') return { targetType: 'brand_kit', targetId: r.brandKit.id, data };
   if (typeof r.job?.id === 'string') return { targetType: 'job', targetId: r.job.id, data };
   if (tool.endsWith('_config')) return { targetType: 'config', data };
   if (tool.endsWith('_licence')) return { targetType: 'licence', data };

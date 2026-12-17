@@ -57,6 +57,17 @@ export type JobEvent = Prisma.JobEventModel
  */
 export type Theme = Prisma.ThemeModel
 /**
+ * Model BrandKit
+ * A brand kit (#296): logo, palette, fonts, voice, end card and rules of one brand. Its content lives in
+ * BrandKitVersion (one row per saved version); this row holds the newest version and the lifecycle.
+ */
+export type BrandKit = Prisma.BrandKitModel
+/**
+ * Model BrandKitVersion
+ * 
+ */
+export type BrandKitVersion = Prisma.BrandKitVersionModel
+/**
  * Model ProviderSetting
  * Provider settings set through the API (e.g. ELEVENLABS_API_KEY). Values are
  * never returned by the API. `scheme` says how `value` is stored: "aes-256-gcm"

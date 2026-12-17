@@ -647,6 +647,20 @@ export function createApp(deps: AppDeps) {
     return c.body(null, 204);
   });
 
+  // Brand kits (#296): read with the read scope; creating, changing, archiving and restoring them needs admin (the
+  // kit's rules are the workspace's guard rails, so a key that builds reels cannot loosen them).
+  v1.get('/brand-kits', need('read'), async (c) =>
+    c.json(await service.listBrandKits({ limit: c.req.query('limit'), cursor: c.req.query('cursor'), includeArchived: c.req.query('includeArchived') }))
+  );
+  v1.post('/brand-kits', need('admin'), json, async (c) => {
+    const b = await body(c);
+    return c.json(await service.idempotent(idemKey(c), 'create_brand_kit', b, () => service.createBrandKit(b)), 201);
+  });
+  v1.get('/brand-kits/:id', need('read'), async (c) => c.json(await service.getBrandKit(c.req.param('id'), c.req.query('version'))));
+  v1.patch('/brand-kits/:id', need('admin'), json, async (c) => c.json(await service.updateBrandKit(c.req.param('id'), await body(c), expectedVersion(c))));
+  v1.post('/brand-kits/:id/archive', need('admin'), async (c) => c.json(await service.archiveBrandKit(c.req.param('id'))));
+  v1.post('/brand-kits/:id/restore', need('admin'), async (c) => c.json(await service.restoreBrandKit(c.req.param('id'))));
+
   // Lists are pages (D-102): ?limit= (default 50, max 200) and ?cursor= (nextCursor of the previous page).
   const page = (c: { req: { query(k: string): string | undefined } }) => ({ limit: c.req.query('limit'), cursor: c.req.query('cursor') });
   v1.get('/projects', need('read'), async (c) => c.json(await service.listProjects(page(c))));

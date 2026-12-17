@@ -10,6 +10,7 @@ export * from './memory-repositories';
 export * from './storage';
 export * from './store';
 export * from './themes';
+export * from './brand-kits';
 export * from './assets';
 export * from './jobs';
 export * from './dispatch';

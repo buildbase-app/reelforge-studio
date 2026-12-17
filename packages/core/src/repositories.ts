@@ -1,4 +1,4 @@
-import type { Project, Theme } from '@renderweld/project-schema';
+import type { BrandKitContent, BrandKitStatus, Project, Theme } from '@renderweld/project-schema';
 import type { PageRequest } from './paging';
 import type { JobPriority } from './priority';
 import type { StoredAsset } from './plugins';
@@ -472,6 +472,43 @@ export interface ThemeRepository {
   delete(id: string): Promise<boolean>;
 }
 
+// ---- brand kits (#296) -------------------------------------------------------
+
+/** A brand kit's row: its newest version and lifecycle. Its content lives in one row per version. */
+export interface BrandKitRecord {
+  id: string;
+  /** The newest version. */
+  version: number;
+  /** The name of the newest version (list pages read no content). */
+  name: string;
+  status: BrandKitStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BrandKitVersionRecord {
+  id: string;
+  version: number;
+  content: BrandKitContent;
+  createdAt: string;
+}
+
+export interface BrandKitRepository {
+  /** One keyset page, (createdAt, id) descending, strictly after `req.after` (D-102); archived kits only with `includeArchived`. */
+  page(req: PageRequest, filter?: { includeArchived?: boolean }): Promise<BrandKitRecord[]>;
+  get(id: string): Promise<BrandKitRecord | null>;
+  getVersion(id: string, version: number): Promise<BrandKitVersionRecord | null>;
+  /** Insert a kit at version 1 with its first version row. Throws ApiError `conflict` if the id exists. */
+  create(id: string, content: BrandKitContent, at: string): Promise<BrandKitRecord>;
+  /**
+   * Atomically bump the kit from `expectedVersion` to `expectedVersion + 1` and store `content` as that version.
+   * Null when the kit does not exist or is no longer at `expectedVersion` (someone else saved first).
+   */
+  addVersion(id: string, expectedVersion: number, content: BrandKitContent, at: string): Promise<BrandKitRecord | null>;
+  /** Archive or restore; null when the kit does not exist. Versions are kept either way. */
+  setStatus(id: string, status: BrandKitStatus, at: string): Promise<BrandKitRecord | null>;
+}
+
 // ---- provider settings ------------------------------------------------------
 
 /**
@@ -847,6 +884,8 @@ export interface Repositories {
   readonly keys: ApiKeyRepository;
   readonly jobs: JobRepository;
   readonly themes: ThemeRepository;
+  /** Brand kits with their versions (#296). */
+  readonly brandKits: BrandKitRepository;
   readonly providerSettings: ProviderSettingRepository;
   readonly settings: SettingRepository;
   readonly licence: LicenceRepository;

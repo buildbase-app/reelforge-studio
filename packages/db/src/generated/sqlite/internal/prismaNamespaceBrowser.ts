@@ -58,6 +58,8 @@ export const ModelName = {
   Job: 'Job',
   JobEvent: 'JobEvent',
   Theme: 'Theme',
+  BrandKit: 'BrandKit',
+  BrandKitVersion: 'BrandKitVersion',
   ProviderSetting: 'ProviderSetting',
   Setting: 'Setting',
   Asset: 'Asset',
@@ -206,6 +208,30 @@ export const ThemeScalarFieldEnum = {
 } as const
 
 export type ThemeScalarFieldEnum = (typeof ThemeScalarFieldEnum)[keyof typeof ThemeScalarFieldEnum]
+
+
+export const BrandKitScalarFieldEnum = {
+  workspaceId: 'workspaceId',
+  id: 'id',
+  version: 'version',
+  name: 'name',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BrandKitScalarFieldEnum = (typeof BrandKitScalarFieldEnum)[keyof typeof BrandKitScalarFieldEnum]
+
+
+export const BrandKitVersionScalarFieldEnum = {
+  workspaceId: 'workspaceId',
+  brandKitId: 'brandKitId',
+  version: 'version',
+  content: 'content',
+  createdAt: 'createdAt'
+} as const
+
+export type BrandKitVersionScalarFieldEnum = (typeof BrandKitVersionScalarFieldEnum)[keyof typeof BrandKitVersionScalarFieldEnum]
 
 
 export const ProviderSettingScalarFieldEnum = {

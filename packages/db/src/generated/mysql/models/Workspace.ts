@@ -219,6 +219,7 @@ export type WorkspaceWhereInput = {
   apiKeys?: Prisma.ApiKeyListRelationFilter
   jobs?: Prisma.JobListRelationFilter
   themes?: Prisma.ThemeListRelationFilter
+  brandKits?: Prisma.BrandKitListRelationFilter
   providerSettings?: Prisma.ProviderSettingListRelationFilter
   settings?: Prisma.SettingListRelationFilter
   assets?: Prisma.AssetListRelationFilter
@@ -248,6 +249,7 @@ export type WorkspaceOrderByWithRelationInput = {
   apiKeys?: Prisma.ApiKeyOrderByRelationAggregateInput
   jobs?: Prisma.JobOrderByRelationAggregateInput
   themes?: Prisma.ThemeOrderByRelationAggregateInput
+  brandKits?: Prisma.BrandKitOrderByRelationAggregateInput
   providerSettings?: Prisma.ProviderSettingOrderByRelationAggregateInput
   settings?: Prisma.SettingOrderByRelationAggregateInput
   assets?: Prisma.AssetOrderByRelationAggregateInput
@@ -281,6 +283,7 @@ export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
   apiKeys?: Prisma.ApiKeyListRelationFilter
   jobs?: Prisma.JobListRelationFilter
   themes?: Prisma.ThemeListRelationFilter
+  brandKits?: Prisma.BrandKitListRelationFilter
   providerSettings?: Prisma.ProviderSettingListRelationFilter
   settings?: Prisma.SettingListRelationFilter
   assets?: Prisma.AssetListRelationFilter
@@ -340,6 +343,7 @@ export type WorkspaceCreateInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -369,6 +373,7 @@ export type WorkspaceUncheckedCreateInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -398,6 +403,7 @@ export type WorkspaceUpdateInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -427,6 +433,7 @@ export type WorkspaceUncheckedUpdateInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -595,6 +602,20 @@ export type WorkspaceUpdateOneRequiredWithoutThemesNestedInput = {
   upsert?: Prisma.WorkspaceUpsertWithoutThemesInput
   connect?: Prisma.WorkspaceWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutThemesInput, Prisma.WorkspaceUpdateWithoutThemesInput>, Prisma.WorkspaceUncheckedUpdateWithoutThemesInput>
+}
+
+export type WorkspaceCreateNestedOneWithoutBrandKitsInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutBrandKitsInput, Prisma.WorkspaceUncheckedCreateWithoutBrandKitsInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutBrandKitsInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+}
+
+export type WorkspaceUpdateOneRequiredWithoutBrandKitsNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutBrandKitsInput, Prisma.WorkspaceUncheckedCreateWithoutBrandKitsInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutBrandKitsInput
+  upsert?: Prisma.WorkspaceUpsertWithoutBrandKitsInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutBrandKitsInput, Prisma.WorkspaceUpdateWithoutBrandKitsInput>, Prisma.WorkspaceUncheckedUpdateWithoutBrandKitsInput>
 }
 
 export type WorkspaceCreateNestedOneWithoutProviderSettingsInput = {
@@ -792,6 +813,7 @@ export type WorkspaceCreateWithoutProjectsInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -820,6 +842,7 @@ export type WorkspaceUncheckedCreateWithoutProjectsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -864,6 +887,7 @@ export type WorkspaceUpdateWithoutProjectsInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -892,6 +916,7 @@ export type WorkspaceUncheckedUpdateWithoutProjectsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -920,6 +945,7 @@ export type WorkspaceCreateWithoutApiKeysInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -948,6 +974,7 @@ export type WorkspaceUncheckedCreateWithoutApiKeysInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -992,6 +1019,7 @@ export type WorkspaceUpdateWithoutApiKeysInput = {
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -1020,6 +1048,7 @@ export type WorkspaceUncheckedUpdateWithoutApiKeysInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1048,6 +1077,7 @@ export type WorkspaceCreateWithoutJobsInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -1076,6 +1106,7 @@ export type WorkspaceUncheckedCreateWithoutJobsInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1120,6 +1151,7 @@ export type WorkspaceUpdateWithoutJobsInput = {
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -1148,6 +1180,7 @@ export type WorkspaceUncheckedUpdateWithoutJobsInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1176,6 +1209,7 @@ export type WorkspaceCreateWithoutThemesInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -1204,6 +1238,7 @@ export type WorkspaceUncheckedCreateWithoutThemesInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1248,6 +1283,7 @@ export type WorkspaceUpdateWithoutThemesInput = {
   projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -1276,6 +1312,139 @@ export type WorkspaceUncheckedUpdateWithoutThemesInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
+  providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
+  settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
+  assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutWorkspaceNestedInput
+  licenceStates?: Prisma.LicenceStateUncheckedUpdateManyWithoutWorkspaceNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
+  webhookEndpoints?: Prisma.WebhookEndpointUncheckedUpdateManyWithoutWorkspaceNestedInput
+  webhookDeliveries?: Prisma.WebhookDeliveryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  webhookAttempts?: Prisma.WebhookAttemptUncheckedUpdateManyWithoutWorkspaceNestedInput
+  rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
+  dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
+  instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
+}
+
+export type WorkspaceCreateWithoutBrandKitsInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  status?: string
+  updatedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  deletedAt?: Date | string | null
+  purgeAfter?: Date | string | null
+  limits?: string | null
+  projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
+  apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
+  jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
+  themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
+  settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
+  assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutWorkspaceInput
+  licenceStates?: Prisma.LicenceStateCreateNestedManyWithoutWorkspaceInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutWorkspaceInput
+  webhookEndpoints?: Prisma.WebhookEndpointCreateNestedManyWithoutWorkspaceInput
+  webhookDeliveries?: Prisma.WebhookDeliveryCreateNestedManyWithoutWorkspaceInput
+  webhookAttempts?: Prisma.WebhookAttemptCreateNestedManyWithoutWorkspaceInput
+  rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
+  dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
+  instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceUncheckedCreateWithoutBrandKitsInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  status?: string
+  updatedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  deletedAt?: Date | string | null
+  purgeAfter?: Date | string | null
+  limits?: string | null
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
+  apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
+  themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
+  settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
+  assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutWorkspaceInput
+  licenceStates?: Prisma.LicenceStateUncheckedCreateNestedManyWithoutWorkspaceInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutWorkspaceInput
+  webhookEndpoints?: Prisma.WebhookEndpointUncheckedCreateNestedManyWithoutWorkspaceInput
+  webhookDeliveries?: Prisma.WebhookDeliveryUncheckedCreateNestedManyWithoutWorkspaceInput
+  webhookAttempts?: Prisma.WebhookAttemptUncheckedCreateNestedManyWithoutWorkspaceInput
+  rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
+  dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
+  instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceCreateOrConnectWithoutBrandKitsInput = {
+  where: Prisma.WorkspaceWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutBrandKitsInput, Prisma.WorkspaceUncheckedCreateWithoutBrandKitsInput>
+}
+
+export type WorkspaceUpsertWithoutBrandKitsInput = {
+  update: Prisma.XOR<Prisma.WorkspaceUpdateWithoutBrandKitsInput, Prisma.WorkspaceUncheckedUpdateWithoutBrandKitsInput>
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutBrandKitsInput, Prisma.WorkspaceUncheckedCreateWithoutBrandKitsInput>
+  where?: Prisma.WorkspaceWhereInput
+}
+
+export type WorkspaceUpdateToOneWithWhereWithoutBrandKitsInput = {
+  where?: Prisma.WorkspaceWhereInput
+  data: Prisma.XOR<Prisma.WorkspaceUpdateWithoutBrandKitsInput, Prisma.WorkspaceUncheckedUpdateWithoutBrandKitsInput>
+}
+
+export type WorkspaceUpdateWithoutBrandKitsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  purgeAfter?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  limits?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
+  apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
+  themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
+  settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
+  assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutWorkspaceNestedInput
+  licenceStates?: Prisma.LicenceStateUpdateManyWithoutWorkspaceNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutWorkspaceNestedInput
+  webhookEndpoints?: Prisma.WebhookEndpointUpdateManyWithoutWorkspaceNestedInput
+  webhookDeliveries?: Prisma.WebhookDeliveryUpdateManyWithoutWorkspaceNestedInput
+  webhookAttempts?: Prisma.WebhookAttemptUpdateManyWithoutWorkspaceNestedInput
+  rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
+  dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
+  instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
+}
+
+export type WorkspaceUncheckedUpdateWithoutBrandKitsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  purgeAfter?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  limits?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
+  apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
+  themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1305,6 +1474,7 @@ export type WorkspaceCreateWithoutProviderSettingsInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutWorkspaceInput
@@ -1333,6 +1503,7 @@ export type WorkspaceUncheckedCreateWithoutProviderSettingsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1377,6 +1548,7 @@ export type WorkspaceUpdateWithoutProviderSettingsInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutWorkspaceNestedInput
@@ -1405,6 +1577,7 @@ export type WorkspaceUncheckedUpdateWithoutProviderSettingsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1433,6 +1606,7 @@ export type WorkspaceCreateWithoutSettingsInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutWorkspaceInput
@@ -1461,6 +1635,7 @@ export type WorkspaceUncheckedCreateWithoutSettingsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1505,6 +1680,7 @@ export type WorkspaceUpdateWithoutSettingsInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutWorkspaceNestedInput
@@ -1533,6 +1709,7 @@ export type WorkspaceUncheckedUpdateWithoutSettingsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1561,6 +1738,7 @@ export type WorkspaceCreateWithoutAssetsInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutWorkspaceInput
@@ -1589,6 +1767,7 @@ export type WorkspaceUncheckedCreateWithoutAssetsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1633,6 +1812,7 @@ export type WorkspaceUpdateWithoutAssetsInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutWorkspaceNestedInput
@@ -1661,6 +1841,7 @@ export type WorkspaceUncheckedUpdateWithoutAssetsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1689,6 +1870,7 @@ export type WorkspaceCreateWithoutAuditLogsInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -1717,6 +1899,7 @@ export type WorkspaceUncheckedCreateWithoutAuditLogsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1761,6 +1944,7 @@ export type WorkspaceUpdateWithoutAuditLogsInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -1789,6 +1973,7 @@ export type WorkspaceUncheckedUpdateWithoutAuditLogsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1817,6 +2002,7 @@ export type WorkspaceCreateWithoutIdempotencyKeysInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -1845,6 +2031,7 @@ export type WorkspaceUncheckedCreateWithoutIdempotencyKeysInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1889,6 +2076,7 @@ export type WorkspaceUpdateWithoutIdempotencyKeysInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -1917,6 +2105,7 @@ export type WorkspaceUncheckedUpdateWithoutIdempotencyKeysInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1945,6 +2134,7 @@ export type WorkspaceCreateWithoutRateLimitWindowsInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -1973,6 +2163,7 @@ export type WorkspaceUncheckedCreateWithoutRateLimitWindowsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2017,6 +2208,7 @@ export type WorkspaceUpdateWithoutRateLimitWindowsInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -2045,6 +2237,7 @@ export type WorkspaceUncheckedUpdateWithoutRateLimitWindowsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2073,6 +2266,7 @@ export type WorkspaceCreateWithoutLicenceStatesInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -2101,6 +2295,7 @@ export type WorkspaceUncheckedCreateWithoutLicenceStatesInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2145,6 +2340,7 @@ export type WorkspaceUpdateWithoutLicenceStatesInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -2173,6 +2369,7 @@ export type WorkspaceUncheckedUpdateWithoutLicenceStatesInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2201,6 +2398,7 @@ export type WorkspaceCreateWithoutWebhookEndpointsInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -2229,6 +2427,7 @@ export type WorkspaceUncheckedCreateWithoutWebhookEndpointsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2273,6 +2472,7 @@ export type WorkspaceUpdateWithoutWebhookEndpointsInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -2301,6 +2501,7 @@ export type WorkspaceUncheckedUpdateWithoutWebhookEndpointsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2329,6 +2530,7 @@ export type WorkspaceCreateWithoutWebhookDeliveriesInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -2357,6 +2559,7 @@ export type WorkspaceUncheckedCreateWithoutWebhookDeliveriesInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2401,6 +2604,7 @@ export type WorkspaceUpdateWithoutWebhookDeliveriesInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -2429,6 +2633,7 @@ export type WorkspaceUncheckedUpdateWithoutWebhookDeliveriesInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2457,6 +2662,7 @@ export type WorkspaceCreateWithoutWebhookAttemptsInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -2485,6 +2691,7 @@ export type WorkspaceUncheckedCreateWithoutWebhookAttemptsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2529,6 +2736,7 @@ export type WorkspaceUpdateWithoutWebhookAttemptsInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -2557,6 +2765,7 @@ export type WorkspaceUncheckedUpdateWithoutWebhookAttemptsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2585,6 +2794,7 @@ export type WorkspaceCreateWithoutDispatchOutboxInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -2613,6 +2823,7 @@ export type WorkspaceUncheckedCreateWithoutDispatchOutboxInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2657,6 +2868,7 @@ export type WorkspaceUpdateWithoutDispatchOutboxInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -2685,6 +2897,7 @@ export type WorkspaceUncheckedUpdateWithoutDispatchOutboxInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2713,6 +2926,7 @@ export type WorkspaceCreateWithoutInstanceLeasesInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -2741,6 +2955,7 @@ export type WorkspaceUncheckedCreateWithoutInstanceLeasesInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2785,6 +3000,7 @@ export type WorkspaceUpdateWithoutInstanceLeasesInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -2813,6 +3029,7 @@ export type WorkspaceUncheckedUpdateWithoutInstanceLeasesInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2841,6 +3058,7 @@ export type WorkspaceCreateWithoutBatchesInput = {
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
@@ -2869,6 +3087,7 @@ export type WorkspaceUncheckedCreateWithoutBatchesInput = {
   apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
   themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  brandKits?: Prisma.BrandKitUncheckedCreateNestedManyWithoutWorkspaceInput
   providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
   settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
   assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2913,6 +3132,7 @@ export type WorkspaceUpdateWithoutBatchesInput = {
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
@@ -2941,6 +3161,7 @@ export type WorkspaceUncheckedUpdateWithoutBatchesInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
   themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  brandKits?: Prisma.BrandKitUncheckedUpdateManyWithoutWorkspaceNestedInput
   providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
   assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2965,6 +3186,7 @@ export type WorkspaceCountOutputType = {
   apiKeys: number
   jobs: number
   themes: number
+  brandKits: number
   providerSettings: number
   settings: number
   assets: number
@@ -2985,6 +3207,7 @@ export type WorkspaceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensi
   apiKeys?: boolean | WorkspaceCountOutputTypeCountApiKeysArgs
   jobs?: boolean | WorkspaceCountOutputTypeCountJobsArgs
   themes?: boolean | WorkspaceCountOutputTypeCountThemesArgs
+  brandKits?: boolean | WorkspaceCountOutputTypeCountBrandKitsArgs
   providerSettings?: boolean | WorkspaceCountOutputTypeCountProviderSettingsArgs
   settings?: boolean | WorkspaceCountOutputTypeCountSettingsArgs
   assets?: boolean | WorkspaceCountOutputTypeCountAssetsArgs
@@ -3036,6 +3259,13 @@ export type WorkspaceCountOutputTypeCountJobsArgs<ExtArgs extends runtime.Types.
  */
 export type WorkspaceCountOutputTypeCountThemesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ThemeWhereInput
+}
+
+/**
+ * WorkspaceCountOutputType without action
+ */
+export type WorkspaceCountOutputTypeCountBrandKitsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BrandKitWhereInput
 }
 
 /**
@@ -3144,6 +3374,7 @@ export type WorkspaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   apiKeys?: boolean | Prisma.Workspace$apiKeysArgs<ExtArgs>
   jobs?: boolean | Prisma.Workspace$jobsArgs<ExtArgs>
   themes?: boolean | Prisma.Workspace$themesArgs<ExtArgs>
+  brandKits?: boolean | Prisma.Workspace$brandKitsArgs<ExtArgs>
   providerSettings?: boolean | Prisma.Workspace$providerSettingsArgs<ExtArgs>
   settings?: boolean | Prisma.Workspace$settingsArgs<ExtArgs>
   assets?: boolean | Prisma.Workspace$assetsArgs<ExtArgs>
@@ -3180,6 +3411,7 @@ export type WorkspaceInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   apiKeys?: boolean | Prisma.Workspace$apiKeysArgs<ExtArgs>
   jobs?: boolean | Prisma.Workspace$jobsArgs<ExtArgs>
   themes?: boolean | Prisma.Workspace$themesArgs<ExtArgs>
+  brandKits?: boolean | Prisma.Workspace$brandKitsArgs<ExtArgs>
   providerSettings?: boolean | Prisma.Workspace$providerSettingsArgs<ExtArgs>
   settings?: boolean | Prisma.Workspace$settingsArgs<ExtArgs>
   assets?: boolean | Prisma.Workspace$assetsArgs<ExtArgs>
@@ -3203,6 +3435,7 @@ export type $WorkspacePayload<ExtArgs extends runtime.Types.Extensions.InternalA
     apiKeys: Prisma.$ApiKeyPayload<ExtArgs>[]
     jobs: Prisma.$JobPayload<ExtArgs>[]
     themes: Prisma.$ThemePayload<ExtArgs>[]
+    brandKits: Prisma.$BrandKitPayload<ExtArgs>[]
     providerSettings: Prisma.$ProviderSettingPayload<ExtArgs>[]
     settings: Prisma.$SettingPayload<ExtArgs>[]
     assets: Prisma.$AssetPayload<ExtArgs>[]
@@ -3581,6 +3814,7 @@ export interface Prisma__WorkspaceClient<T, Null = never, ExtArgs extends runtim
   apiKeys<T extends Prisma.Workspace$apiKeysArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$apiKeysArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApiKeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   jobs<T extends Prisma.Workspace$jobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$jobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   themes<T extends Prisma.Workspace$themesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$themesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ThemePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  brandKits<T extends Prisma.Workspace$brandKitsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$brandKitsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BrandKitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   providerSettings<T extends Prisma.Workspace$providerSettingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$providerSettingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProviderSettingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   settings<T extends Prisma.Workspace$settingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$settingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SettingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   assets<T extends Prisma.Workspace$assetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$assetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -4073,6 +4307,30 @@ export type Workspace$themesArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.ThemeScalarFieldEnum | Prisma.ThemeScalarFieldEnum[]
+}
+
+/**
+ * Workspace.brandKits
+ */
+export type Workspace$brandKitsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BrandKit
+   */
+  select?: Prisma.BrandKitSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BrandKit
+   */
+  omit?: Prisma.BrandKitOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BrandKitInclude<ExtArgs> | null
+  where?: Prisma.BrandKitWhereInput
+  orderBy?: Prisma.BrandKitOrderByWithRelationInput | Prisma.BrandKitOrderByWithRelationInput[]
+  cursor?: Prisma.BrandKitWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BrandKitScalarFieldEnum | Prisma.BrandKitScalarFieldEnum[]
 }
 
 /**

@@ -4112,3 +4112,36 @@ project created, read, validated and deleted from it get the documented answers;
 headers on 200 and 401 answers and others do not; a too-short sunset is refused.
 *Not built:* response schemas per route (generic JSON objects for now); deprecation notices for MCP tools beyond
 their descriptions; the store's /docs API section rendering the document (#47, site work).
+
+### D-169 --- Brand kits: a versioned resource per workspace, stored as one row per version, changed only by admin keys
+
+**Status:** DECIDED (agent, 2026-12-17, #296; reversible). Number assigned at merge. Follows D-124 (workspaces, 404
+across workspaces), D-102 (keyset pages), D-122 (font assets), D-137 (glossary), D-139 (contrast) and D-162 (tone);
+changes none of them.\
+**Decision (part 1, the resource):** a brand kit (`packages/project-schema/src/brand-kit.ts`) holds the brand's theme
+tokens (the palette by role, font family, weights, radius, spacing, motion, caption style: the same tokens as a theme),
+logos for light and for dark backgrounds (stored images, with a safe space as guidance), up to 8 stored fonts with
+licence notes, voice (provider, voice id, one of the three tones, notes), a glossary in the project glossary's form,
+music direction in words, an end card (one of `cta-end-card`, `outro`, `logo-reveal`, props checked against the
+template on save), a watermark (which logo, corner, size) and rules (`allowedColors`, `minLogoSize`,
+`requireEndCard`, `bannedWords`, `maxFontFamilies`, `minContrast`, `strict`). Storage: `BrandKit` (newest version,
+name, status) and `BrandKitVersion` (content as JSON text), migration `0018_brand_kits` on SQLite, PostgreSQL and
+MySQL; the version is bumped with a compare-and-set in the transaction that inserts the version row, so of two saves
+from one version exactly one wins. Every update is a JSON merge patch of the newest version and adds a version;
+`expectedVersion` makes a stale save a `version_conflict`. Archiving hides a kit from the default list and deletes
+nothing. Every logo and font id must be a stored file of the caller's workspace, of the right kind, attached to no
+single project (another workspace's id reads as missing); SVG logos go through the existing sanitiser at upload.
+Save returns warnings for text under the contrast minimum and for palette colours outside the kit's own
+`allowedColors`. **Scopes:** reads need `read`; create, update, archive and restore need `admin`, and each is audited
+(`brand_kit.*`, target type `brand_kit`). Kits are listed in pages, newest first.
+*Why:* #296 asks for one brand resource over REST and MCP with logos, colours, fonts, voice and rules that agents
+and QA can check, several per install and isolated. Admin, not write, because the rules are the workspace's guard
+rails: a key that builds videos must not be able to loosen the rules its videos are checked against. One row per
+version (as projects) keeps old versions readable for projects pinned to one.
+*Rejected:* extending themes (a theme has no versions, logos, voice or rules, and changing it in place would change
+every project's pixels silently); user-chosen kit ids (themes have them; a generated id avoids clashes across an
+agency's clients); a type scale token (no template reads one, so it would change nothing; left for when templates
+take a scale); brand assets copied into a kit's own storage (the asset store is already content-addressed and
+workspace-scoped; a kit names files, so versions share bytes).
+*Not built in part 1:* projects naming a kit, the rules in `validate_project` and the dashboard panel (next parts of
+#296).

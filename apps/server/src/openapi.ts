@@ -143,6 +143,7 @@ const STATUS: Record<string, number> = {
   'POST /v1/webhooks': 201,
   'POST /v1/workspaces': 201,
   'POST /v1/assets': 201,
+  'POST /v1/brand-kits': 201,
   'POST /v1/jobs/:id/retry': 202,
   'POST /v1/projects/:id/batches': 202,
   'POST /v1/projects/:id/preview': 202,
@@ -167,7 +168,7 @@ export function openApiPath(r: Pick<RouteEntry, 'path' | 'display'>): string {
 /** The tool field `:id` stands for, by the collection before it: `/v1/themes/:id` is themeId. */
 const ID_FIELD: Record<string, string> = {
   themes: 'themeId', projects: 'projectId', batches: 'batchId', jobs: 'jobId', renders: 'renderId', assets: 'assetId',
-  providers: 'providerId', keys: 'keyId', workspaces: 'workspaceId', webhooks: 'webhookId',
+  providers: 'providerId', keys: 'keyId', workspaces: 'workspaceId', webhooks: 'webhookId', 'brand-kits': 'brandKitId',
 };
 function toolField(path: string, param: string): string {
   if (param !== 'id') return param;

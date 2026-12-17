@@ -58,6 +58,8 @@ export const ModelName = {
   Job: 'Job',
   JobEvent: 'JobEvent',
   Theme: 'Theme',
+  BrandKit: 'BrandKit',
+  BrandKitVersion: 'BrandKitVersion',
   ProviderSetting: 'ProviderSetting',
   Setting: 'Setting',
   Asset: 'Asset',
@@ -209,6 +211,30 @@ export const ThemeScalarFieldEnum = {
 } as const
 
 export type ThemeScalarFieldEnum = (typeof ThemeScalarFieldEnum)[keyof typeof ThemeScalarFieldEnum]
+
+
+export const BrandKitScalarFieldEnum = {
+  workspaceId: 'workspaceId',
+  id: 'id',
+  version: 'version',
+  name: 'name',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BrandKitScalarFieldEnum = (typeof BrandKitScalarFieldEnum)[keyof typeof BrandKitScalarFieldEnum]
+
+
+export const BrandKitVersionScalarFieldEnum = {
+  workspaceId: 'workspaceId',
+  brandKitId: 'brandKitId',
+  version: 'version',
+  content: 'content',
+  createdAt: 'createdAt'
+} as const
+
+export type BrandKitVersionScalarFieldEnum = (typeof BrandKitVersionScalarFieldEnum)[keyof typeof BrandKitVersionScalarFieldEnum]
 
 
 export const ProviderSettingScalarFieldEnum = {
@@ -539,6 +565,25 @@ export const ThemeOrderByRelevanceFieldEnum = {
 } as const
 
 export type ThemeOrderByRelevanceFieldEnum = (typeof ThemeOrderByRelevanceFieldEnum)[keyof typeof ThemeOrderByRelevanceFieldEnum]
+
+
+export const BrandKitOrderByRelevanceFieldEnum = {
+  workspaceId: 'workspaceId',
+  id: 'id',
+  name: 'name',
+  status: 'status'
+} as const
+
+export type BrandKitOrderByRelevanceFieldEnum = (typeof BrandKitOrderByRelevanceFieldEnum)[keyof typeof BrandKitOrderByRelevanceFieldEnum]
+
+
+export const BrandKitVersionOrderByRelevanceFieldEnum = {
+  workspaceId: 'workspaceId',
+  brandKitId: 'brandKitId',
+  content: 'content'
+} as const
+
+export type BrandKitVersionOrderByRelevanceFieldEnum = (typeof BrandKitVersionOrderByRelevanceFieldEnum)[keyof typeof BrandKitVersionOrderByRelevanceFieldEnum]
 
 
 export const ProviderSettingOrderByRelevanceFieldEnum = {

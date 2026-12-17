@@ -18,6 +18,8 @@ import {
   type JobStatus,
   type AuditEntry,
   type AuditFilter,
+  type BrandKitRecord,
+  type BrandKitVersionRecord,
   type ChildSettlement,
   type IdempotencyRecord,
   type InstanceLeaseRecord,
@@ -234,6 +236,7 @@ export function createMemoryRepositories(workspaceId = DEFAULT_WORKSPACE_ID, opt
     return applyPlan(settleChild(child, parent, siblings, at), at);
   };
   const themes = new Map<string, Theme>();
+  const brandKits = new Map<string, { record: BrandKitRecord; versions: Map<number, BrandKitVersionRecord> }>();
   const settings = new Map<string, { value: StoredValue; info: ProviderSettingInfo }>();
   const runtimeSettings = new Map<string, StoredSetting>();
   const assets = new Map<string, AssetRecord>();
@@ -631,6 +634,40 @@ export function createMemoryRepositories(workspaceId = DEFAULT_WORKSPACE_ID, opt
       },
       async delete(id) {
         return themes.delete(id);
+      },
+    },
+    brandKits: {
+      async page(req, filter = {}) {
+        const all = [...brandKits.values()].map((k) => k.record).filter((r) => filter.includeArchived || r.status === 'active').sort(byNewest);
+        return pageOf(all, req).map(clone);
+      },
+      async get(id) {
+        const k = brandKits.get(id);
+        return k ? clone(k.record) : null;
+      },
+      async getVersion(id, version) {
+        const v = brandKits.get(id)?.versions.get(version);
+        return v ? clone(v) : null;
+      },
+      async create(id, content, at) {
+        if (brandKits.has(id)) throw conflict(`brand kit "${id}" already exists`);
+        const record: BrandKitRecord = { id, version: 1, name: content.name, status: 'active', createdAt: at, updatedAt: at };
+        brandKits.set(id, { record, versions: new Map([[1, { id, version: 1, content: clone(content), createdAt: at }]]) });
+        return clone(record);
+      },
+      async addVersion(id, expectedVersion, content, at) {
+        const k = brandKits.get(id);
+        if (!k || k.record.version !== expectedVersion) return null;
+        const version = expectedVersion + 1;
+        k.record = { ...k.record, version, name: content.name, updatedAt: at };
+        k.versions.set(version, { id, version, content: clone(content), createdAt: at });
+        return clone(k.record);
+      },
+      async setStatus(id, status, at) {
+        const k = brandKits.get(id);
+        if (!k) return null;
+        k.record = { ...k.record, status, updatedAt: at };
+        return clone(k.record);
       },
     },
     providerSettings: {

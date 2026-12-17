@@ -75,6 +75,7 @@
     "docs/public/manifest/fonts.md",
     "docs/public/manifest/variables.md",
     "docs/public/manifest/batches.md",
+    "docs/public/manifest/brand-kits.md",
     "docs/public/cookbook/prompts.md",
     {
       "file": "docs/PRIVACY.md",

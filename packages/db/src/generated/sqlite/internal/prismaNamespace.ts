@@ -404,6 +404,8 @@ export const ModelName = {
   Job: 'Job',
   JobEvent: 'JobEvent',
   Theme: 'Theme',
+  BrandKit: 'BrandKit',
+  BrandKitVersion: 'BrandKitVersion',
   ProviderSetting: 'ProviderSetting',
   Setting: 'Setting',
   Asset: 'Asset',
@@ -433,7 +435,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "workspace" | "project" | "projectVersion" | "apiKey" | "job" | "jobEvent" | "theme" | "providerSetting" | "setting" | "asset" | "auditLog" | "idempotencyKey" | "rateLimitWindow" | "licenceState" | "systemState" | "webhookEndpoint" | "webhookDelivery" | "webhookAttempt" | "dispatchOutbox" | "instanceLease" | "batch"
+    modelProps: "workspace" | "project" | "projectVersion" | "apiKey" | "job" | "jobEvent" | "theme" | "brandKit" | "brandKitVersion" | "providerSetting" | "setting" | "asset" | "auditLog" | "idempotencyKey" | "rateLimitWindow" | "licenceState" | "systemState" | "webhookEndpoint" | "webhookDelivery" | "webhookAttempt" | "dispatchOutbox" | "instanceLease" | "batch"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -952,6 +954,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ThemeCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ThemeCountAggregateOutputType> | number
+        }
+      }
+    }
+    BrandKit: {
+      payload: Prisma.$BrandKitPayload<ExtArgs>
+      fields: Prisma.BrandKitFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BrandKitFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BrandKitFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload>
+        }
+        findFirst: {
+          args: Prisma.BrandKitFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BrandKitFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload>
+        }
+        findMany: {
+          args: Prisma.BrandKitFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload>[]
+        }
+        create: {
+          args: Prisma.BrandKitCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload>
+        }
+        createMany: {
+          args: Prisma.BrandKitCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BrandKitCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload>[]
+        }
+        delete: {
+          args: Prisma.BrandKitDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload>
+        }
+        update: {
+          args: Prisma.BrandKitUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload>
+        }
+        deleteMany: {
+          args: Prisma.BrandKitDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BrandKitUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BrandKitUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload>[]
+        }
+        upsert: {
+          args: Prisma.BrandKitUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitPayload>
+        }
+        aggregate: {
+          args: Prisma.BrandKitAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBrandKit>
+        }
+        groupBy: {
+          args: Prisma.BrandKitGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BrandKitGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BrandKitCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BrandKitCountAggregateOutputType> | number
+        }
+      }
+    }
+    BrandKitVersion: {
+      payload: Prisma.$BrandKitVersionPayload<ExtArgs>
+      fields: Prisma.BrandKitVersionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BrandKitVersionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BrandKitVersionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload>
+        }
+        findFirst: {
+          args: Prisma.BrandKitVersionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BrandKitVersionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload>
+        }
+        findMany: {
+          args: Prisma.BrandKitVersionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload>[]
+        }
+        create: {
+          args: Prisma.BrandKitVersionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload>
+        }
+        createMany: {
+          args: Prisma.BrandKitVersionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BrandKitVersionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload>[]
+        }
+        delete: {
+          args: Prisma.BrandKitVersionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload>
+        }
+        update: {
+          args: Prisma.BrandKitVersionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload>
+        }
+        deleteMany: {
+          args: Prisma.BrandKitVersionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BrandKitVersionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BrandKitVersionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload>[]
+        }
+        upsert: {
+          args: Prisma.BrandKitVersionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BrandKitVersionPayload>
+        }
+        aggregate: {
+          args: Prisma.BrandKitVersionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBrandKitVersion>
+        }
+        groupBy: {
+          args: Prisma.BrandKitVersionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BrandKitVersionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BrandKitVersionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BrandKitVersionCountAggregateOutputType> | number
         }
       }
     }
@@ -2148,6 +2298,30 @@ export const ThemeScalarFieldEnum = {
 export type ThemeScalarFieldEnum = (typeof ThemeScalarFieldEnum)[keyof typeof ThemeScalarFieldEnum]
 
 
+export const BrandKitScalarFieldEnum = {
+  workspaceId: 'workspaceId',
+  id: 'id',
+  version: 'version',
+  name: 'name',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BrandKitScalarFieldEnum = (typeof BrandKitScalarFieldEnum)[keyof typeof BrandKitScalarFieldEnum]
+
+
+export const BrandKitVersionScalarFieldEnum = {
+  workspaceId: 'workspaceId',
+  brandKitId: 'brandKitId',
+  version: 'version',
+  content: 'content',
+  createdAt: 'createdAt'
+} as const
+
+export type BrandKitVersionScalarFieldEnum = (typeof BrandKitVersionScalarFieldEnum)[keyof typeof BrandKitVersionScalarFieldEnum]
+
+
 export const ProviderSettingScalarFieldEnum = {
   workspaceId: 'workspaceId',
   name: 'name',
@@ -2595,6 +2769,8 @@ export type GlobalOmitConfig = {
   job?: Prisma.JobOmit
   jobEvent?: Prisma.JobEventOmit
   theme?: Prisma.ThemeOmit
+  brandKit?: Prisma.BrandKitOmit
+  brandKitVersion?: Prisma.BrandKitVersionOmit
   providerSetting?: Prisma.ProviderSettingOmit
   setting?: Prisma.SettingOmit
   asset?: Prisma.AssetOmit
