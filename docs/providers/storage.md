@@ -148,7 +148,7 @@ workspace other than the default under `workspaces/<workspaceId>/` first:
 
 | Key | What | Kept until |
 | --- | --- | --- |
-| `assets/<assetId>/file.<ext>` | Uploaded and generated assets: media, fonts, brand files, source documents, data files | `delete_asset` (refused while a project lists it) |
+| `assets/<assetId>/file.<ext>` | Uploaded and generated assets: media, fonts, brand files, source documents, data files | `delete_asset` (refused while a project lists it or a legal hold names it), or `sourceAssetDays` / `mediaAssetDays` when unused |
 | `projects/<projectId>/renders/<runId>/final.mp4` (or `final.mov`, `final.webm`, `final.gif`, `frames.zip`, `final.m4a`, `final.wav`) | The delivered file | `delete_render`, retention, or the project's deletion |
 | `.../<runId>/poster.png` or `poster.jpg` | The poster (`render.poster.*`) | with the render |
 | `.../<runId>/contact-sheet.jpg` | The labelled contact sheet (`render.contactSheet.*`) | with the render |
@@ -158,6 +158,7 @@ workspace other than the default under `workspaces/<workspaceId>/` first:
 | `.../<runId>/downloaded.json` | When the output was first downloaded (D-138) | with the render |
 | `projects/<projectId>/renders/.tmp-<runId>/` | A render being committed, and a fanned-out render's units | the commit, or `storage.retention.tempHours` |
 | `clip-cache/<key>.mp4\|mov\|json` | Scene clip cache (D-161) | `render.clipCache.maxAgeDays` / `maxBytes` |
+| `legal-holds/<type>s/<id>.json` | A legal hold on a project, render or asset (`set_legal_hold`, D-171); retention, the orphan sweep and every delete skip what it names | `clear_legal_hold` |
 
 Not in the bucket: the database (metadata, jobs, audit), local copies of
 remote files (`<cacheDir>/storage/`, `storage.retention.cacheDays`) and renders
