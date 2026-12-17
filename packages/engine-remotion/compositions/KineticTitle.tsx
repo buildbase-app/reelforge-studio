@@ -143,7 +143,7 @@ export const KineticTitle: React.FC<KineticTitleProps & { theme?: ThemeLike; pla
     >
       {media ? (
         <>
-          <BackgroundMedia media={media} assets={assets} unit={u} />
+          <BackgroundMedia media={media} assets={assets} unit={u} ease={theme.motion?.ease} />
           {media.dim > 0 ? <AbsoluteFill style={{ backgroundColor: background, opacity: media.dim }} /> : null}
         </>
       ) : null}

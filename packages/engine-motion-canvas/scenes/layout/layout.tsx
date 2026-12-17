@@ -14,7 +14,7 @@ import {
   type PaneBox,
   type Rect as Box,
 } from '@renderweld/project-schema/layout';
-import { mediaKey, mediaUrlAt, type FitMode, type SceneMedia } from '@renderweld/project-schema/media';
+import { mediaKey, mediaUrlAt, motionAt, motionRect, resolveMotion, type FitMode, type MotionInput, type SceneMedia } from '@renderweld/project-schema/media';
 import { springAt, type MotionTokens } from '@renderweld/project-schema/motion';
 
 /**
@@ -55,6 +55,7 @@ interface PaneMediaVar {
   focus?: { x: number; y: number };
   startSeconds: number;
   blur?: number;
+  motion?: MotionInput;
 }
 
 interface PaneVar {
@@ -203,6 +204,15 @@ export default makeScene2D(function* (view) {
       const fgRef = createRef<Img>();
       refs.push(fgRef);
       paneNode().add(<Img ref={fgRef} src={staged.url} {...local(fg)} />);
+      // A pan and zoom (#436) moves the picture (never the blurred copy): the shared closed-form state at each frame's time.
+      const move = resolveMotion(m.motion, { focus: m.focus, defaultEnd: duration - 1 / fps, themeEase: theme.motion?.ease });
+      if (move) {
+        updates.push((t) => {
+          const r = local(motionRect(box, staged.width, staged.height, m.fit, motionAt(move, t)));
+          fgRef().position([r.x, r.y]);
+          fgRef().size([r.width, r.height]);
+        });
+      }
       if (staged.frames && staged.frames.urls.length > 1) videos.push({ media: staged, refs, shown: staged.url });
     }
     if (inset) {

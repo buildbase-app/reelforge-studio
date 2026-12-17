@@ -76,9 +76,9 @@ per pane instead, see [Layouts](/docs/manifest/formats#layouts-split-screen-pict
 ### Pan and zoom
 
 `motion` moves the camera over a picture or clip, the Ken Burns move. It works on the `media` prop of every
-built-in template that has one, on the panes of the layout templates and on the `device-frame` screen, in the
-html and HyperFrames engines. Each frame is computed from its own time alone, so seeking to a frame always gives
-the same picture.
+built-in template that has one, on the panes of the layout templates and on the `device-frame` screen, in every
+engine (html, HyperFrames, Remotion, Motion Canvas). Each frame is computed from its own time, so a frame is the
+same in a chunk of a split render as in a whole one.
 
 ```json
 "media": { "asset": "harbour", "fit": "cover", "motion": "zoom-in", "focus": { "x": 30, "y": 40 } }
