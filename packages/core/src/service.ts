@@ -2206,6 +2206,12 @@ export class RenderWeldService {
     } else {
       let asset: StoredAsset;
       if (opts.url !== undefined && opts.url !== null) {
+        // The fetched file is stored (an asset of the workspace), as add_asset_from_url does: that needs the write
+        // scope as well as render, checked before anything is fetched.
+        const auth = currentRequest()?.auth;
+        if (auth && !hasScope(auth, 'write')) {
+          throw new ApiError('forbidden', 403, 'rows from a url are imported into the asset store first, which needs the "write" scope as well as "render" (as add_asset_from_url); upload the file with a write key and pass dataAsset, or pass rows inline', { scope: 'write' });
+        }
         // The URL import of upload_asset: https only, private and internal addresses refused, the size limits.
         asset = (await this.addAssetFromUrl(opts.url as string)).asset;
         source = { kind: 'url', url: opts.url, asset: asset.id };

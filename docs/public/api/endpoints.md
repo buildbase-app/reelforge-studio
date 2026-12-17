@@ -55,7 +55,7 @@ with their own sizes.
 | `POST` | `/v1/projects/:id/render-plan/approve` | `approve` | `approve_render_plan` |  |
 | `POST` | `/v1/projects/:id/renders` | `render` | `render_project` |  |
 | `GET` | `/v1/projects/:id/renders` | `read` | `list_renders` |  |
-| `POST` | `/v1/projects/:id/batches` | `render` | `render_batch` | One render of a template per row: { rows } \| { dataAsset } \| { url }. |
+| `POST` | `/v1/projects/:id/batches` | `render` | `render_batch` | One render of a template per row: { rows } \| { dataAsset } \| { url } (url stores the file: also needs write). |
 | `GET` | `/v1/batches` | `read` | `list_batches` | Filter: ?projectId=. |
 | `GET` | `/v1/batches/:id` | `read` | `get_batch` |  |
 | `POST` | `/v1/batches/:id/cancel` | `render` | `cancel_batch` |  |

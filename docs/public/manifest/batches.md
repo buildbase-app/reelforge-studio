@@ -33,7 +33,7 @@ Give exactly one of these:
 | --- | --- |
 | `rows` | An array of values objects, one per render. A variable a row leaves out takes its default. |
 | `dataAsset` | A stored data file (`ast-...` from `upload_asset`): CSV, TSV or JSON, read within the data file limits (`assets.dataMaxRows`, `assets.dataMaxBytes`). Each column names a variable and each row is one render. An empty cell takes the default. Numbers and `true`/`false` are read from their text. In CSV a cell like `007` becomes the number 7; in JSON strings are kept as written. |
-| `url` | An `https://` URL of a data file. It is imported into the asset store first, the same way as `upload_asset` with `url`, so the same checks and limits apply: private, loopback and link-local addresses are refused (`400 url_not_allowed`), as are redirects to them. It is then read like `dataAsset`, and the batch's `source` names the stored copy. |
+| `url` | An `https://` URL of a data file. It is imported into the asset store first, the same way as `upload_asset` with `url`, so the same checks and limits apply: private, loopback and link-local addresses are refused (`400 url_not_allowed`), as are redirects to them. It is then read like `dataAsset`, and the batch's `source` names the stored copy. Because the file is stored, `url` needs the `write` scope as well as `render`, as `add_asset_from_url` does; a key without it gets `403 forbidden` before anything is fetched. |
 
 A column that names no variable is refused at `dataAsset.columns.N` (or
 `url.columns.N`), because a typo would otherwise render every row with the

@@ -4010,7 +4010,8 @@ clip cache), D-163 (data files) and D-102 (keyset pages); changes no earlier dec
 **Decision:** `render_batch` (MCP; REST `POST /v1/projects/:id/batches`, render scope) renders a template once per
 row: rows inline, from a stored CSV/TSV/JSON data file (columns name the variables; an empty cell takes the default;
 a column naming no variable is refused), or from an `https` URL imported through the asset store's URL import (same
-SSRF rules and size limits as `upload_asset` with `url`). Every row is resolved before anything is queued (problems
+SSRF rules and size limits as `upload_asset` with `url`; because that stores the file, `url` rows need the `write`
+scope as well as `render`, checked before the fetch). Every row is resolved before anything is queued (problems
 at `rows.N.<variable>`). A `Batch` row (migration `0016_render_batch`: table `Batch`, column `Job.batchId` with index
 (workspace, batch, status)) records the project version, the source, the options and the row jobs; each row is an
 ordinary render job (`params.batchId`, `params.batchRow`, `params.values`) at priority `batch` by default, so queue,
@@ -4027,10 +4028,11 @@ existing limit, retry and webhook; queueing whole or not at all leaves no half b
 and hold it on disk for the download, so a list of signed links is cheaper and resumable); one job rendering every
 row (one failure or cancel would hit all rows, and the queue could not share workers fairly); counting rows from the
 job list on every read (one grouped count on an indexed column instead); queueing what fits and reporting the rest
-(callers would have to reconcile partial batches).
+(callers would have to reconcile partial batches); fetching a URL's rows without storing them (the stored copy makes a
+batch reproducible and inspectable: `source.asset` names the exact file every row was read from).
 *Proven:* rows that differ in one scene re-render only that scene and identical rows reuse every clip; batch.completed
 once, signed, verified with the standardwebhooks library; URL rows to loopback, private, link-local addresses and
-`http://` refused; over-limit batches refused with nothing queued; a refusal mid-way cancels the queued rows;
+`http://` refused; URL rows from a key without `write` refused before anything is fetched or stored; over-limit batches refused with nothing queued; a refusal mid-way cancels the queued rows;
 another workspace sees no batch, row, output or data file; scopes over REST and MCP; the repository contract on
 memory, SQLite, PostgreSQL and MySQL.
 *Not built:* a batch over several variants at once (one variant per batch); live data feeds beyond a URL fetched once

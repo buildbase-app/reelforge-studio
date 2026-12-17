@@ -20,10 +20,12 @@ import { testDatabase } from './serverProcess';
  * BATCH-E2E-3 limits: more rows than render.batch.maxRows, or than the key may have queued, refused up front.
  * BATCH-E2E-4 another workspace sees none of it: batch, rows, outputs, data file; it cannot cancel it.
  * BATCH-E2E-5 MCP: render_batch (refused for a read key), get_batch, list_batches, get_batch_outputs, cancel_batch.
+ * BATCH-E2E-6 url rows store the file, so they need the write scope as well as render: a render-only key is refused
+ *             (REST and MCP) before anything is fetched or stored; its inline rows render.
  */
 const { dir, cleanup } = tempDir('renderweld-batch-e2e-');
 let server: StartedServer;
-const keys = { admin: '', write: '', read: '', other: '' };
+const keys = { admin: '', write: '', read: '', other: '', render: '' };
 let dropDb: () => Promise<void> = async () => undefined;
 const received: Array<{ path: string; headers: IncomingMessage['headers']; body: string }> = [];
 let receiver: Server;
@@ -93,6 +95,7 @@ beforeAll(async () => {
   keys.admin = (await server.service.keys.create('admin', ['admin', 'owner', 'read', 'write', 'render'])).key;
   keys.write = (await server.service.keys.create('batch-write', ['read', 'write', 'render'])).key;
   keys.read = (await server.service.keys.create('batch-read', ['read'])).key;
+  keys.render = (await server.service.keys.create('batch-render', ['read', 'render'])).key;
   keys.other = (await runInWorkspace('other', () => server.service.keys.create('other', ['read', 'write', 'render']))).key;
   const hook = await rest(keys.admin, 'POST', '/v1/webhooks', { name: 'batches', url: `http://127.0.0.1:${(receiver.address() as AddressInfo).port}/batches`, events: ['batch.completed'] });
   expect(hook.status, JSON.stringify(hook.json)).toBe(201);
@@ -217,4 +220,29 @@ describe('BATCH-E2E render_batch over REST and MCP (#308)', () => {
     await reader.client.close();
     await writer.client.close();
   }, 120_000);
+
+  it('BATCH-E2E-6 url rows need the write scope as well as render: refused for a render-only key, nothing fetched or stored', async () => {
+    const url = `http://127.0.0.1:${(receiver.address() as AddressInfo).port}/render-only.csv`;
+    const assets = (await rest(keys.write, 'GET', '/v1/assets?limit=200')).json.assets.length;
+    const batches = (await rest(keys.read, 'GET', '/v1/batches?limit=200')).json.batches.length;
+    const r = await rest(keys.render, 'POST', '/v1/projects/promo/batches', { url });
+    expect(r.status).toBe(403);
+    expect(r.json.error).toMatchObject({ code: 'forbidden', details: { scope: 'write' } });
+    expect(r.json.error.message).toContain('"write" scope');
+    const client = new Client({ name: 'batch-e2e-render', version: '0' });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${server.url}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${keys.render}` } } }));
+    const m = (await client.callTool({ name: 'render_batch', arguments: { projectId: 'promo', url } })) as { isError?: boolean; content: Array<{ type: string; text?: string }> };
+    expect(m.isError).toBe(true);
+    expect(JSON.parse(m.content[0]!.text!).error.code).toBe('forbidden');
+    await client.close();
+    expect(received.filter((x) => x.path === '/render-only.csv')).toEqual([]);
+    expect((await rest(keys.write, 'GET', '/v1/assets?limit=200')).json.assets.length).toBe(assets);
+    expect((await rest(keys.read, 'GET', '/v1/batches?limit=200')).json.batches.length).toBe(batches);
+    // With write and render the scope check passes (this loopback URL is then refused by the SSRF rules instead).
+    expect((await rest(keys.write, 'POST', '/v1/projects/promo/batches', { url })).json.error.code).toBe('url_not_allowed');
+    // Inline rows need only render.
+    const inline = await rest(keys.render, 'POST', '/v1/projects/promo/batches', { rows: [{ name: 'Renderer' }] });
+    expect(inline.status, JSON.stringify(inline.json)).toBe(202);
+    await until(async () => (await rest(keys.read, 'GET', `/v1/batches/${inline.json.batch.id}`)).json.batch.status === 'completed');
+  }, 60_000);
 });

@@ -52,7 +52,7 @@ export const REST_ROUTES: RouteEntry[] = [
   { method: 'POST', path: '/v1/projects/:id/render-plan/approve', scope: 'approve', tool: 'approve_render_plan' },
   { method: 'POST', path: '/v1/projects/:id/renders', scope: 'render', tool: 'render_project' },
   { method: 'GET', path: '/v1/projects/:id/renders', scope: 'read', tool: 'list_renders' },
-  { method: 'POST', path: '/v1/projects/:id/batches', scope: 'render', tool: 'render_batch', note: 'One render of a template per row: { rows } | { dataAsset } | { url }.' },
+  { method: 'POST', path: '/v1/projects/:id/batches', scope: 'render', tool: 'render_batch', note: 'One render of a template per row: { rows } | { dataAsset } | { url } (url stores the file: also needs write).' },
   { method: 'GET', path: '/v1/batches', scope: 'read', tool: 'list_batches', note: 'Filter: ?projectId=.' },
   { method: 'GET', path: '/v1/batches/:id', scope: 'read', tool: 'get_batch' },
   { method: 'POST', path: '/v1/batches/:id/cancel', scope: 'render', tool: 'cancel_batch' },

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resolveTools, run } from '@renderweld/media-pipeline';
-import { PluginRegistry, RenderWeldService, createMemoryRepositories, type ApiError, type JobRecord } from '../src/index';
+import { PluginRegistry, RenderWeldService, createMemoryRepositories, runWithRequest, type ApiError, type JobRecord } from '../src/index';
 import { fakeEngine, tempDir } from './helpers';
 
 /**
@@ -195,7 +195,11 @@ describe('BAT render_batch (#308)', () => {
   }, 120_000);
 
   it('BAT-5 a URL source is imported through the URL import: a loopback address is refused; a fetched CSV is read like a stored one', async () => {
-    const http = createServer((_req, res) => res.writeHead(200, { 'content-type': 'text/csv' }).end('name\nUrl Row\n'));
+    let fetched = 0;
+    const http = createServer((_req, res) => {
+      fetched++;
+      res.writeHead(200, { 'content-type': 'text/csv' }).end('name\nUrl Row\n');
+    });
     await new Promise<void>((r) => http.listen(0, '127.0.0.1', r));
     const url = `http://127.0.0.1:${(http.address() as AddressInfo).port}/rows.csv`;
     const local = await RenderWeldService.create(new PluginRegistry().registerEngine(fakeEngine('html')), {
@@ -211,7 +215,16 @@ describe('BAT render_batch (#308)', () => {
       }
       expect((await svc.repos.jobs.list()).length).toBe(before);
       await local.createProject(template('promo', (await local.uploadAsset(await readFile(join(dir, 'red.png')), { filename: 'red.png' })).asset.id));
-      const { batch } = await local.renderBatch('promo', { url });
+      // A key with render but not write may not store the file (add_asset_from_url needs write): refused before the fetch.
+      const asKey = (scopes: string[]) => ({ requestId: 'r', via: 'mcp' as const, auth: { keyId: 'key_b', name: 'b', scopes: scopes as never } });
+      const assetsBefore = (await local.listAssets()).assets.length;
+      const denied = refusal(await runWithRequest(asKey(['read', 'render']), () => local.renderBatch('promo', { url })).catch((e) => e));
+      expect(denied).toMatchObject({ code: 'forbidden', status: 403, details: { scope: 'write' } });
+      expect(denied.message).toContain('"write" scope');
+      expect(fetched).toBe(0);
+      expect((await local.listAssets()).assets.length).toBe(assetsBefore);
+      const { batch } = await runWithRequest(asKey(['read', 'write', 'render']), () => local.renderBatch('promo', { url }));
+      expect(fetched).toBe(1);
       expect(batch.source).toMatchObject({ kind: 'url', url, asset: expect.stringMatching(/^ast-/) });
       const [job] = await local.repos.jobs.list({ batchId: batch.id });
       expect(job!.params.values).toMatchObject({ name: 'Url Row' });

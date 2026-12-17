@@ -603,7 +603,7 @@ Renders a template (a project with variables) once per row of values: one render
 | `projectId` | string | yes | Project id (the manifest's projectId). |
 | `rows` | object[] | no | One values object per render (variable name -> value); a left-out variable takes its default. |
 | `dataAsset` | string | no | A stored data file (ast-..., from upload_asset): CSV, TSV or JSON; each column names a variable, each row is one render. |
-| `url` | string | no | An https URL of a CSV, TSV or JSON data file: imported into the asset store first (as upload_asset with url), then read like dataAsset. |
+| `url` | string | no | An https URL of a CSV, TSV or JSON data file: imported into the asset store first (as upload_asset with url), then read like dataAsset. Storing it needs the write scope as well as render. |
 | `variant` | string | no | The output variant every row renders (required when the manifest has variants). |
 | `backend` | string | no | Render backend id; default from the manifest ("local"). |
 | `priority` | "interactive" \| "standard" \| "batch" | no | Queue priority: jobs are started interactive first, then standard, then batch (fairly across API keys within a class). Default "batch" for a render. Use "batch" for work that can wait. A higher class than your key allows (get_capabilities limits.priority.maxForThisKey) is refused with priority_not_allowed. |

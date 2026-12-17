@@ -601,7 +601,7 @@ export const TOOLS: ToolDef[] = [
       projectId,
       rows: z.array(z.record(z.string(), z.unknown())).max(1000).optional().describe('One values object per render (variable name -> value); a left-out variable takes its default.'),
       dataAsset: z.string().max(64).optional().describe('A stored data file (ast-..., from upload_asset): CSV, TSV or JSON; each column names a variable, each row is one render.'),
-      url: z.string().max(2048).optional().describe('An https URL of a CSV, TSV or JSON data file: imported into the asset store first (as upload_asset with url), then read like dataAsset.'),
+      url: z.string().max(2048).optional().describe('An https URL of a CSV, TSV or JSON data file: imported into the asset store first (as upload_asset with url), then read like dataAsset. Storing it needs the write scope as well as render.'),
       variant: z.string().optional().describe('The output variant every row renders (required when the manifest has variants).'),
       backend: z.string().optional().describe('Render backend id; default from the manifest ("local").'),
       priority: priorityArg('render', 'batch'),
