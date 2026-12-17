@@ -145,6 +145,21 @@ What changes the bytes:
 - fan-out with chunks against one worker: each chunk is its own H.264 encode, so the two files differ by encoding
   noise. Two fanned-out renders with the same settings are still the same file.
 
+Across machines, what is guaranteed and what is not:
+
+| Where the two renders run | Same file? |
+| --- | --- |
+| One image, one host | Yes, in every format. Tested on every change (x86-64). |
+| One image, two x86-64 hosts with SSE4.2 | Sound: yes (verified with an FFmpeg limited to SSE4.2 against one with AVX-512). FFmpeg pictures: measured the same with and without AVX2. Chromium's raster of html, HyperFrames and Motion Canvas frames on another CPU model: **not measured**. It runs in software with Skia's baseline CPU code and fixed font and colour settings, which is meant to remove CPU-specific paths, but no test proves it. |
+| Remotion scenes on two hosts | Not measured: Remotion uses its own browser and FFmpeg, which are not held to the baseline. Same host only. |
+| One arm64 image, one host, run twice | Not measured by the test suite. The Docker end-to-end check renders its project twice on arm64 runners and records whether the hashes match. |
+| An amd64 image and an arm64 image | No: Skia and FFmpeg use different code on each architecture. The pictures should agree within encoding noise; not measured. |
+
+When byte-identical output matters across a fleet (a cache keyed by the file's hash, an approved file compared with
+the delivered one), run every worker of the deployment on one image and one CPU architecture, and check the hash of
+a known project on a new host before relying on it. A fan-out render whose chunks land on workers of different
+architectures is not the same file as one that does not.
+
 ## Frame rates
 
 `output.fps` takes these rates. Every engine renders each of them, and the

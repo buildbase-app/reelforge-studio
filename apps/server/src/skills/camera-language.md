@@ -51,7 +51,11 @@ writing a prompt for a video generator, or editing cuts.
   (translate and scale) of the media element with an ease-in-out curve over
   the scene; keep the scale change within rule 8.
 - When prompting a generative video provider, write one shot size, one angle
-  and one move with its speed per clip.
+  and one move with its speed per clip, with the brief's `lensMm` (focal
+  length in mm, full frame: 24 mm sees 74° across, 50 mm 40°, 85 mm 24°) and
+  `colorTemperatureK` as numbers. No engine has a lens: for stills and clips
+  you pick or film, match the focal length; for a zoom on an image, the
+  scale is the ratio of focal lengths (35 mm to 50 mm is 1.43x).
 
 ## Signs of a generic, machine-made video
 - A slow push on every shot; drone-style orbits on everything.

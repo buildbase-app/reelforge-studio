@@ -30,6 +30,7 @@ import { MAX_CAPTION_LANGUAGES, captionWord, isLanguageTag, projectCaptions, sam
 import { audioBusGains, audioToggles, loudnessPreset, musicDucking, musicSfxDucking } from './audio';
 import { assetRefsInMarkup } from './assetRefs';
 import { transitionIn, transitionIssues } from './transitions';
+import { briefDirectionShape } from './direction';
 
 /**
  * Manifest v0.2: the agent-facing contract (docs/AGENT_PLATFORM.md §5).
@@ -211,12 +212,19 @@ export const brief = z
     title: z.string().max(200).optional(),
     goal: z.string().max(2000).optional(),
     audience: z.string().max(500).optional(),
-    style: z.string().max(500).optional(),
+    /** Notes on the look. Style words in it ("warm", "snappy", STYLE_WORDS) must be backed by a number (D-158). */
+    style: z
+      .string()
+      .max(500)
+      .optional()
+      .describe('Notes on the look. A style word such as "warm", "cinematic" or "snappy" must be backed by a number (colorTemperatureK, lensMm, pace, or the theme\'s motion tokens): validate_project warns, or refuses in strict mode.'),
     /** BCP 47 language tag, e.g. "en", "pt-BR". */
     language: z.string().min(2).max(35).optional(),
     targetSeconds: z.number().positive().max(MAX_PROJECT_SECONDS).optional(),
     /** e.g. "instagram-reels", "tiktok", "youtube-shorts". */
     platform: z.string().max(40).optional(),
+    /** Direction as numbers (#311, direction.ts): colorTemperatureK, lensMm, pace, strictStyle. */
+    ...briefDirectionShape,
   })
   .strict();
 

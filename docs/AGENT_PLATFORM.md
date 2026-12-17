@@ -107,7 +107,8 @@ rejected with the list of installed ones.
 
 Extends v0.1 (`packages/project-schema`) with, all optional except where noted:
 
-- `brief`: title, goal, audience, style, language, targetSeconds, platform.
+- `brief`: title, goal, audience, style, language, targetSeconds, platform, and the look as numbers:
+  colorTemperatureK, lensMm, pace { bpm, beatOffsetFrames, shotSeconds }, strictStyle (D-158).
 - `theme`: id of a theme or inline tokens (colours, fonts, spacing, motion
   speed, caption style). Engines read tokens; templates expose which they use.
 - `scenes[]`: `id`, `engine`, `template` (or `html` + `css` for the html
@@ -245,7 +246,7 @@ that was run; "partial" says what is missing.
 | §2.1 API first, MCP and REST over the same handlers | done | `RenderWeldService`; `test/parity.test.ts` checks every REST route has an MCP tool with the same scope |
 | §2.2 Plugin interfaces + registry (`packages/core/src/plugins.ts`) | done | EnginePlugin, ProviderPlugin, RenderBackend, StorageDriver; unknown ids rejected with the installed list |
 | §2.4 No telemetry; egress documented | done | docs/PRIVACY.md; HyperFrames telemetry disabled by env (env construction tested, CLI silence not independently verified) |
-| §2.5 Deterministic core | done (D-153) | The same project and settings on one image give the same file, byte for byte, in every format (html frames by `HeadlessExperimental.beginFrame`, WebM UIDs from the content, audio FFmpeg held to SSE4.2 on x86-64); provider results cached by content hash. Tests: `apps/server/test/determinism.e2e.test.ts` (DET-1..3), `packages/media-pipeline/test/determinism.test.ts`. Chromium raster across CPUs and arm64 not measured |
+| §2.5 Deterministic core | done (D-153) | The same project and settings on one image give the same file, byte for byte, in every format (html frames by `HeadlessExperimental.beginFrame`, WebM UIDs from the content, audio FFmpeg held to SSE4.2 on x86-64); provider results cached by content hash. Tests: `apps/server/test/determinism.e2e.test.ts` (DET-1..3), `packages/media-pipeline/test/determinism.test.ts`. Chromium raster across x86-64 CPUs and on arm64 not measured; what is and is not guaranteed: docs/public/manifest/formats.md#same-project-same-file. The Docker e2e journey renders its project twice and compares the hashes on both image architectures (fails on amd64, reports on arm64) |
 | §2.6 Honest capabilities | done | engines report availability (browser), providers `configured`, backends `implemented` |
 | §3 Engine: remotion | done | `kinetic-title`; render tests + e2e |
 | §3 Engine: motion-canvas | done | `animated-explainer`, layout scales with size, text wraps; render tests + e2e |
@@ -265,7 +266,7 @@ that was run; "partial" says what is missing.
 | §3 Docker image + compose | done | Built and run here: healthy, four-engine render via REST, MCP tools/list. Cloud recipes in docs/DEPLOY.md untested |
 | §4 Templates expose props JSON Schema, durations, theme tokens | done | `list_templates` |
 | §5 Manifest v0.2 + automatic v0.1 migration | done | 44 schema tests |
-| §5 brief, theme (id or inline tokens), durationSeconds/Frames, assets with uri, render.backend | done | |
+| §5 brief, theme (id or inline tokens), durationSeconds/Frames, assets with uri, render.backend | done | Brief direction as numbers (#311, D-158): `colorTemperatureK`, `lensMm` (direction only: no grade, no lens), `pace` (cuts off the beat grid and the average shot length are warnings); style words in `brief.style` no number backs are warnings, errors with `validation.styleWords: fail` or `brief.strictStyle`. `packages/project-schema/test/direction.test.ts` (DIR-*), `packages/core/test/style-words.test.ts` (STY-01..04), `apps/server/test/style-words.e2e.test.ts` |
 | §5 transitionIn | done (#119) | `cut` (default), `crossfade`, `fade` (black, white, theme or #rrggbb), `wipe`/`push`/`slide` (left, right, up, down), `zoom`; `durationFrames` (default 0.4 s, at most the shorter neighbour) and four easings. Made by FFmpeg at assembly for every engine and format; the timeline keeps its length (the incoming scene starts on its own frame, the outgoing one holds its last frame). A fan-out join with transitions re-encodes instead of stream-copying. Theme motion tokens: `motionSpeed` plus `motion` {ease, exitEase, spring} (#311, D-154) |
 | §5 audio voice/music/sfx | done | Mixed by the media pipeline (test with music + delayed voice + sfx) |
 | §5 music ducking | missing | Stored; validation warns it is not applied |

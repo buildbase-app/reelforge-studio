@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -40,4 +41,17 @@ if (state !== 'succeeded') { console.log(JSON.stringify(j).slice(0, 2000)); cons
 const out = await call('get_render_output', { jobId }); const url = out.downloadUrl ?? out.output?.downloadUrl; step(`get_render_output: ${JSON.stringify({ frames: out.frames ?? out.probe?.frames, url: url && url.replace(/sig=[^&]+/, 'sig=…') })}`);
 const res = await fetch(url.startsWith('http') ? url : new URL(url, URL_).href); const buf = Buffer.from(await res.arrayBuffer());
 writeFileSync('/out/docker-e2e.mp4', buf); step(`downloaded ${buf.length} bytes via signed URL (HTTP ${res.status})`);
+{
+  // Same project, same settings, same image: the same file (D-153). Render once more and compare the hashes. On amd64 a
+  // difference fails; on arm64, which no other test measures yet (#311), the result is recorded in the log.
+  const again = await call('render_project', { projectId: m.projectId }); const id2 = again.jobId ?? again.job?.id ?? again.id;
+  let j2; for (;;) { j2 = await call('get_job', { jobId: id2, waitSeconds: 45 }); if (['succeeded', 'failed', 'cancelled'].includes(j2.state ?? j2.job?.state ?? j2.status)) break; }
+  if ((j2.state ?? j2.job?.state ?? j2.status) !== 'succeeded') { console.log(JSON.stringify(j2).slice(0, 2000)); process.exit(1); }
+  const o2 = await call('get_render_output', { jobId: id2 }); const u2 = o2.downloadUrl ?? o2.output?.downloadUrl;
+  const buf2 = Buffer.from(await (await fetch(u2.startsWith('http') ? u2 : new URL(u2, URL_).href)).arrayBuffer());
+  const [h1, h2] = [buf, buf2].map((b) => createHash('sha256').update(b).digest('hex'));
+  const same = h1 === h2;
+  console.log(`${same ? '✔' : '✘'} repeat render on ${process.arch}: ${same ? 'byte-identical' : 'DIFFERENT'} (sha256 ${h1.slice(0, 16)} / ${h2.slice(0, 16)}, ${buf.length} / ${buf2.length} bytes)`);
+  if (!same && process.arch === 'x64') process.exit(1);
+}
 await c.close();
