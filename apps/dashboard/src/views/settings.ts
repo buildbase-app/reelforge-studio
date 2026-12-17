@@ -3,16 +3,17 @@ import { fill, h, notice, s as svg, status, tableWrap } from '../dom';
 import { ago, count, dateTime, groupTitle, latency, rate, scopeText } from '../format';
 import type { Ctx, View } from '../main';
 
-type Tab = 'config' | 'keys' | 'webhooks' | 'providers';
+type Tab = 'config' | 'keys' | 'webhooks' | 'providers' | 'brand-kits';
 const TABS: Array<[Tab, string, string]> = [
   ['config', 'Configuration', '#/settings'],
   ['keys', 'API keys', '#/settings/keys'],
   ['webhooks', 'Webhooks', '#/settings/webhooks'],
   ['providers', 'Providers and licence', '#/settings/providers'],
+  ['brand-kits', 'Brand kits', '#/settings/brand-kits'],
 ];
 
 /** The settings page frame: heading, tabs (links with aria-current), and a body for the tab. */
-function frame(main: HTMLElement, tab: Tab, heading = 'Settings'): HTMLElement {
+export function frame(main: HTMLElement, tab: Tab, heading = 'Settings'): HTMLElement {
   const body = h('div', { class: 'settings-body' });
   fill(
     main,
@@ -23,7 +24,7 @@ function frame(main: HTMLElement, tab: Tab, heading = 'Settings'): HTMLElement {
   return body;
 }
 
-function failed(ctx: Ctx, el: HTMLElement, what: string, e: unknown, signal: AbortSignal): void {
+export function failed(ctx: Ctx, el: HTMLElement, what: string, e: unknown, signal: AbortSignal): void {
   if (signal.aborted || ctx.authLost(e)) return;
   fill(el, notice(e instanceof HttpError && e.status === 403 ? `${what} needs another scope: ${e.message}` : `Could not load ${what.toLowerCase()}: ${(e as Error).message}`, 'error'));
 }

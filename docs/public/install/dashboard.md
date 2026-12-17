@@ -26,7 +26,7 @@ What it shows today:
 | **Assets** | Every stored asset of the workspace, newest first: name and id, type, size, length, licence (assets without one are marked, since a render with them may not be yours to publish), where it came from and when | Page through them |
 | **Render** | The player, size, frame rate, length, render time, quality checks, scenes with engine, template and time, versions, files, storage driver and path, and, on servers that report it, when the render was first downloaded and when its files are deleted; caption tracks with their first cues, and the loudness results on servers that record them | **Download** the MP4 (signed link), the render manifest and the caption files |
 | **Analytics** | Renders per day (or hour) by outcome, success and failure rates, render time and queue wait (p50, p95), scene render time per engine, minutes rendered, storage used, top error codes, webhook deliveries per endpoint | Choose the last 24 hours, 7, 30 or 90 days, or dates; show the numbers behind the chart as a table |
-| **Settings** | Every setting with its value and where it comes from (default, file, environment, set here), grouped; secrets only as set or not set. API keys, webhooks with their delivery log, providers and the licence | Admin keys: change runtime settings (checked against the setting's type first), create, rotate and revoke keys (the secret is shown once), send a test event, resend a delivery, rotate a webhook secret |
+| **Settings** | Every setting with its value and where it comes from (default, file, environment, set here), grouped; secrets only as set or not set. API keys, webhooks with their delivery log, providers and the licence, and the workspace's [brand kits](../manifest/brand-kits.md): each kit as an end frame in its colours, its palette, rules, logos, voice and end card, older versions too | Admin keys: change runtime settings (checked against the setting's type first), create, rotate and revoke keys (the secret is shown once), send a test event, resend a delivery, rotate a webhook secret |
 | **Audit log** | Who did what, when, to what, with which result and from which address | Filter by action prefix, result, key and time; page back; export CSV or JSON lines (admin keys) |
 
 ![Analytics, 30 days, dark theme](../../proofs/dashboard/analytics-desktop-dark.png)
@@ -137,6 +137,7 @@ Everything the dashboard shows comes from these endpoints
 | `GET /v1/keys`, `POST /v1/keys`, `POST /v1/keys/:id/rotate`, `POST /v1/keys/:id/revoke` | API keys (admin) |
 | `GET /v1/webhooks`, `GET /v1/webhooks/:id/log`, `POST /v1/webhooks/:id/test`, `POST /v1/webhooks/:id/resend`, `POST /v1/webhooks/:id/rotate-secret` | Webhooks (the log with the read scope, the rest admin) |
 | `GET /v1/providers`, `GET /v1/licence` | Providers and licence |
+| `GET /v1/brand-kits`, `GET /v1/brand-kits/:id?version=` | Brand kits: the list and one kit (read only) |
 | `GET /v1/audit`, `GET /v1/audit?format=csv\|jsonl` | The audit log and its exports (admin) |
 
 `GET /v1/me` (MCP `get_me`), the `storage` field of a render (`driver` and

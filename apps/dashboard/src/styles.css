@@ -1303,6 +1303,84 @@ details.group[open] .chev {
   font-size: 12px;
 }
 
+/* Brand kits (#296): the kit's own colours appear only in the end frame and the swatches (SVG fills). */
+.bk-intro {
+  max-width: 64ch;
+  margin-top: 0;
+}
+.panel-head .check {
+  margin: 0;
+}
+.bk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 4px 0 16px;
+}
+.bk-head .head-meta {
+  margin: 0;
+}
+.bk-version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.bk-description {
+  max-width: 72ch;
+  margin-bottom: 16px;
+  color: var(--text-2);
+}
+.bk-top {
+  margin-top: 0;
+}
+.bk-figure {
+  margin: 0;
+}
+.bk-frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.bk-figure figcaption {
+  margin-top: 8px;
+}
+.bk-palette {
+  display: grid;
+  gap: 8px;
+}
+.bk-palette li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.bk-palette .mono {
+  color: var(--text-2);
+}
+.bk-swatch rect {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.bk-logo {
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+}
+.bk-logo-tile {
+  display: block;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.bk-fonts {
+  margin-top: 16px;
+}
+
 /* Audit log */
 .audit-filters {
   display: grid;

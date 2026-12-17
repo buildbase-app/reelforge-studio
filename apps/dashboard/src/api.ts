@@ -282,6 +282,31 @@ export interface RenderManifest {
   project?: { title?: string };
 }
 
+/** One brand kit as GET /v1/brand-kits lists it (#296). */
+export interface BrandKitSummary {
+  id: string;
+  version: number;
+  name: string;
+  status: 'active' | 'archived';
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One version of a brand kit (GET /v1/brand-kits/:id). Every field but the name is optional. */
+export interface BrandKit extends BrandKitSummary {
+  latestVersion: number;
+  description?: string;
+  theme?: { colors?: Record<string, string>; fontFamily?: string; headingWeight?: number };
+  logos?: { onLight?: { asset: string; safeSpace?: number }; onDark?: { asset: string; safeSpace?: number } };
+  fonts?: Array<{ asset: string; licenseNote?: string }>;
+  voice?: { provider?: string; voiceId?: string; tone?: string; notes?: string };
+  glossary?: Array<{ term: string }>;
+  musicMood?: string;
+  endCard?: { template: string; durationSeconds?: number };
+  watermark?: { logo?: 'auto' | 'on-light' | 'on-dark'; corner?: string; size?: number };
+  rules?: { strict?: boolean; allowedColors?: string[]; minLogoSize?: number; requireEndCard?: boolean; bannedWords?: string[]; maxFontFamilies?: number; minContrast?: number };
+}
+
 export class HttpError extends Error {
   constructor(
     readonly status: number,

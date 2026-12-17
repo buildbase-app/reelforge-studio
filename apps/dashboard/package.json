@@ -15,7 +15,8 @@
     "screenshots": "tsx scripts/screenshots.ts",
     "screenshots:formats": "tsx scripts/screenshots-formats.ts",
     "screenshots:admin": "tsx scripts/screenshots-admin.ts",
-    "screenshots:mcp-apps": "tsx scripts/screenshots-mcp-apps.ts"
+    "screenshots:mcp-apps": "tsx scripts/screenshots-mcp-apps.ts",
+    "screenshots:brand-kits": "tsx scripts/screenshots-brand-kits.ts"
   },
   "devDependencies": {
     "@hono/node-server": "2.1.11",

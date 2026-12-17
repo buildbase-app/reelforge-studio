@@ -8,6 +8,7 @@ import { assetSource } from '../src/views/assets';
 import { renderIdOf, rendersQuery } from '../src/views/renders';
 import { auditQuery } from '../src/views/audit';
 import { parseInput } from '../src/views/settings';
+import { contrast, cornerText, logoFor, palette, safeHex } from '../src/views/brand-kits';
 
 describe('output formats (#302)', () => {
   it('names the format, codec and alpha, MP4 for renders made before formats', () => {
@@ -209,5 +210,23 @@ describe('RenderWeld name, icons and manifest (#413)', () => {
     } finally {
       rmSync(out, { recursive: true, force: true });
     }
+  });
+});
+
+describe('brand kits (#296)', () => {
+  it('draws only #rrggbb colours from a kit, and fills the roles a kit leaves open from the default theme', () => {
+    expect([safeHex('#A1B2C3'), safeHex('red'), safeHex('#abc'), safeHex('#000000" onload="x'), safeHex(7)]).toEqual(['#a1b2c3', null, null, null, null]);
+    const p = palette({ theme: { colors: { background: '#f4f1ea', accent: 'url(x)' } } });
+    expect(p.background).toEqual({ hex: '#f4f1ea', fromKit: true });
+    expect(p.accent).toEqual({ hex: '#ff3d71', fromKit: false });
+  });
+  it('reports contrast as the studio does and picks the logo for the background', () => {
+    expect(contrast('#ffffff', '#000000')).toBe(21);
+    expect(contrast('#1d2a24', '#f4f1ea')).toBe(13.2);
+    const both = { logos: { onLight: { asset: 'ast-a' }, onDark: { asset: 'ast-b' } } };
+    expect([logoFor(both, '#101418'), logoFor(both, '#f4f1ea'), logoFor(both, '#101418', 'on-light')]).toEqual(['onDark', 'onLight', 'onLight']);
+    expect(logoFor({ logos: { onLight: { asset: 'ast-a' } } }, '#101418')).toBe('onLight');
+    expect(logoFor({}, '#101418')).toBeNull();
+    expect(cornerText('bottom-right')).toBe('Bottom right');
   });
 });
