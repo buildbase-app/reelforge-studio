@@ -36,7 +36,7 @@ export const DRIVER_DEFAULT_POOL = 10;
  * webhooks, single-row gets and every read-then-write) stays on the primary.
  * docs/providers/queue-and-scaling.md#read-replica lists the same.
  */
-export const READ_REPLICA_READS = ['projects.page', 'projects.listVersions', 'jobs.page', 'assets.page', 'themes.list', 'audit.list'] as const;
+export const READ_REPLICA_READS = ['projects.page', 'projects.listVersions', 'jobs.page', 'jobs.renderPage', 'assets.page', 'themes.list', 'audit.list'] as const;
 
 /** Marker in SystemState once the v0.1 filesystem data was imported. */
 export const FS_IMPORT_STATE = 'import.fs-v0.1';

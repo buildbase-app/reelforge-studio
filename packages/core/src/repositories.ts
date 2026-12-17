@@ -156,8 +156,10 @@ export interface ApiKeyPatch {
 }
 
 export interface ApiKeyRepository {
-  /** Oldest first. */
+  /** Oldest first. Every key: for internal use; the API pages with `page`. */
   list(): Promise<ApiKeyRecord[]>;
+  /** One keyset page of keys, (createdAt, id) descending, strictly after `req.after`, at most `req.limit` (D-102, #201). */
+  page(req: PageRequest): Promise<ApiKeyRecord[]>;
   get(id: string): Promise<ApiKeyRecord | null>;
   count(): Promise<number>;
   insert(record: ApiKeyRecord): Promise<void>;
@@ -284,6 +286,15 @@ export interface JobFilter {
   type?: string;
 }
 
+/** A stored render as list_renders reads it (#201): the job's id and createdAt (the page position) and the render. */
+export interface StoredRenderRow {
+  id: string;
+  createdAt: string;
+  runId: string;
+  projectId: string;
+  render: Record<string, unknown>;
+}
+
 /** A named lease one instance of the deployment holds at a time (InstanceLease, D-106). */
 export interface InstanceLeaseRecord {
   holder: string;
@@ -360,6 +371,18 @@ export interface JobRepository {
   projectOfRun(runId: string): Promise<string | null>;
   /** The render or preview job that produces render `runId` in this workspace (get_render_output's estimate, #485). */
   jobOfRun(runId: string): Promise<JobRecord | null>;
+  /**
+   * The stored render of run `runId` (#201: list_renders reads these, never storage). A record puts it on the newest
+   * job of the run and clears it on the others (retry_job reuses the run id, and a run is listed once); null clears it
+   * on every job of the run (the render was deleted). Nothing happens when no job of this workspace has the run.
+   */
+  setRunRender(runId: string, render: Record<string, unknown> | null): Promise<void>;
+  /** Merge `patch` into the stored render of run `runId` (its first download, #487); nothing when it has none. */
+  patchRunRender(runId: string, patch: Record<string, unknown>): Promise<void>;
+  /** One keyset page of the stored renders of a project, (createdAt, id) of their jobs descending (D-102, #201). */
+  renderPage(projectId: string, req: PageRequest): Promise<StoredRenderRow[]>;
+  /** Every job with a stored render in this workspace (the retention sweep checks them against storage). */
+  storedRenders(): Promise<Array<{ runId: string; projectId: string; finishedAt?: string }>>;
   /** Jobs whose status is queued or running. */
   listUnfinished(): Promise<JobRecord[]>;
 

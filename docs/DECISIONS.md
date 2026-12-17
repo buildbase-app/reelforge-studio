@@ -4037,3 +4037,41 @@ another workspace sees no batch, row, output or data file; scopes over REST and 
 memory, SQLite, PostgreSQL and MySQL.
 *Not built:* a batch over several variants at once (one variant per batch); live data feeds beyond a URL fetched once
 (no polling); a batch detail view in the dashboard (the jobs view lists the five newest batches with progress).
+
+### D-167 --- `list_keys` and `list_renders` are pages; `list_renders` reads the render jobs, never storage
+
+**Status:** DECIDED (reversible). Number assigned at merge. Changes the "Not paged" list of D-102 for these two lists;
+builds on #184 (`Job.runId`).\
+**Decision:** `list_keys` (REST `GET /v1/keys`) and `list_renders` (REST `GET /v1/projects/:id/renders`) take
+`limit` and `cursor` and return `nextCursor`, exactly as D-102 (default 50, max 200, opaque cursor bound to its list
+and, for renders, to the project; newest first by `(createdAt, id)`). Keys page on a new index `(workspaceId,
+createdAt, id)` and stay on the primary like every key read (a key just created is listed). **Renders come from the
+database:** a render or preview job keeps its stored render in a new `Job.storedRender` column (migration
+`0017_list_keys_renders`): the render's facts from its manifest (sizes, format, files, captions, audio and picture QA,
+contact sheet, clip cache, estimate), without links. It is written when the render is committed, also for a render
+kept after missing a quality gate (#294), on the newest job of the run only (`retry_job` reuses the run id, and a
+run is listed once); `delete_render`, the replacement of kept files by a retry and the retention sweep clear it; the
+first download is merged in (`downloadedAt`, #487). A list item is that record plus what changes over time (links
+signed now, with the current public URL and download setting, retention under the current policy, the storage
+location), built field by field, so `list_renders` answers what `get_render_output` answers. The page reads only the
+database (`jobs.renderPage`, a replica read, on the existing index `(workspaceId, projectId, createdAt, id)`) and
+calls no storage driver method except signing a bucket link, which is local computation. Order: when the render was
+requested (its job), which is the order of `createdAt` except for renders that finished out of order.
+**Staying right:** the migration lists the renders of succeeded render and preview jobs from their result (the
+summary, whose old links are never served). Each storage cleanup (the scheduled sweep, default every 60 minutes, or
+`run_storage_cleanup`; not a dry run), which lists storage anyway, clears the listing of renders whose files are
+gone: removed by it, deleted before the upgrade, or removed outside the server. Only jobs that finished before the
+cleanup started are checked, so a render committed during the cleanup is never cleared.
+*Why:* #201. A listing of the storage prefix per call (S3, Azure and GCS bill list calls) plus a manifest read per
+render made `list_renders` cost grow with every render of the project. One key per customer or agent makes
+`list_keys` unbounded as well.
+*Rejected:* paging the storage listing with the driver's continuation token (still a list call and a manifest read
+per render on every page, and object stores list in key order, not newest first); reading `Job.result` (no entry for
+kept quality failures, no mark for deleted renders, and baked-in links and public URL); a separate Render table (a
+second record of each render to keep in step with the job; the job already owns the run id).
+*Proven:* `apps/server/test/list-keys-renders.test.ts` (SQLite, PostgreSQL, MySQL/MariaDB): the same pages over REST
+and MCP, items equal to `get_render_output`, no storage driver call while listing (on main: one `list` per call),
+deletion and out-of-band removal; `packages/db/test/list-renders.contract.test.ts` on every implementation, including
+the migration's backfill.
+*Not built:* renders kept after a quality failure before this migration are not backfilled (their jobs failed, so they
+have no summary); `get_render_output` still reads the manifest.

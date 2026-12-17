@@ -750,11 +750,13 @@ Stills of exact frames of a finished render or preview, so you can SEE what you 
 
 **List renders of a project**. Scope: `read`, read-only. REST: `GET /v1/projects/:id/renders`.
 
-Lists finished renders and previews of a project, newest first, with output URLs, size, fps, frames and duration.
+Lists finished renders and previews of a project (also those kept after missing a quality gate), with output URLs, size, fps, frames and duration. Returns one page, newest first: at most `limit` items (default 50, max 200) and `nextCursor`. When nextCursor is not null there are more: call again with the same arguments plus `cursor: nextCursor` until it is null. Without a cursor you get the first (newest) page only, not everything.
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectId` | string | yes | Project id (the manifest's projectId). |
+| `limit` | integer | no | Page size: 1 to 200, default 50. |
+| `cursor` | string | no | nextCursor from the previous page of this list (same filters), unchanged. Omit for the first page. |
 
 ### `delete_render`
 
@@ -952,9 +954,12 @@ Deletes every scene clip the cache keeps for this workspace (#351); the next ren
 
 **List API keys (admin)**. Scope: `admin`, read-only. REST: `GET /v1/keys`.
 
-Lists API keys: id, name, scopes, prefix, status (active, expired, revoked), created, last used, expiry, limits, quotas, IP allowlist and, after a rotation, until when the old secret works. Never returns secrets. Needs the admin scope.
+Lists API keys: id, name, scopes, prefix, status (active, expired, revoked), created, last used, expiry, limits, quotas, IP allowlist and, after a rotation, until when the old secret works. Never returns secrets. Needs the admin scope. Returns one page, newest first: at most `limit` items (default 50, max 200) and `nextCursor`. When nextCursor is not null there are more: call again with the same arguments plus `cursor: nextCursor` until it is null. Without a cursor you get the first (newest) page only, not everything.
 
-No arguments.
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `limit` | integer | no | Page size: 1 to 200, default 50. |
+| `cursor` | string | no | nextCursor from the previous page of this list (same filters), unchanged. Omit for the first page. |
 
 ### `get_key`
 

@@ -64,7 +64,7 @@ describe('database.readUrl is refused where it cannot work', () => {
     expect(() => parseReadUrl('postgresql://u:p@replica:5432/r?connection_limit=0', pg)).toThrow(/^DATABASE_READ_URL: connection_limit must be a positive integer/);
     expect(() => parseReadUrl('mongodb://replica/r', pg)).toThrow(/^DATABASE_READ_URL: MongoDB is not supported/);
     expect(parseReadUrl('postgresql://u:p@replica:5432/r?connection_limit=4&schema=s', pg)).toMatchObject({ kind: 'postgresql', connectionLimit: 4, schema: 's' });
-    expect(READ_REPLICA_READS).toEqual(['projects.page', 'projects.listVersions', 'jobs.page', 'assets.page', 'themes.list', 'audit.list']);
+    expect(READ_REPLICA_READS).toEqual(['projects.page', 'projects.listVersions', 'jobs.page', 'jobs.renderPage', 'assets.page', 'themes.list', 'audit.list']);
   });
 });
 
@@ -196,6 +196,7 @@ describe.each(servers)('read replica on %s', (kind) => {
       'projects.page': () => repos.projects.page(page),
       'projects.listVersions': () => repos.projects.listVersions('p1'),
       'jobs.page': () => repos.jobs.page({}, page),
+      'jobs.renderPage': () => repos.jobs.renderPage('p', page),
       'assets.page': () => repos.assets.page(page),
       'themes.list': () => repos.themes.list(),
       'audit.list': () => repos.audit.list({}),

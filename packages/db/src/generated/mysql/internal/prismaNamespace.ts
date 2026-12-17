@@ -1953,7 +1953,8 @@ export const JobScalarFieldEnum = {
   pendingChildren: 'pendingChildren',
   runId: 'runId',
   priority: 'priority',
-  batchId: 'batchId'
+  batchId: 'batchId',
+  storedRender: 'storedRender'
 } as const
 
 export type JobScalarFieldEnum = (typeof JobScalarFieldEnum)[keyof typeof JobScalarFieldEnum]
@@ -2286,7 +2287,8 @@ export const JobOrderByRelevanceFieldEnum = {
   workerId: 'workerId',
   parentId: 'parentId',
   runId: 'runId',
-  batchId: 'batchId'
+  batchId: 'batchId',
+  storedRender: 'storedRender'
 } as const
 
 export type JobOrderByRelevanceFieldEnum = (typeof JobOrderByRelevanceFieldEnum)[keyof typeof JobOrderByRelevanceFieldEnum]

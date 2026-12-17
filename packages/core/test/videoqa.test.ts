@@ -298,7 +298,7 @@ describe('renders', () => {
     expect(kept.videoQa!.issues[0]).toMatchObject({ rule: 'video.freeze', severity: 'error' });
     const manifest = (await svc.getRenderManifest(runId)) as { checks: Record<string, string>; qaFailure?: unknown };
     expect(manifest.checks.freeze).toBe('fail');
-    expect((await svc.listRenders('stuck')).find((r) => r.renderId === runId)?.qaFailure).toBeDefined();
+    expect((await svc.listRenders('stuck')).renders.find((r) => r.renderId === runId)?.qaFailure).toBeDefined();
     // retry_job keeps the run id: it renders again, the kept files make way, and the same gate fails it the same way.
     const retried = await svc.jobs.waitFor((await svc.retryJob(failed.id)).id, 120_000);
     expect(retried).toMatchObject({ status: 'failed', retryOf: failed.id, error: { code: 'qa_failed' } });

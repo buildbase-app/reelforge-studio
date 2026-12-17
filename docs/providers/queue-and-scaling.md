@@ -1287,6 +1287,7 @@ for the replica's lag:
 | `projects.page` | `list_projects` / `GET /v1/projects` |
 | `projects.listVersions` | `list_project_versions` / `GET /v1/projects/:id/versions` |
 | `jobs.page` | `list_jobs` / `GET /v1/jobs` (renders, previews and their units) |
+| `jobs.renderPage` | `list_renders` / `GET /v1/projects/:id/renders` (#201) |
 | `assets.page` | `list_assets` / `GET /v1/assets` |
 | `themes.list` | `list_themes` / `GET /v1/themes` (stored themes; built-ins are in code), and the "available:" hint of an unknown-theme error (a failure there keeps the real error) |
 | `audit.list` | `list_audit_events` / `GET /v1/audit` and audit exports |
@@ -1297,8 +1298,8 @@ position and admission counts; render quotas, job caps, provider usage counters 
 limits; API keys (authentication, lifecycle, `list_keys`); the licence state; idempotency keys;
 runtime and provider settings; webhooks and their outbox; single-row gets (`get_project`,
 `get_asset`, `get_theme`); the unpaged `jobs.list` (the retention sweep decides deletions from
-it); and every read-then-write. `list_renders` reads storage, not the database. Templates are in
-code.
+it); and every read-then-write. `list_keys` pages stay on the primary with every key read.
+Templates are in code.
 
 What a client sees: right after `create_project` a `list_projects` may not show it yet (the
 replica's lag); `get_project` always does. Pages are keyset pages, so a lagging replica never

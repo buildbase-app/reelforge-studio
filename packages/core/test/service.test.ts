@@ -168,7 +168,7 @@ describe('RenderWeldService', () => {
     const second = await svc.jobs.waitFor((await svc.startRender('sample-reel')).id, 120_000);
     expect(second.result!.renderId).not.toBe(renderId);
     expect(existsSync(out.path)).toBe(true);
-    expect((await svc.listRenders('sample-reel')).length).toBe(2);
+    expect((await svc.listRenders('sample-reel')).renders.length).toBe(2);
   }, 180_000);
 
   it('long-polls a job: waitForJob returns early when it finishes and caps the wait', async () => {

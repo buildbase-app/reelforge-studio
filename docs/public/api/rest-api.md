@@ -99,8 +99,8 @@ the project again and reapply your change.
 
 ## Lists and pages
 
-`GET /v1/projects`, `GET /v1/jobs` and `GET /v1/assets` return one page, newest
-first, and a `nextCursor`. A call without parameters returns the newest
+`GET /v1/projects`, `GET /v1/jobs`, `GET /v1/assets`, `GET /v1/projects/:id/renders`
+and `GET /v1/keys` return one page, newest first, and a `nextCursor`. A call without parameters returns the newest
 50; `?limit=` takes 1 to 200 (anything else answers `400 bad_request`). While
 `nextCursor` is not null there is more: send it back as `?cursor=`, with the same
 filters (`projectId`, and `parentId` for jobs), unchanged. A walk from the first page to `nextCursor: null`
@@ -124,6 +124,15 @@ fanned-out render (`render.fanOut`), paged the same way; `projectId` and
 
 Projects come as summaries (`id`, `title`, `version`, `scenes`, `durationSeconds`,
 `createdAt`, `updatedAt`); `GET /v1/projects/:id` has the manifest.
+
+`GET /v1/projects/:id/renders` lists the project's renders and previews with the
+same fields as `GET /v1/renders/:id`, including renders kept after missing a
+quality gate. They are ordered by when each render was requested, which is the
+order of `createdAt` unless renders finished out of order. The list comes from
+the database, not from storage, so a call costs the same however many renders
+the bucket holds. A render deleted with `DELETE /v1/renders/:id` leaves the list
+at once. If its files are removed outside the server (by hand or by a bucket
+lifecycle rule), it leaves the list at the next storage cleanup.
 
 ## Rate limits
 

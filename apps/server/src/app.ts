@@ -748,7 +748,7 @@ export function createApp(deps: AppDeps) {
     // The approval token is not part of the idempotency fingerprint: a retry with the same key replays the first answer.
     return c.json(await service.idempotent(idemKey(c), 'render_project', { projectId, ...opts }, () => service.renderProject(projectId, { ...opts, approvalToken: b.approvalToken, planId: b.planId })), 202);
   });
-  v1.get('/projects/:id/renders', need('read'), async (c) => c.json({ renders: await service.listRenders(c.req.param('id')) }));
+  v1.get('/projects/:id/renders', need('read'), async (c) => c.json(await service.listRenders(c.req.param('id'), page(c))));
   // render_batch (#308): one render of a template per row.
   v1.post('/projects/:id/batches', need('render'), json, async (c) => {
     const b = await body(c);
@@ -942,7 +942,7 @@ export function createApp(deps: AppDeps) {
     return c.json(await service.purgeClipCache({ dryRun: b.dryRun ?? (c.req.query('dryRun') === 'true' ? true : undefined) }, actor(c)));
   });
 
-  v1.get('/keys', need('admin'), async (c) => c.json({ keys: await service.listKeys() }));
+  v1.get('/keys', need('admin'), async (c) => c.json(await service.listKeys(page(c))));
   v1.post('/keys', need('admin'), json, async (c) => {
     const b = await body(c);
     const scopes = Array.isArray(b.scopes) ? (b.scopes as Scope[]) : ['read', 'write', 'render'];

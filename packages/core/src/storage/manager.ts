@@ -50,6 +50,11 @@ export interface StorageManagerOptions {
    * are under its own key prefix (workspaceKeyPrefix), which `driver` applies for the workspace of the call.
    */
   workspaces?: () => Promise<string[]>;
+  /**
+   * The renders the database lists (#201: list_renders reads them, never storage). Each cleanup (not a dry run) clears
+   * those whose files are no longer in storage: removed by it, deleted before #201 or outside the server.
+   */
+  listedRenders?: { list: () => Promise<Array<{ runId: string; projectId: string; finishedAt?: string }>>; forget: (runId: string) => Promise<void> };
   /** Called after every scheduled sweep that removed something (audit log). */
   onSweep?: (report: CleanupReport) => Promise<void>;
   log?: (level: 'info' | 'warn' | 'error', line: string) => void;
@@ -348,7 +353,9 @@ export class StorageManager {
       const own = await this.opts.activeRunIds();
       for (const id of own) active.add(id);
       const wsPolicy = workspacePolicy(policy, await this.opts.workspaceRetention?.(ws));
-      await this.cleanupRenders(report, dryRun, wsPolicy, own, await this.renders.listAllRuns(), startedMs, tempBefore, ws === DEFAULT_WORKSPACE_ID ? {} : { workspaceId: ws });
+      const runs = await this.renders.listAllRuns();
+      const removed = await this.cleanupRenders(report, dryRun, wsPolicy, own, runs, startedMs, tempBefore, ws === DEFAULT_WORKSPACE_ID ? {} : { workspaceId: ws });
+      if (!dryRun) await this.reconcileListed(report, runs, removed, own, startedMs, ws);
       // The workspace's scene clip cache (#351): its age and size limits.
       try {
         const swept = await this.clipCache.sweep({ dryRun });
@@ -370,13 +377,15 @@ export class StorageManager {
     startedMs: number,
     tempBefore: number,
     tag: { workspaceId?: string }
-  ): Promise<void> {
+  ): Promise<Set<string>> {
+    const removed = new Set<string>();
     const remove = async (run: StoredRun) => {
       if (dryRun) return true;
       try {
         // Its objects, its folder on local storage and the local copies of a remote render (#487: a retention policy
         // that deletes a render must not leave its bytes in <cacheDir>/storage until cacheDays).
         await this.deleteRender(run);
+        removed.add(`${run.projectId}/${run.runId}`);
         // get_frames' cached stills of this render go with it.
         await rm(framesCacheDir(this.opts.cacheDir, run.runId), { recursive: true, force: true });
         return true;
@@ -433,6 +442,27 @@ export class StorageManager {
         report.totals.objects += run.objects;
         report.totals.bytes += run.bytes;
       }
+    }
+    return removed;
+  }
+
+  /**
+   * Clear the database's listing of renders that are not in storage (#201): removed by this cleanup, or missing from
+   * its listing. A render committed after the listing was taken belongs to a job that was queued or running when the
+   * cleanup started (active) or finished after it started, so only jobs finished before the start are checked.
+   */
+  private async reconcileListed(report: CleanupReport, runs: StoredRun[], removed: Set<string>, active: Set<string>, startedMs: number, ws: string): Promise<void> {
+    const listed = this.opts.listedRenders;
+    if (!listed) return;
+    try {
+      const present = new Set(runs.filter((r) => r.complete).map((r) => `${r.projectId}/${r.runId}`));
+      for (const r of await listed.list()) {
+        const key = `${r.projectId}/${r.runId}`;
+        const gone = removed.has(key) || (!present.has(key) && !active.has(r.runId) && r.finishedAt !== undefined && Date.parse(r.finishedAt) < startedMs);
+        if (gone) await listed.forget(r.runId);
+      }
+    } catch (e) {
+      report.errors.push(`listed renders${ws === DEFAULT_WORKSPACE_ID ? '' : ` of workspace ${ws}`}: ${(e as Error).message}`);
     }
   }
 

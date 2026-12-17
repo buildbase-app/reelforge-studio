@@ -145,7 +145,8 @@ function thumbnails(service: RenderWeldService, r: RenderSummary | undefined) {
 }
 
 async function newestRender(service: RenderWeldService, projectId: string, want: (r: RenderSummary) => boolean) {
-  return (await service.listRenders(projectId)).find(want);
+  // The newest page (the most a page holds): views show a recent render, not the whole history.
+  return (await service.listRenders(projectId, { limit: 200 })).renders.find(want);
 }
 
 /** What a render's quality checks said, for the QA views (#294): the same fields get_render_output reports. */

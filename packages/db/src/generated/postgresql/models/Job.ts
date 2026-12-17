@@ -63,6 +63,7 @@ export type JobMinAggregateOutputType = {
   runId: string | null
   priority: number | null
   batchId: string | null
+  storedRender: string | null
 }
 
 export type JobMaxAggregateOutputType = {
@@ -90,6 +91,7 @@ export type JobMaxAggregateOutputType = {
   runId: string | null
   priority: number | null
   batchId: string | null
+  storedRender: string | null
 }
 
 export type JobCountAggregateOutputType = {
@@ -117,6 +119,7 @@ export type JobCountAggregateOutputType = {
   runId: number
   priority: number
   batchId: number
+  storedRender: number
   _all: number
 }
 
@@ -158,6 +161,7 @@ export type JobMinAggregateInputType = {
   runId?: true
   priority?: true
   batchId?: true
+  storedRender?: true
 }
 
 export type JobMaxAggregateInputType = {
@@ -185,6 +189,7 @@ export type JobMaxAggregateInputType = {
   runId?: true
   priority?: true
   batchId?: true
+  storedRender?: true
 }
 
 export type JobCountAggregateInputType = {
@@ -212,6 +217,7 @@ export type JobCountAggregateInputType = {
   runId?: true
   priority?: true
   batchId?: true
+  storedRender?: true
   _all?: true
 }
 
@@ -326,6 +332,7 @@ export type JobGroupByOutputType = {
   runId: string | null
   priority: number
   batchId: string | null
+  storedRender: string | null
   _count: JobCountAggregateOutputType | null
   _avg: JobAvgAggregateOutputType | null
   _sum: JobSumAggregateOutputType | null
@@ -376,6 +383,7 @@ export type JobWhereInput = {
   runId?: Prisma.StringNullableFilter<"Job"> | string | null
   priority?: Prisma.IntFilter<"Job"> | number
   batchId?: Prisma.StringNullableFilter<"Job"> | string | null
+  storedRender?: Prisma.StringNullableFilter<"Job"> | string | null
   workspace?: Prisma.XOR<Prisma.WorkspaceScalarRelationFilter, Prisma.WorkspaceWhereInput>
   events?: Prisma.JobEventListRelationFilter
 }
@@ -405,6 +413,7 @@ export type JobOrderByWithRelationInput = {
   runId?: Prisma.SortOrderInput | Prisma.SortOrder
   priority?: Prisma.SortOrder
   batchId?: Prisma.SortOrderInput | Prisma.SortOrder
+  storedRender?: Prisma.SortOrderInput | Prisma.SortOrder
   workspace?: Prisma.WorkspaceOrderByWithRelationInput
   events?: Prisma.JobEventOrderByRelationAggregateInput
 }
@@ -437,6 +446,7 @@ export type JobWhereUniqueInput = Prisma.AtLeast<{
   runId?: Prisma.StringNullableFilter<"Job"> | string | null
   priority?: Prisma.IntFilter<"Job"> | number
   batchId?: Prisma.StringNullableFilter<"Job"> | string | null
+  storedRender?: Prisma.StringNullableFilter<"Job"> | string | null
   workspace?: Prisma.XOR<Prisma.WorkspaceScalarRelationFilter, Prisma.WorkspaceWhereInput>
   events?: Prisma.JobEventListRelationFilter
 }, "id">
@@ -466,6 +476,7 @@ export type JobOrderByWithAggregationInput = {
   runId?: Prisma.SortOrderInput | Prisma.SortOrder
   priority?: Prisma.SortOrder
   batchId?: Prisma.SortOrderInput | Prisma.SortOrder
+  storedRender?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.JobCountOrderByAggregateInput
   _avg?: Prisma.JobAvgOrderByAggregateInput
   _max?: Prisma.JobMaxOrderByAggregateInput
@@ -501,6 +512,7 @@ export type JobScalarWhereWithAggregatesInput = {
   runId?: Prisma.StringNullableWithAggregatesFilter<"Job"> | string | null
   priority?: Prisma.IntWithAggregatesFilter<"Job"> | number
   batchId?: Prisma.StringNullableWithAggregatesFilter<"Job"> | string | null
+  storedRender?: Prisma.StringNullableWithAggregatesFilter<"Job"> | string | null
 }
 
 export type JobCreateInput = {
@@ -527,6 +539,7 @@ export type JobCreateInput = {
   runId?: string | null
   priority?: number
   batchId?: string | null
+  storedRender?: string | null
   workspace: Prisma.WorkspaceCreateNestedOneWithoutJobsInput
   events?: Prisma.JobEventCreateNestedManyWithoutJobInput
 }
@@ -556,6 +569,7 @@ export type JobUncheckedCreateInput = {
   runId?: string | null
   priority?: number
   batchId?: string | null
+  storedRender?: string | null
   events?: Prisma.JobEventUncheckedCreateNestedManyWithoutJobInput
 }
 
@@ -583,6 +597,7 @@ export type JobUpdateInput = {
   runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.IntFieldUpdateOperationsInput | number
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storedRender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workspace?: Prisma.WorkspaceUpdateOneRequiredWithoutJobsNestedInput
   events?: Prisma.JobEventUpdateManyWithoutJobNestedInput
 }
@@ -612,6 +627,7 @@ export type JobUncheckedUpdateInput = {
   runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.IntFieldUpdateOperationsInput | number
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storedRender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   events?: Prisma.JobEventUncheckedUpdateManyWithoutJobNestedInput
 }
 
@@ -640,6 +656,7 @@ export type JobCreateManyInput = {
   runId?: string | null
   priority?: number
   batchId?: string | null
+  storedRender?: string | null
 }
 
 export type JobUpdateManyMutationInput = {
@@ -666,6 +683,7 @@ export type JobUpdateManyMutationInput = {
   runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.IntFieldUpdateOperationsInput | number
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storedRender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type JobUncheckedUpdateManyInput = {
@@ -693,6 +711,7 @@ export type JobUncheckedUpdateManyInput = {
   runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.IntFieldUpdateOperationsInput | number
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storedRender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type JobListRelationFilter = {
@@ -730,6 +749,7 @@ export type JobCountOrderByAggregateInput = {
   runId?: Prisma.SortOrder
   priority?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
+  storedRender?: Prisma.SortOrder
 }
 
 export type JobAvgOrderByAggregateInput = {
@@ -763,6 +783,7 @@ export type JobMaxOrderByAggregateInput = {
   runId?: Prisma.SortOrder
   priority?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
+  storedRender?: Prisma.SortOrder
 }
 
 export type JobMinOrderByAggregateInput = {
@@ -790,6 +811,7 @@ export type JobMinOrderByAggregateInput = {
   runId?: Prisma.SortOrder
   priority?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
+  storedRender?: Prisma.SortOrder
 }
 
 export type JobSumOrderByAggregateInput = {
@@ -883,6 +905,7 @@ export type JobCreateWithoutWorkspaceInput = {
   runId?: string | null
   priority?: number
   batchId?: string | null
+  storedRender?: string | null
   events?: Prisma.JobEventCreateNestedManyWithoutJobInput
 }
 
@@ -910,6 +933,7 @@ export type JobUncheckedCreateWithoutWorkspaceInput = {
   runId?: string | null
   priority?: number
   batchId?: string | null
+  storedRender?: string | null
   events?: Prisma.JobEventUncheckedCreateNestedManyWithoutJobInput
 }
 
@@ -967,6 +991,7 @@ export type JobScalarWhereInput = {
   runId?: Prisma.StringNullableFilter<"Job"> | string | null
   priority?: Prisma.IntFilter<"Job"> | number
   batchId?: Prisma.StringNullableFilter<"Job"> | string | null
+  storedRender?: Prisma.StringNullableFilter<"Job"> | string | null
 }
 
 export type JobCreateWithoutEventsInput = {
@@ -993,6 +1018,7 @@ export type JobCreateWithoutEventsInput = {
   runId?: string | null
   priority?: number
   batchId?: string | null
+  storedRender?: string | null
   workspace: Prisma.WorkspaceCreateNestedOneWithoutJobsInput
 }
 
@@ -1021,6 +1047,7 @@ export type JobUncheckedCreateWithoutEventsInput = {
   runId?: string | null
   priority?: number
   batchId?: string | null
+  storedRender?: string | null
 }
 
 export type JobCreateOrConnectWithoutEventsInput = {
@@ -1063,6 +1090,7 @@ export type JobUpdateWithoutEventsInput = {
   runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.IntFieldUpdateOperationsInput | number
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storedRender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workspace?: Prisma.WorkspaceUpdateOneRequiredWithoutJobsNestedInput
 }
 
@@ -1091,6 +1119,7 @@ export type JobUncheckedUpdateWithoutEventsInput = {
   runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.IntFieldUpdateOperationsInput | number
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storedRender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type JobCreateManyWorkspaceInput = {
@@ -1117,6 +1146,7 @@ export type JobCreateManyWorkspaceInput = {
   runId?: string | null
   priority?: number
   batchId?: string | null
+  storedRender?: string | null
 }
 
 export type JobUpdateWithoutWorkspaceInput = {
@@ -1143,6 +1173,7 @@ export type JobUpdateWithoutWorkspaceInput = {
   runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.IntFieldUpdateOperationsInput | number
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storedRender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   events?: Prisma.JobEventUpdateManyWithoutJobNestedInput
 }
 
@@ -1170,6 +1201,7 @@ export type JobUncheckedUpdateWithoutWorkspaceInput = {
   runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.IntFieldUpdateOperationsInput | number
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storedRender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   events?: Prisma.JobEventUncheckedUpdateManyWithoutJobNestedInput
 }
 
@@ -1197,6 +1229,7 @@ export type JobUncheckedUpdateManyWithoutWorkspaceInput = {
   runId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   priority?: Prisma.IntFieldUpdateOperationsInput | number
   batchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storedRender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -1255,6 +1288,7 @@ export type JobSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   runId?: boolean
   priority?: boolean
   batchId?: boolean
+  storedRender?: boolean
   workspace?: boolean | Prisma.WorkspaceDefaultArgs<ExtArgs>
   events?: boolean | Prisma.Job$eventsArgs<ExtArgs>
   _count?: boolean | Prisma.JobCountOutputTypeDefaultArgs<ExtArgs>
@@ -1285,6 +1319,7 @@ export type JobSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   runId?: boolean
   priority?: boolean
   batchId?: boolean
+  storedRender?: boolean
   workspace?: boolean | Prisma.WorkspaceDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["job"]>
 
@@ -1313,6 +1348,7 @@ export type JobSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   runId?: boolean
   priority?: boolean
   batchId?: boolean
+  storedRender?: boolean
   workspace?: boolean | Prisma.WorkspaceDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["job"]>
 
@@ -1341,9 +1377,10 @@ export type JobSelectScalar = {
   runId?: boolean
   priority?: boolean
   batchId?: boolean
+  storedRender?: boolean
 }
 
-export type JobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "workspaceId" | "type" | "status" | "projectId" | "params" | "progress" | "result" | "error" | "retryOf" | "apiKeyId" | "createdAt" | "startedAt" | "finishedAt" | "queue" | "attempts" | "workerId" | "leaseExpiresAt" | "cancelRequestedAt" | "parentId" | "pendingChildren" | "runId" | "priority" | "batchId", ExtArgs["result"]["job"]>
+export type JobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "workspaceId" | "type" | "status" | "projectId" | "params" | "progress" | "result" | "error" | "retryOf" | "apiKeyId" | "createdAt" | "startedAt" | "finishedAt" | "queue" | "attempts" | "workerId" | "leaseExpiresAt" | "cancelRequestedAt" | "parentId" | "pendingChildren" | "runId" | "priority" | "batchId" | "storedRender", ExtArgs["result"]["job"]>
 export type JobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workspace?: boolean | Prisma.WorkspaceDefaultArgs<ExtArgs>
   events?: boolean | Prisma.Job$eventsArgs<ExtArgs>
@@ -1424,6 +1461,11 @@ export type $JobPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
      * Render jobs of a render_batch (#308; params.batchId): the batch's counts are one grouped read.
      */
     batchId: string | null
+    /**
+     * Render and preview jobs: JSON of the render while it is in storage (its facts from the manifest, no links), on the
+     * newest job of the run; null before it is stored and after it is deleted. list_renders pages these (#201).
+     */
+    storedRender: string | null
   }, ExtArgs["result"]["job"]>
   composites: {}
 }
@@ -1873,6 +1915,7 @@ export interface JobFieldRefs {
   readonly runId: Prisma.FieldRef<"Job", 'String'>
   readonly priority: Prisma.FieldRef<"Job", 'Int'>
   readonly batchId: Prisma.FieldRef<"Job", 'String'>
+  readonly storedRender: Prisma.FieldRef<"Job", 'String'>
 }
     
 

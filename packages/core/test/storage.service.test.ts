@@ -129,7 +129,7 @@ for (const v of variants) {
       const obj = await svc.renderObject(renderId, 'poster.png');
       expect(obj.contentType).toBe('image/png');
       expect((await streamToBuffer(await driver().get(obj.key, { start: 0, end: 7 }))).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
-      expect((await svc.listRenders('remote-reel')).map((r) => r.renderId)).toEqual([renderId]);
+      expect((await svc.listRenders('remote-reel')).renders.map((r) => r.renderId)).toEqual([renderId]);
       // storage.downloads "proxy" (runtime): links go through the server instead.
       await svc.updateConfig({ 'storage.downloads': 'proxy' });
       expect((await svc.getRender(renderId)).downloadVia).toBe('server');
@@ -143,11 +143,11 @@ for (const v of variants) {
       expect(second.status).toBe('succeeded');
       const dry = await svc.runStorageCleanup({ dryRun: true, keepLastRendersPerProject: 1 });
       expect(dry.renders.length).toBe(1);
-      expect((await svc.listRenders('remote-reel')).length).toBe(2);
+      expect((await svc.listRenders('remote-reel')).renders.length).toBe(2);
       expect((await svc.repos.audit.list({ limit: 50 })).some((a) => a.action === 'storage.cleanup')).toBe(false);
       const real = await svc.runStorageCleanup({ keepLastRendersPerProject: 1 }, { actorType: 'api_key', actorId: 'key_admin' });
       expect(real.renders.map((r) => r.renderId)).toEqual(dry.renders.map((r) => r.renderId));
-      const left = await svc.listRenders('remote-reel');
+      const { renders: left } = await svc.listRenders('remote-reel');
       expect(left.map((r) => r.renderId)).toEqual([second.result!.renderId]);
       await expect(svc.getRender(real.renders[0]!.renderId)).rejects.toMatchObject({ code: 'not_found' });
       const audit = (await svc.repos.audit.list({ limit: 50 })).find((a) => a.action === 'storage.cleanup');
@@ -188,7 +188,7 @@ describe('storage through the service: atomic commit, runtime credentials, endpo
     const job = await svc.jobs.waitFor((await svc.startRender('atomic')).id, 120_000);
     expect(job.status).toBe('failed');
     expect([...d.objects.keys()].filter((k) => k.startsWith('projects/'))).toEqual([]);
-    expect(await svc.listRenders('atomic')).toEqual([]);
+    expect((await svc.listRenders('atomic')).renders).toEqual([]);
     failing = false;
     expect((await svc.jobs.waitFor((await svc.startRender('atomic')).id, 120_000)).status).toBe('succeeded');
   }, 180_000);
