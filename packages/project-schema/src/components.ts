@@ -816,7 +816,7 @@ export const COMPONENT_TEMPLATES = {
     mediaAssets: builtinMediaRefs,
     examples: [
       { headline: 'A week on the north coast path', subline: 'Five days on foot, from the harbour to the lighthouse', media: { asset: 'photo' } },
-      { headline: 'Planting the spring beds', media: { asset: 'photo', focus: { x: 50, y: 70 } }, scrim: 0.85 },
+      { headline: 'Planting the spring beds', subline: 'Seed trays, raised beds and a first row of beans', media: { asset: 'photo', focus: { x: 50, y: 70 } }, scrim: 0.85 },
     ],
   },
   ticker: {

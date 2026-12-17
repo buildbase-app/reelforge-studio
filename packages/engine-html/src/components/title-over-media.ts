@@ -37,7 +37,8 @@ export function titleOverMedia(props: TitleOverMediaProps, ctx: ComponentContext
     `.rfc-tm-host .rfc-body{justify-content:flex-end}` +
     `.rfc-tm-wrap{position:relative;min-height:0}` +
     `.rfc-tm-wrap::before{content:'';position:absolute;z-index:-1;left:${px(-left)};right:${px(-right)};top:calc(${u}*-20);bottom:calc(${px(-below)} - ${u}*3);` +
-    `background:linear-gradient(to bottom,transparent 0,${tone} calc(${u}*14),${tone} 100%);animation:${anim('rfc-fade', 0.6 * k, EASE_OUT, 0)}}` +
+    // The scrim is part of the picture from the first frame: fading it in would darken the frame as the text brightens it.
+    `background:linear-gradient(to bottom,transparent 0,${tone} calc(${u}*14),${tone} 100%)}` +
     `.rfc-tm{max-height:${px(boxMax)};min-height:0;${across ? `max-width:${px(120 * l.unit)};` : ''}font-size:calc(${u}*${across ? 9 : 9.5})}` +
     `.rfc-tm-rule{width:1.2em;height:max(2px,.07em);margin-bottom:.45em;border-radius:.035em;background:var(--rf-accent);transform-origin:0 50%;animation:${anim('rfc-grow', 0.6 * k, EASE_OUT, 0.1 * k)}}` +
     // The bottom padding holds the descenders of a tight last line, so a short title is not shrunk to fit them.

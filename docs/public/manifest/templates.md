@@ -254,7 +254,7 @@ Tags: title, photo, video, cover, opener.
 ```
 
 ```json
-{"headline":"Planting the spring beds","media":{"asset":"photo","focus":{"x":50,"y":70}},"scrim":0.85}
+{"headline":"Planting the spring beds","subline":"Seed trays, raised beds and a first row of beans","media":{"asset":"photo","focus":{"x":50,"y":70}},"scrim":0.85}
 ```
 
 ### Ticker (`ticker`)
