@@ -76,7 +76,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_capabilities"
+        "x-renderweld-mcp-tool": "get_capabilities",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/me": {
@@ -132,7 +139,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_me"
+        "x-renderweld-mcp-tool": "get_me",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/schema/project": {
@@ -188,7 +202,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_project_schema"
+        "x-renderweld-mcp-tool": "get_project_schema",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/templates": {
@@ -290,7 +311,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_templates"
+        "x-renderweld-mcp-tool": "list_templates",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/skills": {
@@ -346,7 +374,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_skill"
+        "x-renderweld-mcp-tool": "get_skill",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/skills/{name}": {
@@ -412,7 +447,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_skill"
+        "x-renderweld-mcp-tool": "get_skill",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/themes": {
@@ -468,7 +510,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_themes"
+        "x-renderweld-mcp-tool": "list_themes",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "post": {
         "operationId": "create_theme",
@@ -581,7 +630,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "create_theme"
+        "x-renderweld-mcp-tool": "create_theme",
+        "x-renderweld-side-effects": [
+          "creates",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/themes/{id}": {
@@ -647,7 +704,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_theme"
+        "x-renderweld-mcp-tool": "get_theme",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "put": {
         "operationId": "update_theme",
@@ -752,7 +816,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "update_theme"
+        "x-renderweld-mcp-tool": "update_theme",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "delete_theme",
@@ -814,7 +886,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "delete_theme"
+        "x-renderweld-mcp-tool": "delete_theme",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/brand-kits": {
@@ -905,7 +985,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_brand_kits"
+        "x-renderweld-mcp-tool": "list_brand_kits",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "post": {
         "operationId": "create_brand_kit",
@@ -1007,7 +1094,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "create_brand_kit"
+        "x-renderweld-mcp-tool": "create_brand_kit",
+        "x-renderweld-side-effects": [
+          "creates",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/brand-kits/{id}": {
@@ -1088,7 +1183,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_brand_kit"
+        "x-renderweld-mcp-tool": "get_brand_kit",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "patch": {
         "operationId": "update_brand_kit",
@@ -1207,7 +1309,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "update_brand_kit"
+        "x-renderweld-mcp-tool": "update_brand_kit",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/brand-kits/{id}/archive": {
@@ -1279,7 +1389,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "archive_brand_kit"
+        "x-renderweld-mcp-tool": "archive_brand_kit",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/brand-kits/{id}/restore": {
@@ -1351,7 +1469,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "restore_brand_kit"
+        "x-renderweld-mcp-tool": "restore_brand_kit",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects": {
@@ -1433,7 +1559,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_projects"
+        "x-renderweld-mcp-tool": "list_projects",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "post": {
         "operationId": "create_project",
@@ -1541,7 +1674,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "create_project"
+        "x-renderweld-mcp-tool": "create_project",
+        "x-renderweld-side-effects": [
+          "creates",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}": {
@@ -1621,7 +1762,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_project"
+        "x-renderweld-mcp-tool": "get_project",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "patch": {
         "operationId": "update_project",
@@ -1730,7 +1878,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "update_project"
+        "x-renderweld-mcp-tool": "update_project",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "delete_project",
@@ -1793,7 +1949,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "delete_project"
+        "x-renderweld-mcp-tool": "delete_project",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/versions": {
@@ -1860,7 +2024,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_project_versions"
+        "x-renderweld-mcp-tool": "list_project_versions",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/validate": {
@@ -1959,7 +2130,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "validate_project"
+        "x-renderweld-mcp-tool": "validate_project",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/resolve": {
@@ -2058,7 +2236,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "resolve_project"
+        "x-renderweld-mcp-tool": "resolve_project",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/scenes": {
@@ -2197,7 +2382,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "add_scene"
+        "x-renderweld-mcp-tool": "add_scene",
+        "x-renderweld-side-effects": [
+          "creates",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/scenes:reorder": {
@@ -2317,7 +2510,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "reorder_scenes"
+        "x-renderweld-mcp-tool": "reorder_scenes",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/scenes/{sceneId}": {
@@ -2436,7 +2637,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "update_scene"
+        "x-renderweld-mcp-tool": "update_scene",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "remove_scene",
@@ -2535,7 +2744,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "remove_scene"
+        "x-renderweld-mcp-tool": "remove_scene",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/theme": {
@@ -2674,7 +2891,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "set_theme"
+        "x-renderweld-mcp-tool": "set_theme",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/audio": {
@@ -2785,7 +3010,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "set_audio"
+        "x-renderweld-mcp-tool": "set_audio",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/captions/import": {
@@ -2927,7 +3160,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "import_captions"
+        "x-renderweld-mcp-tool": "import_captions",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/captions": {
@@ -3007,7 +3248,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_captions"
+        "x-renderweld-mcp-tool": "get_captions",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "patch": {
         "operationId": "update_captions",
@@ -3612,7 +3860,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "update_captions"
+        "x-renderweld-mcp-tool": "update_captions",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/captions/transcribe": {
@@ -3736,7 +3992,15 @@
           }
         ],
         "x-renderweld-scope": "render",
-        "x-renderweld-mcp-tool": "transcribe_captions"
+        "x-renderweld-mcp-tool": "transcribe_captions",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/preview": {
@@ -3867,7 +4131,16 @@
           }
         ],
         "x-renderweld-scope": "render",
-        "x-renderweld-mcp-tool": "preview_scene"
+        "x-renderweld-mcp-tool": "preview_scene",
+        "x-renderweld-side-effects": [
+          "queues work",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace",
+          "render quota"
+        ]
       }
     },
     "/v1/projects/{id}/render-plan": {
@@ -3969,7 +4242,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "plan_render"
+        "x-renderweld-mcp-tool": "plan_render",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/render-plan/approve": {
@@ -4076,7 +4356,15 @@
           }
         ],
         "x-renderweld-scope": "approve",
-        "x-renderweld-mcp-tool": "approve_render_plan"
+        "x-renderweld-mcp-tool": "approve_render_plan",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/renders": {
@@ -4290,7 +4578,16 @@
           }
         ],
         "x-renderweld-scope": "render",
-        "x-renderweld-mcp-tool": "render_project"
+        "x-renderweld-mcp-tool": "render_project",
+        "x-renderweld-side-effects": [
+          "queues work",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace",
+          "render quota"
+        ]
       },
       "get": {
         "operationId": "list_renders",
@@ -4379,7 +4676,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_renders"
+        "x-renderweld-mcp-tool": "list_renders",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/projects/{id}/batches": {
@@ -4599,7 +4903,16 @@
           }
         ],
         "x-renderweld-scope": "render",
-        "x-renderweld-mcp-tool": "render_batch"
+        "x-renderweld-mcp-tool": "render_batch",
+        "x-renderweld-side-effects": [
+          "queues work",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace",
+          "render quota"
+        ]
       }
     },
     "/v1/batches": {
@@ -4689,7 +5002,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_batches"
+        "x-renderweld-mcp-tool": "list_batches",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/batches/{id}": {
@@ -4779,7 +5099,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_batch"
+        "x-renderweld-mcp-tool": "get_batch",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/batches/{id}/cancel": {
@@ -4851,7 +5178,15 @@
           }
         ],
         "x-renderweld-scope": "render",
-        "x-renderweld-mcp-tool": "cancel_batch"
+        "x-renderweld-mcp-tool": "cancel_batch",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/batches/{id}/outputs": {
@@ -4941,7 +5276,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_batch_outputs"
+        "x-renderweld-mcp-tool": "get_batch_outputs",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/jobs": {
@@ -5072,7 +5414,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_jobs"
+        "x-renderweld-mcp-tool": "list_jobs",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/jobs/{id}": {
@@ -5152,7 +5501,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_job"
+        "x-renderweld-mcp-tool": "get_job",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/jobs/{id}/cancel": {
@@ -5224,7 +5580,15 @@
           }
         ],
         "x-renderweld-scope": "render",
-        "x-renderweld-mcp-tool": "cancel_job"
+        "x-renderweld-mcp-tool": "cancel_job",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/jobs/{id}/retry": {
@@ -5307,7 +5671,16 @@
           }
         ],
         "x-renderweld-scope": "render",
-        "x-renderweld-mcp-tool": "retry_job"
+        "x-renderweld-mcp-tool": "retry_job",
+        "x-renderweld-side-effects": [
+          "queues work",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace",
+          "render quota"
+        ]
       }
     },
     "/v1/jobs/{id}/logs": {
@@ -5392,7 +5765,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_job_logs"
+        "x-renderweld-mcp-tool": "get_job_logs",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/jobs/{id}/events": {
@@ -5457,7 +5837,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_job"
+        "x-renderweld-mcp-tool": "get_job",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/renders/{id}": {
@@ -5523,7 +5910,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_render_output"
+        "x-renderweld-mcp-tool": "get_render_output",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "delete_render",
@@ -5586,7 +5980,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "delete_render"
+        "x-renderweld-mcp-tool": "delete_render",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/renders/{id}/captions": {
@@ -5667,7 +6069,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_captions"
+        "x-renderweld-mcp-tool": "get_captions",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/renders/{id}/frames": {
@@ -5832,7 +6241,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_frames"
+        "x-renderweld-mcp-tool": "get_frames",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/renders/{id}/output": {
@@ -5940,7 +6356,15 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_render_output"
+        "x-renderweld-mcp-tool": "get_render_output",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace",
+          "client address only, with a signed link"
+        ]
       }
     },
     "/v1/assets": {
@@ -6052,7 +6476,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_assets"
+        "x-renderweld-mcp-tool": "list_assets",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "post": {
         "operationId": "upload_asset",
@@ -6172,7 +6603,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "upload_asset"
+        "x-renderweld-mcp-tool": "upload_asset",
+        "x-renderweld-side-effects": [
+          "creates",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/assets/{id}": {
@@ -6239,7 +6678,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_asset"
+        "x-renderweld-mcp-tool": "get_asset",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "delete_asset",
@@ -6310,7 +6756,15 @@
           }
         ],
         "x-renderweld-scope": "write",
-        "x-renderweld-mcp-tool": "delete_asset"
+        "x-renderweld-mcp-tool": "delete_asset",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/assets/{id}/file": {
@@ -6377,7 +6831,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_asset"
+        "x-renderweld-mcp-tool": "get_asset",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/providers": {
@@ -6433,7 +6894,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "list_providers"
+        "x-renderweld-mcp-tool": "list_providers",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/providers/{id}/config": {
@@ -6543,7 +7011,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "configure_provider"
+        "x-renderweld-mcp-tool": "configure_provider",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/providers/{id}/workspace-config": {
@@ -6649,7 +7125,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "configure_workspace_provider"
+        "x-renderweld-mcp-tool": "configure_workspace_provider",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/providers/{id}/run": {
@@ -6777,7 +7261,16 @@
           }
         ],
         "x-renderweld-scope": "render",
-        "x-renderweld-mcp-tool": "run_provider"
+        "x-renderweld-mcp-tool": "run_provider",
+        "x-renderweld-side-effects": [
+          "creates",
+          "outbound network",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/config": {
@@ -6847,7 +7340,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "get_config"
+        "x-renderweld-mcp-tool": "get_config",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "patch": {
         "operationId": "update_config",
@@ -6936,7 +7437,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "update_config"
+        "x-renderweld-mcp-tool": "update_config",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/licence": {
@@ -6992,7 +7501,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_licence"
+        "x-renderweld-mcp-tool": "get_licence",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "post": {
         "operationId": "activate_licence",
@@ -7074,7 +7590,16 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "activate_licence"
+        "x-renderweld-mcp-tool": "activate_licence",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "outbound network",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "deactivate_licence",
@@ -7134,7 +7659,16 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "deactivate_licence"
+        "x-renderweld-mcp-tool": "deactivate_licence",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "outbound network",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/analytics/summary": {
@@ -7228,7 +7762,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_analytics_summary"
+        "x-renderweld-mcp-tool": "get_analytics_summary",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/storage": {
@@ -7284,7 +7825,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "get_storage"
+        "x-renderweld-mcp-tool": "get_storage",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/storage/cleanup": {
@@ -7380,7 +7929,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "run_storage_cleanup"
+        "x-renderweld-mcp-tool": "run_storage_cleanup",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/storage/orphans": {
@@ -7765,7 +8322,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_clip_cache"
+        "x-renderweld-mcp-tool": "get_clip_cache",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/clip-cache/purge": {
@@ -7849,7 +8413,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "purge_clip_cache"
+        "x-renderweld-mcp-tool": "purge_clip_cache",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/keys": {
@@ -7931,7 +8503,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "list_keys"
+        "x-renderweld-mcp-tool": "list_keys",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "post": {
         "operationId": "create_key",
@@ -8113,7 +8693,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "create_key"
+        "x-renderweld-mcp-tool": "create_key",
+        "x-renderweld-side-effects": [
+          "creates",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/keys/{id}": {
@@ -8179,7 +8767,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "get_key"
+        "x-renderweld-mcp-tool": "get_key",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "patch": {
         "operationId": "update_key",
@@ -8353,7 +8949,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "update_key"
+        "x-renderweld-mcp-tool": "update_key",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "delete_key",
@@ -8415,7 +9019,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "delete_key"
+        "x-renderweld-mcp-tool": "delete_key",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/keys/{id}/rotate": {
@@ -8511,7 +9123,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "rotate_key"
+        "x-renderweld-mcp-tool": "rotate_key",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/keys/{id}/revoke": {
@@ -8583,7 +9203,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "revoke_key"
+        "x-renderweld-mcp-tool": "revoke_key",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/workspace": {
@@ -8639,7 +9267,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_workspace"
+        "x-renderweld-mcp-tool": "get_workspace",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/workspace/retention": {
@@ -8734,7 +9369,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "set_workspace_retention"
+        "x-renderweld-mcp-tool": "set_workspace_retention",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/workspaces": {
@@ -8790,7 +9433,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "list_workspaces"
+        "x-renderweld-mcp-tool": "list_workspaces",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "post": {
         "operationId": "create_workspace",
@@ -8924,7 +9575,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "create_workspace"
+        "x-renderweld-mcp-tool": "create_workspace",
+        "x-renderweld-side-effects": [
+          "creates",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/workspaces/{id}": {
@@ -9045,7 +9704,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "update_workspace"
+        "x-renderweld-mcp-tool": "update_workspace",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "delete_workspace",
@@ -9115,7 +9782,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "delete_workspace"
+        "x-renderweld-mcp-tool": "delete_workspace",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/workspaces/{id}/restore": {
@@ -9187,7 +9862,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "restore_workspace"
+        "x-renderweld-mcp-tool": "restore_workspace",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/webhooks": {
@@ -9243,7 +9926,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "list_webhooks"
+        "x-renderweld-mcp-tool": "list_webhooks",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "post": {
         "operationId": "create_webhook",
@@ -9386,7 +10077,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "create_webhook"
+        "x-renderweld-mcp-tool": "create_webhook",
+        "x-renderweld-side-effects": [
+          "creates",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/webhooks/{id}": {
@@ -9452,7 +10151,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "get_webhook"
+        "x-renderweld-mcp-tool": "get_webhook",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "patch": {
         "operationId": "update_webhook",
@@ -9597,7 +10304,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "update_webhook"
+        "x-renderweld-mcp-tool": "update_webhook",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "delete_webhook",
@@ -9667,7 +10382,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "delete_webhook"
+        "x-renderweld-mcp-tool": "delete_webhook",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/webhooks/{id}/test": {
@@ -9773,7 +10496,16 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "test_webhook"
+        "x-renderweld-mcp-tool": "test_webhook",
+        "x-renderweld-side-effects": [
+          "queues work",
+          "outbound network",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/webhooks/{id}/deliveries": {
@@ -9901,7 +10633,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "list_webhook_deliveries"
+        "x-renderweld-mcp-tool": "list_webhook_deliveries",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/webhooks/{id}/deliveries/{deliveryId}/replay": {
@@ -9981,7 +10721,16 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "replay_webhook_delivery"
+        "x-renderweld-mcp-tool": "replay_webhook_delivery",
+        "x-renderweld-side-effects": [
+          "queues work",
+          "outbound network",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/webhooks/{id}/resend": {
@@ -10081,7 +10830,16 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "resend_webhook"
+        "x-renderweld-mcp-tool": "resend_webhook",
+        "x-renderweld-side-effects": [
+          "queues work",
+          "outbound network",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/webhooks/{id}/rotate-secret": {
@@ -10185,7 +10943,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "rotate_webhook_secret"
+        "x-renderweld-mcp-tool": "rotate_webhook_secret",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/webhooks/{id}/log": {
@@ -10296,7 +11062,14 @@
           }
         ],
         "x-renderweld-scope": "read",
-        "x-renderweld-mcp-tool": "get_webhook_log"
+        "x-renderweld-mcp-tool": "get_webhook_log",
+        "x-renderweld-side-effects": [
+          "reads only"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/audit": {
@@ -10476,7 +11249,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "list_audit_events"
+        "x-renderweld-mcp-tool": "list_audit_events",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     }
   },

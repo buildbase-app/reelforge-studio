@@ -892,3 +892,19 @@ on GitHub (raw.githubusercontent.com) and the package from the npm registry.
   166 kB unpacked. It validates a document against the official OpenAPI 2.0, 3.0 and 3.1 JSON Schemas with Ajv
   (`ajv ^8.20.0`, `ajv-formats`, `ajv-draft-04`, `yaml`). Only `ajv-draft-04` 1.0.0 (MIT, published 2021-05-23) is
   new to the lockfile; the rest were there already. A dev dependency of `apps/server`, used by its tests only.
+
+## Property and fuzz tests (2026-12-17, issue #289)
+
+- **`fast-check` on the npm registry** (registry.npmjs.org, read 2026-12-17): latest 5.0.1 (published 2026-12-17)
+  and 4.11.1 (2026-12-17), both under two weeks old. Pinned **4.11.0** (published 2026-11-21), `license: "MIT"`
+  (repository github.com/dubzzz/fast-check), integrity
+  `sha512-V4Uc238rhQOdQlc+Gz7JG6SGBtrWnWL8d/6RyiBeCMcNKMhF6DZ0KkAVHJSyNV5r4lA0PmIpZ6iRpTVoz4qjoA==`, 11 files,
+  1.54 MB unpacked. Its one dependency, `pure-rand` (`^8.0.0`), resolves to 8.4.2 (MIT, published 2026-07-10),
+  new to the lockfile. A dev dependency of `packages/core` and `packages/project-schema`, used by their tests only.
+  What the tests use: `fc.assert(fc.property(...))`, `fc.configureGlobal({ seed, numRuns })` (a failure report
+  prints the seed and the counterexample path, which `FC_SEED` replays), and the built-in arbitraries (`jsonValue`,
+  `letrec`, `dictionary`, `stringMatching`, `ipV4`, `ipV6`, `webUrl`, `date`).
+- **RFC 7396, JSON Merge Patch** (rfc-editor.org; not re-read in this session, the sandbox's network refuses that
+  host): the properties checked are the RFC's MergePatch pseudocode: a patch that is not an object replaces the target,
+  `null` removes a member, any other value replaces it after a recursive merge. A reviewer should check them against
+  the RFC text.

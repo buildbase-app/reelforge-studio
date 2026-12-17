@@ -29,6 +29,7 @@ import type { ServerConfig } from './config';
 import { auditAction, auditTarget, matchRoute, restArgs, resultOf } from './audit';
 import { mountDashboard } from './dashboard';
 import { handleMcp, serverCard } from './mcp';
+import { assertDepth, positiveIntQuery } from './input';
 import { buildOpenApi } from './openapi';
 import { REST_ROUTES, type RouteEntry } from './routes';
 import { findSkill, skillMarkdown, skillNames, skillsFor, skillSummary } from './skills/index';
@@ -462,13 +463,15 @@ export function createApp(deps: AppDeps) {
   const body = async (c: Context): Promise<Record<string, unknown>> => {
     const text = await c.req.text();
     if (!text.trim()) return {};
+    let v: unknown;
     try {
-      const v = JSON.parse(text);
-      if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Error('not an object');
-      return v as Record<string, unknown>;
+      v = JSON.parse(text);
     } catch {
-      throw new ApiError('bad_request', 400, 'body must be a JSON object');
+      v = undefined;
     }
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new ApiError('bad_request', 400, 'body must be a JSON object');
+    assertDepth(v, 'body');
+    return v as Record<string, unknown>;
   };
   const expectedVersion = (c: Context, b?: Record<string, unknown>): number | undefined => {
     const raw = c.req.header('if-match')?.replace(/"/g, '') ?? c.req.query('expectedVersion') ?? b?.expectedVersion;
@@ -670,8 +673,8 @@ export function createApp(deps: AppDeps) {
     return c.json(project(await service.idempotent(idemKey(c), 'create_project', { manifest }, () => service.createProject(manifest))), 201);
   });
   v1.get('/projects/:id', need('read'), async (c) => {
-    const v = c.req.query('version');
-    if (v) return c.json({ manifest: await service.projects.getVersion(c.req.param('id'), Number(v)), version: Number(v) });
+    const v = positiveIntQuery(c.req.query('version'), 'version');
+    if (v) return c.json({ manifest: await service.projects.getVersion(c.req.param('id'), v), version: v });
     return c.json(await service.getProject(c.req.param('id')));
   });
   v1.get('/projects/:id/versions', need('read'), async (c) => c.json({ versions: await service.listProjectVersions(c.req.param('id')) }));
@@ -801,7 +804,7 @@ export function createApp(deps: AppDeps) {
     return c.json(await service.idempotent(idemKey(c), 'retry_job', { jobId }, async () => ({ job: await service.retryJob(jobId) })), 202);
   });
   v1.get('/jobs/:id/logs', need('read'), async (c) => {
-    const tail = c.req.query('tail') ? Number(c.req.query('tail')) : undefined;
+    const tail = positiveIntQuery(c.req.query('tail'), 'tail');
     const lines = await service.jobLogs(c.req.param('id'), tail);
     if ((c.req.header('accept') ?? '').includes('text/plain')) return c.text(lines.join('\n') + '\n');
     return c.json({ lines });
