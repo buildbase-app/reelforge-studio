@@ -112,7 +112,7 @@ describe('render fan-out in the service (fake engine)', () => {
     expect(m.join).toEqual({ method: 'concat demuxer, video stream copy', clips: 4 });
     // The picture checks (#294) see what the fake engines paint: one dark theme colour for every scene, so the whole
     // video is one frozen, near-black picture.
-    expect(m.checks).toEqual({ metadata: 'pass', decode: 'pass', duration: 'pass', timestamps: 'pass', avDuration: 'pass', avSync: 'pass', loudness: 'skipped', sfx: 'skipped', freeze: 'warn', black: 'warn', flash: 'pass', motion: 'pass', loop: 'skipped', seek: 'skipped', text: 'warn' });
+    expect(m.checks).toEqual({ metadata: 'pass', decode: 'pass', duration: 'pass', timestamps: 'pass', avDuration: 'pass', avSync: 'pass', loudness: 'skipped', sfx: 'skipped', freeze: 'warn', black: 'warn', flash: 'pass', motion: 'pass', loop: 'skipped', seek: 'skipped', text: 'warn', glyphs: 'skipped' });
     // The text samples of scene "c" came back through its unit's manifest and are placed on the joined timeline (c starts at frame 117).
     expect(m.videoQa.text).toMatchObject({ minSeconds: 1, samplesPerSecond: 4, sampledScenes: ['c'], notSampledScenes: ['a', 'b', 'd'], shortRuns: 0 });
     expect(m.videoQa.text.runs).toEqual([{ sceneId: 'c', rule: 'text.frame', text: 'Too wide', box: { x: 4, y: 10, width: 356, height: 70 }, startSeconds: 4.367, endSeconds: 5.5, durationSeconds: 1.133 }]);

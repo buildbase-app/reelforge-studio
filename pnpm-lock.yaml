@@ -366,6 +366,9 @@ importers:
       hyperframes:
         specifier: 0.9.77
         version: 0.9.77(@types/node@22.20.8)
+      playwright-core:
+        specifier: ^1.66.0
+        version: 1.66.0
 
   packages/engine-motion-canvas:
     dependencies:

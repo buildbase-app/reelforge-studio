@@ -1,5 +1,5 @@
 import { SEEK_GRID, SEEK_MAX_DIFF, type FlashWindow, type LoopSeam, type MotionStretch, type VideoInterval } from '@renderweld/media-pipeline';
-import { TEXT_SAMPLES_PER_SECOND, type ClipTextCheck, type TextOverflowRule } from '@renderweld/project-schema';
+import { TEXT_SAMPLES_PER_SECOND, codePointLabel, type ClipTextCheck, type TextOverflowRule } from '@renderweld/project-schema';
 
 /**
  * Picture checks on a finished render (#294, render.qa.*): pictures that freeze, pictures that are black, flashes,
@@ -76,8 +76,57 @@ export function textQa(clips: ReadonlyArray<{ sceneId: string; startFrame: numbe
   return { minSeconds, samplesPerSecond: TEXT_SAMPLES_PER_SECOND, sampledScenes: sampled, notSampledScenes: notSampled, runs: runs.sort((a, b) => a.startSeconds - b.startSeconds), shortRuns };
 }
 
+/** Text drawn with characters no font has (#303, `text.missing_glyph`): an element of a scene, or a burned caption cue. */
+export interface MissingGlyphFinding {
+  /** The scene; null for burned captions. */
+  sceneId: string | null;
+  /** Where the text comes from: a prop path (`props.headline`) or `html` of the scene, or a caption cue (`captions.cues.2`). */
+  path: string | null;
+  /** The DOM element (`h1`, `p.rf-kicker`); null for captions. */
+  element: string | null;
+  text: string;
+  /** The characters, as code points (`U+20BB7`). */
+  codePoints: string[];
+  /** The element's font-family list, or the caption font libass asked for. */
+  fonts: string;
+  startSeconds: number;
+  endSeconds: number;
+}
+
+/** The missing-glyph check in the render manifest (`videoQa.glyphs`). */
+export interface GlyphQaManifest {
+  /** Scenes whose text was checked (the DOM engines', with the text check), and the others. */
+  checkedScenes: string[];
+  notCheckedScenes: string[];
+  /** Burned captions were checked (libass reports what it cannot draw). */
+  captionsChecked: boolean;
+  findings: MissingGlyphFinding[];
+}
+
+/** The missing glyphs the engines found in the clips and libass found in the burned captions, on the video's timeline. */
+export function glyphQa(
+  clips: ReadonlyArray<{ sceneId: string; startFrame: number; text?: ClipTextCheck }>,
+  fps: number,
+  captions?: { burned: boolean; missingGlyphs?: ReadonlyArray<{ path: string; text: string; codePoints: number[]; font: string; startSeconds: number; endSeconds: number }> } | null
+): GlyphQaManifest {
+  const offset = clips.length ? Math.min(...clips.map((c) => c.startFrame)) : 0;
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  const findings: MissingGlyphFinding[] = [];
+  for (const c of clips) {
+    for (const g of c.text?.glyphs ?? []) {
+      findings.push({ sceneId: c.sceneId, path: g.path ?? null, element: g.element, text: g.text, codePoints: g.codePoints.map(codePointLabel), fonts: g.fonts, startSeconds: r3((c.startFrame - offset + g.startFrame) / fps), endSeconds: r3((c.startFrame - offset + g.endFrame) / fps) });
+    }
+  }
+  for (const g of captions?.missingGlyphs ?? []) {
+    findings.push({ sceneId: null, path: g.path, element: null, text: g.text, codePoints: g.codePoints.map(codePointLabel), fonts: g.font, startSeconds: r3(g.startSeconds), endSeconds: r3(g.endSeconds) });
+  }
+  const checked = [...new Set(clips.filter((c) => c.text?.glyphs).map((c) => c.sceneId))];
+  const notChecked = [...new Set(clips.filter((c) => !c.text?.glyphs).map((c) => c.sceneId))].filter((id) => !checked.includes(id));
+  return { checkedScenes: checked, notCheckedScenes: notChecked, captionsChecked: captions?.burned === true, findings: findings.sort((a, b) => a.startSeconds - b.startSeconds) };
+}
+
 export interface VideoQaIssue {
-  rule: 'video.freeze' | 'video.black' | 'video.flash' | 'video.motion' | 'video.loop' | 'video.seek' | 'video.text';
+  rule: 'video.freeze' | 'video.black' | 'video.flash' | 'video.motion' | 'video.loop' | 'video.seek' | 'video.text' | 'text.missing_glyph';
   severity: 'warning' | 'error';
   message: string;
   startSeconds: number;
@@ -103,6 +152,8 @@ export interface VideoQaManifest {
   seek?: { grid: number; maxDiff: number; frames: SeekResult[] };
   /** The text overflow check: text cut by the frame edge, by a clipping box, or running out of its own box. */
   text?: TextQaManifest;
+  /** The missing-glyph check (#303): characters no font can draw, in scenes and burned captions. */
+  glyphs?: GlyphQaManifest;
   /** Scenes marked `qa.hold` (#294): their stills are measured (`freezes`, `motion.lows`) but not reported as issues. */
   holds?: string[];
   /** Holds the templates reported (#972), on the output's timeline: a still inside one is not reported once the entrance moved. */
@@ -278,7 +329,7 @@ const sceneWords = (ids: string[]) => (ids.length === 0 ? '' : ids.length === 1 
 
 /** The issues for what was measured: one per stretch, naming its scenes and what to change. */
 export function videoQaIssues(
-  measured: { freezes: VideoInterval[]; blacks: VideoInterval[]; flashes?: FlashWindow[]; lows?: MotionStretch[]; loop?: LoopSeam; seeks?: SeekResult[]; texts?: TextQaRun[] },
+  measured: { freezes: VideoInterval[]; blacks: VideoInterval[]; flashes?: FlashWindow[]; lows?: MotionStretch[]; loop?: LoopSeam; seeks?: SeekResult[]; texts?: TextQaRun[]; glyphs?: MissingGlyphFinding[] },
   scenes: ReadonlyArray<{ sceneId: string; start: number; end: number }>,
   severity: VideoQaIssue['severity']
 ): VideoQaIssue[] {
@@ -377,6 +428,23 @@ export function videoQaIssues(
       endSeconds: t.endSeconds,
       durationSeconds: t.durationSeconds,
       scenes: [t.sceneId],
+    });
+  }
+  for (const g of measured.glyphs ?? []) {
+    const chars = g.codePoints.map((c) => `${c} ${String.fromCodePoint(parseInt(c.slice(2), 16))}`).join(', ');
+    const where = g.sceneId === null ? `burned caption ${g.path}` : `scene "${g.sceneId}"${g.path ? `, ${g.path}` : ''}${g.element ? `, element ${g.element}` : ''}`;
+    const fix =
+      g.sceneId === null
+        ? 'Set captions.style.fontFamily to a font that has them (a font asset of the project)'
+        : "Add a font that has them to the project's assets and name it first in the theme's fontFamily or the scene's CSS";
+    issues.push({
+      rule: 'text.missing_glyph',
+      severity,
+      message: `the text "${g.text}" has characters no font can draw (${chars}), so they show as empty boxes or nothing, from ${fmt(g.startSeconds)} to ${fmt(g.endSeconds)} (${where}; fonts: ${g.fonts}). ${fix} (docs/public/manifest/fonts.md#scripts-and-languages)`,
+      startSeconds: g.startSeconds,
+      endSeconds: g.endSeconds,
+      durationSeconds: Math.round((g.endSeconds - g.startSeconds) * 1000) / 1000,
+      scenes: g.sceneId === null ? overlapping({ startSeconds: g.startSeconds, endSeconds: g.endSeconds, durationSeconds: g.endSeconds - g.startSeconds }) : [g.sceneId],
     });
   }
   return issues.sort((a, b) => a.startSeconds - b.startSeconds);

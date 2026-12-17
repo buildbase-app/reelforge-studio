@@ -34,16 +34,38 @@ export function hasLibass(ffmpeg: string): boolean {
  * ASS file's directory and gets its bare name (and the fonts folder's), so no
  * path needs filter escaping. Returns the FFmpeg arguments for the render manifest.
  */
-export async function burnSubtitles(o: BurnOptions): Promise<{ args: string[] }> {
+/** A character libass could not draw in any font (its own warning), and the font it asked for: "Inter, 700, 0". */
+export interface LibassMissingGlyph {
+  codePoint: number;
+  font: string;
+}
+
+/**
+ * libass's warnings for characters no font has (#303): "fontselect: failed to find any fallback with glyph 0x20BB7
+ * for font: (Inter, 400, 0)", and "Glyph 0x... not found in font for (...)" when the fallback it found lacks it too.
+ * libass draws the font's .notdef glyph for them (tofu). Read at FFmpeg's warning level (libass 0.17.1 in the image).
+ */
+export function libassMissingGlyphs(stderr: string): LibassMissingGlyph[] {
+  const out = new Map<string, LibassMissingGlyph>();
+  for (const m of stderr.matchAll(/(?:failed to find any fallback with glyph|Glyph) 0x([0-9A-Fa-f]{1,6})(?: not found in font)? for(?: font:)? \((.{0,200}?)\)\s*$/gm)) {
+    const codePoint = parseInt(m[1]!, 16);
+    const font = m[2]!.trim();
+    out.set(`${codePoint}:${font}`, { codePoint, font });
+  }
+  return [...out.values()];
+}
+
+export async function burnSubtitles(o: BurnOptions): Promise<{ args: string[]; missingGlyphs: LibassMissingGlyph[] }> {
   if (!hasLibass(o.ffmpeg)) {
     throw new PipelineError('captions:burn', `${o.ffmpeg} has no libass "ass" filter; install an FFmpeg built with --enable-libass (e.g. the Debian/Ubuntu ffmpeg package) or use captions mode "sidecar"`);
   }
   const name = basename(o.assFile);
   if (!/^[\w.-]+$/.test(name)) throw new PipelineError('captions:burn', `unsafe subtitle file name "${name}"`);
   if (o.fontsDir !== undefined && !/^[\w-]+$/.test(o.fontsDir)) throw new PipelineError('captions:burn', `unsafe fonts folder name "${o.fontsDir}"`);
-  const args = ['-hide_banner', '-v', 'error', '-y', '-i', resolve(o.input), '-map', '0:v:0', '-map', '0:a?', '-vf', `ass=${name}${o.fontsDir ? `:fontsdir=${o.fontsDir}` : ''}${o.alpha ? ':alpha=1' : ''}`, ...(o.video ?? h264Args()), '-c:a', 'copy', ...matroskaBitexact(o.out), resolve(o.out)];
-  await run(o.ffmpeg, args, 'captions:burn', { signal: o.signal, cwd: dirname(resolve(o.assFile)) });
-  return { args };
+  // Warning level: libass reports characters no font has (libassMissingGlyphs) as warnings.
+  const args = ['-hide_banner', '-v', 'warning', '-y', '-i', resolve(o.input), '-map', '0:v:0', '-map', '0:a?', '-vf', `ass=${name}${o.fontsDir ? `:fontsdir=${o.fontsDir}` : ''}${o.alpha ? ':alpha=1' : ''}`, ...(o.video ?? h264Args()), '-c:a', 'copy', ...matroskaBitexact(o.out), resolve(o.out)];
+  const { stderr } = await run(o.ffmpeg, args, 'captions:burn', { signal: o.signal, cwd: dirname(resolve(o.assFile)) });
+  return { args, missingGlyphs: libassMissingGlyphs(stderr) };
 }
 
 /**

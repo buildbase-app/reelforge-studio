@@ -744,6 +744,25 @@ Re-check before relying on any price, limit or date.
   `fvar` axis records. VERIFY against the live specs (written from the specs as known and checked against the
   bundled fonts and fontTools 4.68 output).
 
+- **Script test fonts and missing-glyph detection (2026-12-17, issue #303, D-175).** Test fixtures only
+  (`packages/core/test/fixtures/fonts/noto-sans-*-subset.woff2`, built by `make-noto-subsets.py` with fontTools
+  4.69.1, kept: name table, every OpenType feature; 2 to 9 kB each), not shipped in the image. Downloaded 2026-12-17
+  from raw.githubusercontent.com: `notofonts/notofonts.github.io` main
+  `fonts/NotoSansArabic/hinted/ttf/NotoSansArabic-Regular.ttf` (name ID 5 "Version 2.013", ID 0 "Copyright 2022 The
+  Noto Project Authors (https://github.com/notofonts/arabic)") and `fonts/NotoSansHebrew/hinted/ttf/NotoSansHebrew-Regular.ttf`
+  ("Version 3.001", "Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew)"), whose `fonts/LICENSE`
+  is the SIL OFL 1.1; `notofonts/noto-cjk` main `Sans/SubsetOTF/{JP,SC,KR}/NotoSans{JP,SC,KR}-Regular.otf`
+  ("Version 2.004", "© 2014-2021 Adobe (http://www.adobe.com/)."), whose `Sans/LICENSE` is the SIL OFL 1.1 text. The
+  notices and the licence text are in `OFL-Noto.txt` next to the files. Detection (D-175), measured in this sandbox:
+  `fc-list ':charset=20bb7'` lists no font (CJK Extension B) while Unifont covers all of the BMP, so U+20BB7 is the
+  test's missing character; Chrome Headless Shell 157.0.8103.78 drew it, U+20000 and U+30000 with the same advance
+  and pixels as U+10FFFD in Inter, DejaVu Sans Mono and serif; libass 0.17.1 (FFmpeg 6.1.1, and FFmpeg 5.1.9 from the
+  Debian 12 packages) printed `fontselect: failed to find any fallback with glyph 0x20BB7 for font: (Inter, 400, 0)`
+  at `-v warning`, and drew a box for U+20BB7 from the Noto Sans JP subset (first Microsoft Unicode map: format 4,
+  BMP only) but the glyph from the same font saved with only its format 12 maps. VERIFY against libass's source
+  (`ass_fontselect.c`, `ass_font.c`) before relying on the character-map explanation: it is inferred from that
+  experiment, not read.
+
 - **Output formats: ProRes data rates, VP9 quality, HEVC patent pool (2026-11-24, issue #302, D-123).**
   Apple ProRes White Paper (https://www.apple.com/final-cut-pro/docs/Apple_ProRes.pdf, read
   2026-11-24): target data rates at 1920 x 1080, 29.97 fps of about 220 Mbit/s (422 HQ) and

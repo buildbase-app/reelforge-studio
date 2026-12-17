@@ -99,7 +99,7 @@ describe.skipIf(!hasBrowser)('TEXT-QA-HF text overflow in HyperFrames scenes (#2
     const log: string[] = [];
     const scene: RenderScene = { id: 'pip', engine: 'hyperframes', template: 'hyperframes-layout', durationFrames: 30, props: { layout: { type: 'pip', corner: 'top-right' }, panes: [{ media: { asset: 'clip', fit: 'blur-fill' } }, { color: '#24303d', headline: 'Inset' }], lowerThird: { name: 'Layouts', title: 'Text over a video' } } };
     const res = await renderHyperframesScene({ scene, output, theme, out: join(dir, 'pip.mp4'), workDir: join(dir, 'w-pip'), cacheDir: join(dir, 'cache'), tools, assets, textCheck: true, log: (l) => log.push(l) });
-    expect(res.text, log.join('\n')).toEqual({ samples: 5, step: textSampleStep(30), runs: [] });
+    expect(res.text, log.join('\n')).toEqual({ samples: 5, step: textSampleStep(30), runs: [], glyphs: [] });
     expect(log.some((l) => l.includes('did not run'))).toBe(false);
   }, 300_000);
 });
