@@ -872,3 +872,23 @@ on GitHub (raw.githubusercontent.com) and the package from the npm registry.
   examples/basic-host example)", so there is no packaged host test harness: the tests use its `AppBridge` and
   `PostMessageTransport` (the host side of the same package) in a browser page. It is a dev dependency only; the
   views do not bundle it.
+
+## OpenAPI and deprecation headers (2026-12-17, issue #124)
+
+- **OpenAPI Specification 3.1.0**, `versions/3.1.0.md` in github.com/OAI/OpenAPI-Specification (read 2026-12-17):
+  a Security Requirement's array, for scheme types other than oauth2 and openIdConnect, "MAY contain a list of role
+  names which are required for the execution, but are not otherwise defined or exchanged in-band", which is how
+  each operation names its scope; an operation's `deprecated` "Declares this operation to be deprecated. Consumers
+  SHOULD refrain from usage of the declared operation."
+- **RFC 9745, The Deprecation HTTP Response Header Field**, and **RFC 8594, The Sunset HTTP Header Field**
+  (rfc-editor.org). Not re-read in this session: the sandbox's network refuses rfc-editor.org. What the code uses
+  from them: `Deprecation` is a structured-field Date, `@` and Unix seconds, with a `deprecation` link relation to
+  the notice (RFC 9745); `Sunset` is an HTTP-date after which the resource may stop answering, with a `sunset` link
+  relation (RFC 8594). A reviewer should check these two against the RFC texts.
+- **`@seriousme/openapi-schema-validator` on the npm registry** (registry.npmjs.org, read 2026-12-17): latest and
+  pinned **2.12.0** (published 2026-11-13, over two weeks old), `license: "MIT"` (LICENSE: "Copyright (c) 2016-2026
+  Hans Klunder"), integrity
+  `sha512-arefJr6XDthcWqYP4ZBXBIGv62mdgRaCCp6ND1ApWn6Lqbb3Yva6zFovccE+n7mDMjussDZB2jpZNoJlu9Eu7A==`, 13 files,
+  166 kB unpacked. It validates a document against the official OpenAPI 2.0, 3.0 and 3.1 JSON Schemas with Ajv
+  (`ajv ^8.20.0`, `ajv-formats`, `ajv-draft-04`, `yaml`). Only `ajv-draft-04` 1.0.0 (MIT, published 2021-05-23) is
+  new to the lockfile; the rest were there already. A dev dependency of `apps/server`, used by its tests only.

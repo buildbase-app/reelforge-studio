@@ -172,3 +172,9 @@ works without a key for about an hour, for a browser or `curl`.
 The API is `v1` and **stable through RenderWeld 1.x**: routes and tool names
 change only in a new major version. Breaking manifest changes get a new `schemaVersion` with an
 automatic migration (v0.1 files are migrated to v0.2 today).
+
+`GET /v1/openapi.json` (no key needed) answers the OpenAPI 3.1 document of every
+route, generated from the same route table as the [endpoint reference](endpoints.md).
+What counts as a breaking change, the 180-day notice before a deprecated route
+stops working, and the `Deprecation` and `Sunset` headers it answers with:
+[API versioning and deprecation](../../API_VERSIONING.md).

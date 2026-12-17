@@ -37,6 +37,7 @@
     "docs/public/install/dashboard.md",
     "docs/public/api/rest-api.md",
     "docs/public/api/endpoints.md",
+    "docs/API_VERSIONING.md",
     "docs/public/mcp/mcp-server.md",
     "docs/public/mcp/tools.md",
     "docs/public/mcp/skills.md",

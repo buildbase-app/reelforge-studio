@@ -45,6 +45,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@seriousme/openapi-schema-validator": "2.12.0",
     "@types/busboy": "1.5.5",
     "playwright-core": "^1.66.0",
     "standardwebhooks": "1.4.2"

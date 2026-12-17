@@ -19,6 +19,9 @@ default 50) and `?cursor=` and answer the newest page plus `nextCursor` (null on
 [REST API: lists and pages](/docs/api/rest-api#lists-and-pages). `GET /v1/audit` and the delivery log page the same way
 with their own sizes.
 
+The same routes as an OpenAPI 3.1 document: `GET /v1/openapi.json` (no key needed), generated from this table. What may
+change and how deprecated routes are announced: [API versioning and deprecation](/docs/api/versioning).
+
 | Method | Path | Scope | MCP tool | Notes |
 | --- | --- | --- | --- | --- |
 | `GET` | `/v1/capabilities` | `read` | `get_capabilities` |  |
