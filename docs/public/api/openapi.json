@@ -8026,7 +8026,15 @@
           }
         ],
         "x-renderweld-scope": "owner",
-        "x-renderweld-mcp-tool": "run_orphan_sweep"
+        "x-renderweld-mcp-tool": "run_orphan_sweep",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/legal-holds": {
@@ -8082,7 +8090,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "list_legal_holds"
+        "x-renderweld-mcp-tool": "list_legal_holds",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/legal-holds/{type}/{id}": {
@@ -8188,7 +8204,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "set_legal_hold"
+        "x-renderweld-mcp-tool": "set_legal_hold",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       },
       "delete": {
         "operationId": "clear_legal_hold",
@@ -8266,7 +8290,15 @@
           }
         ],
         "x-renderweld-scope": "admin",
-        "x-renderweld-mcp-tool": "clear_legal_hold"
+        "x-renderweld-mcp-tool": "clear_legal_hold",
+        "x-renderweld-side-effects": [
+          "destructive",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
       }
     },
     "/v1/clip-cache": {

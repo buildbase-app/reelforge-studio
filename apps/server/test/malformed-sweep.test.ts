@@ -111,6 +111,10 @@ const DESTRUCTIVE: Record<string, string> = {
   'DELETE /v1/workspaces/:id': 'workspace', 'POST /v1/workspaces/:id/restore': 'workspace', 'PATCH /v1/workspaces/:id': 'workspace', 'DELETE /v1/webhooks/:id': 'webhook2',
   'POST /v1/brand-kits/:id/archive': 'brandKit2', 'POST /v1/brand-kits/:id/restore': 'brandKit2',
 };
+/** Paths whose parameters are not `<collection>/:id`: each parameter's real value (legal holds name a type, then an id). */
+const FIXED_PARAMS: Record<string, Record<string, () => string | undefined>> = {
+  '/v1/legal-holds/:type/:id': { ':type': () => 'project', ':id': () => ids.project },
+};
 /** A concrete path: every parameter is a real resource, or `bad` for the parameter at index `at`. */
 function pathOf(r: (typeof REST_ROUTES)[number], bad?: { at: number; value: string }): string {
   const segs = (r.display ?? r.path).split('/');
@@ -120,6 +124,12 @@ function pathOf(r: (typeof REST_ROUTES)[number], bad?: { at: number; value: stri
       if (!s.startsWith(':')) return s;
       n++;
       if (bad && bad.at === n) return bad.value;
+      const fixed = FIXED_PARAMS[r.path]?.[s];
+      if (fixed) {
+        const v = fixed();
+        if (!v) throw new Error(`no value for ${s} in ${r.path}`);
+        return encodeURIComponent(v);
+      }
       const name = COLLECTION[segs[i - 1]!];
       if (!name) throw new Error(`no resource for ${s} after "${segs[i - 1]}" in ${r.path}: add it to COLLECTION`);
       const own = DESTRUCTIVE[`${r.method} ${r.path}`];
