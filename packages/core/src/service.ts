@@ -128,7 +128,8 @@ import { ProjectStore, isProjectId } from './store';
 import { DEFAULT_PAGE_SIZE, isRowId, MAX_PAGE_SIZE, parsePageQuery, readPage } from './paging';
 import { createStorageDriver, type StorageFactory } from './storage/factory';
 import { contentTypeFor, PROJECTS_PREFIX, RENDER_MANIFEST, renderPrefix } from './storage/keys';
-import { StorageManager, renderDeletesAt, workspacePolicy, type CleanupReport, type RetentionPolicy, type WorkspaceRetention } from './storage/manager';
+import { StorageManager, renderDeletesAt, workspacePolicy, type CleanupReport, type OrphanReport, type RenderDeleteReason, type RetentionPolicy, type StorageReferences, type WorkspaceRetention } from './storage/manager';
+import { HOLD_TARGETS, type HoldTarget, type LegalHold } from './storage/holds';
 import { ThemeStore } from './themes';
 import { BrandKitStore } from './brand-kits';
 import { NOOP_TELEMETRY, coreInstruments, withSpan, type Telemetry } from './telemetry';
@@ -553,6 +554,17 @@ export class RenderWeldService {
           }
         : {}),
       onSweep: (r) => this.auditCleanup(r, { actorType: 'system' }).then(() => undefined),
+      // Asset retention and the orphan sweep (#312): what this workspace's rows name, and how an asset is deleted.
+      unusedAssets: async () => {
+        const used = await this.assetsInUse();
+        return (await this.repos.assets.list()).filter((a) => !used.has(a.id)).map((a) => ({ id: a.id, mediaType: a.mediaType, createdAt: a.createdAt, bytes: a.bytes }));
+      },
+      deleteAsset: async (id) => {
+        await this.assets.delete(id);
+      },
+      references: () => this.storageReferences(),
+      // The service clock (tests move it), read late: this.now is set below.
+      now: () => this.now(),
       log: config.log,
     });
     this.projects = new ProjectStore(this.repos.projects, this.dataDir);
@@ -684,6 +696,8 @@ export class RenderWeldService {
     for (const w of s.settings.warnings()) if (!logged.has(w)) config.log?.('warn', w);
     // Storage needs the runtime layer: credentials may be encrypted settings in the database (D-066).
     await s.storage.init();
+    // Legal holds for the render labels (#312); deletions read them afresh, so start-up does not wait.
+    s.storage.loadHolds().catch((e) => config.log?.('warn', `storage: could not read the legal holds: ${(e as Error).message}`));
     s.settings.onChange((_r, keys) => {
       if (keys.some((k) => /^storage\.(s3|azure|gcs)\./.test(k))) {
         s.storage.reload().catch((e) => config.log?.('error', `storage: could not apply the new credentials: ${(e as Error).message}`));
@@ -1353,6 +1367,10 @@ export class RenderWeldService {
   async deleteProject(id: string) {
     // Listed before the delete: get_frames' cached stills of these renders go too.
     const runs = await this.storage.renders.listRuns(id).catch(() => []);
+    // A legal hold on the project or on any of its renders (#312) keeps all of it.
+    const holds = await this.storage.holds.index();
+    const held = holds.projects.has(id) ? await this.storage.holds.get('project', id) : runs.find((r) => holds.renders.has(r.runId)) ? await this.storage.holds.get('render', runs.find((r) => holds.renders.has(r.runId))!.runId) : null;
+    if (held) throw legalHoldError(held);
     await this.projects.delete(id);
     for (const [run, pid] of this.renderIndex) if (pid === id && run.startsWith(this.rk(''))) this.renderIndex.delete(run);
     // Its queued and running renders and previews stop (#419): a render that finished after the delete would
@@ -3346,7 +3364,8 @@ export class RenderWeldService {
   /**
    * A render's facts with what changes over time: links (signed now, with the current public URL and download
    * setting), retention under the current policy and the storage location. Reads the database only (the workspace's
-   * retention), never storage, so list_renders can build a page of them (#201). `own`: the workspace's retention, when
+   * retention; legal holds as this process last read them, #312), never storage, so list_renders can build a page
+   * of them (#201). `own`: the workspace's retention, when
    * the caller already read it.
    */
   private async withLinks(
@@ -3357,6 +3376,8 @@ export class RenderWeldService {
     own?: { retention: WorkspaceRetention | undefined }
   ): Promise<RenderSummary> {
     const ws = own ?? { retention: await this.workspaceRetention(currentWorkspaceId()) };
+    // Legal holds (#312), for the label only: as this process last read them, no storage call.
+    const holds = this.storage.holds.known() ?? new Map<string, LegalHold>();
     const link = (file: string) => this.downloadLink(projectId, runId, file, ws);
     const base = `/v1/renders/${runId}/output`;
     // Rebuilt field by field: a stored render written before #201 (a job result) also carries old links, never served.
@@ -3405,7 +3426,7 @@ export class RenderWeldService {
       ...(poster ? { posterUrl: poster.url, poster } : {}),
       manifestUrl: this.url(`${base}?file=render-manifest.json`),
       ...(await link(outFile)),
-      retention: this.retentionOf(createdAt, downloadedAt, ws.retention),
+      retention: this.retentionOf(runId, createdAt, downloadedAt, ws.retention, holds.get(`render/${runId}`) ?? holds.get(`project/${projectId}`)),
       ...(captions ? { captions } : {}),
       ...(audio ? { audio } : {}),
       ...(videoQa ? { videoQa } : {}),
@@ -3448,13 +3469,14 @@ export class RenderWeldService {
   private readonly downloaded = new Set<string>();
 
   /** When the sweep will delete this render under its workspace's policy (#487), and when it was first downloaded. */
-  private retentionOf(createdAt: string, downloadedAt: string | null, own: WorkspaceRetention | undefined): RenderRetention {
+  private retentionOf(runId: string, createdAt: string, downloadedAt: string | null, own: WorkspaceRetention | undefined, hold: LegalHold | undefined): RenderRetention {
     const policy = workspacePolicy(this.storage.policy(), own);
-    const due = renderDeletesAt(policy, { createdAt, downloadedAt });
+    const due = hold ? null : renderDeletesAt(policy, { createdAt, downloadedAt, runId });
     return {
       downloadedAt,
       deletesAt: due?.at ?? null,
       ...(due ? { deleteReason: due.reason } : {}),
+      ...(hold ? { legalHold: { on: hold.targetType as 'render' | 'project', reason: hold.reason, setAt: hold.setAt } } : {}),
       ...(policy.deleteAfterDownloadMinutes ? { deleteAfterDownloadMinutes: policy.deleteAfterDownloadMinutes } : {}),
       ...(policy.keepLastRendersPerProject > 0 ? { keepLast: policy.keepLastRendersPerProject } : {}),
     };
@@ -3552,6 +3574,8 @@ export class RenderWeldService {
    */
   async deleteRender(runId: string): Promise<{ deleted: string; projectId: string; files: number }> {
     const { projectId } = await this.findRender(runId);
+    const hold = await this.holdOf(projectId, runId);
+    if (hold) throw legalHoldError(hold);
     const run = (await this.storage.renders.listRuns(projectId)).find((r) => r.runId === runId);
     if (!run) throw notFound('render', runId);
     await this.storage.deleteRender(run);
@@ -3714,6 +3738,8 @@ export class RenderWeldService {
         policy: r.policy,
         totals: r.totals,
         renders: r.renders.slice(0, 100).map((x) => `${x.projectId}/${x.renderId}`),
+        ...(r.assets.length ? { assets: r.assets.slice(0, 100).map((x) => x.assetId) } : {}),
+        ...(r.held.length ? { held: r.held.length } : {}),
         temp: r.temp.length,
         staging: r.staging.length,
         cache: r.cache,
@@ -3828,6 +3854,8 @@ export class RenderWeldService {
    */
   async deleteAsset(id: string): Promise<{ deleted: string; mediaType: StoredAsset['mediaType']; bytes: number }> {
     const a = await this.assets.get(id);
+    const hold = await this.storage.holds.get('asset', a.id);
+    if (hold) throw legalHoldError(hold);
     const uri = `asset://${a.id}`;
     // A template's asset variable (#308) names its default by store id.
     const isDefault = (p: Project) => Object.values(p.variables ?? {}).some((v) => v.type === 'asset' && typeof v.default === 'string' && v.default.replace(/^asset:\/\//, '') === a.id);
@@ -3837,6 +3865,109 @@ export class RenderWeldService {
     }
     const gone = await this.assets.delete(a.id);
     return { deleted: gone.id, mediaType: gone.mediaType, bytes: gone.bytes };
+  }
+
+  /**
+   * Store ids of the assets this workspace uses (#312, asset retention): named by a project's current manifest or a
+   * template variable default (as delete_asset checks), or the data file a render batch read its rows from.
+   */
+  private async assetsInUse(): Promise<Set<string>> {
+    const used = new Set<string>();
+    const id = (uri: unknown) => (typeof uri === 'string' ? uri.replace(/^asset:\/\//, '') : '');
+    for (const p of await this.repos.projects.list()) {
+      for (const a of p.manifest.assets) if (a.uri.startsWith('asset://')) used.add(id(a.uri));
+      for (const v of Object.values(p.manifest.variables ?? {})) if (v.type === 'asset' && typeof v.default === 'string') used.add(id(v.default));
+    }
+    for (let after: { createdAt: string; id: string } | undefined, n = 0; n < 1000; n++) {
+      const page = await this.repos.batches.page({}, { limit: 500, ...(after ? { after } : {}) });
+      for (const b of page.slice(0, 500)) {
+        const asset = (b.source as { asset?: unknown } | undefined)?.asset;
+        if (typeof asset === 'string') used.add(id(asset));
+      }
+      if (page.length <= 500) break;
+      after = { createdAt: page[499]!.createdAt, id: page[499]!.id };
+    }
+    return used;
+  }
+
+  /** The legal hold that keeps a render: on the render itself, else on its project (#312). */
+  private async holdOf(projectId: string, runId: string): Promise<LegalHold | null> {
+    return (await this.storage.holds.get('render', runId)) ?? (await this.storage.holds.get('project', projectId));
+  }
+
+  /** list_legal_holds (admin, #312): every hold of the caller's workspace. */
+  async listLegalHolds(): Promise<{ holds: LegalHold[] }> {
+    return { holds: await this.storage.holds.list() };
+  }
+
+  /**
+   * set_legal_hold (admin, #312): keep a project (and all its renders), one render or preview, or an asset from every
+   * deletion (retention, the orphan sweep, delete_project, delete_render, delete_asset, a workspace purge) until the
+   * hold is cleared. The target must exist in the caller's workspace. Setting it again replaces the reason. Audited.
+   */
+  async setLegalHold(input: { targetType?: unknown; targetId?: unknown; reason?: unknown }, actor?: Actor): Promise<{ hold: LegalHold; replaced: boolean }> {
+    const { type, id } = this.holdTarget(input);
+    if (typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 500) throw badRequest('reason must be a non-empty text of at most 500 characters (why the data is held, e.g. a case number)');
+    if (type === 'project') await this.projects.get(id);
+    else if (type === 'render') await this.findRender(id);
+    else await this.assets.get(id);
+    const before = await this.storage.holds.get(type, id);
+    const hold: LegalHold = { targetType: type, targetId: id, reason: input.reason.trim(), setAt: new Date(this.now()).toISOString(), ...(actor?.actorId ? { setBy: actor.actorId } : {}) };
+    await this.storage.holds.set(hold);
+    await this.audit({ actorType: actor?.actorType ?? 'system', ...(actor?.actorId ? { actorId: actor.actorId } : {}), action: 'legal_hold.set', targetType: type, targetId: id, data: { reason: hold.reason, ...(before ? { previousReason: before.reason } : {}) } });
+    return { hold, replaced: before !== null };
+  }
+
+  /** clear_legal_hold (admin, #312): the target can be deleted again (by hand or by retention). Audited. */
+  async clearLegalHold(input: { targetType?: unknown; targetId?: unknown }, actor?: Actor): Promise<{ cleared: LegalHold }> {
+    const { type, id } = this.holdTarget(input);
+    const hold = await this.storage.holds.get(type, id);
+    if (!hold) throw notFound('legal hold', `${type}/${id}`);
+    await this.storage.holds.clear(type, id);
+    await this.audit({ actorType: actor?.actorType ?? 'system', ...(actor?.actorId ? { actorId: actor.actorId } : {}), action: 'legal_hold.clear', targetType: type, targetId: id, data: { reason: hold.reason, setAt: hold.setAt } });
+    return { cleared: hold };
+  }
+
+  private holdTarget(input: { targetType?: unknown; targetId?: unknown }): { type: HoldTarget; id: string } {
+    if (typeof input.targetType !== 'string' || !(HOLD_TARGETS as readonly string[]).includes(input.targetType)) throw badRequest('targetType must be project, render or asset');
+    if (typeof input.targetId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(input.targetId)) throw badRequest('targetId must be the id of a project, render (run_... or prv_...) or asset (ast-...)');
+    return { type: input.targetType as HoldTarget, id: input.targetId };
+  }
+
+  /**
+   * run_orphan_sweep (owner, #312): files in storage with no database row (assets whose row is gone, files of deleted
+   * projects), in every workspace, each under its own prefix. Dry run by default; a real run is audited. Never
+   * touches a held target, a project with queued or running jobs, files younger than
+   * storage.retention.orphanGraceHours, the clip cache or anything outside `assets/` and `projects/`.
+   */
+  async runOrphanSweep(opts: { dryRun?: unknown; graceHours?: unknown } = {}, actor?: Actor): Promise<OrphanReport> {
+    if (opts.dryRun !== undefined && typeof opts.dryRun !== 'boolean') throw badRequest('dryRun must be true or false');
+    let graceHours: number | undefined;
+    if (opts.graceHours !== undefined && opts.graceHours !== null) {
+      if (typeof opts.graceHours !== 'number' || !Number.isInteger(opts.graceHours) || opts.graceHours < 1 || opts.graceHours > 8760) throw badRequest('graceHours must be a whole number from 1 to 8760');
+      graceHours = opts.graceHours;
+    }
+    const report = await this.storage.sweepOrphans({ dryRun: opts.dryRun !== false, ...(graceHours ? { graceHours } : {}) });
+    if (!report.dryRun) {
+      await this.audit({
+        actorType: actor?.actorType ?? 'system',
+        ...(actor?.actorId ? { actorId: actor.actorId } : {}),
+        action: 'storage.orphan_sweep',
+        targetType: 'storage',
+        targetId: this.storage.driver.id,
+        data: { graceHours: report.graceHours, totals: report.totals, orphans: report.orphans.slice(0, 100).map((o) => `${o.workspaceId ? `${o.workspaceId}:` : ''}${o.prefix}`), errors: report.errors.length },
+      });
+    }
+    return report;
+  }
+
+  /** What this workspace has rows for (the orphan sweep's references, #312). */
+  private async storageReferences(): Promise<StorageReferences> {
+    const assets = new Map((await this.repos.assets.list()).map((a) => [a.id, a.storageKey] as const));
+    const projects = new Set((await this.repos.projects.list()).map((p) => p.meta.id));
+    const activeProjects = new Set<string>();
+    for (const status of ['queued', 'running'] as const) for (const j of await this.jobs.list({ status })) if (j.projectId) activeProjects.add(j.projectId);
+    return { assets, projects, activeProjects };
   }
 
   /**
@@ -4542,9 +4673,11 @@ export interface RenderRetention {
   downloadedAt: string | null;
   /** The earliest time the sweep may delete it (it runs every storage.retention.sweepIntervalMinutes); null: kept until deleted by hand. A keep-last can keep it longer. */
   deletesAt: string | null;
-  deleteReason?: 'deleted_after_download' | 'older_than_workspace_retention' | 'older_than_renderDays';
+  deleteReason?: RenderDeleteReason;
   deleteAfterDownloadMinutes?: number;
   keepLast?: number;
+  /** A legal hold on the render or its project (#312): nothing deletes it until the hold is cleared (deletesAt null). */
+  legalHold?: { on: 'render' | 'project'; reason: string; setAt: string };
 }
 
 /** RenderSummary.clipCache from a render manifest's scenes (#351); undefined for renders made before it. */
@@ -4558,4 +4691,9 @@ function clipCacheSummary(scenes: Array<{ sceneId?: string; frameRange?: [number
     ...(s.cache?.sourceRunId ? { sourceRunId: s.cache.sourceRunId } : {}),
   }));
   return { clipCache: { reused: list.filter((s) => s.status === 'reused').length, rendered: list.filter((s) => s.status === 'rendered').length, scenes: list } };
+}
+
+/** 409 legal_hold (#312): what is held, since when and why; clear_legal_hold (admin) lifts it. */
+function legalHoldError(hold: LegalHold): ApiError {
+  return new ApiError('legal_hold', 409, `${hold.targetType} ${hold.targetId} is under a legal hold${hold.reason ? ` (${hold.reason})` : ''}: nothing deletes it until an admin clears the hold (clear_legal_hold)`, { targetType: hold.targetType, targetId: hold.targetId, reason: hold.reason, setAt: hold.setAt });
 }

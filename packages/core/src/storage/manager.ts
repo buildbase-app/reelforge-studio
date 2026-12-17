@@ -10,12 +10,20 @@ import type { StorageFactory } from './factory';
 import { DEFAULT_WORKSPACE_ID } from '../repositories';
 import { framesCacheDir } from '../frames';
 import { currentWorkspaceId, runInWorkspace, workspaceKeyPrefix } from '../workspace';
-import { ASSETS_PREFIX, RENDER_MANIFEST, checkKey, checkPrefix, mapLimit, renderPrefix } from './keys';
+import { ASSETS_PREFIX, PROJECTS_PREFIX, RENDER_MANIFEST, checkKey, checkPrefix, mapLimit, renderPrefix } from './keys';
+import { planOrphans } from './orphans';
 import { scopeDriver } from './scoped';
 import { RenderStore, type StoredRun } from './renders';
+import { EMPTY_HOLDS, LegalHolds, holdIndex, type HoldIndex } from './holds';
 import { ClipCache, CLIP_CACHE_DEFAULTS } from '../clip-cache';
 
-export type RetentionPolicy = Pick<Config['storage']['retention'], 'renderDays' | 'keepLastRendersPerProject' | 'tempHours' | 'cacheDays'>;
+export type RetentionPolicy = Pick<Config['storage']['retention'], 'renderDays' | 'keepLastRendersPerProject' | 'tempHours' | 'cacheDays'> &
+  Partial<Pick<Config['storage']['retention'], 'previewDays' | 'sourceAssetDays' | 'mediaAssetDays'>>;
+
+/** Asset types the two asset retentions cover (#312): source documents and data files, and media. */
+const SOURCE_TYPES = new Set(['document', 'data']);
+
+export type RenderDeleteReason = 'older_than_renderDays' | 'older_than_previewDays' | 'older_than_workspace_retention' | 'beyond_keepLastRendersPerProject' | 'deleted_after_download';
 
 export interface CleanupReport {
   dryRun: boolean;
@@ -23,7 +31,11 @@ export interface CleanupReport {
   startedAt: string;
   durationMs: number;
   /** Renders deleted (or, in a dry run, that would be). `workspaceId` outside the default workspace (#304). */
-  renders: Array<{ workspaceId?: string; projectId: string; renderId: string; createdAt: string; objects: number; bytes: number; reason: 'older_than_renderDays' | 'older_than_workspace_retention' | 'beyond_keepLastRendersPerProject' | 'deleted_after_download'; downloadedAt?: string }>;
+  renders: Array<{ workspaceId?: string; projectId: string; renderId: string; createdAt: string; objects: number; bytes: number; reason: RenderDeleteReason; downloadedAt?: string }>;
+  /** Renders the policy would delete that a legal hold keeps (#312): on the render itself or on its project. */
+  held: Array<{ workspaceId?: string; projectId: string; renderId: string; hold: 'render' | 'project'; reason: RenderDeleteReason }>;
+  /** Assets no project uses, older than sourceAssetDays or mediaAssetDays (#312); held assets are never listed. */
+  assets: Array<{ workspaceId?: string; assetId: string; mediaType: string; createdAt: string; bytes: number; reason: 'unused_older_than_sourceAssetDays' | 'unused_older_than_mediaAssetDays' }>;
   /** Unfinished uploads (`.tmp-<runId>/`) and incomplete render directories older than tempHours. */
   temp: Array<{ workspaceId?: string; projectId: string; runId: string; createdAt: string; objects: number; bytes: number }>;
   /** Local staging directories of renders for remote storage, older than tempHours. */
@@ -43,6 +55,14 @@ export interface StorageManagerOptions {
   cacheDir: string;
   /** Run ids of renders that are queued or running (never cleaned up). */
   activeRunIds: () => Promise<Set<string>>;
+  /**
+   * Assets of the caller's workspace that no project, template default or batch uses (#312, asset retention), and
+   * how to delete one (its row and file). Unset: assets are never deleted by retention.
+   */
+  unusedAssets?: () => Promise<Array<{ id: string; mediaType: string; createdAt: string; bytes: number }>>;
+  deleteAsset?: (id: string) => Promise<void>;
+  /** What the caller's workspace has rows for (#312, the orphan sweep): asset ids with their storage keys, project ids, projects of queued or running jobs. */
+  references?: () => Promise<StorageReferences>;
   /** A workspace's own, stricter retention (#487); the instance policy is the ceiling. */
   workspaceRetention?: (workspaceId: string) => Promise<WorkspaceRetention | undefined>;
   /**
@@ -88,6 +108,8 @@ async function duFiles(dir: string, olderThan?: number): Promise<Array<{ path: s
  */
 export class StorageManager {
   readonly renders: RenderStore;
+  /** Legal holds of the caller's workspace (#312). */
+  readonly holds: LegalHolds;
   /** The scene clip cache (#351), in the caller's workspace (the scoped driver). */
   readonly clipCache: ClipCache;
   /** Local copies of remote objects (engines and FFmpeg need files). */
@@ -97,11 +119,12 @@ export class StorageManager {
   private current: StorageDriver | null = null;
   private timer: NodeJS.Timeout | null = null;
   private sweepStartedMs: number | null = null;
-  private running: Promise<CleanupReport> | null = null;
+  private running: Promise<unknown> | null = null;
   private lastSweep: { at: string; deletedObjects: number; freedBytes: number; error?: string } | null = null;
 
   constructor(private readonly opts: StorageManagerOptions) {
     this.renders = new RenderStore(() => this.driver);
+    this.holds = new LegalHolds(() => this.driver);
     this.clipCache = new ClipCache({ driver: () => this.driver, settings: () => opts.settings.config.render.clipCache ?? CLIP_CACHE_DEFAULTS, now: () => this.now() });
     this.cacheRoot = join(opts.cacheDir, 'storage');
     this.stagingRoot = join(opts.cacheDir, 'render-staging');
@@ -163,6 +186,11 @@ export class StorageManager {
     this.current = await this.opts.factory(this.opts.settings.config.storage, { dataDir: this.opts.dataDir });
   }
 
+  /** Read every workspace's legal holds, for the labels of renders (#312); at start-up, in the background. */
+  async loadHolds(): Promise<void> {
+    await this.eachWorkspace(() => this.holds.refresh());
+  }
+
   /** Build the driver again (credentials changed at runtime); operations in flight finish on the old one. */
   async reload(): Promise<void> {
     this.current = await this.opts.factory(this.opts.settings.config.storage, { dataDir: this.opts.dataDir });
@@ -217,6 +245,9 @@ export class StorageManager {
       keepLastRendersPerProject: overrides.keepLastRendersPerProject ?? r.keepLastRendersPerProject,
       tempHours: overrides.tempHours ?? r.tempHours,
       cacheDays: overrides.cacheDays ?? r.cacheDays,
+      previewDays: overrides.previewDays ?? r.previewDays ?? 0,
+      sourceAssetDays: overrides.sourceAssetDays ?? r.sourceAssetDays ?? 0,
+      mediaAssetDays: overrides.mediaAssetDays ?? r.mediaAssetDays ?? 0,
     };
   }
 
@@ -339,6 +370,8 @@ export class StorageManager {
       startedAt: new Date(startedMs).toISOString(),
       durationMs: 0,
       renders: [],
+      held: [],
+      assets: [],
       temp: [],
       staging: [],
       cache: { files: 0, bytes: 0 },
@@ -353,9 +386,17 @@ export class StorageManager {
       const own = await this.opts.activeRunIds();
       for (const id of own) active.add(id);
       const wsPolicy = workspacePolicy(policy, await this.opts.workspaceRetention?.(ws));
+      const tag = ws === DEFAULT_WORKSPACE_ID ? {} : { workspaceId: ws };
+      // Legal holds (#312): read once per workspace (and remembered for the labels); a held render or project is never deleted.
+      const holds = holdIndex(await this.holds.refresh());
       const runs = await this.renders.listAllRuns();
-      const removed = await this.cleanupRenders(report, dryRun, wsPolicy, own, runs, startedMs, tempBefore, ws === DEFAULT_WORKSPACE_ID ? {} : { workspaceId: ws });
+      const removed = await this.cleanupRenders(report, dryRun, wsPolicy, own, runs, startedMs, tempBefore, tag, holds);
       if (!dryRun) await this.reconcileListed(report, runs, removed, own, startedMs, ws);
+      try {
+        await this.cleanupAssets(report, dryRun, policy, startedMs, tag, holds);
+      } catch (e) {
+        report.errors.push(`assets${ws === DEFAULT_WORKSPACE_ID ? '' : ` of workspace ${ws}`}: ${(e as Error).message}`);
+      }
       // The workspace's scene clip cache (#351): its age and size limits.
       try {
         const swept = await this.clipCache.sweep({ dryRun });
@@ -376,9 +417,16 @@ export class StorageManager {
     runs: StoredRun[],
     startedMs: number,
     tempBefore: number,
-    tag: { workspaceId?: string }
+    tag: { workspaceId?: string },
+    holds: HoldIndex = EMPTY_HOLDS
   ): Promise<Set<string>> {
     const removed = new Set<string>();
+    const heldBy = (run: StoredRun) => (holds.renders.has(run.runId) ? 'render' : holds.projects.has(run.projectId) ? 'project' : null);
+    const keep = (run: StoredRun, reason: RenderDeleteReason) => {
+      const by = heldBy(run);
+      if (by) report.held.push({ ...tag, projectId: run.projectId, renderId: run.runId, hold: by, reason });
+      return by !== null;
+    };
     const remove = async (run: StoredRun) => {
       if (dryRun) return true;
       try {
@@ -395,7 +443,7 @@ export class StorageManager {
       }
     };
 
-    const record = (run: StoredRun, reason: CleanupReport['renders'][number]['reason']) => {
+    const record = (run: StoredRun, reason: RenderDeleteReason) => {
       report.renders.push({ ...tag, projectId: run.projectId, renderId: run.runId, createdAt: run.createdAt, objects: run.objects, bytes: run.bytes, reason, ...(run.downloadedAt ? { downloadedAt: run.downloadedAt } : {}) });
       report.totals.renders++;
       report.totals.objects += run.objects;
@@ -410,6 +458,7 @@ export class StorageManager {
         if (!run.complete || !run.downloadedAt || active.has(run.runId)) continue;
         if (startedMs - Date.parse(run.downloadedAt) < graceMs) continue;
         gone.add(`${run.projectId}/${run.runId}`);
+        if (keep(run, 'deleted_after_download')) continue;
         if (await remove(run)) record(run, 'deleted_after_download');
       }
     }
@@ -417,17 +466,19 @@ export class StorageManager {
     // Finished renders, newest first per project.
     const byProject = new Map<string, StoredRun[]>();
     for (const r of runs.filter((x) => x.complete && !gone.has(`${x.projectId}/${x.runId}`))) byProject.set(r.projectId, [...(byProject.get(r.projectId) ?? []), r]);
-    const { renderDays, keepLastRendersPerProject: keep } = policy;
-    const maxAgeMs = policy.maxAgeHours ? policy.maxAgeHours * 3600 * 1000 : renderDays * DAY;
-    if (maxAgeMs > 0 || keep > 0) {
+    const { keepLastRendersPerProject: keepLast } = policy;
+    const anyAge = maxAge(policy, 'render').ms > 0 || maxAge(policy, 'preview').ms > 0;
+    if (anyAge || keepLast > 0) {
       for (const list of byProject.values()) {
         list.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.runId < b.runId ? 1 : -1));
         for (const [i, run] of list.entries()) {
-          if (keep > 0 && i < keep) continue;
+          if (keepLast > 0 && i < keepLast) continue;
           if (active.has(run.runId)) continue;
           const age = startedMs - Date.parse(run.createdAt);
-          const reason = maxAgeMs > 0 ? (age > maxAgeMs ? (policy.maxAgeHours ? 'older_than_workspace_retention' : 'older_than_renderDays') : null) : 'beyond_keepLastRendersPerProject';
+          const limit = maxAge(policy, runKind(run.runId));
+          const reason: RenderDeleteReason | null = anyAge ? (limit.ms > 0 && age > limit.ms ? limit.reason : null) : 'beyond_keepLastRendersPerProject';
           if (!reason) continue;
+          if (keep(run, reason)) continue;
           if (await remove(run)) record(run, reason);
         }
       }
@@ -466,6 +517,32 @@ export class StorageManager {
     }
   }
 
+  /**
+   * Asset retention (#312): assets no project, template default or batch of this workspace uses, older than
+   * sourceAssetDays (documents, data files) or mediaAssetDays (images, video, audio, fonts). Held assets stay.
+   */
+  private async cleanupAssets(report: CleanupReport, dryRun: boolean, policy: RetentionPolicy, startedMs: number, tag: { workspaceId?: string }, holds: HoldIndex): Promise<void> {
+    const sourceDays = policy.sourceAssetDays ?? 0;
+    const mediaDays = policy.mediaAssetDays ?? 0;
+    if (!this.opts.unusedAssets || !(sourceDays > 0 || mediaDays > 0)) return;
+    for (const a of await this.opts.unusedAssets()) {
+      const source = SOURCE_TYPES.has(a.mediaType);
+      const days = source ? sourceDays : mediaDays;
+      if (days <= 0 || startedMs - Date.parse(a.createdAt) <= days * DAY || holds.assets.has(a.id)) continue;
+      if (!dryRun) {
+        try {
+          await this.opts.deleteAsset?.(a.id);
+        } catch (e) {
+          report.errors.push(`asset ${a.id}: ${(e as Error).message}`);
+          continue;
+        }
+      }
+      report.assets.push({ ...tag, assetId: a.id, mediaType: a.mediaType, createdAt: a.createdAt, bytes: a.bytes, reason: source ? 'unused_older_than_sourceAssetDays' : 'unused_older_than_mediaAssetDays' });
+      report.totals.objects++;
+      report.totals.bytes += a.bytes;
+    }
+  }
+
   private async finishCleanup(report: CleanupReport, dryRun: boolean, policy: RetentionPolicy, active: Set<string>, startedMs: number, tempBefore: number): Promise<CleanupReport> {
     // Local staging directories <cacheDir>/render-staging/<project>/<runId>.
     for (const pid of await readdir(this.stagingRoot).catch(() => [] as string[])) {
@@ -494,6 +571,54 @@ export class StorageManager {
     return report;
   }
 
+  /**
+   * The orphan sweep (#312): in every workspace, under its own prefix, the asset folders and project files that no
+   * row names (planOrphans), older than the grace period. dryRun reports only. Never lists or touches anything but
+   * `assets/` and `projects/`, so the clip cache, legal holds, other workspaces and (on local storage) the database
+   * and keys in the data directory are out of its reach.
+   */
+  async sweepOrphans(opts: { dryRun: boolean; graceHours?: number }): Promise<OrphanReport> {
+    while (this.running) await this.running.catch(() => undefined);
+    const started = this.now();
+    const graceHours = opts.graceHours ?? this.opts.settings.config.storage.retention.orphanGraceHours ?? 24;
+    const report: OrphanReport = { dryRun: opts.dryRun, graceHours, startedAt: new Date(started).toISOString(), orphans: [], kept: [], missingFiles: [], totals: { groups: 0, objects: 0, bytes: 0 }, errors: [] };
+    if (!this.opts.references) throw new Error('the orphan sweep needs the database references');
+    const run = this.eachWorkspace(async (ws) => {
+      const tag = ws === DEFAULT_WORKSPACE_ID ? {} : { workspaceId: ws };
+      const refs = await this.opts.references!();
+      const objects = [...(await this.driver.list(ASSETS_PREFIX)), ...(await this.driver.list(PROJECTS_PREFIX))];
+      const plan = planOrphans(objects, refs, holdIndex(await this.holds.refresh()), started, graceHours * 3600 * 1000);
+      const present = new Set(objects.map((o) => o.key));
+      for (const [id, key] of refs.assets) if (!present.has(ASSETS_PREFIX + key)) report.missingFiles.push({ ...tag, assetId: id, key: ASSETS_PREFIX + key });
+      for (const k of plan.kept) report.kept.push({ ...tag, ...k });
+      for (const g of plan.orphans) {
+        if (!opts.dryRun) {
+          try {
+            // Render manifests first, so a half-deleted render is never listed as complete.
+            const order = [...g.keys.filter((k) => k.endsWith(`/${RENDER_MANIFEST}`)), ...g.keys.filter((k) => !k.endsWith(`/${RENDER_MANIFEST}`))];
+            for (const k of order) await this.driver.delete(k);
+            const dir = this.driver.localPath(g.prefix + 'x');
+            if (dir) await rm(dirname(dir), { recursive: true, force: true }).catch(() => undefined);
+            await rm(join(this.cacheRoot, checkPrefix(workspaceKeyPrefix(ws) + g.prefix)), { recursive: true, force: true }).catch(() => undefined);
+          } catch (e) {
+            report.errors.push(`${tag.workspaceId ? `${tag.workspaceId}:` : ''}${g.prefix}: ${(e as Error).message}`);
+            continue;
+          }
+        }
+        report.orphans.push({ ...tag, kind: g.kind, id: g.id, prefix: g.prefix, objects: g.objects, bytes: g.bytes, newestAt: g.newestAt });
+        report.totals.groups++;
+        report.totals.objects += g.objects;
+        report.totals.bytes += g.bytes;
+      }
+    }).then(() => report);
+    this.running = run;
+    try {
+      return await run;
+    } finally {
+      this.running = null;
+    }
+  }
+
   /** Start (or restart, after a settings change) the scheduled sweep. */
   startSweeper(): void {
     this.stopSweeper();
@@ -515,7 +640,7 @@ export class StorageManager {
       const r = await this.cleanup({ dryRun: false });
       this.lastSweep = { at: r.startedAt, deletedObjects: r.totals.objects, freedBytes: r.totals.bytes + r.cache.bytes };
       if (r.totals.objects || r.staging.length || r.cache.files || r.clipCache.entries) {
-        this.opts.log?.('info', `storage sweep: removed ${r.totals.renders} render(s), ${r.temp.length} unfinished upload(s), ${r.staging.length} staging dir(s), ${r.cache.files} cached file(s), ${r.clipCache.entries} scene clip(s)`);
+        this.opts.log?.('info', `storage sweep: removed ${r.totals.renders} render(s), ${r.assets.length} unused asset(s), ${r.temp.length} unfinished upload(s), ${r.staging.length} staging dir(s), ${r.cache.files} cached file(s), ${r.clipCache.entries} scene clip(s)`);
         await this.opts.onSweep?.(r);
       }
       for (const e of r.errors) this.opts.log?.('warn', `storage sweep: ${e}`);
@@ -561,12 +686,52 @@ export type WorkspacePolicy = RetentionPolicy & { maxAgeHours?: number; deleteAf
  * When the sweep may delete one render under a policy (#487), or null when nothing would: the earlier of its
  * maximum age and the end of the grace after its first download. A keep-last can still keep it past its maximum age.
  */
-export function renderDeletesAt(policy: WorkspacePolicy, run: { createdAt: string; downloadedAt?: string | null }): { at: string; reason: 'deleted_after_download' | 'older_than_workspace_retention' | 'older_than_renderDays' } | null {
-  const options: Array<{ ms: number; reason: 'deleted_after_download' | 'older_than_workspace_retention' | 'older_than_renderDays' }> = [];
-  const maxAgeMs = policy.maxAgeHours ? policy.maxAgeHours * 3600 * 1000 : policy.renderDays * DAY;
-  if (maxAgeMs > 0) options.push({ ms: Date.parse(run.createdAt) + maxAgeMs, reason: policy.maxAgeHours ? 'older_than_workspace_retention' : 'older_than_renderDays' });
+export function renderDeletesAt(policy: WorkspacePolicy, run: { createdAt: string; downloadedAt?: string | null; runId?: string }): { at: string; reason: RenderDeleteReason } | null {
+  const options: Array<{ ms: number; reason: RenderDeleteReason }> = [];
+  const limit = maxAge(policy, run.runId ? runKind(run.runId) : 'render');
+  if (limit.ms > 0) options.push({ ms: Date.parse(run.createdAt) + limit.ms, reason: limit.reason });
   if (policy.deleteAfterDownloadMinutes && run.downloadedAt) options.push({ ms: Date.parse(run.downloadedAt) + policy.deleteAfterDownloadMinutes * 60_000, reason: 'deleted_after_download' });
   if (!options.length) return null;
   const first = options.reduce((a, b) => (b.ms < a.ms ? b : a));
   return { at: new Date(first.ms).toISOString(), reason: first.reason };
+}
+
+/** A run id's kind: previews are `prv_...` (#312, storage.retention.previewDays). */
+export const runKind = (runId: string): 'render' | 'preview' => (runId.startsWith('prv_') ? 'preview' : 'render');
+
+/**
+ * The maximum age of a render or preview under a policy (0: none). Previews use previewDays when it is set, else
+ * renderDays; a workspace's own maximum age (#487) is the ceiling for both.
+ */
+export function maxAge(policy: WorkspacePolicy, kind: 'render' | 'preview'): { ms: number; reason: RenderDeleteReason } {
+  const own = kind === 'preview' && (policy.previewDays ?? 0) > 0 ? { ms: policy.previewDays! * DAY, reason: 'older_than_previewDays' as const } : { ms: policy.renderDays * DAY, reason: 'older_than_renderDays' as const };
+  if (policy.maxAgeHours) {
+    const ws = policy.maxAgeHours * 3600 * 1000;
+    if (own.ms === 0 || ws < own.ms) return { ms: ws, reason: 'older_than_workspace_retention' };
+  }
+  return own;
+}
+
+/** What a workspace has rows for (#312, orphan sweep). */
+export interface StorageReferences {
+  /** Asset id -> its storage key (after `assets/`). */
+  assets: ReadonlyMap<string, string>;
+  projects: ReadonlySet<string>;
+  /** Projects of queued or running jobs (their files may be written right now). */
+  activeProjects: ReadonlySet<string>;
+}
+
+/** run_orphan_sweep's answer (#312). */
+export interface OrphanReport {
+  dryRun: boolean;
+  graceHours: number;
+  startedAt: string;
+  /** Deleted (or, in a dry run, that would be). `workspaceId` outside the default workspace. */
+  orphans: Array<{ workspaceId?: string; kind: 'asset' | 'project'; id: string; prefix: string; objects: number; bytes: number; newestAt: string }>;
+  /** Files with no row that were kept: a legal hold, a queued or running job, or younger than the grace period. */
+  kept: Array<{ workspaceId?: string; kind: 'asset' | 'project'; id: string; reason: 'legal_hold' | 'active_job' | 'within_grace' }>;
+  /** Asset rows whose file is not in storage (reported only; delete_asset removes the row). */
+  missingFiles: Array<{ workspaceId?: string; assetId: string; key: string }>;
+  totals: { groups: number; objects: number; bytes: number };
+  errors: string[];
 }

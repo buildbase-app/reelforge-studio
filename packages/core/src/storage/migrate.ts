@@ -1,4 +1,5 @@
 import type { StorageDriver, StorageObject } from '../plugins';
+import { LEGAL_HOLDS_PREFIX } from './holds';
 import { ASSETS_PREFIX, mapLimit, PROJECTS_PREFIX, RENDER_MANIFEST, streamToBuffer, TEMP_RUN_PREFIX } from './keys';
 
 export interface MigrationReport {
@@ -14,9 +15,10 @@ export interface MigrationReport {
 const WORKSPACE_DIR = /^workspaces\/[a-z0-9-]+\//;
 const inWorkspace = (key: string) => key.replace(WORKSPACE_DIR, '');
 
-/** What a migration moves: assets and finished renders (not unfinished uploads, not project:// folders), of every workspace. */
+/** What a migration moves: assets, finished renders and legal holds (#312; not unfinished uploads, not project:// folders), of every workspace. */
 export function isMigratable(fullKey: string): boolean {
   const key = inWorkspace(fullKey);
+  if (key.startsWith(LEGAL_HOLDS_PREFIX)) return /^legal-holds\/(project|render|asset)s\/[^/]+\.json$/.test(key);
   if (key.startsWith(ASSETS_PREFIX)) return !/(^|\/)\.[^/]*\.tmp$/.test(key);
   const m = /^projects\/[^/]+\/renders\/([^/]+)\/[^/]/.exec(key);
   return Boolean(m && !m[1]!.startsWith(TEMP_RUN_PREFIX) && !/(^|\/)\.[^/]*\.tmp$/.test(key));
@@ -35,7 +37,7 @@ export async function migrateStorage(
   opts: { dryRun?: boolean; concurrency?: number; log?: (line: string) => void } = {}
 ): Promise<MigrationReport> {
   const report: MigrationReport = { from: from.id, to: to.id, dryRun: Boolean(opts.dryRun), copied: { objects: 0, bytes: 0 }, skipped: { objects: 0, bytes: 0 }, failed: [] };
-  const objects = [...(await from.list(ASSETS_PREFIX)), ...(await from.list(PROJECTS_PREFIX)), ...(await from.list('workspaces/'))].filter((o) => isMigratable(o.key));
+  const objects = [...(await from.list(ASSETS_PREFIX)), ...(await from.list(PROJECTS_PREFIX)), ...(await from.list(LEGAL_HOLDS_PREFIX)), ...(await from.list('workspaces/'))].filter((o) => isMigratable(o.key));
   const isManifest = (o: StorageObject) => o.key.endsWith(`/${RENDER_MANIFEST}`) && inWorkspace(o.key).startsWith(PROJECTS_PREFIX);
   const failedRuns = new Set<string>();
   const runOf = (key: string) => (WORKSPACE_DIR.exec(key)?.[0] ?? '') + inWorkspace(key).split('/').slice(0, 4).join('/');

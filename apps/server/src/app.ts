@@ -960,6 +960,18 @@ export function createApp(deps: AppDeps) {
     const b = await body(c);
     return c.json(await service.runStorageCleanup({ dryRun: b.dryRun ?? (c.req.query('dryRun') === 'true' ? true : undefined), renderDays: b.renderDays, keepLastRendersPerProject: b.keepLastRendersPerProject }, actor(c)));
   });
+  // The orphan sweep (#312, owner): a dry run unless the body says dryRun: false.
+  v1.post('/storage/orphans', need('owner'), json, async (c) => {
+    const b = await body(c);
+    return c.json(await service.runOrphanSweep({ dryRun: b.dryRun ?? (c.req.query('dryRun') === 'false' ? false : undefined), graceHours: b.graceHours }, actor(c)));
+  });
+  // Legal holds of the key's workspace (#312, admin).
+  v1.get('/legal-holds', need('admin'), async (c) => c.json(await service.listLegalHolds()));
+  v1.put('/legal-holds/:type/:id', need('admin'), json, async (c) => {
+    const b = await body(c);
+    return c.json(await service.setLegalHold({ targetType: c.req.param('type'), targetId: c.req.param('id'), reason: b.reason }, actor(c)));
+  });
+  v1.delete('/legal-holds/:type/:id', need('admin'), async (c) => c.json(await service.clearLegalHold({ targetType: c.req.param('type'), targetId: c.req.param('id') }, actor(c))));
   // The scene clip cache of the key's workspace (#351).
   v1.get('/clip-cache', need('read'), async (c) => c.json(await service.getClipCache()));
   v1.post('/clip-cache/purge', need('admin'), json, async (c) => {

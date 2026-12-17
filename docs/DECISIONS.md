@@ -4198,3 +4198,42 @@ cuts other sizes on request).
 *Limits:* x264 writes a lower profile than asked when a fast preset fits it (`ultrafast` is Constrained Baseline). A
 level too low for the size is written as asked. With burned captions the picture is encoded twice with the
 configured settings, as before at CRF 18. An animated preview (GIF/WebP) is not made.
+
+### D-171 --- Storage lifecycle: legal holds as storage objects, retention by type, an orphan sweep that never touches what a row, hold or job names
+
+**Status:** DECIDED (agent, 2026-12-17, #312; reversible). Number assigned at merge. New; follows D-065..D-069
+(storage), D-136/D-138 (retention, downloads), #487 (workspace retention) and D-161 (clip cache); changes no earlier
+decision.\
+**Decision:** A legal hold is one small object per target, `legal-holds/<project|render|asset>s/<id>.json` (reason,
+time, the key that set it), written through the workspace-scoped driver. `set_legal_hold`, `clear_legal_hold` and
+`list_legal_holds` (REST `/v1/legal-holds`) need the admin scope; the target must exist in the caller's workspace;
+set and clear are audited. While a hold exists, `delete_render`, `delete_project` (also for a hold on any of its
+renders) and `delete_asset` answer `409 legal_hold` with what is held, why and since when; retention skips held
+renders and assets and lists them in the report (`held`); deleting a workspace with holds answers `409 legal_hold`
+and the purge of a workspace already deleted waits. An unreadable hold object still holds. Every deletion reads the holds afresh. The `retention.legalHold` label of
+`get_render_output` and `list_renders` (and `deletesAt: null`) uses the holds as this process last read them (at
+start-up, at each storage sweep, after its own set and clear), because those reads touch no storage (D-167); on
+another instance the label can lag by one sweep interval, never the protection. Retention gains
+`previewDays` (previews, `prv_...`; 0 follows `renderDays`), `sourceAssetDays` (documents, data files) and
+`mediaAssetDays` (media, fonts), all 0 by default: an asset goes only when no project's current manifest, template
+variable default or render batch names it. The orphan sweep (`run_orphan_sweep`, `POST /v1/storage/orphans`, owner)
+plans per workspace with a pure function: it lists only `assets/` and `projects/`, groups by asset or project, and
+deletes a group only when no row names it, no hold covers it (the asset; the project or any render under it,
+including `.tmp-` ones), no queued or running job is for that project, and every file in it is older than
+`storage.retention.orphanGraceHours` (24). It is a dry run unless `dryRun: false`; a real run is audited. It also
+reports asset rows whose file is missing, and deletes none of them.
+*Why:* #312 asks for retention by type, legal hold and orphan cleanup that cannot remove referenced data. Holds as
+objects beside the data travel with `renderweld storage migrate` and with a workspace's prefix, so isolation is the
+driver's scoping, as for renders; checking them costs one listing per sweep. A pure plan can be tested on random sets
+(property test, 500 seeds).
+*Rejected:* a `LegalHold` table (a migration on three databases, and holds would not move with the files they
+protect); holds as a flag on asset and job rows (renders have no row of their own, and a deleted project's files
+would lose theirs); an orphan sweep that runs on a schedule (a wrong reference set would delete data unattended; it
+stays on request, dry run first); deleting asset rows whose file is missing (reported only: the file may be on its
+way back from a restore); counting older project versions as uses of an asset (as `delete_asset`, only the current
+manifest counts; an older version that names a deleted asset does not render).
+*Proven:* STO-40..49 (docs/providers/storage.md): the property test, holds over the service with a moved clock and
+the audit entries, previews and assets by type, the sweep's dry run, grace, active job and real run, scopes over
+REST and MCP, two workspaces on SQLite (no hold or sweep crosses a prefix; each audit entry in its own workspace's
+trail), and the denial suite with the new routes and tools.
+*Not built:* a dashboard page for holds and the sweep; holds with an end date; a hold on a whole workspace.

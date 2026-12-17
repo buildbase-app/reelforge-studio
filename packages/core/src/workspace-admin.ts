@@ -238,6 +238,9 @@ export class WorkspaceAdmin {
     if (id === DEFAULT_WORKSPACE_ID) throw new ApiError('conflict', 409, 'the default workspace cannot be deleted');
     const current = await this.record(id);
     if (current.status === 'deleted') return this.view(current);
+    // Legal holds (#312): a workspace with held data is not deleted (its purge would delete the held files).
+    const holds = await runInWorkspace(id, () => this.d.storage.holds.list());
+    if (holds.length) throw new ApiError('legal_hold', 409, `workspace "${id}" has ${holds.length} legal hold(s): clear them first (clear_legal_hold in that workspace)`, { holds: holds.slice(0, 100).map((h) => ({ targetType: h.targetType, targetId: h.targetId })) });
     const days = this.d.settings.current.config.workspaces.deleteGraceDays;
     const at = this.d.now();
     const updated = await this.d.repos.workspaces.update(id, { status: 'deleted', deletedAt: new Date(at).toISOString(), purgeAfter: new Date(at + days * 86_400_000).toISOString(), updatedAt: new Date(at).toISOString() });
@@ -262,6 +265,13 @@ export class WorkspaceAdmin {
     const purged: string[] = [];
     for (const w of due) {
       try {
+        // A hold set after the delete (#312) keeps the workspace's files: it is tried again at the next sweep.
+        const h = await runInWorkspace(w.id, () => this.d.storage.holds.index());
+        const held = h.projects.size + h.renders.size + h.assets.size;
+        if (held > 0) {
+          this.d.log?.('warn', `workspace purge of ${w.id} skipped: it has ${held} legal hold(s)`);
+          continue;
+        }
         const objects = await this.d.storage.purgeWorkspace(w.id);
         await rm(join(this.d.dataDir, workspaceKeyPrefix(w.id)), { recursive: true, force: true });
         await this.d.repos.workspaces.purge(w.id);

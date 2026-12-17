@@ -194,6 +194,48 @@ captions, and batch outputs) work for `storage.signedUrlTtlSeconds` (default
   `storage.requestTimeoutSeconds` (120, socket inactivity), `storage.maxAttempts`
   (4, exponential backoff with jitter).
 
+## Lifecycle: retention by type, legal holds, orphans
+
+Retention by type (`storage.retention.*`, runtime, applied by the sweep and
+`run_storage_cleanup`; every value 0 keeps):
+
+| Type | Setting | Rule |
+| --- | --- | --- |
+| Renders | `renderDays`, `keepLastRendersPerProject` | as above; a workspace's own retention (#487) is the ceiling |
+| Previews (`prv_...`) | `previewDays` | 0 follows `renderDays`; the keep-last minimum counts previews and renders together |
+| Scene clips | `render.clipCache.maxAgeDays`, `maxBytes` | the clip cache's own limits (D-161), per workspace |
+| Source documents and data files | `sourceAssetDays` | only assets that no project's current manifest, template variable default or render batch names |
+| Images, video, audio, fonts | `mediaAssetDays` | the same "unused" rule |
+
+The cleanup report lists deleted assets (`assets`) and the renders a legal
+hold kept (`held`).
+
+Legal holds (admin scope): `set_legal_hold` / `PUT /v1/legal-holds/:type/:id`
+with `{ "reason": "..." }` keeps a `project` (and all its renders), a `render`
+(or preview) or an `asset` from every deletion until `clear_legal_hold` /
+`DELETE /v1/legal-holds/:type/:id`. While it holds, `delete_render`,
+`delete_project` and `delete_asset` answer `409 legal_hold` (what is held, the
+reason, since when), retention skips it, the orphan sweep keeps it, deleting
+the workspace answers `409 legal_hold`, and a purge of an already deleted
+workspace waits. `get_render_output` and `list_renders` show `retention.legalHold` and
+`deletesAt: null` (from the holds this instance last read, at start-up, each
+sweep and its own set or clear; another instance's label can lag by one sweep
+interval, the protection never). `list_legal_holds` / `GET /v1/legal-holds` lists them. Each
+hold is an object `legal-holds/<type>s/<id>.json` in the workspace's own
+prefix, so it moves with a storage migration; setting and clearing are audited
+(`legal_hold.set`, `legal_hold.clear`), refused attempts too.
+
+Orphan sweep (owner scope): `run_orphan_sweep` / `POST /v1/storage/orphans`
+finds files no database row names: asset folders whose asset is gone and files
+of deleted projects, in every workspace under its own prefix. It is a dry run
+unless `dryRun: false`; it keeps files under a legal hold, files of a project
+with a queued or running job, and groups with any file newer than
+`orphanGraceHours` (24; `graceHours` per run). It lists only `assets/` and
+`projects/`, so the clip cache, legal holds and anything else in the bucket are
+out of its reach. It also reports asset rows whose file is missing
+(`missingFiles`). A real run is audited (`storage.orphan_sweep`). There is no
+dashboard page for holds or the sweep yet.
+
 ## Test cases
 
 Results below are from 2026-11-21: the unit tests, the driver contract suite
@@ -237,6 +279,16 @@ emulators ran"), and the Docker end-to-end suite on MinIO.
 | STO-34 | `run_storage_cleanup` dry run then real run; objects gone from MinIO; newest kept | Docker e2e | | ✔ | | | pass |
 | STO-36 | release image on MinIO: an asset uploaded over MCP is stored in the bucket | Docker e2e | | ✔ | | | pass |
 | STO-35 | release image on local storage: the full MCP journey (render, signed download, ffprobe) | Docker e2e (existing journey) | ✔ | | | | pass |
+| STO-40 | orphan plan on 500 seeded random sets: referenced, held, active, recent and out-of-scope files never planned; every other unreferenced group planned | unit (property-style) | | | | | pass |
+| STO-41 | why an unreferenced group is kept: legal hold, active job, grace period (an unparsable time is never old) | unit | | | | | pass |
+| STO-42 | legal holds on a render, project, asset: 409 `legal_hold` from delete_render, delete_project, delete_asset; retention keeps and reports them; cleared, they go; input checks; `legal_hold.set` / `.clear` audited | service test (in-memory, moved clock) | | | | | pass |
+| STO-43 | `previewDays` deletes previews before renders; a held preview stays; workspace maximum age is the ceiling | service test, unit | | | | | pass |
+| STO-44 | `sourceAssetDays` / `mediaAssetDays` delete unused assets by kind; assets a project or batch uses and held assets stay; audited | service test | | | | | pass |
+| STO-45 | orphan sweep: dry run by default, grace period, real run deletes only orphans (not referenced, held, clip cache, other workspaces' files), audited; rows with missing files reported | service test | | | | | pass |
+| STO-46 | the files of a project with a running job are never swept | service test | | | | | pass |
+| STO-47 | scopes: holds admin, orphan sweep owner, over REST and MCP; 400 on bad input | server e2e | | | | | pass |
+| STO-48 | 409 `legal_hold` over REST and MCP; another workspace cannot see, set or clear a hold; a workspace with holds is not deleted; audit in each workspace's own trail | server e2e (SQLite, two workspaces) | | | | | pass |
+| STO-49 | orphan sweep across workspaces, each under its own prefix; referenced files untouched; audited | server e2e (local driver) | | | | | pass |
 
 Docker cases ran the release edition with the hardened flags (read-only root,
 no capabilities, seccomp profile, UID 10001) on SQLite and ended with `ALL DOCKER E2E CHECKS PASSED

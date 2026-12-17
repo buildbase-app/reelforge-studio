@@ -738,6 +738,38 @@ export const ConfigSchema = z.object({
         default: 0,
         description: 'Always keep the newest N renders of each project (`0`: no minimum). Without `renderDays`, everything older than the newest N is deleted.',
       }),
+      previewDays: setting(z.number().int().min(0).max(36500), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_STORAGE_RETENTION_PREVIEW_DAYS',
+        default: 0,
+        description:
+          'Delete previews (`preview_scene`, run ids `prv_...`) older than this many days (#312), so previews can go sooner than renders. `0`: previews follow `renderDays`. The keep-last minimum and legal holds apply as for renders.',
+      }),
+      sourceAssetDays: setting(z.number().int().min(0).max(36500), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_STORAGE_RETENTION_SOURCE_ASSET_DAYS',
+        default: 0,
+        description:
+          'Delete source documents and data files (#434: PDF, Markdown, text, CSV, TSV, JSON) older than this many days that no project\'s current manifest, template variable default or render batch names (#312). `0` (default): keep. Assets under a legal hold are kept. Renders already made keep their output; an older project version that names a deleted asset no longer renders (as with `delete_asset`).',
+      }),
+      mediaAssetDays: setting(z.number().int().min(0).max(36500), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_STORAGE_RETENTION_MEDIA_ASSET_DAYS',
+        default: 0,
+        description:
+          'Delete images, video, audio and fonts older than this many days that no project\'s current manifest, template variable default or render batch names (#312). `0` (default): keep. Assets under a legal hold are kept.',
+      }),
+      orphanGraceHours: setting(z.number().int().min(1).max(8760), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_STORAGE_RETENTION_ORPHAN_GRACE_HOURS',
+        default: 24,
+        description:
+          'The orphan sweep (`run_orphan_sweep`, #312) removes asset and project files with no database row only when every file of that asset or project is older than this many hours, so an upload or a render being written is never taken for an orphan.',
+      }),
       tempHours: setting(z.number().int().min(1).max(8760), {
         kind: 'integer',
         scope: 'runtime',

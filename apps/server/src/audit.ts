@@ -60,6 +60,12 @@ export function auditTarget(tool: string, args: Record<string, unknown>, result?
   if (typeof args.sceneId === 'string') data.sceneId = args.sceneId;
   const r = (result && typeof result === 'object' ? result : {}) as Record<string, any>;
   if (typeof r.job?.id === 'string') data.jobId = r.job.id;
+  // set_legal_hold / clear_legal_hold (#312): REST /v1/legal-holds/:type/:id, MCP targetType / targetId.
+  if (tool.endsWith('_legal_hold')) {
+    const type = args.targetType ?? args.type;
+    const id = args.targetId ?? args.id;
+    if (typeof type === 'string' && typeof id === 'string') return { targetType: type.slice(0, 32), targetId: id.slice(0, 128), data };
+  }
   for (const [arg, type] of TARGETS) {
     if (typeof args[arg] === 'string' && args[arg]) return { targetType: type, targetId: args[arg] as string, data };
   }
