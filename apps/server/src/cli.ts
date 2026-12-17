@@ -528,7 +528,7 @@ async function configTransfer(cmd: 'export' | 'import', argv: string[], config: 
       const out = arg('out', argv);
       if (out) writeFileSync(resolve(out), text, { mode: 0o600 });
       else process.stdout.write(text);
-      await audit.write({ action: 'config.export', targetType: 'config', data: { keys: Object.keys(doc.settings), secretsOmitted: doc.secretsOmitted } });
+      await audit.write({ actorType: 'cli', action: 'config.export', targetType: 'config', data: { keys: Object.keys(doc.settings), secretsOmitted: doc.secretsOmitted } });
       if (out) console.error(`wrote ${Object.keys(doc.settings).length} runtime setting(s) to ${resolve(out)}${doc.secretsOmitted.length ? `; left out ${doc.secretsOmitted.length} secret(s): ${doc.secretsOmitted.join(', ')}` : ''}`);
       return;
     }
@@ -544,7 +544,7 @@ async function configTransfer(cmd: 'export' | 'import', argv: string[], config: 
     const plan = settings.planImport(doc, SERVER_VERSION);
     let changes: unknown[] = [];
     if (apply && !plan.diff.refused.length && Object.keys(plan.patch).length) changes = (await settings.update(plan.patch, 'cli')).changes;
-    if (apply && !plan.diff.refused.length) await audit.write({ action: 'config.import', targetType: 'config', data: { dryRun: false, source: plan.source, changes } });
+    if (apply && !plan.diff.refused.length) await audit.write({ actorType: 'cli', action: 'config.import', targetType: 'config', data: { dryRun: false, source: plan.source, changes } });
     const applied = apply && !plan.diff.refused.length;
     if (argv.includes('--json')) console.log(JSON.stringify({ dryRun: !apply, applied, source: plan.source, ...plan.diff, warnings: plan.warnings }, null, 2));
     else {
