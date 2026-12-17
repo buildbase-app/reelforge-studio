@@ -131,6 +131,17 @@ describe('builders', () => {
       }
     }
   });
+
+  it('hold the end (#382): the last scene, or one a transition follows, keeps its content instead of leaving; the entrances do not change', () => {
+    for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+      const leaves = HTML_COMPONENTS[id]!(t.examples[0], ctx);
+      const holds = HTML_COMPONENTS[id]!(t.examples[0], { ...ctx, holdEnd: true });
+      expect(leaves.css, id).toContain('rfc-exit ');
+      expect(holds.css, id).not.toMatch(/animation:rfc-exit /);
+      expect(holds.html, id).toBe(leaves.html);
+      expect(holds.css.replace(/;animation:rfc-exit [^}]*/, ''), id).toBe(leaves.css.replace(/;animation:rfc-exit [^}]*/, ''));
+    }
+  });
 });
 
 describe('checklist, timeline, section-divider', () => {
@@ -630,6 +641,44 @@ describe.skipIf(!hasBrowser)('theme motion tokens reach the component templates 
     const b2 = await frameStats(tools.ffmpeg, late, 60);
     expect(Math.abs(a2.yAvg - b2.yAvg)).toBeLessThan(0.3);
   }, 120_000);
+});
+
+describe.skipIf(!hasBrowser)('the scene that ends the video holds its content to the last frame (#382)', () => {
+  const tools = hasBrowser ? resolveTools() : (null as never);
+  const output: OutputSettings = { width: 270, height: 480, fps: 30, format: 'mp4' };
+  it('cta-end-card: the last frame is the settled card with holdEnd, the empty background without', async () => {
+    const t = COMPONENT_TEMPLATES['cta-end-card'];
+    const frames = 90;
+    const stats = async (holdEnd: boolean) => {
+      const scene: RenderScene = { id: `hold-${holdEnd}`, engine: 'html', template: 'cta-end-card', durationFrames: frames, props: t.examples[0] as Record<string, unknown>, ...(holdEnd ? { holdEnd } : {}) };
+      const out = join(dir, `${scene.id}.mp4`);
+      await renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg, tools, assets: exampleAssets });
+      return { settled: await frameStats(tools.ffmpeg, out, 60), last: await frameStats(tools.ffmpeg, out, frames - 1) };
+    };
+    const held = await stats(true);
+    const left = await stats(false);
+    expect(held.last.yMax - held.last.yMin, 'the held card is still there').toBeGreaterThan(60);
+    expect(Math.abs(held.last.yAvg - held.settled.yAvg)).toBeLessThan(0.5);
+    expect(left.last.yMax - left.last.yMin, 'without holdEnd the card has left').toBeLessThan(30);
+  }, 120_000);
+});
+
+describe.skipIf(!hasBrowser)('every example on a wide frame: no text out of its box (#382; the examples above are tall)', () => {
+  const tools = hasBrowser ? resolveTools() : (null as never);
+  const output: OutputSettings = { width: 480, height: 270, fps: 30, format: 'mp4' };
+  // Wide frames lay several templates out side by side (numbered-steps in a row, whose rail runs to the next number):
+  // a decoration past a step must not read as its text running out of its box, which sends agents to shorten good text.
+  for (const [id, t] of Object.entries(COMPONENT_TEMPLATES)) {
+    it(`${id}: every example at 480x270`, async () => {
+      const frames = Math.max(3, t.minSeconds) * 30;
+      for (const [n, example] of t.examples.entries()) {
+        const scene: RenderScene = { id: `wide-${id}-${n}`, engine: 'html', template: id, durationFrames: frames, props: example as Record<string, unknown> };
+        const res = await renderHtmlScene({ scene, output, theme, out: join(dir, `${scene.id}.mp4`), ffmpeg: tools.ffmpeg, tools, assets: exampleAssets, textCheck: true });
+        const long = res.text!.runs.filter((r) => r.endFrame - r.startFrame >= 30);
+        expect(long, `${id} example ${n + 1}: ${JSON.stringify(long)}`).toEqual([]);
+      }
+    }, 120_000);
+  }
 });
 
 describe.skipIf(!hasBrowser)('golden-frame repeat check: two renders give the same frames (#382, #311, D-153)', () => {

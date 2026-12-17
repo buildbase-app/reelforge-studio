@@ -152,7 +152,7 @@ export function sceneSource(
   }
   const component = scene.template ? HTML_COMPONENTS[scene.template] : undefined;
   if (component && opts) {
-    return component(scene.props, { seconds: durationSeconds, width: opts.output.width, height: opts.output.height, ...(opts.platform ? { platform: opts.platform } : {}), speed: opts.speed, media: media((scene.props ?? {}) as { media?: MediaRef; logo?: LogoRef }) });
+    return component(scene.props, { seconds: durationSeconds, width: opts.output.width, height: opts.output.height, ...(opts.platform ? { platform: opts.platform } : {}), speed: opts.speed, ...(scene.holdEnd ? { holdEnd: true } : {}), media: media((scene.props ?? {}) as { media?: MediaRef; logo?: LogoRef }) });
   }
   throw new PipelineError(`render:${scene.id}`, `unknown html template "${scene.template}"`);
 }

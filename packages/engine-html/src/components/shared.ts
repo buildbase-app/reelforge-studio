@@ -30,6 +30,8 @@ export interface ComponentContext {
   platform?: string;
   /** Theme motionSpeed: 2 plays the entrances twice as fast. */
   speed: number;
+  /** RenderScene.holdEnd: the scene ends the video or a transition follows, so the content stays instead of leaving. */
+  holdEnd?: boolean;
   media?: {
     bg?: DomMediaLayer;
     logo?: DomLogo;
@@ -81,7 +83,8 @@ export function layoutOf(ctx: ComponentContext): FrameLayout {
  * The full-frame shell: optional colour overrides (the wrapper paints a
  * background only when `background` is given, so `output.alpha` stays
  * transparent), media under, logo over, and a body padded to the content safe
- * area that leaves with the exit animation.
+ * area that leaves with the exit animation, unless the scene holds its end
+ * (`holdEnd`: it ends the video, or a transition takes over).
  */
 export function shell(cls: string, props: { accent?: string | undefined; background?: string | undefined }, ctx: ComponentContext, body: string, css: string): ComponentDom {
   const layers = mediaLayersHtml(ctx.media?.bg, ctx.media?.logo);
@@ -92,8 +95,8 @@ export function shell(cls: string, props: { accent?: string | undefined; backgro
     html,
     css:
       '.rfc{position:absolute;inset:0;overflow:hidden;font-family:var(--rf-font);color:var(--rf-text)}' +
-      '.rfc-body{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;padding:var(--rf-safe-top) var(--rf-safe-right) var(--rf-safe-bottom) var(--rf-safe-left);' +
-      `animation:${anim('rfc-exit', exit.len, EASE_IN, exit.at)}}` +
+      '.rfc-body{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;padding:var(--rf-safe-top) var(--rf-safe-right) var(--rf-safe-bottom) var(--rf-safe-left)' +
+      (ctx.holdEnd ? '}' : `;animation:${anim('rfc-exit', exit.len, EASE_IN, exit.at)}}`) +
       '.rfc-body *{box-sizing:border-box}' +
       '@keyframes rfc-exit{from{opacity:1;transform:none}to{opacity:0;transform:translateY(calc(var(--rf-unit)*-2))}}' +
       '@keyframes rfc-rise{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:none}}' +

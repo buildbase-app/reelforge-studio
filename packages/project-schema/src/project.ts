@@ -547,4 +547,10 @@ export interface RenderScene {
   durationFrames: number;
   props: Record<string, unknown>;
   assets?: string[];
+  /**
+   * Keep the content on screen to the last frame instead of animating it out (#382): the scene ends the video (no
+   * empty last frame), or the next scene comes in with a transition (which then blends two pictures, not two empty
+   * backgrounds). The component templates read it; a scene cut to the next one still animates out.
+   */
+  holdEnd?: boolean;
 }

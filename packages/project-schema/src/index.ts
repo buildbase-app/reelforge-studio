@@ -335,13 +335,15 @@ export interface TimelineScene extends Scene {
   endFrame: number;
   /** The transition from the previous scene with its defaults filled in (#119); absent for a cut. */
   transition?: ResolvedTransition;
+  /** The scene ends the video or the next one comes in with a transition: its content stays to its last frame (RenderScene.holdEnd). */
+  holdEnd?: true;
 }
 
 /** Scenes with their duration in frames and computed start/end frames (end exclusive). */
 export function timeline(p: Project): TimelineScene[] {
   let cursor = 0;
   let previousFrames: number | null = null;
-  return p.scenes.map((s) => {
+  const scenes: TimelineScene[] = p.scenes.map((s) => {
     const frames = sceneFrames(s, p.output.fps);
     const start = cursor;
     cursor += frames;
@@ -349,6 +351,10 @@ export function timeline(p: Project): TimelineScene[] {
     previousFrames = frames;
     return { ...s, durationFrames: frames, startFrame: start, endFrame: cursor, ...(transition ? { transition } : {}) };
   });
+  scenes.forEach((s, i) => {
+    if (i === scenes.length - 1 || scenes[i + 1]!.transition) s.holdEnd = true;
+  });
+  return scenes;
 }
 
 export function totalFrames(p: Project): number {
@@ -366,6 +372,7 @@ export function toRenderScene(s: TimelineScene): RenderScene {
     durationFrames: s.durationFrames,
     props: s.props,
     assets: s.assets,
+    ...(s.holdEnd ? { holdEnd: true } : {}),
   };
 }
 
