@@ -71,6 +71,17 @@ describe('MCP server (Streamable HTTP, stateless)', () => {
     await client.close();
   });
 
+  it('list_templates takes the template ids or the job an agent needs (#382), with a structured error for an unknown id', async () => {
+    const client = await connect(adminKey);
+    const one = json(await client.callTool({ name: 'list_templates', arguments: { templates: ['animated-explainer'] } }));
+    expect(one.templates.map((t: any) => t.id)).toEqual(['animated-explainer']);
+    expect(one.templates[0].propsSchema.type).toBe('object');
+    const bad = await client.callTool({ name: 'list_templates', arguments: { templates: ['no-such'] } });
+    expect(bad.isError).toBe(true);
+    expect(json(bad).error).toMatchObject({ code: 'not_found', message: expect.stringContaining('templates: kinetic-title') });
+    await client.close();
+  });
+
   it('runs tools through the same handlers as REST, with structured errors', async () => {
     const client = await connect(adminKey);
     const caps = json(await client.callTool({ name: 'get_capabilities', arguments: {} }));

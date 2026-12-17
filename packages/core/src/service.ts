@@ -57,6 +57,7 @@ import {
   spokenText,
   transitionCapabilities,
   type TemplateCatalog,
+  TEMPLATE_JOBS,
 } from '@renderweld/project-schema';
 import { BUNDLED_FONTS } from './fonts';
 import { CONTACT_SHEET_FILE, FRAMES_DEFAULT_WIDTH, FRAMES_MAX_WIDTH, FRAMES_MIN_WIDTH, framesCacheDir, framesImageWithinBudget, planFrames, sceneSpans, type ContactSheetManifest, type FramesRequest, type PlannedTile } from './frames';
@@ -1104,8 +1105,26 @@ export class RenderWeldService {
     return projectJsonSchema();
   }
 
-  listTemplates(engine?: string) {
-    return this.registry.templateInfos(engine);
+  /**
+   * The template catalogue, optionally narrowed (#382): to one engine, to the templates named in `ids`, and to those
+   * that do `job`. Every props schema at once is over 100 KB, more than some agents can read in one tool result, so an
+   * agent picks from get_capabilities (no schemas) and asks here for the ones it uses.
+   */
+  listTemplates(engine?: string, filter: { ids?: readonly string[]; job?: string } = {}) {
+    let out = this.registry.templateInfos(engine);
+    if (filter.job !== undefined) {
+      if (!(TEMPLATE_JOBS as readonly string[]).includes(filter.job)) throw badRequest(`unknown job "${filter.job}"; jobs: ${TEMPLATE_JOBS.join(', ')}`);
+      out = out.filter((t) => t.jobs?.includes(filter.job!));
+    }
+    if (filter.ids?.length) {
+      const known = this.registry.templateInfos(engine).map((t) => t.id);
+      const missing = filter.ids.filter((id) => !known.includes(id));
+      if (missing.length) {
+        throw new ApiError('not_found', 404, `no template ${missing.map((id) => `"${id}"`).join(', ')}${engine ? ` for engine "${engine}"` : ''}; templates: ${known.join(', ')}`);
+      }
+      out = out.filter((t) => filter.ids!.includes(t.id));
+    }
+    return out;
   }
 
   // ---- themes ---------------------------------------------------------------

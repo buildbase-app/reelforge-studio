@@ -4,7 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { ApiError, PRIORITIES, PRODUCT_NAME, RenderWeldService, SERVER_NAME, SERVER_TITLE, currentRequest, hasScope, runWithRequest, type AuthContext, type Scope } from '@renderweld/core';
 import { auditAction, auditTarget } from './audit';
-import { CUE_KINDS, SCHEMA_VERSION, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, templateDurationLabel } from '@renderweld/project-schema';
+import { CUE_KINDS, SCHEMA_VERSION, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, TEMPLATE_JOBS, templateDurationLabel } from '@renderweld/project-schema';
 import { z } from 'zod';
 import type { ServerConfig } from './config';
 import { resourceMetadataUrl } from './oauth';
@@ -162,11 +162,15 @@ export const TOOLS: ToolDef[] = [
     name: 'list_templates',
     title: 'List scene templates',
     description:
-      'Lists scene templates with their engine, description, supported duration range in seconds, the theme tokens they read, and the JSON Schema of their props. Catalogue templates also give a `title`, the `jobs` they do (hook, list, data, quote, lower-third, ...), `tags` and valid example `props`; their props fields carry `role` (content, style or layout) and `maxChars` (the length that fits at every aspect ratio) in the JSON Schema. A scene uses { engine, template, props }. The html engine also accepts raw { html, css } instead of a template. `available` says whether the template can render on this server; when it is false, `unavailableReason` says why and `alternatives` names templates to use instead. `requires` names what a template always needs beyond RenderWeld (the Remotion templates: your own Remotion licence).',
+      'Lists scene templates with their engine, description, supported duration range in seconds, the theme tokens they read, and the JSON Schema of their props. Every template at once is large (over 100 KB, more than some clients show in one result): get_capabilities already lists each template\'s id, engine, title, jobs, description, duration and example props without the schema, so pick there, then ask here for the ones you use with `templates` (ids), `job` or `engine`. Catalogue templates also give a `title`, the `jobs` they do (hook, list, data, quote, lower-third, ...), `tags` and valid example `props`; their props fields carry `role` (content, style or layout) and `maxChars` (the length that fits at every aspect ratio) in the JSON Schema. A scene uses { engine, template, props }. The html engine also accepts raw { html, css } instead of a template. `available` says whether the template can render on this server; when it is false, `unavailableReason` says why and `alternatives` names templates to use instead. `requires` names what a template always needs beyond RenderWeld (the Remotion templates: your own Remotion licence).',
     scope: 'read',
-    input: { engine: z.string().optional().describe('Only templates of this engine, e.g. "remotion".') },
+    input: {
+      engine: z.string().optional().describe('Only templates of this engine, e.g. "remotion".'),
+      templates: z.array(z.string().max(64)).min(1).max(50).optional().describe('Only these template ids, e.g. ["big-number", "checklist"].'),
+      job: z.enum(TEMPLATE_JOBS).optional().describe('Only catalogue templates that do this job, e.g. "data" or "end-card".'),
+    },
     annotations: { readOnlyHint: true },
-    run: async (a, { service }) => ({ templates: service.listTemplates(a.engine) }),
+    run: async (a, { service }) => ({ templates: service.listTemplates(a.engine, { ids: a.templates, job: a.job }) }),
   },
   {
     name: 'get_skill',
@@ -1319,8 +1323,11 @@ done with tools; there is no UI.
 1. get_capabilities: engines that can render here (available: true), templates,
    themes, providers (configured? cost?), limits (supportedFps, maxProjectSeconds, maxScenes),
    licence (renderAllowed; if false, get_licence has the message and fix for the user).
-2. list_templates: props JSON Schema, duration range (seconds) and theme tokens
-   of each template. list_themes: built-in "default", "midnight" and custom ones.
+2. Pick templates from get_capabilities (id, title, jobs such as hook, list,
+   data, quote or end-card, description, duration range and example props),
+   then list_templates { templates: [ids] } (or { job }) for the props JSON
+   Schema of the ones you use; all of them at once is over 100 KB.
+   list_themes: built-in "default", "midnight" and custom ones.
 3. create_project with a manifest (minimal example below). Errors come back as
    { error: { code: "invalid_manifest", details: { issues: [{ path, message }] } } };
    fix every issue and call again.
@@ -1642,7 +1649,7 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
               text:
                 `Plan a short video for RenderWeld.\n\nBrief: ${brief}\nTarget length: ${targetSeconds ?? '15'} seconds\nPlatform: ${platform ?? 'instagram-reels'}\n\n` +
                 `Installed templates:\n${templates}\n\nThemes:\n${themes}\n\n` +
-                'Steps:\n1. Call list_templates to read each template\'s props schema.\n' +
+                'Steps:\n1. Pick templates from the list above, then call list_templates { templates: [their ids] } to read their props schemas (all of them at once is over 100 KB).\n' +
                 '2. Write a manifest with schemaVersion "0.2", output sized for the platform at 30 fps (1080x1920 for instagram-reels, tiktok and youtube-shorts; 1920x1080 for youtube or the web; 1080x1080 or 1080x1350 for feed posts; any size the user asks for), a brief with that platform and the look as numbers, not adjectives (brief.colorTemperatureK in kelvin, brief.lensMm in mm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens), a theme, and 3-6 scenes that add up to the target length. Use durationSeconds within each template\'s range. Open with a hook; keep on-screen text short (about 3 words per second).\n' +
                 '3. Call create_project, then validate_project, and fix every error.\n' +
                 '4. Show the user the scene list with timings before calling render_project.',

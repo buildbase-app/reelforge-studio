@@ -612,7 +612,10 @@ export function createApp(deps: AppDeps) {
   v1.get('/capabilities', need('read'), async (c) => c.json(await service.capabilitiesFor()));
   v1.get('/me', need('read'), async (c) => c.json(await service.getMe(c.get('auth'))));
   v1.get('/schema/project', need('read'), (c) => c.json(service.projectSchema()));
-  v1.get('/templates', need('read'), (c) => c.json({ templates: service.listTemplates(c.req.query('engine')) }));
+  v1.get('/templates', need('read'), (c) => {
+    const ids = c.req.query('template')?.split(',').map((t) => t.trim()).filter(Boolean);
+    return c.json({ templates: service.listTemplates(c.req.query('engine'), { ids, job: c.req.query('job') }) });
+  });
   v1.get('/skills', need('read'), (c) => c.json({ skills: skills.map((s) => ({ ...skillSummary(s), url: `/v1/skills/${s.name}` })) }));
   v1.get('/skills/:name', need('read'), (c) => {
     const s = findSkill(skills, c.req.param('name'));

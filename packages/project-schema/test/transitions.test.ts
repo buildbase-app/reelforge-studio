@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { migrate, parseProject, projectJsonSchema, timeline, totalFrames, transitionCapabilities, transitionColorHex, TRANSITION_TYPES } from '../src/index';
+import { migrate, parseProject, projectJsonSchema, timeline, toRenderScene, totalFrames, transitionCapabilities, transitionColorHex, TRANSITION_TYPES } from '../src/index';
 
 /** Scene transitions in the manifest (#119): optional, backward compatible, validated against the neighbours. */
 
@@ -20,6 +20,19 @@ function issuesOf(input: unknown) {
 }
 
 describe('transitionIn (#119)', () => {
+  it('holdEnd (#382): the last scene and a scene that a transition follows keep their content to the last frame; a scene cut to the next does not', () => {
+    const m = sample();
+    const r = parseProject(m);
+    if (!r.ok) throw new Error('sample must parse');
+    expect(timeline(r.project).map((s) => toRenderScene(s).holdEnd)).toEqual([undefined, true]);
+    for (const [type, first] of [['cut', undefined], ['crossfade', true], ['fade', true]] as const) {
+      m.scenes[1].transitionIn = { type };
+      const t = parseProject(m);
+      if (!t.ok) throw new Error(type);
+      expect(timeline(t.project).map((s) => toRenderScene(s).holdEnd), type).toEqual([first, true]);
+    }
+  });
+
   it('a manifest without transitions, or with cuts, is unchanged: same timeline, no transition', () => {
     const m = sample();
     const before = parseProject(m);

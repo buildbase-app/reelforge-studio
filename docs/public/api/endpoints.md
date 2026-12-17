@@ -24,7 +24,7 @@ with their own sizes.
 | `GET` | `/v1/capabilities` | `read` | `get_capabilities` |  |
 | `GET` | `/v1/me` | `read` | `get_me` |  |
 | `GET` | `/v1/schema/project` | `read` | `get_project_schema` |  |
-| `GET` | `/v1/templates` | `read` | `list_templates` |  |
+| `GET` | `/v1/templates` | `read` | `list_templates` | Filters: ?engine=, ?template=big-number,checklist (ids) and ?job=data. |
 | `GET` | `/v1/skills` | `read` | `get_skill` | The list; MCP: get_skill without name. |
 | `GET` | `/v1/skills/:name` | `read` | `get_skill` | REST answers with the Markdown (text/markdown); MCP: get_skill { name } returns it in JSON. |
 | `GET` | `/v1/themes` | `read` | `list_themes` |  |

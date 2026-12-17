@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T23:23:58.184Z",
+  "generatedAt": "2026-12-17T03:00:09.936Z",
   "command": "pnpm formats:prove-templates",
   "templates": [
     "lower-third",
@@ -15,12 +15,19 @@
     "countdown",
     "before-after",
     "cta-end-card",
+    "icon-row",
     "feature-card",
     "callout",
     "logo-reveal",
     "title-over-media",
     "ticker",
-    "outro"
+    "outro",
+    "pie-chart",
+    "table",
+    "compare",
+    "device-frame",
+    "chat",
+    "poll"
   ],
   "results": [
     {
@@ -30,7 +37,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 7212,
+      "renderMillis": 5461,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -54,7 +61,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 4862,
+      "renderMillis": 3875,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -78,7 +85,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 3,
-      "renderMillis": 4871,
+      "renderMillis": 5740,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -102,7 +109,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 3,
-      "renderMillis": 7491,
+      "renderMillis": 6957,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -126,7 +133,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 23460,
+      "renderMillis": 28950,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -150,7 +157,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 7033,
+      "renderMillis": 9801,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -174,7 +181,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 11246,
+      "renderMillis": 12529,
       "ok": true,
       "frame": 126,
       "ink": {
@@ -198,7 +205,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 7678,
+      "renderMillis": 10196,
       "ok": true,
       "frame": 126,
       "ink": {
@@ -222,7 +229,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 5,
-      "renderMillis": 7871,
+      "renderMillis": 9731,
       "ok": true,
       "frame": 126,
       "ink": {
@@ -246,7 +253,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 5,
-      "renderMillis": 11608,
+      "renderMillis": 10981,
       "ok": true,
       "frame": 126,
       "ink": {
@@ -270,7 +277,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 19478,
+      "renderMillis": 17429,
       "ok": true,
       "frame": 76,
       "ink": {
@@ -294,7 +301,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 9043,
+      "renderMillis": 8510,
       "ok": true,
       "frame": 126,
       "ink": {
@@ -318,7 +325,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 6305,
+      "renderMillis": 5468,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -342,7 +349,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 4236,
+      "renderMillis": 3439,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -366,7 +373,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 3,
-      "renderMillis": 5075,
+      "renderMillis": 3946,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -390,7 +397,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 3,
-      "renderMillis": 5131,
+      "renderMillis": 5275,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -414,7 +421,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 21563,
+      "renderMillis": 19416,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -438,7 +445,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 7400,
+      "renderMillis": 6193,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -462,7 +469,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 10417,
+      "renderMillis": 11568,
       "ok": true,
       "frame": 120,
       "ink": {
@@ -486,7 +493,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 6339,
+      "renderMillis": 8692,
       "ok": true,
       "frame": 120,
       "ink": {
@@ -510,7 +517,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 5,
-      "renderMillis": 7510,
+      "renderMillis": 10625,
       "ok": true,
       "frame": 120,
       "ink": {
@@ -534,7 +541,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 5,
-      "renderMillis": 9455,
+      "renderMillis": 12915,
       "ok": true,
       "frame": 120,
       "ink": {
@@ -558,7 +565,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 18528,
+      "renderMillis": 26344,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -582,7 +589,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 9534,
+      "renderMillis": 12505,
       "ok": true,
       "frame": 120,
       "ink": {
@@ -606,7 +613,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 7255,
+      "renderMillis": 8665,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -630,7 +637,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 5340,
+      "renderMillis": 4963,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -654,7 +661,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 4,
-      "renderMillis": 6145,
+      "renderMillis": 5639,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -678,7 +685,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 4,
-      "renderMillis": 7497,
+      "renderMillis": 9282,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -702,7 +709,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 18808,
+      "renderMillis": 23120,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -726,7 +733,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 7670,
+      "renderMillis": 8433,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -750,7 +757,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 8279,
+      "renderMillis": 10003,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -774,7 +781,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 5352,
+      "renderMillis": 5841,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -798,7 +805,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 4,
-      "renderMillis": 5845,
+      "renderMillis": 6534,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -822,7 +829,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 4,
-      "renderMillis": 6932,
+      "renderMillis": 7481,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -846,7 +853,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 18837,
+      "renderMillis": 20730,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -870,7 +877,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 7875,
+      "renderMillis": 8142,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -894,7 +901,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 7479,
+      "renderMillis": 8686,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -918,7 +925,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 4850,
+      "renderMillis": 5898,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -942,7 +949,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 4,
-      "renderMillis": 5697,
+      "renderMillis": 7016,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -966,7 +973,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 4,
-      "renderMillis": 6791,
+      "renderMillis": 7443,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -990,7 +997,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 18778,
+      "renderMillis": 20390,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -1014,7 +1021,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 7560,
+      "renderMillis": 8789,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1038,7 +1045,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 7493,
+      "renderMillis": 8828,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1062,7 +1069,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 5878,
+      "renderMillis": 6352,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1086,7 +1093,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 4,
-      "renderMillis": 7871,
+      "renderMillis": 7794,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1110,7 +1117,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 4,
-      "renderMillis": 8015,
+      "renderMillis": 9129,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1134,7 +1141,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 18907,
+      "renderMillis": 18988,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -1158,7 +1165,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 8804,
+      "renderMillis": 9115,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1182,7 +1189,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 9658,
+      "renderMillis": 10730,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1206,7 +1213,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 7305,
+      "renderMillis": 8491,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1230,7 +1237,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 5,
-      "renderMillis": 7770,
+      "renderMillis": 9081,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1254,7 +1261,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 5,
-      "renderMillis": 8844,
+      "renderMillis": 11464,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1278,7 +1285,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 17526,
+      "renderMillis": 21312,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -1302,7 +1309,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 9178,
+      "renderMillis": 9232,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1326,7 +1333,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 6157,
+      "renderMillis": 5676,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -1350,7 +1357,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 4495,
+      "renderMillis": 4276,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -1374,7 +1381,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 3,
-      "renderMillis": 4467,
+      "renderMillis": 5083,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -1398,7 +1405,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 3,
-      "renderMillis": 4884,
+      "renderMillis": 6130,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -1422,7 +1429,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 15524,
+      "renderMillis": 16536,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -1446,7 +1453,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 5246,
+      "renderMillis": 3955,
       "ok": true,
       "frame": 68,
       "ink": {
@@ -1470,7 +1477,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 7538,
+      "renderMillis": 5840,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1494,7 +1501,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 4889,
+      "renderMillis": 4181,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1518,7 +1525,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 5,
-      "renderMillis": 5747,
+      "renderMillis": 5411,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1542,7 +1549,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 5,
-      "renderMillis": 7276,
+      "renderMillis": 6520,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1566,7 +1573,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 16130,
+      "renderMillis": 14776,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -1590,7 +1597,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 5,
-      "renderMillis": 7919,
+      "renderMillis": 7503,
       "ok": true,
       "frame": 128,
       "ink": {
@@ -1614,7 +1621,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 8660,
+      "renderMillis": 8451,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1638,7 +1645,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 5682,
+      "renderMillis": 5056,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1662,7 +1669,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 4,
-      "renderMillis": 7045,
+      "renderMillis": 5555,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1686,7 +1693,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 4,
-      "renderMillis": 7508,
+      "renderMillis": 7300,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1710,7 +1717,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 21295,
+      "renderMillis": 19534,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -1734,7 +1741,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 8384,
+      "renderMillis": 7619,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1758,7 +1765,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 4786,
+      "renderMillis": 4710,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -1782,7 +1789,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 3248,
+      "renderMillis": 3122,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -1806,7 +1813,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 3,
-      "renderMillis": 3785,
+      "renderMillis": 4100,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -1830,7 +1837,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 3,
-      "renderMillis": 4873,
+      "renderMillis": 5147,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -1854,7 +1861,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 15603,
+      "renderMillis": 14459,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -1878,7 +1885,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 5159,
+      "renderMillis": 4779,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -1896,13 +1903,157 @@
       "problems": []
     },
     {
+      "template": "icon-row",
+      "format": "16x9",
+      "theme": "midnight",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 7080,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 96,
+        "y0": 301,
+        "x1": 1740,
+        "y1": 766
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "icon-row",
+      "format": "1x1",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 4910,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 54,
+        "y0": 54,
+        "x1": 1019,
+        "y1": 1014
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 37,
+        "x1": 1043,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "icon-row",
+      "format": "4x5",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1350,
+      "seconds": 4,
+      "renderMillis": 6151,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 54,
+        "y0": 186,
+        "x1": 1022,
+        "y1": 1149
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 51,
+        "x1": 1043,
+        "y1": 1299
+      },
+      "problems": []
+    },
+    {
+      "template": "icon-row",
+      "format": "9x16",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1920,
+      "seconds": 4,
+      "renderMillis": 7470,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 65,
+        "y0": 289,
+        "x1": 968,
+        "y1": 1222
+      },
+      "allowed": {
+        "x0": 48,
+        "y0": 252,
+        "x1": 1032,
+        "y1": 1265
+      },
+      "problems": []
+    },
+    {
+      "template": "icon-row",
+      "format": "4k",
+      "theme": "midnight",
+      "width": 3840,
+      "height": 2160,
+      "seconds": 3,
+      "renderMillis": 15997,
+      "ok": true,
+      "frame": 77,
+      "ink": {
+        "x0": 192,
+        "y0": 603,
+        "x1": 3481,
+        "y1": 1532
+      },
+      "allowed": {
+        "x0": 159,
+        "y0": 75,
+        "x1": 3681,
+        "y1": 2085
+      },
+      "problems": []
+    },
+    {
+      "template": "icon-row",
+      "format": "16x9",
+      "theme": "light",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 6642,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 96,
+        "y0": 301,
+        "x1": 1740,
+        "y1": 766
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
       "template": "feature-card",
       "format": "16x9",
       "theme": "midnight",
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 10397,
+      "renderMillis": 7687,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1926,7 +2077,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 6117,
+      "renderMillis": 4586,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1950,7 +2101,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 4,
-      "renderMillis": 6555,
+      "renderMillis": 6178,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1974,7 +2125,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 4,
-      "renderMillis": 7703,
+      "renderMillis": 8312,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -1998,7 +2149,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 21553,
+      "renderMillis": 23145,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -2022,7 +2173,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 8961,
+      "renderMillis": 10946,
       "ok": true,
       "frame": 102,
       "ink": {
@@ -2046,7 +2197,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 8621,
+      "renderMillis": 10737,
       "ok": true,
       "frame": 108,
       "ink": {
@@ -2070,7 +2221,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 5427,
+      "renderMillis": 5812,
       "ok": true,
       "frame": 108,
       "ink": {
@@ -2094,7 +2245,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 4,
-      "renderMillis": 6117,
+      "renderMillis": 5764,
       "ok": true,
       "frame": 108,
       "ink": {
@@ -2118,7 +2269,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 4,
-      "renderMillis": 7616,
+      "renderMillis": 7252,
       "ok": true,
       "frame": 108,
       "ink": {
@@ -2142,7 +2293,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 21178,
+      "renderMillis": 21776,
       "ok": true,
       "frame": 81,
       "ink": {
@@ -2166,7 +2317,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 8514,
+      "renderMillis": 9077,
       "ok": true,
       "frame": 108,
       "ink": {
@@ -2190,7 +2341,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 4706,
+      "renderMillis": 5360,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2214,7 +2365,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 3305,
+      "renderMillis": 3954,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2238,7 +2389,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 3,
-      "renderMillis": 3962,
+      "renderMillis": 4577,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2262,7 +2413,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 3,
-      "renderMillis": 4448,
+      "renderMillis": 5247,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2286,7 +2437,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 16049,
+      "renderMillis": 19282,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2310,7 +2461,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 4921,
+      "renderMillis": 5948,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2334,7 +2485,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 8293,
+      "renderMillis": 9010,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2358,12 +2509,12 @@
       "width": 1080,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 5954,
+      "renderMillis": 5590,
       "ok": true,
       "frame": 72,
       "ink": {
         "x0": 54,
-        "y0": 443,
+        "y0": 442,
         "x1": 951,
         "y1": 1018
       },
@@ -2382,7 +2533,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 3,
-      "renderMillis": 6636,
+      "renderMillis": 5980,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2406,7 +2557,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 3,
-      "renderMillis": 7596,
+      "renderMillis": 7928,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2430,12 +2581,12 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 24955,
+      "renderMillis": 24746,
       "ok": true,
       "frame": 72,
       "ink": {
         "x0": 192,
-        "y0": 1016,
+        "y0": 1017,
         "x1": 2761,
         "y1": 2044
       },
@@ -2454,7 +2605,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 8190,
+      "renderMillis": 8191,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2478,7 +2629,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 8083,
+      "renderMillis": 6568,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2502,7 +2653,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 5257,
+      "renderMillis": 4139,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2526,7 +2677,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 4,
-      "renderMillis": 6288,
+      "renderMillis": 5060,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2550,7 +2701,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 4,
-      "renderMillis": 7187,
+      "renderMillis": 7424,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2574,7 +2725,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 18589,
+      "renderMillis": 21225,
       "ok": true,
       "frame": 54,
       "ink": {
@@ -2598,7 +2749,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 4,
-      "renderMillis": 7241,
+      "renderMillis": 10285,
       "ok": true,
       "frame": 72,
       "ink": {
@@ -2622,7 +2773,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 5175,
+      "renderMillis": 6983,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -2646,7 +2797,7 @@
       "width": 1080,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 3605,
+      "renderMillis": 4111,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -2670,7 +2821,7 @@
       "width": 1080,
       "height": 1350,
       "seconds": 3,
-      "renderMillis": 4109,
+      "renderMillis": 4170,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -2694,7 +2845,7 @@
       "width": 1080,
       "height": 1920,
       "seconds": 3,
-      "renderMillis": 5252,
+      "renderMillis": 5719,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -2718,7 +2869,7 @@
       "width": 3840,
       "height": 2160,
       "seconds": 3,
-      "renderMillis": 17459,
+      "renderMillis": 16519,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -2742,7 +2893,7 @@
       "width": 1920,
       "height": 1080,
       "seconds": 3,
-      "renderMillis": 5600,
+      "renderMillis": 5431,
       "ok": true,
       "frame": 77,
       "ink": {
@@ -2750,6 +2901,870 @@
         "y0": 263,
         "x1": 1597,
         "y1": 823
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "pie-chart",
+      "format": "16x9",
+      "theme": "midnight",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 12221,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 96,
+        "y0": 67,
+        "x1": 1507,
+        "y1": 1022
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "pie-chart",
+      "format": "1x1",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 6897,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 54,
+        "y0": 67,
+        "x1": 1023,
+        "y1": 1022
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 37,
+        "x1": 1043,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "pie-chart",
+      "format": "4x5",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1350,
+      "seconds": 4,
+      "renderMillis": 8338,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 54,
+        "y0": 81,
+        "x1": 1022,
+        "y1": 1278
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 51,
+        "x1": 1043,
+        "y1": 1299
+      },
+      "problems": []
+    },
+    {
+      "template": "pie-chart",
+      "format": "9x16",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1920,
+      "seconds": 4,
+      "renderMillis": 8328,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 64,
+        "y0": 282,
+        "x1": 1011,
+        "y1": 1244
+      },
+      "allowed": {
+        "x0": 48,
+        "y0": 252,
+        "x1": 1032,
+        "y1": 1265
+      },
+      "problems": []
+    },
+    {
+      "template": "pie-chart",
+      "format": "4k",
+      "theme": "midnight",
+      "width": 3840,
+      "height": 2160,
+      "seconds": 3,
+      "renderMillis": 33882,
+      "ok": true,
+      "frame": 77,
+      "ink": {
+        "x0": 192,
+        "y0": 134,
+        "x1": 3015,
+        "y1": 2046
+      },
+      "allowed": {
+        "x0": 159,
+        "y0": 75,
+        "x1": 3681,
+        "y1": 2085
+      },
+      "problems": []
+    },
+    {
+      "template": "pie-chart",
+      "format": "16x9",
+      "theme": "light",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 13650,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 96,
+        "y0": 67,
+        "x1": 1507,
+        "y1": 1022
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "table",
+      "format": "16x9",
+      "theme": "midnight",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 9296,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 96,
+        "y0": 67,
+        "x1": 1625,
+        "y1": 1022
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "table",
+      "format": "1x1",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 5428,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 54,
+        "y0": 67,
+        "x1": 1025,
+        "y1": 1022
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 37,
+        "x1": 1043,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "table",
+      "format": "4x5",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1350,
+      "seconds": 4,
+      "renderMillis": 6173,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 54,
+        "y0": 81,
+        "x1": 1025,
+        "y1": 1278
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 51,
+        "x1": 1043,
+        "y1": 1299
+      },
+      "problems": []
+    },
+    {
+      "template": "table",
+      "format": "9x16",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1920,
+      "seconds": 4,
+      "renderMillis": 6561,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 65,
+        "y0": 282,
+        "x1": 1014,
+        "y1": 1244
+      },
+      "allowed": {
+        "x0": 48,
+        "y0": 252,
+        "x1": 1032,
+        "y1": 1265
+      },
+      "problems": []
+    },
+    {
+      "template": "table",
+      "format": "4k",
+      "theme": "midnight",
+      "width": 3840,
+      "height": 2160,
+      "seconds": 3,
+      "renderMillis": 19284,
+      "ok": true,
+      "frame": 77,
+      "ink": {
+        "x0": 192,
+        "y0": 134,
+        "x1": 3251,
+        "y1": 2046
+      },
+      "allowed": {
+        "x0": 159,
+        "y0": 75,
+        "x1": 3681,
+        "y1": 2085
+      },
+      "problems": []
+    },
+    {
+      "template": "table",
+      "format": "16x9",
+      "theme": "light",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 7537,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 96,
+        "y0": 67,
+        "x1": 1625,
+        "y1": 1022
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "compare",
+      "format": "16x9",
+      "theme": "midnight",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 5,
+      "renderMillis": 9261,
+      "ok": true,
+      "frame": 128,
+      "ink": {
+        "x0": 96,
+        "y0": 110,
+        "x1": 1823,
+        "y1": 983
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "compare",
+      "format": "1x1",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1080,
+      "seconds": 5,
+      "renderMillis": 7561,
+      "ok": true,
+      "frame": 128,
+      "ink": {
+        "x0": 54,
+        "y0": 80,
+        "x1": 1025,
+        "y1": 1013
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 37,
+        "x1": 1043,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "compare",
+      "format": "4x5",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1350,
+      "seconds": 5,
+      "renderMillis": 9957,
+      "ok": true,
+      "frame": 128,
+      "ink": {
+        "x0": 54,
+        "y0": 82,
+        "x1": 1025,
+        "y1": 1282
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 51,
+        "x1": 1043,
+        "y1": 1299
+      },
+      "problems": []
+    },
+    {
+      "template": "compare",
+      "format": "9x16",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1920,
+      "seconds": 5,
+      "renderMillis": 11097,
+      "ok": true,
+      "frame": 128,
+      "ink": {
+        "x0": 65,
+        "y0": 306,
+        "x1": 1014,
+        "y1": 1224
+      },
+      "allowed": {
+        "x0": 48,
+        "y0": 252,
+        "x1": 1032,
+        "y1": 1265
+      },
+      "problems": []
+    },
+    {
+      "template": "compare",
+      "format": "4k",
+      "theme": "midnight",
+      "width": 3840,
+      "height": 2160,
+      "seconds": 3,
+      "renderMillis": 23856,
+      "ok": true,
+      "frame": 77,
+      "ink": {
+        "x0": 192,
+        "y0": 220,
+        "x1": 3647,
+        "y1": 1967
+      },
+      "allowed": {
+        "x0": 159,
+        "y0": 75,
+        "x1": 3681,
+        "y1": 2085
+      },
+      "problems": []
+    },
+    {
+      "template": "compare",
+      "format": "16x9",
+      "theme": "light",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 5,
+      "renderMillis": 12125,
+      "ok": true,
+      "frame": 128,
+      "ink": {
+        "x0": 96,
+        "y0": 110,
+        "x1": 1823,
+        "y1": 983
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "device-frame",
+      "format": "16x9",
+      "theme": "midnight",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 8270,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 334,
+        "y0": 54,
+        "x1": 1586,
+        "y1": 1025
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "device-frame",
+      "format": "1x1",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 6552,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 72,
+        "y0": 54,
+        "x1": 1007,
+        "y1": 1025
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 37,
+        "x1": 1043,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "device-frame",
+      "format": "4x5",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1350,
+      "seconds": 4,
+      "renderMillis": 7112,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 54,
+        "y0": 151,
+        "x1": 1025,
+        "y1": 1198
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 51,
+        "x1": 1043,
+        "y1": 1299
+      },
+      "problems": []
+    },
+    {
+      "template": "device-frame",
+      "format": "9x16",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1920,
+      "seconds": 4,
+      "renderMillis": 10650,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 75,
+        "y0": 269,
+        "x1": 1004,
+        "y1": 1247
+      },
+      "allowed": {
+        "x0": 48,
+        "y0": 252,
+        "x1": 1032,
+        "y1": 1265
+      },
+      "problems": []
+    },
+    {
+      "template": "device-frame",
+      "format": "4k",
+      "theme": "midnight",
+      "width": 3840,
+      "height": 2160,
+      "seconds": 3,
+      "renderMillis": 23476,
+      "ok": true,
+      "frame": 77,
+      "ink": {
+        "x0": 667,
+        "y0": 108,
+        "x1": 3172,
+        "y1": 2051
+      },
+      "allowed": {
+        "x0": 159,
+        "y0": 75,
+        "x1": 3681,
+        "y1": 2085
+      },
+      "problems": []
+    },
+    {
+      "template": "device-frame",
+      "format": "16x9",
+      "theme": "light",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 10079,
+      "ok": true,
+      "frame": 102,
+      "ink": {
+        "x0": 334,
+        "y0": 54,
+        "x1": 1586,
+        "y1": 1025
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "chat",
+      "format": "16x9",
+      "theme": "midnight",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 8,
+      "renderMillis": 13388,
+      "ok": true,
+      "frame": 228,
+      "ink": {
+        "x0": 342,
+        "y0": 80,
+        "x1": 1607,
+        "y1": 1002
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "chat",
+      "format": "1x1",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1080,
+      "seconds": 8,
+      "renderMillis": 6890,
+      "ok": true,
+      "frame": 228,
+      "ink": {
+        "x0": 82,
+        "y0": 59,
+        "x1": 1025,
+        "y1": 1025
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 37,
+        "x1": 1043,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "chat",
+      "format": "4x5",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1350,
+      "seconds": 8,
+      "renderMillis": 9711,
+      "ok": true,
+      "frame": 228,
+      "ink": {
+        "x0": 87,
+        "y0": 75,
+        "x1": 1025,
+        "y1": 1281
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 51,
+        "x1": 1043,
+        "y1": 1299
+      },
+      "problems": []
+    },
+    {
+      "template": "chat",
+      "format": "9x16",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1920,
+      "seconds": 8,
+      "renderMillis": 12131,
+      "ok": true,
+      "frame": 228,
+      "ink": {
+        "x0": 93,
+        "y0": 275,
+        "x1": 1014,
+        "y1": 1247
+      },
+      "allowed": {
+        "x0": 48,
+        "y0": 252,
+        "x1": 1032,
+        "y1": 1265
+      },
+      "problems": []
+    },
+    {
+      "template": "chat",
+      "format": "4k",
+      "theme": "midnight",
+      "width": 3840,
+      "height": 2160,
+      "seconds": 4,
+      "renderMillis": 29298,
+      "ok": true,
+      "frame": 114,
+      "ink": {
+        "x0": 685,
+        "y0": 144,
+        "x1": 3203,
+        "y1": 1959
+      },
+      "allowed": {
+        "x0": 159,
+        "y0": 75,
+        "x1": 3681,
+        "y1": 2085
+      },
+      "problems": []
+    },
+    {
+      "template": "chat",
+      "format": "16x9",
+      "theme": "light",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 8,
+      "renderMillis": 18803,
+      "ok": true,
+      "frame": 228,
+      "ink": {
+        "x0": 342,
+        "y0": 80,
+        "x1": 1607,
+        "y1": 1002
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "poll",
+      "format": "16x9",
+      "theme": "midnight",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 13082,
+      "ok": true,
+      "frame": 108,
+      "ink": {
+        "x0": 204,
+        "y0": 104,
+        "x1": 1710,
+        "y1": 981
+      },
+      "allowed": {
+        "x0": 79,
+        "y0": 37,
+        "x1": 1841,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "poll",
+      "format": "1x1",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 8835,
+      "ok": true,
+      "frame": 108,
+      "ink": {
+        "x0": 54,
+        "y0": 63,
+        "x1": 1020,
+        "y1": 1022
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 37,
+        "x1": 1043,
+        "y1": 1043
+      },
+      "problems": []
+    },
+    {
+      "template": "poll",
+      "format": "4x5",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1350,
+      "seconds": 4,
+      "renderMillis": 8613,
+      "ok": true,
+      "frame": 108,
+      "ink": {
+        "x0": 54,
+        "y0": 159,
+        "x1": 1020,
+        "y1": 1197
+      },
+      "allowed": {
+        "x0": 37,
+        "y0": 51,
+        "x1": 1043,
+        "y1": 1299
+      },
+      "problems": []
+    },
+    {
+      "template": "poll",
+      "format": "9x16",
+      "theme": "midnight",
+      "width": 1080,
+      "height": 1920,
+      "seconds": 4,
+      "renderMillis": 10256,
+      "ok": true,
+      "frame": 108,
+      "ink": {
+        "x0": 65,
+        "y0": 279,
+        "x1": 1009,
+        "y1": 1245
+      },
+      "allowed": {
+        "x0": 48,
+        "y0": 252,
+        "x1": 1032,
+        "y1": 1265
+      },
+      "problems": []
+    },
+    {
+      "template": "poll",
+      "format": "4k",
+      "theme": "midnight",
+      "width": 3840,
+      "height": 2160,
+      "seconds": 3,
+      "renderMillis": 23555,
+      "ok": true,
+      "frame": 81,
+      "ink": {
+        "x0": 408,
+        "y0": 209,
+        "x1": 3422,
+        "y1": 1956
+      },
+      "allowed": {
+        "x0": 159,
+        "y0": 75,
+        "x1": 3681,
+        "y1": 2085
+      },
+      "problems": []
+    },
+    {
+      "template": "poll",
+      "format": "16x9",
+      "theme": "light",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 4,
+      "renderMillis": 10140,
+      "ok": true,
+      "frame": 108,
+      "ink": {
+        "x0": 204,
+        "y0": 105,
+        "x1": 1710,
+        "y1": 980
       },
       "allowed": {
         "x0": 79,

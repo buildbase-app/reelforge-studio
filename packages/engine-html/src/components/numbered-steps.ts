@@ -62,7 +62,8 @@ export function numberedSteps(props: NumberedStepsProps, ctx: ComponentContext):
     `.rfc-rail{position:absolute;left:.3em;top:1.55em;bottom:-.7em;width:.1em;border-radius:.05em;background:var(--rf-accent);transform-origin:50% 0}` +
     `.rfc-st-two{display:grid;grid-template-columns:repeat(2,minmax(min-content,1fr));column-gap:2.4em;font-size:calc(${u}*4.6)}` +
     `.rfc-st-row ol{grid-template-columns:repeat(var(--rfc-n),minmax(min-content,1fr));column-gap:1.6em}` +
-    `.rfc-st-row li{display:block}` +
+    // The number is its own block, so the rail that runs past the step to the next number is not text out of a box (#382).
+    `.rfc-st-row li{display:block}.rfc-st-row .rfc-num{display:block}` +
     `.rfc-st-row .rfc-step{margin-top:.55em}` +
     `.rfc-st-row .rfc-rail{left:1.3em;right:-1.2em;top:.62em;bottom:auto;width:auto;height:.1em;transform-origin:0 50%}` +
     `@keyframes rfc-draw-y{from{transform:scaleY(0)}to{transform:none}}@keyframes rfc-draw-x{from{transform:scaleX(0)}to{transform:none}}`;
