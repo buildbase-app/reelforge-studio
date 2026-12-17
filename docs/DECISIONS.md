@@ -3732,3 +3732,30 @@ holds words that only ever describe look or pace); refusing at save in strict mo
 stored projects uneditable); requiring every family of a word ("cinematic" backed only by both lens and kelvin) rather
 than one (more refusals for little gain).
 *Not built:* applying kelvin or lens to pixels (see above); a camera in any engine; checking words in other fields.
+
+### D-159 --- Template discovery for agents: pick from get_capabilities, read schemas by id; an MCP-only acceptance run
+
+**Status:** DECIDED (reversible), issue #382. Number assigned at merge. Builds on D-151 (motion component templates)
+and the catalogue metadata of #381; follows the headless Claude Code run of #16.\
+**Finding:** with the twenty component templates, `list_templates` without a filter is about 114 KB of JSON (every
+props schema). Claude Code refuses an MCP tool result over 25,000 tokens and saves it to a file; an agent limited to
+the RenderWeld tools cannot read that file, so it never saw a props schema. In the first headless run on three briefs
+(`e2e/agent/templates-acceptance.sh`) the agents worked from `get_capabilities` alone, repeated `html-title` (six
+times in one reel), used four catalogue templates and wrote one raw-HTML scene.\
+**Decision:** `list_templates` takes `templates` (a list of ids) and `job` (one of the catalogue jobs) besides
+`engine`; REST `GET /v1/templates?template=a,b&job=data`. An unknown id is `not_found` and the message lists the
+templates there are; an unknown job is `bad_request` and lists the jobs. The answer without a filter is unchanged.
+The tool description, the workflow guide (step 2) and the `plan_reel` prompt tell agents to pick templates from
+`get_capabilities` (id, title, jobs, description, duration, example props; no schemas, about 35 KB) and then read the
+schemas of the ones they use by id. The acceptance run gives the agent no built-in tools (`claude -p --tools ""`),
+runs it from an empty directory (no repository `CLAUDE.md` reaches it) and checks the result over the REST API from
+each render's `render-manifest.json`, not from the agent's reply. After the change the agents read the schemas by id
+on their first try and the three runs used five catalogue templates without raw HTML (proof:
+`docs/proofs/agent/templates-acceptance.md`).
+*Why:* the catalogue grows with every template, and the clients' limits do not; reading by id keeps each answer
+small (under 16 KB per template, tested) whatever the catalogue size.
+*Rejected:* shrinking the unfiltered answer (breaks REST clients that read the schemas from it); a separate
+`get_template` tool (one more tool name to keep stable through 1.x, for what a filter does); naming templates in the
+acceptance briefs (the run is meant to show that agents find them).
+*Not built:* paging of the unfiltered list; the same `--tools ""` hardening for the `CLAUDE=1` run of
+`e2e/docker/run.sh`.

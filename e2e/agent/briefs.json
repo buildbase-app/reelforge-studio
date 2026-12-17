@@ -1,0 +1,32 @@
+{
+  "$comment": "Briefs for e2e/agent/templates-acceptance.sh (#382). Each gives only the goal, audience, content, length and frame shape; none names a template (the checker fails if one does). Products and handles are invented.",
+  "briefs": [
+    {
+      "id": "explainer-16x9",
+      "projectId": "acceptance-explainer",
+      "width": 1920,
+      "height": 1080,
+      "minSeconds": 20,
+      "maxSeconds": 32,
+      "brief": "A 25 to 30 second product explainer for the web and YouTube about Harbour Backup, a self-hosted backup box for small accounting firms. Audience: office managers at accounting firms of 5 to 30 people who are not IT specialists. Goal: they understand how it works and remember one number. How it works: plug the box into the office network, choose the folders to protect, and it copies them every 15 minutes, encrypted, to a second box at the owner's home. The number to remember: a full restore of a typical firm's files took 3 minutes 40 seconds in our tests. Close by sending them to harbourbackup.co.uk to book a 20 minute demo. Tone: calm and trustworthy."
+    },
+    {
+      "id": "howto-1x1",
+      "projectId": "acceptance-howto",
+      "width": 1080,
+      "height": 1080,
+      "minSeconds": 15,
+      "maxSeconds": 25,
+      "brief": "A 20 second square video for an Instagram and LinkedIn feed post: what to check before pulling your first espresso shot at home. Audience: people who just bought their first home espresso machine. Goal: they remember the five things to check every time: the machine is fully warmed up (at least 20 minutes), 18 grams of freshly ground coffee in the basket, the grounds are evenly distributed and tamped level, the cup is warm, and a timer is ready because the shot should take 25 to 30 seconds. Make it easy to save and come back to. Tone: friendly, practical, no jargon."
+    },
+    {
+      "id": "launch-9x16",
+      "projectId": "acceptance-launch",
+      "width": 1080,
+      "height": 1920,
+      "minSeconds": 12,
+      "maxSeconds": 20,
+      "brief": "A 15 second vertical reel for Instagram Reels, TikTok and YouTube Shorts announcing the opening of Spoke and Mend, a community bike repair cafe in Leeds. Audience: cyclists and students in Leeds aged 18 to 35. Goal: build anticipation for opening day, which is in 3 days (Saturday 14 March, 10:00), and make sure they know where to go: 12 Kirkgate, Leeds, free entry, tools and volunteer mechanics provided. End with where to follow them: @spokeandmend and spokeandmend.org. Tone: energetic and welcoming."
+    }
+  ]
+}
