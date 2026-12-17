@@ -242,6 +242,47 @@ which wins over the manifest. Examples: `{ "music": false }` for a voice-only
 cut, `{ "sfx": false }`, `{ "mute": true }` for a silent autoplay version.
 Captions are switched separately (`captions`).
 
+### Ducking and gains for one render
+
+`render_project`'s `audio` also takes the mix settings, so one project can be
+rendered with a quieter bed or a shallower dip without editing the manifest:
+
+```json
+{ "audio": { "ducking": { "depthDb": 10 }, "gainDb": { "music": -6, "voice": 2 } } }
+```
+
+- `ducking`: `false` turns the music's ducking under the voice off for this
+  render, `true` turns it on (with the manifest's settings, or the defaults), and
+  an object is laid over the manifest's settings field by field (`depthDb` 0 to
+  40, `attackMs` 5 to 2000, `releaseMs` 20 to 5000, `thresholdDb` -80 to -10).
+- `gainDb`: `{ voice, music, sfx }` in dB (-60 to +12); each bus named replaces
+  the manifest's `audio.gainDb` for that bus, the others keep theirs.
+
+Values out of range are refused before anything is queued (`400`). The render
+manifest records what the render asked for (`audio.overrides`) next to what
+it used (`audio.gainDb`, `audio.ducking` with its depth and windows). Loudness
+normalisation still runs after the mix, so these change the balance, not the
+loudness of the finished file (use `loudness: "off"` to hear the raw mix). The
+scene clip cache never depends on audio (audio is mixed at assembly), so a
+render that changes only the audio reuses every scene clip.
+
+## A voice with a script and no audio
+
+A voice track with `text` but no `asset` would play nothing where the voice
+should speak. `render_project`, `render_batch` and a whole-project
+`preview_scene` refuse it with `422 voice_not_generated` (`details.path`
+`audio.voice.asset`), unless that render plays no voice:
+
+- generate it: `generate_voice` runs the TTS provider and writes
+  `audio.voice.asset` (or upload a recording and set the asset yourself);
+- or leave the voice out: `audio.enabled.voice: false` in the manifest,
+  `audio: { voice: false }` or `audio: { mute: true }` on the render;
+- an output without audio (GIF, PNG sequence) and a preview of one scene
+  (always silent) are not refused.
+
+`validate_project` keeps reporting it as a warning at `audio.voice.asset`, so an
+agent sees it while it is still writing the script.
+
 **A muted render** carries, depending on the server setting
 `render.audio.mutedTrack`:
 
@@ -288,7 +329,8 @@ when one reaches its frame limit, which would cut the audio short.
 ## In the render manifest
 
 `audio` in `render-manifest.json` has the tracks that played, `toggles`,
-`gainDb`, `ducking` (with the speech windows), `sfxDucking` (with the cue
+`gainDb`, `ducking` (with the speech windows), `overrides` (the render's own
+`ducking` and `gainDb`, when it set them), `sfxDucking` (with the cue
 windows), `loudness` (`preset`, `target`,
 `input` as measured before normalisation, `normalisation`, `gainDb`, `limiter`, `measured`
 after the final encode), `avSync`, `sfxAudibility` (each sound effect against its

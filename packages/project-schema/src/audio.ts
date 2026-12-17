@@ -112,7 +112,10 @@ export function resolveSfxDucking(d: z.infer<typeof musicSfxDucking> | undefined
 
 /**
  * render_project's `audio` option: overrides the manifest for one render.
- * `mute` silences everything; `voice` / `music` / `sfx` switch a bus on or off.
+ * `mute` silences everything; `voice` / `music` / `sfx` switch a bus on or off;
+ * `ducking` replaces the music's ducking under the voice (true, false, or
+ * fields laid over the manifest's settings); `gainDb` replaces bus gains one
+ * bus at a time (#298, #301).
  */
 export const renderAudioOptions = z
   .object({
@@ -121,9 +124,22 @@ export const renderAudioOptions = z
     music: z.boolean().optional(),
     sfx: z.boolean().optional(),
     loudness: loudnessPreset.optional(),
+    ducking: musicDucking
+      .optional()
+      .describe('Ducking of the music under the voice for this render: false (off), true (on, with the manifest\'s settings or the defaults), or { depthDb 0-40, attackMs, releaseMs, thresholdDb } laid over the manifest\'s settings'),
+    gainDb: audioBusGains.optional().describe('Bus gains in dB for this render (-60 to 12), each replacing the manifest\'s audio.gainDb for that bus: { voice, music, sfx }'),
   })
   .strict();
 export type RenderAudioOptions = z.infer<typeof renderAudioOptions>;
+
+/** The music's voice ducking as one render asks for it: the render's `ducking` laid over the manifest's (#298). */
+export function overrideDucking(manifest: z.infer<typeof musicDucking> | undefined, render: z.infer<typeof musicDucking> | undefined): z.infer<typeof musicDucking> | undefined {
+  if (render === undefined) return manifest;
+  if (render === false) return false;
+  const base = manifest && manifest !== true ? manifest : {};
+  if (render === true) return manifest && manifest !== true ? manifest : true;
+  return { ...base, ...Object.fromEntries(Object.entries(render).filter(([, v]) => v !== undefined)) };
+}
 
 /**
  * render_project's `qa` (#294): what this render does when a quality gate misses, overriding the server's settings

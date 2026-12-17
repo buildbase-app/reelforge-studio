@@ -118,6 +118,8 @@ export interface RenderPipelineInput {
   telemetry?: Telemetry;
   /** Overrides the manifest's `captions.mode` for this render (render_project's `captions`). */
   captionsMode?: CaptionMode;
+  /** render_project's captions.language (#298): the one language this render burns and writes sidecars for. */
+  captionLanguage?: string;
   /** Overrides the manifest's audio toggles and loudness preset for this render (render_project's `audio`). */
   audio?: RenderAudioOptions;
   /** The server's `render.audio.*` settings (default: AUDIO_DEFAULTS). */
@@ -660,6 +662,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
         theme: input.theme,
         output,
         ...(input.captionsMode ? { modeOverride: input.captionsMode } : {}),
+        ...(input.captionLanguage ? { language: input.captionLanguage } : {}),
         ...(input.captionsDefault ? { defaultMode: input.captionsDefault } : {}),
         ...(fullTimeline ? {} : { subset: clips }),
         durationSeconds: framesToSeconds(assembled.totalFrames, output.fps),

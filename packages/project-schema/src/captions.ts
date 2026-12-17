@@ -126,6 +126,30 @@ export const CAPTION_MODES = ['off', 'burned', 'sidecar', 'both'] as const;
 export type CaptionMode = (typeof CAPTION_MODES)[number];
 export const captionMode = z.enum(CAPTION_MODES);
 
+/**
+ * render_project's `captions` (#298): a mode, or `{ mode, language }`. `language` picks the one language this render
+ * burns (instead of captions.burnLanguage) and the only one whose sidecar and description files it writes; it must be
+ * the primary language or a key of captions.tracks.
+ */
+export const renderCaptionOptions = z.union([
+  captionMode,
+  z
+    .object({
+      mode: captionMode.optional(),
+      language: languageTag.optional().describe('The language to burn and export: the primary language (captions.language) or a key of captions.tracks'),
+    })
+    .strict(),
+]);
+export type RenderCaptionOptions = { mode?: CaptionMode; language?: string };
+
+/** render_project's `captions` in one shape: `{ mode?, language? }` (a bare mode becomes `{ mode }`). */
+export function normaliseRenderCaptions(c: z.infer<typeof renderCaptionOptions> | undefined): RenderCaptionOptions | undefined {
+  if (c === undefined) return undefined;
+  const o = typeof c === 'string' ? { mode: c } : c;
+  const out: RenderCaptionOptions = { ...(o.mode ? { mode: o.mode } : {}), ...(o.language ? { language: o.language } : {}) };
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** Netflix-style limits (docs/CAPTIONS.md#quality-rules). */
 export const CAPTION_RULES = {
   maxLineChars: 42,

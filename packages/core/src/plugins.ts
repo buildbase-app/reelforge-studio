@@ -346,6 +346,8 @@ export interface RenderRequest {
   scale?: number;
   /** Overrides the manifest's captions.mode for this render. */
   captionsMode?: CaptionMode;
+  /** render_project's captions.language (#298): the one language burned and exported. */
+  captionLanguage?: string;
   /** Overrides the manifest's audio toggles and loudness preset for this render (render_project's `audio`). */
   audio?: RenderAudioOptions;
   /** What this render does when a quality gate misses, overriding the server's settings (render_project's `qa`, #294). */
