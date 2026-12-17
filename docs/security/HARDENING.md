@@ -202,7 +202,10 @@ database name.
 ## Malformed input
 
 Every JSON body and every MCP tool's arguments are refused with `400 bad_request` when nested deeper than 64 levels
-(`apps/server/src/input.ts`; the deepest manifest in the examples is 6), before any handler walks them. Numeric query
+(`apps/server/src/input.ts`; the deepest manifest in the examples is 6), before any handler walks them. The NUL
+character (U+0000) is refused the same way in any string or key of a body or of tool arguments, and in a REST path or
+query (raw or `%00`): PostgreSQL text cannot hold it, so a NUL id failed in the database (a 500), and since Prisma folds
+concurrent lookups into one query, it also failed the other calls of an MCP batch. Numeric query
 parameters the routes read themselves (`?version=`, `?tail=`) must be integers from 1 to 2 147 483 647. An unexpected
 error is `500 internal` on REST (the `X-Request-Id` header names it) and an `internal` tool error on MCP (its message
 names the request id), never with the error's own text, which goes to the server log only.

@@ -352,6 +352,9 @@ describe('malformed-input sweep over the route table and the tool list (#289)', 
     expect(proto.status).toBeGreaterThanOrEqual(400);
     expect(proto.status).toBeLessThan(500);
     expect(JSON.parse((await send('GET', `/v1/brand-kits/${ids.brandKit}`)).text).name).toBe(kit.name);
+    // A NUL in an id, a filter or a body string failed in PostgreSQL (22021, a 500); SQLite and MySQL stored it.
+    for (const path of [`/v1/jobs/%00`, `/v1/keys/a%00b`, `/v1/audit?actorId=a%00b`, `/v1/webhooks/${ids.webhook}/deliveries?cursor=%00`]) expect(err(await send('GET', path)), path).toEqual({ status: 400, code: 'bad_request' });
+    for (const json of [`{"name":${JSON.stringify('a\u0000b')},"scopes":["read"]}`, `{${JSON.stringify('n\u0000')}:1,"name":"k","scopes":["read"]}`]) expect(err(await send('POST', '/v1/keys', { body: json })), json).toEqual({ status: 400, code: 'bad_request' });
     // MCP: deep arguments are a bad_request tool error, and an unexpected error's text never reaches the caller.
     const tool = async (name: string, args: string) => {
       const res = await fetch(`${server.url}/mcp`, {
@@ -363,6 +366,19 @@ describe('malformed-input sweep over the route table and the tool list (#289)', 
       return { isError: r.isError, error: JSON.parse(r.content[0]!.text).error as { code: string; message: string } };
     };
     expect(await tool('update_config', `{"settings":${`${'{"a":'.repeat(DEEP)}1${'}'.repeat(DEEP)}`}}`)).toMatchObject({ isError: true, error: { code: 'bad_request' } });
+    expect(await tool('get_job', `{"jobId":${JSON.stringify('\u0000')}}`)).toMatchObject({ isError: true, error: { code: 'bad_request' } });
+    // Prisma folds concurrent findUnique calls into one query, so one NUL id in a JSON-RPC batch failed its neighbours too.
+    const batch = await fetch(`${server.url}/mcp`, {
+      method: 'POST',
+      headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json', authorization: `Bearer ${owner}` },
+      body: JSON.stringify([
+        { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'update_workspace', arguments: { workspaceId: 'a\u0000b', name: 'x' } } },
+        { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'update_workspace', arguments: { workspaceId: 'no-such-workspace', name: 'x' } } },
+        { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_key', arguments: { keyId: ids.key } } },
+      ]),
+    });
+    const answers = (JSON.parse(await batch.text()) as Array<{ id: number; result: { isError?: boolean; content: Array<{ text: string }> } }>).sort((a, b) => a.id - b.id);
+    expect(answers.map((a) => (a.result.isError ? JSON.parse(a.result.content[0]!.text).error.code : 'ok'))).toEqual(['bad_request', 'not_found', 'ok']);
     const getMe = server.service.getMe.bind(server.service);
     server.service.getMe = async () => {
       throw new TypeError(`Cannot read properties of undefined (reading 'x') at ${dir}/secret.ts:1:2`);

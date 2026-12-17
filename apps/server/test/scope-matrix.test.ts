@@ -52,6 +52,7 @@ describe('the render quota list matches the server', () => {
   let dropDb: () => Promise<void> = async () => undefined;
   let key = '';
   let jobId = '';
+  let failedJobId = '';
   const template = {
     schemaVersion: '0.2',
     projectId: 'quota-promo',
@@ -84,9 +85,12 @@ describe('the render quota list matches the server', () => {
     expect(first.isError, JSON.stringify(first.body)).toBe(false);
     jobId = first.body.job!.id;
     expect((await tool('get_job', { jobId, waitSeconds: 45 })).body.status).toBe('succeeded');
-    // retry_job takes a failed or cancelled job: mark the finished one failed (the row only; nothing runs).
+    // retry_job takes a failed or cancelled job: a failed copy of the finished one (the row only; nothing runs). Not
+    // the job itself: on MySQL the worker's last write could land after get_job saw it succeed and undo the change.
     const row = (await server.service.repos.jobs.get(jobId))!;
-    expect(await server.service.repos.jobs.update({ ...row, status: 'failed', error: { code: 'probe', message: 'marked failed by the test' } })).toBe(true);
+    failedJobId = 'job_matrix_failed';
+    await server.service.repos.jobs.insert({ ...row, id: failedJobId, status: 'failed', error: { code: 'probe', message: 'a failed copy made by the test' } }, new Date().toISOString());
+    expect((await server.service.repos.jobs.get(failedJobId))?.status).toBe('failed');
   }, 120_000);
   afterAll(async () => {
     await server?.close();
@@ -99,7 +103,7 @@ describe('the render quota list matches the server', () => {
       render_project: { projectId: 'quota-promo' },
       preview_scene: { projectId: 'quota-promo' },
       render_batch: { projectId: 'quota-promo', rows: [{ name: 'Lin' }] },
-      retry_job: { jobId },
+      retry_job: { jobId: failedJobId },
       cancel_job: { jobId },
       cancel_batch: { batchId: 'bat_none' },
       transcribe_captions: { projectId: 'quota-promo' },

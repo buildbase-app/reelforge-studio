@@ -29,7 +29,7 @@ import type { ServerConfig } from './config';
 import { auditAction, auditTarget, matchRoute, restArgs, resultOf } from './audit';
 import { mountDashboard } from './dashboard';
 import { handleMcp, serverCard } from './mcp';
-import { assertDepth, positiveIntQuery } from './input';
+import { assertNoNulInUrl, assertSafeJson, positiveIntQuery } from './input';
 import { buildOpenApi } from './openapi';
 import { REST_ROUTES, type RouteEntry } from './routes';
 import { findSkill, skillMarkdown, skillNames, skillsFor, skillSummary } from './skills/index';
@@ -470,7 +470,7 @@ export function createApp(deps: AppDeps) {
       v = undefined;
     }
     if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new ApiError('bad_request', 400, 'body must be a JSON object');
-    assertDepth(v, 'body');
+    assertSafeJson(v, 'body');
     return v as Record<string, unknown>;
   };
   const expectedVersion = (c: Context, b?: Record<string, unknown>): number | undefined => {
@@ -622,6 +622,11 @@ export function createApp(deps: AppDeps) {
   // ---- REST v1 ---------------------------------------------------------------------
   const v1 = new Hono<Env>();
   v1.use('*', authenticate);
+  // A NUL in an id, filter or cursor reached PostgreSQL and failed there (a 500); refused for every route here (#289).
+  v1.use('*', async (c, next) => {
+    assertNoNulInUrl(c.req.url);
+    await next();
+  });
 
   v1.get('/capabilities', need('read'), async (c) => c.json(await service.capabilitiesFor()));
   v1.get('/me', need('read'), async (c) => c.json(await service.getMe(c.get('auth'))));

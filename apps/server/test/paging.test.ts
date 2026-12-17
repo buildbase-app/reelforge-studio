@@ -161,8 +161,12 @@ describe('paged lists (D-102)', () => {
     expect((await rest(`/v1/jobs?projectId=pp-002&cursor=${jobsCursor}`)).status).toBe(400);
     expect((await rest(`/v1/jobs?cursor=${jobsCursor}`)).status).toBe(400);
     expect((await rest(`/v1/jobs?projectId=pp-001&cursor=${jobsCursor}`)).status).toBe(200);
-    // A projectId no project can have is answered without a query (NUL bytes, quotes).
-    for (const pid of ['%00', "x'%20OR%20'1'%3D'1", 'UPPER']) expect((await rest(`/v1/jobs?projectId=${pid}`)).json).toEqual({ jobs: [], nextCursor: null });
+    // A projectId no project can have is answered without a query (quotes, capitals).
+    for (const pid of ["x'%20OR%20'1'%3D'1", 'UPPER']) expect((await rest(`/v1/jobs?projectId=${pid}`)).json).toEqual({ jobs: [], nextCursor: null });
+    // A NUL is refused before any route for every path and query (#289: PostgreSQL text cannot hold it).
+    const nul = await rest('/v1/jobs?projectId=%00');
+    expect(nul.status).toBe(400);
+    expect(nul.json.error.code).toBe('bad_request');
     // A well-formed position the client made up only moves the start: still this workspace's rows, still a page.
     const made = encodeCursor('projects', '', { createdAt: '2999-01-01T00:00:00.000Z', id: 'zzz' });
     const r = await rest(`/v1/projects?cursor=${made}`);
