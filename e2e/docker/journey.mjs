@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { cpus } from 'node:os';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -51,7 +52,7 @@ writeFileSync('/out/docker-e2e.mp4', buf); step(`downloaded ${buf.length} bytes 
   const buf2 = Buffer.from(await (await fetch(u2.startsWith('http') ? u2 : new URL(u2, URL_).href)).arrayBuffer());
   const [h1, h2] = [buf, buf2].map((b) => createHash('sha256').update(b).digest('hex'));
   const same = h1 === h2;
-  console.log(`${same ? '✔' : '✘'} repeat render on ${process.arch}: ${same ? 'byte-identical' : 'DIFFERENT'} (sha256 ${h1.slice(0, 16)} / ${h2.slice(0, 16)}, ${buf.length} / ${buf2.length} bytes)`);
+  console.log(`${same ? '✔' : '✘'} repeat render on ${process.arch} (${cpus()[0]?.model ?? 'unknown CPU'}): ${same ? 'byte-identical' : 'DIFFERENT'} (sha256 ${h1.slice(0, 16)} / ${h2.slice(0, 16)}, ${buf.length} / ${buf2.length} bytes)`);
   if (!same && process.arch === 'x64') process.exit(1);
 }
 await c.close();
