@@ -148,7 +148,7 @@ describe('skills tell the same numbers the studio enforces, and their arithmetic
       const text = s.body.replace(/\s+/g, ' ');
       for (const m of text.matchAll(/`([a-z]+(?:-[a-z]+)+)`/g)) {
         // Backticked hyphenated words are skill names unless they are settings or values the studio takes.
-        if (/^(broadcast-|html-|motion-|kinetic-|hyper|title-safe|action-safe|rf-)/.test(m[1]!)) continue;
+        if (/^(broadcast-|html-|motion-|kinetic-|hyper|title-safe|action-safe|rf-|brand-logo)/.test(m[1]!)) continue;
         expect(names.has(m[1]!), `${s.name} names ${m[1]}`).toBe(true);
       }
       for (const m of text.matchAll(/`([a-z-]+)` rules? (\d+)/g)) {

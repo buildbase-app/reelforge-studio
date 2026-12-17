@@ -292,7 +292,7 @@ export const TOOLS: ToolDef[] = [
     name: 'create_project',
     title: 'Create a project',
     description:
-      'Creates a project from a manifest. Minimal manifest: { schemaVersion: "0.2", projectId, title, output: { width: 1080, height: 1920, fps: 30, format: "mp4" }, scenes: [{ id, engine, template, durationSeconds, props }] }. output can be any even size from 16 to 4096 px, e.g. 1920x1080 (16:9), 1080x1080 (1:1), 1080x1350 (4:5), 1080x1920 (9:16, the usual default) or 3840x2160 (4K); built-in templates lay themselves out for the aspect ratio and keep text inside the safe area. Optional: brief (brief.platform sets the safe area for app overlays; brief.tone: "calm", "friendly" or "energetic", backed by numbers you set (theme motionSpeed, motion.ease, motion.spring, brief.pace.shotSeconds; validate_project gives the preset); the look as numbers, not adjectives: colorTemperatureK, lensMm, pace { bpm, shotSeconds }), theme, audio, assets (scenes use them by id: template props media and logo, or asset:<id> in html), captions. The manifest is validated against installed engines and templates; on failure you get every problem with its path. v0.1 manifests are migrated automatically.',
+      'Creates a project from a manifest. Minimal manifest: { schemaVersion: "0.2", projectId, title, output: { width: 1080, height: 1920, fps: 30, format: "mp4" }, scenes: [{ id, engine, template, durationSeconds, props }] }. output can be any even size from 16 to 4096 px, e.g. 1920x1080 (16:9), 1080x1080 (1:1), 1080x1350 (4:5), 1080x1920 (9:16, the usual default) or 3840x2160 (4K); built-in templates lay themselves out for the aspect ratio and keep text inside the safe area. Optional: brandKit { id, version? } (a brand kit from list_brand_kits: its theme, logos as assets "brand-logo", "brand-logo-on-light" and "brand-logo-on-dark", fonts, voice, glossary and watermark apply, and validate_project checks its rules; ask the user which kit before designing when the workspace has any), brief (brief.platform sets the safe area for app overlays; brief.tone: "calm", "friendly" or "energetic", backed by numbers you set (theme motionSpeed, motion.ease, motion.spring, brief.pace.shotSeconds; validate_project gives the preset); the look as numbers, not adjectives: colorTemperatureK, lensMm, pace { bpm, shotSeconds }), theme, audio, assets (scenes use them by id: template props media and logo, or asset:<id> in html), captions. The manifest is validated against installed engines and templates; on failure you get every problem with its path. v0.1 manifests are migrated automatically.',
     scope: 'write',
     input: { manifest: manifestObj, idempotencyKey },
     run: async (a, { service }) => {
@@ -335,7 +335,7 @@ export const TOOLS: ToolDef[] = [
     name: 'validate_project',
     title: 'Validate a project',
     description:
-      'Full validation report: errors (block rendering) and warnings (e.g. missing licence, rounding of durationSeconds, caption quality rules), plus a summary (scenes, total frames, duration, size, engines). Checks schema, template props and durations, theme, assets on disk, render backend and engine availability on this machine, and (where this server renders) measures each sound effect against the music and voice under it as the render will: audio.sfx.N warnings name the ones that will not be heard, with the fix (errors with render.audio.sfxMaskingQa: fail).',
+      'Full validation report: errors (block rendering) and warnings (e.g. missing licence, rounding of durationSeconds, caption quality rules), plus a summary (scenes, total frames, duration, size, engines). Checks schema, template props and durations, theme, assets on disk, render backend and engine availability on this machine, the brand kit\'s rules when the manifest sets brandKit (each broken rule is a warning at its path, e.g. scenes.0.props.accent; errors with the kit\'s rules.strict or validation.brandRules "fail"), and (where this server renders) measures each sound effect against the music and voice under it as the render will: audio.sfx.N warnings name the ones that will not be heard, with the fix (errors with render.audio.sfxMaskingQa: fail).',
     scope: 'read',
     input: { projectId, values: valuesArg },
     annotations: { readOnlyHint: true },
@@ -1494,7 +1494,11 @@ export const BRIEF_ESSENTIALS: ReadonlyArray<{ id: string; question: string; fie
     question: 'What tone and look? Pick a tone (calm, friendly or energetic) and turn each word into a number: colour temperature in kelvin, lens in mm, pace (beats per minute of the cuts, average shot seconds), easing and spring.',
     field: 'brief.tone (with its numbers: ' + TONE_GUIDE + '), brief.colorTemperatureK, brief.lensMm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens and motionSpeed; brief.style for notes only',
   },
-  { id: 'brand', question: 'Which brand colours, fonts and logo, if any? Upload the files or name an existing theme.', field: 'theme (create_theme), assets (upload_asset)' },
+  {
+    id: 'brand',
+    question: 'Which brand? If this workspace has a brand kit (list_brand_kits), ask which one to use; otherwise ask for the colours, fonts and logo (upload the files) or an existing theme.',
+    field: 'brandKit { id } (it brings theme, logos, fonts, voice, glossary, end card, watermark and rules), or theme (create_theme) and assets (upload_asset)',
+  },
   { id: 'captions', question: 'Captions: none, burned into the video, a separate subtitle file, or both?', field: 'captions' },
   { id: 'voice', question: 'A voice-over? If so, whose voice or which provider voice?', field: 'audio.voice (generate_voice, or an uploaded recording)' },
   { id: 'music', question: 'Background music or sound effects? Upload the track, or none.', field: 'audio.music, audio.sfx' },
@@ -1518,6 +1522,10 @@ get_job yourself; the view does not report back.
    prompt (or get_skill video-brief) lists what to ask. Never assume the
    size, length, platform, tone, captions, voice or music; ask in one message
    with suggested defaults, and read the brief back for a yes.
+   Brand first: call list_brand_kits before designing. If the workspace has
+   kits, ask which one to use (or use the one the user named), read it with
+   get_brand_kit and set brandKit { id } in the manifest; design inside its
+   palette, fonts and rules. Do not invent brand colours when a kit exists.
 1. get_capabilities: engines that can render here (available: true), templates,
    themes, providers (configured? cost?), limits (supportedFps, maxProjectSeconds, maxScenes),
    licence (renderAllowed; if false, get_licence has the message and fix for the user).
@@ -1536,7 +1544,12 @@ get_job yourself; the view does not report back.
    its length). Every edit returns
    "timing" (start frame and duration of every scene).
 5. Look: set_theme ("midnight" or { base, tokens: { colors: { accent: "#ff8800" } } }),
-   create_theme for a brand. Write direction as numbers, not adjectives:
+   create_theme for a brand without a kit. With brandKit { id } the kit's
+   theme is the base (your inline tokens still win), its logos are the
+   assets "brand-logo" (picked for the background), "brand-logo-on-light" and
+   "brand-logo-on-dark", its fonts "brand-font-1"..., and validate_project
+   warns at a path for every kit rule a scene breaks (errors with the kit's
+   rules.strict or validation.brandRules "fail"). Write direction as numbers, not adjectives:
    brief.colorTemperatureK (kelvin: 3200 warm, 5600 daylight, 7500 cool),
    brief.lensMm (full-frame mm: 24 wide, 50 natural, 85 close), brief.pace
    { bpm, beatOffsetFrames, shotSeconds }, and the theme's motion tokens
@@ -1647,6 +1660,7 @@ const DELIVERY_CHECKLIST = [
   'Every scene has a clear single message; on-screen text is short enough to read in its duration (about 3 words per second).',
   'Scene durations are within each template\'s range; the total matches brief.targetSeconds.',
   'Theme colours have enough contrast (text vs background).',
+  'If the workspace has a brand kit for this brand, the manifest sets brandKit and validate_project reports no brand rule warnings (colours outside the kit, logo too small, no end card, banned words); otherwise say why the kit is not used.',
   'Style words in brief.style and brief.tone are backed by numbers (brief.colorTemperatureK, brief.lensMm, brief.pace, the theme\'s motion tokens and motionSpeed); validate_project names any that are not. An energetic reel moves faster and cuts shorter than a calm one.',
   'Music, voice and sound effects are assets with licence metadata; no warnings about missing licences remain.',
   'No placeholder text remains (lorem ipsum, TODO, example.com).',
@@ -1667,6 +1681,7 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
       instructions:
         `${PRODUCT_NAME} renders short videos at any size and aspect ratio (vertical 1080x1920 by default; 16:9, 1:1, 4:5, 4K and others on request) from a JSON manifest. You decide the scenes; the server validates, renders and checks. ` +
         'First complete the brief with the user (prompt brief_intake, or get_skill video-brief): never assume the size, length, platform, tone, captions, voice or music. ' +
+        'Brand first: list_brand_kits before designing; if the workspace has kits, ask which one (or use the one named) and set brandKit { id } in the manifest. ' +
         `Pick every scene's template by its job (get_capabilities lists the jobs), the opener too: ${HOOK_GUIDE}. ` +
         'brief.tone (calm, friendly or energetic) is backed by numbers you set: the theme\'s motionSpeed, motion.ease and motion.spring, and brief.pace.shotSeconds; validate_project gives the preset. ' +
         'Workflow: get_capabilities -> list_templates/list_themes -> create_project -> add_scene/update_scene/set_theme/set_audio -> validate_project -> plan_render (estimate) -> render_project -> get_job (poll) -> get_render_output (downloadUrl works without a key). ' +
@@ -1864,6 +1879,7 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
         .map((t) => `- ${t.engine}/${t.id} (${templateDurationLabel(t)}): ${t.description}${t.available ? '' : ` [not available here: ${t.unavailableReason}${t.alternatives?.length ? `; use ${t.alternatives.join(' or ')}` : ''}]`}`)
         .join('\n');
       const themes = (await service.listThemes()).map((t) => `- ${t.id}: ${t.description ?? t.name}`).join('\n');
+      const kits = (await service.listBrandKits({ limit: 20 })).brandKits.map((k) => `- ${k.id} v${k.version}: ${k.name}`).join('\n');
       return {
         messages: [
           {
@@ -1872,7 +1888,8 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
               type: 'text',
               text:
                 `Plan a short video for RenderWeld.\n\nBrief: ${brief}\nTarget length: ${targetSeconds ?? '15'} seconds\nPlatform: ${platform ?? 'instagram-reels'}\n\n` +
-                `Installed templates:\n${templates}\n\nThemes:\n${themes}\n\n` +
+                `Installed templates:\n${templates}\n\nThemes:\n${themes}\n\nBrand kits in this workspace:\n${kits || '(none)'}\n\n` +
+                'Brand first: if the brief names a brand and a kit above matches it, use it (brandKit { id } in the manifest; get_brand_kit shows its palette, logos, voice and rules). If there are kits and the brief does not say which, ask the user before designing. Use no colour outside the kit.\n' +
                 'Steps:\n1. Pick templates from the list above, then call list_templates { templates: [their ids] } to read their props schemas (all of them at once is over 100 KB).\n' +
                 '2. Write a manifest with schemaVersion "0.2", output sized for the platform at 30 fps (1080x1920 for instagram-reels, tiktok and youtube-shorts; 1920x1080 for youtube or the web; 1080x1080 or 1080x1350 for feed posts; any size the user asks for), a brief with that platform and the look as numbers, not adjectives (brief.colorTemperatureK in kelvin, brief.lensMm in mm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens), a theme, and 3-6 scenes that add up to the target length. Use durationSeconds within each template\'s range. Open with a hook. Pick the opener by what the brief leads with: ' + HOOK_GUIDE + '. Keep on-screen text short (about 3 words per second).\n' +
                 `Tone: set brief.tone to calm, friendly or energetic and its numbers in the theme (motionSpeed, motion.ease, motion.spring) and brief.pace.shotSeconds, so the tone shows in the motion and the cutting: ${TONE_GUIDE}. Change them as the brief needs.\n` +
