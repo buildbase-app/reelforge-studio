@@ -264,7 +264,13 @@ defaults the file is the same, byte for byte, as before these settings existed.
 Download links last `storage.signedUrlTtlSeconds` (1 hour by default).
 Layout and lifecycle: [storage providers](providers/storage.md#what-is-stored-where).
 
-Retention later removes old renders per `storage.retention.*`.
+Retention later removes old renders per `storage.retention.*`, previews sooner
+with `previewDays`, and unused assets with `sourceAssetDays` / `mediaAssetDays`
+when set. A legal hold (`set_legal_hold`, admin) keeps a project, render or
+asset from retention and from every delete (`409 legal_hold`) until it is
+cleared. The orphan sweep (`run_orphan_sweep`, owner, a dry run by default)
+finds files no database row names, outside a grace period; see
+docs/providers/storage.md, "Lifecycle".
 
 ## 11. Result and events
 

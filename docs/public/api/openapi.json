@@ -7291,7 +7291,7 @@
       "post": {
         "operationId": "run_storage_cleanup",
         "summary": "Apply the storage retention policy now (owner)",
-        "description": "Deletes renders the retention policy no longer keeps (older than storage.retention.renderDays; the newest keepLastRendersPerProject of each project and renders of running jobs are always kept), unfinished uploads and stale staging directories older than tempHours, and local cached copies unused for cacheDays. Call with dryRun: true first and show the user what would be deleted; deleting renders cannot be undone. renderDays / keepLastRendersPerProject try another policy for this run only (to set the policy, use update_config). Returns every render removed with its size and reason. Audit-logged. Needs the owner scope (instance-level, #304).\n\nScope: `owner`. MCP tool: `run_storage_cleanup`.",
+        "description": "Deletes renders the retention policy no longer keeps (older than storage.retention.renderDays, previews older than previewDays; the newest keepLastRendersPerProject of each project, renders of running jobs and renders under a legal hold are always kept), assets no project uses older than sourceAssetDays or mediaAssetDays (when set), unfinished uploads and stale staging directories older than tempHours, and local cached copies unused for cacheDays. Call with dryRun: true first and show the user what would be deleted; deleting renders cannot be undone. renderDays / keepLastRendersPerProject try another policy for this run only (to set the policy, use update_config). Returns every render removed with its size and reason. Audit-logged. Needs the owner scope (instance-level, #304).\n\nScope: `owner`. MCP tool: `run_storage_cleanup`.",
         "tags": [
           "storage"
         ],
@@ -7381,6 +7381,335 @@
         ],
         "x-renderweld-scope": "owner",
         "x-renderweld-mcp-tool": "run_storage_cleanup"
+      }
+    },
+    "/v1/storage/orphans": {
+      "post": {
+        "operationId": "run_orphan_sweep",
+        "summary": "Find and remove orphaned files (owner)",
+        "description": "Files in storage that no database row names (#312): asset folders whose asset row is gone and files of deleted projects, in every workspace. A DRY RUN by default: it lists each orphan (kind, id, objects, bytes, newest file) and what it kept (legal hold, a queued or running job, newer than graceHours), and asset rows whose file is missing. Show that to the user; dryRun: false deletes the orphans (audited, cannot be undone). Only assets/ and projects/ are looked at; the scene clip cache has its own limits. graceHours (default storage.retention.orphanGraceHours, 24): files newer than this are never orphans. Needs the owner scope.\n\nREST: Dry run unless the body says { \"dryRun\": false }.\n\nScope: `owner`. MCP tool: `run_orphan_sweep`.",
+        "tags": [
+          "storage"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dryRun": {
+                    "description": "Default true: only report. false: delete the orphans.",
+                    "type": "boolean"
+                  },
+                  "graceHours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8760
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "owner"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "owner",
+        "x-renderweld-mcp-tool": "run_orphan_sweep"
+      }
+    },
+    "/v1/legal-holds": {
+      "get": {
+        "operationId": "list_legal_holds",
+        "summary": "List legal holds (admin)",
+        "description": "Every legal hold of this key's workspace (#312): the project, render or asset it keeps, the reason and when it was set. Held data is never deleted by retention, the orphan sweep, delete_project, delete_render, delete_asset or a workspace purge. Needs the admin scope.\n\nScope: `admin`. MCP tool: `list_legal_holds`.",
+        "tags": [
+          "legal-holds"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "admin"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "admin",
+        "x-renderweld-mcp-tool": "list_legal_holds"
+      }
+    },
+    "/v1/legal-holds/{type}/{id}": {
+      "put": {
+        "operationId": "set_legal_hold",
+        "summary": "Put a project, render or asset under legal hold (admin)",
+        "description": "Keeps one project (with all its renders), one render or preview, or one asset of this workspace from every deletion (#312): retention, the orphan sweep, delete_project, delete_render, delete_asset and a workspace purge answer 409 legal_hold or skip it, until clear_legal_hold. The target must exist. reason (required, up to 500 characters) says why, e.g. a case or ticket number; setting a hold again replaces it. get_render_output shows a held render's retention.legalHold. Audited. Needs the admin scope.\n\nREST: :type is project, render or asset; body { reason }.\n\nScope: `admin`. MCP tool: `set_legal_hold`.",
+        "tags": [
+          "legal-holds"
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project id, render id (run_... or prv_...) or asset id (ast-...)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "admin"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "admin",
+        "x-renderweld-mcp-tool": "set_legal_hold"
+      },
+      "delete": {
+        "operationId": "clear_legal_hold",
+        "summary": "Clear a legal hold (admin)",
+        "description": "Lifts the legal hold on a project, render or asset of this workspace (#312): it can be deleted again, by hand or by retention at the next sweep. 404 when there is none. Audited. Needs the admin scope.\n\nScope: `admin`. MCP tool: `clear_legal_hold`.",
+        "tags": [
+          "legal-holds"
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "admin"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "admin",
+        "x-renderweld-mcp-tool": "clear_legal_hold"
       }
     },
     "/v1/clip-cache": {

@@ -1104,10 +1104,23 @@ export const TOOLS: ToolDef[] = [
     run: async (_a, { service }) => service.getStorage(),
   },
   {
+    name: 'run_orphan_sweep',
+    title: 'Find and remove orphaned files (owner)',
+    description:
+      'Files in storage that no database row names (#312): asset folders whose asset row is gone and files of deleted projects, in every workspace. A DRY RUN by default: it lists each orphan (kind, id, objects, bytes, newest file) and what it kept (legal hold, a queued or running job, newer than graceHours), and asset rows whose file is missing. Show that to the user; dryRun: false deletes the orphans (audited, cannot be undone). Only assets/ and projects/ are looked at; the scene clip cache has its own limits. graceHours (default storage.retention.orphanGraceHours, 24): files newer than this are never orphans. Needs the owner scope.',
+    scope: 'owner',
+    input: {
+      dryRun: z.boolean().optional().describe('Default true: only report. false: delete the orphans.'),
+      graceHours: z.number().int().min(1).max(8760).optional(),
+    },
+    annotations: { destructiveHint: true },
+    run: async (a, { service, auth }) => service.runOrphanSweep({ dryRun: a.dryRun, graceHours: a.graceHours }, { actorType: 'api_key', actorId: auth.keyId }),
+  },
+  {
     name: 'run_storage_cleanup',
     title: 'Apply the storage retention policy now (owner)',
     description:
-      'Deletes renders the retention policy no longer keeps (older than storage.retention.renderDays; the newest keepLastRendersPerProject of each project and renders of running jobs are always kept), unfinished uploads and stale staging directories older than tempHours, and local cached copies unused for cacheDays. Call with dryRun: true first and show the user what would be deleted; deleting renders cannot be undone. renderDays / keepLastRendersPerProject try another policy for this run only (to set the policy, use update_config). Returns every render removed with its size and reason. Audit-logged. Needs the owner scope (instance-level, #304).',
+      'Deletes renders the retention policy no longer keeps (older than storage.retention.renderDays, previews older than previewDays; the newest keepLastRendersPerProject of each project, renders of running jobs and renders under a legal hold are always kept), assets no project uses older than sourceAssetDays or mediaAssetDays (when set), unfinished uploads and stale staging directories older than tempHours, and local cached copies unused for cacheDays. Call with dryRun: true first and show the user what would be deleted; deleting renders cannot be undone. renderDays / keepLastRendersPerProject try another policy for this run only (to set the policy, use update_config). Returns every render removed with its size and reason. Audit-logged. Needs the owner scope (instance-level, #304).',
     scope: 'owner',
     input: {
       dryRun: z.boolean().optional().describe('true: only report what would be deleted. Default false.'),
@@ -1253,6 +1266,38 @@ export const TOOLS: ToolDef[] = [
     },
     annotations: { idempotentHint: true, destructiveHint: true },
     run: async (a, { service, auth }) => service.setWorkspaceRetention(a, { actorType: 'api_key', actorId: auth.keyId }),
+  },
+  {
+    name: 'list_legal_holds',
+    title: 'List legal holds (admin)',
+    description: 'Every legal hold of this key\'s workspace (#312): the project, render or asset it keeps, the reason and when it was set. Held data is never deleted by retention, the orphan sweep, delete_project, delete_render, delete_asset or a workspace purge. Needs the admin scope.',
+    scope: 'admin',
+    input: {},
+    annotations: { readOnlyHint: true },
+    run: async (_a, { service }) => service.listLegalHolds(),
+  },
+  {
+    name: 'set_legal_hold',
+    title: 'Put a project, render or asset under legal hold (admin)',
+    description:
+      'Keeps one project (with all its renders), one render or preview, or one asset of this workspace from every deletion (#312): retention, the orphan sweep, delete_project, delete_render, delete_asset and a workspace purge answer 409 legal_hold or skip it, until clear_legal_hold. The target must exist. reason (required, up to 500 characters) says why, e.g. a case or ticket number; setting a hold again replaces it. get_render_output shows a held render\'s retention.legalHold. Audited. Needs the admin scope.',
+    scope: 'admin',
+    input: {
+      targetType: z.enum(['project', 'render', 'asset']),
+      targetId: z.string().max(128).describe('The project id, render id (run_... or prv_...) or asset id (ast-...).'),
+      reason: z.string().max(500),
+    },
+    annotations: { idempotentHint: true },
+    run: async (a, { service, auth }) => service.setLegalHold(a, { actorType: 'api_key', actorId: auth.keyId }),
+  },
+  {
+    name: 'clear_legal_hold',
+    title: 'Clear a legal hold (admin)',
+    description: 'Lifts the legal hold on a project, render or asset of this workspace (#312): it can be deleted again, by hand or by retention at the next sweep. 404 when there is none. Audited. Needs the admin scope.',
+    scope: 'admin',
+    input: { targetType: z.enum(['project', 'render', 'asset']), targetId: z.string().max(128) },
+    annotations: { destructiveHint: true },
+    run: async (a, { service, auth }) => service.clearLegalHold(a, { actorType: 'api_key', actorId: auth.keyId }),
   },
   {
     name: 'list_workspaces',

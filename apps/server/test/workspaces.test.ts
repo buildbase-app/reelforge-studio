@@ -222,6 +222,9 @@ const A_IDS: Record<string, () => string> = {
   deliveries: () => a.delivery,
   batches: () => a.batch,
   workspaces: () => A,
+  // Legal holds (#312): /v1/legal-holds/:type/:id names A's render.
+  'legal-holds': () => 'render',
+  ':type': () => a.run,
   // Providers are instance-level plugins, not workspace resources: the probe names A's project in the body.
   providers: () => 'elevenlabs',
   // Skills are instance-level documents (built in, or skills.dir), the same for every workspace.
@@ -258,6 +261,7 @@ function bodyFor(method: string, path: string): unknown {
   if (path === '/v1/keys') return { name: 'beta-probe-key', scopes: ['read'] };
   if (path === '/v1/webhooks') return { name: 'beta probe', url: `${rxUrl}/beta-probe`, events: ['job.*'] };
   if (path === '/v1/assets') return { url: 'http://127.0.0.1:1/none.png', ...base };
+  if (path.startsWith('/v1/legal-holds/')) return { reason: 'beta probe' };
   if (path.endsWith('/resend')) return { dedupeKey: `render:${a.job}` };
   if (path.startsWith('/v1/webhooks/')) return path.endsWith('/test') || path.endsWith('/rotate-secret') ? {} : { name: 'B was here' };
   // Valid bodies, so the probe reaches the project lookup rather than the input check.
@@ -318,6 +322,8 @@ describe('workspaces: cross-workspace denial (#304)', () => {
       parentId: () => a.job,
       batchId: () => a.batch,
       workspaceId: () => A,
+      // set_legal_hold / clear_legal_hold (#312): A's render (targetType render in filler).
+      targetId: () => a.run,
     };
     /** Tools that take one of several resource arguments: probed once with each. */
     const ONE_OF: Record<string, string[]> = { get_captions: ['projectId', 'renderId'] };
@@ -325,6 +331,7 @@ describe('workspaces: cross-workspace denial (#304)', () => {
       id: 'beta-probe-theme', name: 'beta probe', tokens: THEME_TOKENS, brandKit: { name: 'beta probe kit' }, manifest: { ...sample, projectId: 'beta-probe-reel-mcp' }, patch: { title: 'B' }, scene: { id: 'x', engine: 'html', html: '<p>x</p>', durationSeconds: 1 },
       order: ['hook', 'steps'], theme: 'default', audio: {}, content: '1\n00:00:00,000 --> 00:00:01,000\nhi\n', text: 'hi', voiceId: 'v', url: 'http://127.0.0.1:1/none.png',
       dataBase64: Buffer.from('not media').toString('base64'), etag: 'stale-etag', values: {}, settings: {}, params: { text: 'hi', voiceId: 'v' }, scopes: ['read'], events: ['job.*'], providerId: 'elevenlabs', planId: 'plan_000000000000000000000000',
+      targetType: 'render', reason: 'beta probe',
     };
     const listFilters = new Set(['list_assets', 'list_jobs', 'list_batches']);
     let probed = 0;

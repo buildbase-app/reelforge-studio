@@ -170,7 +170,13 @@ const ID_FIELD: Record<string, string> = {
   themes: 'themeId', projects: 'projectId', batches: 'batchId', jobs: 'jobId', renders: 'renderId', assets: 'assetId',
   providers: 'providerId', keys: 'keyId', workspaces: 'workspaceId', webhooks: 'webhookId', 'brand-kits': 'brandKitId',
 };
+/** Path parameters whose tool field is not `<collection>Id` or the parameter's own name. */
+const PATH_FIELD: Record<string, Record<string, string>> = {
+  '/v1/legal-holds/:type/:id': { type: 'targetType', id: 'targetId' },
+};
 function toolField(path: string, param: string): string {
+  const mapped = PATH_FIELD[path]?.[param];
+  if (mapped) return mapped;
   if (param !== 'id') return param;
   const parts = path.split('/');
   const field = ID_FIELD[parts[parts.indexOf(':id') - 1]!];

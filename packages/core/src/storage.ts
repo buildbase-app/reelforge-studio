@@ -8,3 +8,5 @@ export * from './storage/factory';
 export * from './storage/renders';
 export * from './storage/manager';
 export * from './storage/migrate';
+export * from './storage/holds';
+export * from './storage/orphans';
