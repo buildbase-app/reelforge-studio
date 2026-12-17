@@ -1,4 +1,4 @@
-import { frameLayout, mediaLayersHtml, type DomLogo, type DomMediaLayer, type FrameLayout, type MediaRef } from '@renderweld/project-schema';
+import { frameLayout, mediaLayersHtml, type DomLogo, type DomMediaLayer, type EaseToken, type FrameLayout, type MediaRef } from '@renderweld/project-schema';
 
 /**
  * Shared parts of the motion component templates (#382): the full-frame shell
@@ -32,6 +32,10 @@ export interface ComponentContext {
   speed: number;
   /** RenderScene.holdEnd: the scene ends the video or a transition follows, so the content stays instead of leaving. */
   holdEnd?: boolean;
+  /** Output frame rate: a pan and zoom (#436) is sampled at every frame (default 30). */
+  fps?: number;
+  /** Theme motion.ease, for a move whose easing is "theme". */
+  ease?: EaseToken | undefined;
   media?: {
     bg?: DomMediaLayer;
     logo?: DomLogo;

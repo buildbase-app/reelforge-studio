@@ -138,7 +138,7 @@ export const captionStylePatch = z
  * curve for a token that is not set, so older themes render as before.
  * Speed stays in `motionSpeed`.
  */
-const easeToken = z.union([
+export const easeToken = z.union([
   z.enum(EASE_PRESET_NAMES),
   z.tuple([z.number().min(0).max(1), z.number().min(-1).max(2), z.number().min(0).max(1), z.number().min(-1).max(2)]),
 ]);

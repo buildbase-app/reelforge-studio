@@ -386,6 +386,7 @@ on a 9:16 frame does not cover half the picture. On a 9:16 frame the default
 | `media.focus` | `{ "x": 0-100, "y": 0-100 }`: the point kept in view when the picture is cropped (CSS `object-position` in percent) |
 | `media.startSeconds` | Video only: where in the video the scene starts. A video shorter than the scene holds its last frame |
 | `media.blur` | `blur-fill` only: blur radius in units (default 3) |
+| `media.motion` | A pan and zoom over the pane's picture, inside the pane: a preset (`zoom-in`, `pan-left`, ...) or `{ from, to, easing, startSeconds, endSeconds }` ([Pan and zoom](/docs/manifest/assets#pan-and-zoom)). The blurred copy of `blur-fill` stays still |
 | `color` | Pane colour, behind `contain` media or the whole pane without media (default: the theme surface) |
 | `label` | Up to 40 characters, in the pane's top corner |
 | `headline`, `body` | Up to 80 and 160 characters. On media they sit on a solid card in the theme background colour |

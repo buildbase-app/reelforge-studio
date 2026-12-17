@@ -133,6 +133,27 @@ export function meanColor(p: Picture, cx: number, cy: number, r = 3): [number, n
   return sum.map((v) => Math.round(v / n)) as [number, number, number];
 }
 
+/**
+ * Where a picture changes from colour `a` to colour `b` along a row (or a column with `axis: 'y'`), to a tenth of a
+ * pixel, from luma (H.264 keeps it at full resolution; colour is subsampled): the first sample from `start` whose luma
+ * is past the middle from `a` to `b`, placed inside the pixel by how far its luma is between them. null if never.
+ */
+export function edgeAt(p: Picture, line: number, a: readonly number[], b: readonly number[], axis: 'x' | 'y' = 'x', start = 0): number | null {
+  const n = axis === 'x' ? p.width : p.height;
+  const luma = (c: readonly number[]) => 0.299 * c[0]! + 0.587 * c[1]! + 0.114 * c[2]!;
+  const ya = luma(a);
+  const yb = luma(b);
+  for (let i = Math.max(0, Math.round(start)); i < n; i++) {
+    const share = (luma(axis === 'x' ? p.at(i, line) : p.at(line, i)) - ya) / (yb - ya);
+    if (share > 0.5) {
+      const prev = i > start ? Math.min(1, Math.max(0, (luma(axis === 'x' ? p.at(i - 1, line) : p.at(line, i - 1)) - ya) / (yb - ya))) : 0;
+      // The edge's coverage of this pixel and the one before it.
+      return i + 1 - Math.min(1, share) - prev;
+    }
+  }
+  return null;
+}
+
 /** Largest per-channel difference between two colours. */
 export function colorDistance(a: readonly number[], b: readonly number[]): number {
   return Math.max(...a.map((v, i) => Math.abs(v - (b[i] ?? 0))));

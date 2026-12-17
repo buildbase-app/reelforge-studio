@@ -29,6 +29,8 @@ import {
   TEXT_SAMPLE_SCRIPT,
   fpsArg,
   fpsValue,
+  resolveMotion,
+  type EaseToken,
   textRunTracker,
   textSampleStep,
   framesToSeconds,
@@ -116,7 +118,7 @@ export function sceneSource(
   staged?: StagedSceneAssets,
   assetBase = '',
   /** Output size, platform and theme motion speed: the motion component templates (#382) lay out and time from them. */
-  opts?: { output: OutputSettings; platform?: string; speed: number }
+  opts?: { output: OutputSettings; platform?: string; speed: number; ease?: EaseToken | undefined }
 ): { html: string; css: string } {
   const url = (key: string) => {
     const it = staged?.items.get(key);
@@ -131,9 +133,14 @@ export function sceneSource(
     return { html, css: html.includes('data-rf-video=') ? videoSelectorsAsImages(css) : css };
   }
   // A media prop of a built-in template (#299) as a DOM layer, from this scene's staged files.
+  // A pan and zoom (#436) is sampled at the output frame rate and ends on the scene's last frame unless it says otherwise.
+  const fps = fpsValue(opts?.output.fps ?? 30);
   const layer = (m: MediaRef): DomMediaLayer | undefined => {
     const item = staged?.items.get(mediaKey(m.asset, m.start));
-    return item ? { url: assetBase + item.name, fit: m.fit, ...(m.focus ? { focus: m.focus } : {}), dim: m.dim, tag: 'img', ...(item.frames ? { videoKey: item.key } : {}) } : undefined;
+    const move = resolveMotion(m.motion, { focus: m.focus, defaultEnd: durationSeconds - 1 / fps, themeEase: opts?.ease });
+    return item
+      ? { url: assetBase + item.name, fit: m.fit, ...(m.focus ? { focus: m.focus } : {}), dim: m.dim, tag: 'img', ...(item.frames ? { videoKey: item.key } : {}), ...(move ? { motion: { move, fps } } : {}) }
+      : undefined;
   };
   // Background media and logo of a built-in template, and a resolver for the templates that place more pictures.
   const size = (asset: string) => {
@@ -152,7 +159,7 @@ export function sceneSource(
   }
   const component = scene.template ? HTML_COMPONENTS[scene.template] : undefined;
   if (component && opts) {
-    return component(scene.props, { seconds: durationSeconds, width: opts.output.width, height: opts.output.height, ...(opts.platform ? { platform: opts.platform } : {}), speed: opts.speed, ...(scene.holdEnd ? { holdEnd: true } : {}), media: media((scene.props ?? {}) as { media?: MediaRef; logo?: LogoRef }) });
+    return component(scene.props, { seconds: durationSeconds, width: opts.output.width, height: opts.output.height, ...(opts.platform ? { platform: opts.platform } : {}), speed: opts.speed, ...(scene.holdEnd ? { holdEnd: true } : {}), fps, ease: opts.ease, media: media((scene.props ?? {}) as { media?: MediaRef; logo?: LogoRef }) });
   }
   throw new PipelineError(`render:${scene.id}`, `unknown html template "${scene.template}"`);
 }
@@ -207,6 +214,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
         framesDir,
         stage,
         ...(opts.signal ? { signal: opts.signal } : {}),
+        ease: theme.motion?.ease,
       });
       source = { html: l.dom.html, css: l.dom.css };
       layoutVideos = l.videos;
@@ -252,7 +260,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
       if (st.items.size || st.fonts.length) staged = st;
     }
     for (const [k, it] of staged?.items ?? []) if (it.frames) videos[k] = it.frames.names.map((n) => assetBase + n);
-    source = sceneSource(scene, durationSeconds, staged, assetBase, { output, ...(opts.platform ? { platform: opts.platform } : {}), speed: theme.motionSpeed });
+    source = sceneSource(scene, durationSeconds, staged, assetBase, { output, ...(opts.platform ? { platform: opts.platform } : {}), speed: theme.motionSpeed, ease: theme.motion?.ease });
   }
   const fontCss = staged?.fonts.length ? fontFaceCss(staged.fontFaces(assetBase)) : undefined;
   // Inlined pictures (html-layout) are not scene source; only agent and template markup counts.

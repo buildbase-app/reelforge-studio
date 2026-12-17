@@ -14,6 +14,7 @@ import { fpsLabel, fpsValue, framesToSeconds } from './common';
 import { resolveTransition, type ResolvedTransition } from './transitions';
 import { builtinTheme, type CaptionStyle } from './themes';
 import { paceWarnings } from './direction';
+import { motionWarnings } from './motion-check';
 import {
   CAPTION_RULES,
   isLanguageTag,
@@ -50,6 +51,7 @@ export * from './media';
 export * from './assetRefs';
 export * from './icons';
 export * from './readability';
+export * from './motion-check';
 export * from './transitions';
 export { projectV01, V01_SCHEMA_VERSION, type ProjectV01, type ProjectV01Input } from './v01';
 
@@ -139,6 +141,7 @@ function collectWarnings(p: Project, captionsDefaultMode?: CaptionMode, themeCap
   });
   warnings.push(...captionWarnings(p, captionsDefaultMode, themeCaptionStyle));
   warnings.push(...readabilityWarnings(p));
+  warnings.push(...motionWarnings(p));
   if (p.audio.music?.ducking && !p.audio.voice) {
     warnings.push({ path: 'audio.music.ducking', message: 'ducking lowers the music under the voice, but there is no voice track' });
   }

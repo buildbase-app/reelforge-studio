@@ -3,7 +3,7 @@ import { createReadStream, existsSync } from 'node:fs';
 import { mkdir, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { join, resolve, sep } from 'node:path';
-import { MAX_ZIP_ENTRIES, assHasAlpha, encodersOf, missingEncoders, resolveTools, setEncoderSettings, setFormatSettings, toolPaths, toolVersionAsync, type Tools } from '@renderweld/media-pipeline';
+import { MAX_ZIP_ENTRIES, assHasAlpha, encodersOf, missingEncoders, probeMedia, resolveTools, setEncoderSettings, setFormatSettings, toolPaths, toolVersionAsync, type Tools } from '@renderweld/media-pipeline';
 import {
   CAPTION_MODES,
   captionMode,
@@ -58,6 +58,8 @@ import {
   transitionCapabilities,
   type TemplateCatalog,
   TEMPLATE_JOBS,
+  MOTION_WARNING_PREFIX,
+  motionWarnings,
 } from '@renderweld/project-schema';
 import { BUNDLED_FONTS } from './fonts';
 import { CONTACT_SHEET_FILE, FRAMES_DEFAULT_WIDTH, FRAMES_MAX_WIDTH, FRAMES_MIN_WIDTH, framesCacheDir, framesImageWithinBudget, planFrames, sceneSpans, type ContactSheetManifest, type FramesRequest, type PlannedTile } from './frames';
@@ -1483,10 +1485,14 @@ export class RenderWeldService {
    */
   async validateProject(id: string, opts: { measureAudio?: boolean } = {}): Promise<ValidationReport> {
     const { manifest } = await this.projects.get(id);
-    const report = await this.validateManifest(manifest, id);
-    if (opts.measureAudio === false || !report.ok || !this.rendersHere) return report;
+    let report = await this.validateManifest(manifest, id);
+    if (!report.ok || !this.rendersHere) return report;
     const r = parseProject(manifest, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
     if (!r.ok) return report;
+    // Pan and zoom (#436): checked again with the pictures' pixel sizes, which only the files give.
+    const sized = await this.sizedMotionWarnings(r.project, id);
+    if (sized) report = { ...report, warnings: [...report.warnings.filter((w) => !w.message.startsWith(MOTION_WARNING_PREFIX)), ...sized] };
+    if (opts.measureAudio === false) return report;
     const masked = await this.sfxMaskingIssues(r.project, id);
     return {
       ...report,
@@ -1494,6 +1500,30 @@ export class RenderWeldService {
       errors: [...report.errors, ...masked.filter((x) => x.severity === 'fail').map(({ path, message }) => ({ path, message }))],
       warnings: [...report.warnings, ...masked.filter((x) => x.severity !== 'fail').map(({ path, message }) => ({ path, message }))],
     };
+  }
+
+  /**
+   * The pan and zoom warnings (#436) with the pixel size of each picture that moves (ffprobe on the asset file;
+   * a file it cannot read keeps the checks without a size). Undefined when nothing moves.
+   */
+  private async sizedMotionWarnings(p: Project, projectId: string): Promise<ValidationWarning[] | undefined> {
+    const moving = new Set<string>();
+    const walk = (v: unknown): void => {
+      if (Array.isArray(v)) return v.forEach(walk);
+      if (!v || typeof v !== 'object') return;
+      const o = v as Record<string, unknown>;
+      if (typeof o.asset === 'string' && o.motion !== undefined && o.motion !== 'none') moving.add(o.asset);
+      Object.values(o).forEach(walk);
+    };
+    p.scenes.forEach((s) => walk(s.props));
+    if (!moving.size) return undefined;
+    const sizes = new Map<string, { width: number; height: number }>();
+    const files = await this.resolveAssets({ ...p, assets: p.assets.filter((a) => moving.has(a.id) && (a.mediaType === 'image' || a.mediaType === 'video')) }, projectId).catch(() => new Map<string, ResolvedAsset>());
+    for (const [assetId, a] of files) {
+      const info = await probeMedia(this.tools().ffprobe, a.file).catch(() => null);
+      if (info && info.width > 0 && info.height > 0) sizes.set(assetId, { width: info.width, height: info.height });
+    }
+    return motionWarnings(p, (asset) => sizes.get(asset));
   }
 
   /**

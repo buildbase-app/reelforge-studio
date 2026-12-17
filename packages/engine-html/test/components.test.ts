@@ -967,13 +967,26 @@ describe('device-frame, chat and poll (#437)', () => {
     expect(still.css).not.toContain('rfc-df-move');
     const zoom = HTML_COMPONENTS['device-frame']!({ device: 'phone', screen: { asset: 'clip', focus: { x: 80, y: 20 }, motion: 'zoom-in' } }, c);
     expect(zoom.html).toContain('data-rf-video="clip"');
-    expect(zoom.html).toContain('transform-origin:80% 20%;animation:rfc-df-move 5.51s linear 0s both');
-    expect(zoom.css).toContain('@keyframes rfc-df-move{from{transform:none}to{transform:scale(1.15)}}');
-    // A pan travels the margin of a 15 % zoom: the view moves left, so the picture slides right.
+    // The shared form (#436): the preset from the first frame until the exit (5.51 s), linear, one keyframe per frame (30 fps).
+    const anim = /animation:(rf-move-[a-z0-9]+) 5\.51s linear 0s both/.exec(zoom.html);
+    expect(anim).not.toBeNull();
+    expect(zoom.css).toContain(`@keyframes ${anim![1]}{0.00000%{object-position:80% 20%;transform-origin:80% 20%;transform:scale(1)}`);
+    expect(zoom.css).toContain('100.00000%{object-position:80% 20%;transform-origin:80% 20%;transform:scale(1.15)}}');
+    // A pan travels the picture's whole margin at 1.15: the view moves left, so the picture slides right.
     const pan = HTML_COMPONENTS['device-frame']!({ device: 'laptop', screen: { asset: 'pic', motion: 'pan-left' } }, { ...c, speed: 2 });
-    expect(pan.css).toContain('@keyframes rfc-df-move{from{transform:scale(1.15) translateX(-6.5%)}to{transform:scale(1.15) translateX(6.5%)}}');
+    expect(pan.css).toContain('0.00000%{object-position:100% 50%;transform-origin:100% 50%;transform:scale(1.15)}');
+    expect(pan.css).toContain('100.00000%{object-position:0% 50%;transform-origin:0% 50%;transform:scale(1.15)}}');
     // The theme speed shortens the entrance, not the camera move.
-    expect(pan.html).toContain('rfc-df-move 5.51s linear');
+    expect(pan.html).toMatch(/rf-move-[a-z0-9]+ 5\.51s linear/);
+    // The full form, eased by the theme's motion.ease.
+    const full = HTML_COMPONENTS['device-frame']!(
+      { device: 'tablet', screen: { asset: 'pic', motion: { from: { focusX: 0, focusY: 0, scale: 1 }, to: { focusX: 100, focusY: 100, scale: 2 }, easing: 'theme', startSeconds: 1, endSeconds: 2 } } },
+      { ...c, ease: 'ease-in' }
+    );
+    expect(full.html).toMatch(/rf-move-[a-z0-9]+ 1s linear 1s both/);
+    // ease-in at half way is well under half the move.
+    const half = /50\.00000%\{object-position:([\d.]+)%/.exec(full.css);
+    expect(Number(half![1])).toBeLessThan(40);
   });
 
   it('chat: messages one by one, each held for a reading time from its length; typing dots only before left messages', () => {

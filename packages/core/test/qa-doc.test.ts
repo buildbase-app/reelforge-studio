@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BLACK_DETECT, FLASH_RULES, FREEZE_NOISE_DB, MOTION_GRID, SEAM_MIN, SEAM_RATIO, SEEK_GRID, SEEK_MAX_DIFF, SILENCE_DETECT } from '@renderweld/media-pipeline';
-import { CAPTION_RULES, DUCKING_DEFAULTS, LOUDNESS_TARGETS, SAFE_AREA_SPEC, parseProject, resolveCaptions } from '@renderweld/project-schema';
+import { CAPTION_RULES, DUCKING_DEFAULTS, LOUDNESS_TARGETS, MOTION_LIMITS, SAFE_AREA_SPEC, parseProject, resolveCaptions } from '@renderweld/project-schema';
 import { SETTINGS_BY_KEY, captionSafeArea } from '../src/index';
 
 /**
@@ -94,5 +94,11 @@ describe('docs/QA.md matches the code', () => {
     expect(row('app overlay zone (tall video)')).toContain(`${pct(ui.top)} top, ${pct(ui.bottom)} bottom, ${pct(ui.sides)} sides, for frames at least ${ui.minHeightOverWidth} times as tall as wide`);
     const d = DUCKING_DEFAULTS;
     expect(row('music ducking')).toContain(`${d.depthDb} dB under speech, ${d.attackMs} ms attack, ${d.releaseMs} ms release, speech above ${d.thresholdDb} dBFS`);
+  });
+
+  it('QAD-06 pan and zoom (#436): the craft limits the motion warnings use', () => {
+    row('motion.edge');
+    expect(row('motion.scale')).toContain(`a scale change over ${pct(MOTION_LIMITS.scaleChange)} per ${MOTION_LIMITS.perSeconds} s`);
+    expect(row('motion.pan')).toContain(`in under ${MOTION_LIMITS.crossSeconds} s`);
   });
 });

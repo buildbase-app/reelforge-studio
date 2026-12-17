@@ -41,12 +41,14 @@ import {
   layoutSceneProps,
   mediaKey,
   mediaLayersHtml,
+  resolveMotion,
   rewriteAssetRefs,
   textRunTracker,
   textSampleStep,
   type ClipTextCheck,
   type DomLogo,
   type DomMediaLayer,
+  type EaseToken,
   type HyperframesTitleProps,
   type TextOverflowRule,
   type TextSample,
@@ -177,7 +179,7 @@ export interface CompositionMedia {
  * `<video>` clips that the HyperFrames runtime seeks frame by frame
  * (`data-media-start` is the pane's start offset).
  */
-export function hyperframesLayout(props: unknown, output: OutputSettings, seconds: number, media: (asset: string) => CompositionMedia, platform?: string): string {
+export function hyperframesLayout(props: unknown, output: OutputSettings, seconds: number, media: (asset: string) => CompositionMedia, platform?: string, ease?: EaseToken): string {
   const p = layoutSceneProps.parse(props);
   const picture = (r: PictureRequest) => {
     const m = media(r.media.asset);
@@ -188,7 +190,7 @@ export function hyperframesLayout(props: unknown, output: OutputSettings, second
       `data-start="0" data-duration="${seconds}" data-media-start="${r.media.startSeconds}" data-track-index="${r.pane * 2 + (r.layer === 'bg' ? 1 : 2)}"></video>`
     );
   };
-  const dom = layoutSceneDom({ props: p, width: output.width, height: output.height, ...(platform ? { platform } : {}), durationSeconds: seconds, picture });
+  const dom = layoutSceneDom({ props: p, width: output.width, height: output.height, ...(platform ? { platform } : {}), durationSeconds: seconds, fps: fpsValue(output.fps), ease, picture });
   return `<style>${dom.css}</style><div id="rfl-wrap" class="clip" data-start="0" data-duration="${seconds}" data-track-index="0" style="position:absolute;inset:0">${dom.html}</div><script>${FIT_TEXT_SCRIPT}</script>`;
 }
 
@@ -245,9 +247,20 @@ export function buildComposition(
   } else if (scene.template === 'hyperframes-title') {
     const props = hyperframesTitleProps.parse(scene.props);
     const bgItem = props.media ? staged?.items.get(mediaKey(props.media.asset, props.media.start)) : undefined;
+    // A pan and zoom (#436) is sampled at every output frame and ends on the last frame unless it says otherwise.
+    const fps = fpsValue(output.fps);
+    const move = props.media ? resolveMotion(props.media.motion, { focus: props.media.focus, defaultEnd: seconds - 1 / fps, themeEase: theme.motion?.ease }) : undefined;
     const bg: DomMediaLayer | undefined =
       props.media && bgItem
-        ? { url: `assets/${bgItem.name}`, fit: props.media.fit, ...(props.media.focus ? { focus: props.media.focus } : {}), dim: props.media.dim, tag: bgItem.mediaType === 'video' ? 'video' : 'img', ...(props.media.start ? { start: props.media.start } : {}) }
+        ? {
+            url: `assets/${bgItem.name}`,
+            fit: props.media.fit,
+            ...(props.media.focus ? { focus: props.media.focus } : {}),
+            dim: props.media.dim,
+            tag: bgItem.mediaType === 'video' ? 'video' : 'img',
+            ...(props.media.start ? { start: props.media.start } : {}),
+            ...(move ? { motion: { move, fps } } : {}),
+          }
         : undefined;
     const logoItem = props.logo ? staged?.items.get(props.logo.asset) : undefined;
     const logo: DomLogo | undefined = props.logo && logoItem ? { url: `assets/${logoItem.name}`, corner: props.logo.corner, size: props.logo.size } : undefined;
@@ -258,7 +271,7 @@ export function buildComposition(
       ((asset: string): CompositionMedia => {
         throw new PipelineError(stage, `asset "${asset}" is not available to the renderer`);
       });
-    body = hyperframesLayout(scene.props, output, seconds, resolve, platform);
+    body = hyperframesLayout(scene.props, output, seconds, resolve, platform, theme.motion?.ease);
   } else {
     throw new PipelineError(stage, `unknown hyperframes template "${scene.template}"`);
   }

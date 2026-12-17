@@ -1,5 +1,5 @@
-import { mediaLayersHtml, type DeviceFrameProps } from '@renderweld/project-schema';
-import { EASE_OUT, LINE, anim, esc, exitTiming, layoutOf, px, shell, s3, timeScale, type ComponentContext, type ComponentDom } from './shared';
+import { mediaLayersHtml, resolveMotion, type DeviceFrameProps } from '@renderweld/project-schema';
+import { EASE_OUT, LINE, anim, esc, exitTiming, layoutOf, px, shell, timeScale, type ComponentContext, type ComponentDom } from './shared';
 
 /**
  * A device's outline in device units (`d`, 1/100 of its shorter outer side):
@@ -31,25 +31,14 @@ export function deviceShape(device: DeviceFrameProps['device'], landscape: boole
   }
 }
 
-/** Camera moves (#436's preset names), as transforms of the screen picture from the first frame until the exit starts. */
-const MOVES: Record<Exclude<DeviceFrameProps['screen']['motion'], 'none'>, [string, string]> = {
-  'zoom-in': ['none', 'scale(1.15)'],
-  'zoom-out': ['scale(1.15)', 'none'],
-  // A pan keeps a 15 % zoom and travels across the margin it gives: 0.15 / 2 / 1.15 of the picture each way.
-  'pan-left': ['scale(1.15) translateX(-6.5%)', 'scale(1.15) translateX(6.5%)'],
-  'pan-right': ['scale(1.15) translateX(6.5%)', 'scale(1.15) translateX(-6.5%)'],
-  'pan-up': ['scale(1.15) translateY(-6.5%)', 'scale(1.15) translateY(6.5%)'],
-  'pan-down': ['scale(1.15) translateY(6.5%)', 'scale(1.15) translateY(-6.5%)'],
-};
-
 /**
  * "device-frame": a picture or clip on the screen of a generic device. The
  * device is drawn in device units from its stage (a size container), so it is
  * always as large as the stage allows at its own shape: a surface-toned body
  * with a hairline edge, and the screen inset by the bezel. The screen picture
- * uses the prop's fit and focus, is never dimmed, and can carry a camera move
- * from the first frame until the exit starts (linear, so the speed is even; the theme speed does not
- * change it, as it is not an entrance). With a heading or caption, the text
+ * uses the prop's fit and focus, is never dimmed, and can carry a pan and zoom
+ * (#436's shared form, media.ts `resolveMotion`): a preset runs from the first frame until the exit starts,
+ * linear, so the speed is even; the theme speed does not change it, as it is not an entrance. With a heading or caption, the text
  * sits under a short accent rule (the one accent) above the device, or left of
  * it when the device is upright, the text fits a column beside it without
  * breaking a word, and that leaves the device larger at this safe area.
@@ -77,10 +66,9 @@ export function deviceFrame(props: DeviceFrameProps, ctx: ComponentContext): Com
 
   const screen = props.screen;
   const layer = ctx.media?.layer?.({ asset: screen.asset, fit: screen.fit, ...(screen.focus ? { focus: screen.focus } : {}), ...(screen.start !== undefined ? { start: screen.start } : {}), dim: 0 });
-  const media = layer ? mediaLayersHtml(layer, undefined) : undefined;
-  const move = screen.motion === 'none' ? undefined : MOVES[screen.motion];
-  const origin = screen.motion.startsWith('zoom') ? `${screen.focus?.x ?? 50}% ${screen.focus?.y ?? 50}%` : '50% 50%';
-  const pic = `<div class="rfc-df-pic"${move ? ` style="transform-origin:${origin};animation:rfc-df-move ${s3(exitTiming(ctx.seconds).at)} linear 0s both"` : ''}>${media?.under ?? ''}</div>`;
+  const move = resolveMotion(screen.motion, { focus: screen.focus, defaultEnd: Math.round(exitTiming(ctx.seconds).at * 1000) / 1000, defaultEasing: 'linear', themeEase: ctx.ease });
+  const media = layer ? mediaLayersHtml({ ...layer, ...(move ? { motion: { move, fps: ctx.fps ?? 30 } } : {}) }, undefined) : undefined;
+  const pic = `<div class="rfc-df-pic">${media?.under ?? ''}</div>`;
   const device =
     `<div class="rfc-df-device rfc-df-${props.device}">` +
     `<div class="rfc-df-body">` +
@@ -125,7 +113,6 @@ export function deviceFrame(props: DeviceFrameProps, ctx: ComponentContext): Com
         `.rfc-df-address{flex:0 1 ${at(90)};min-width:0;height:${at(5.6)};padding:0 ${at(2.4)};border-radius:${at(2.8)};background:var(--rf-bg);color:var(--rf-muted);font-size:${at(3)};line-height:${at(5.6)};white-space:nowrap;overflow:hidden}`
       : '') +
     (s.base !== undefined ? `.rfc-df-base{flex:0 0 ${at(s.base)};width:100%;border-radius:0 0 ${at(2)} ${at(2)};background:color-mix(in srgb,var(--rf-text) 12%,var(--rf-surface));box-shadow:0 0 0 max(1px,${at(0.35)}) ${LINE}}` : '') +
-    (move ? `@keyframes rfc-df-move{from{transform:${move[0]}}to{transform:${move[1]}}}` : '') +
     `@keyframes rfc-df-in{from{opacity:0;transform:translateY(calc(var(--rf-unit)*4))}to{opacity:1;transform:none}}` +
     (media?.css ?? '');
   return shell('rfc-df-host', props, ctx, body, css);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mediaMotion } from './assetRefs';
 import { hexColor, slugId } from './common';
 import { FIT_MODES, LAYOUT_DEFAULTS, type LayoutSpec } from './layout';
 
@@ -97,6 +98,7 @@ export const paneMedia = z
       .describe('Point kept in view when cropping, in percent of the media (default 50, 50: the centre)'),
     startSeconds: z.number().min(0).max(86_400).default(0).describe('Video only: where in the video the scene starts. A video shorter than the scene holds its last frame'),
     blur: units(20).optional().describe(`blur-fill only: blur radius in units (default ${LAYOUT_DEFAULTS.blur})`),
+    motion: mediaMotion.optional(),
   })
   .strict();
 
