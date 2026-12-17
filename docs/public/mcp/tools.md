@@ -62,11 +62,13 @@ No arguments.
 
 **List scene templates**. Scope: `read`, read-only. REST: `GET /v1/templates`.
 
-Lists scene templates with their engine, description, supported duration range in seconds, the theme tokens they read, and the JSON Schema of their props. Catalogue templates also give a `title`, the `jobs` they do (hook, list, data, quote, lower-third, ...), `tags` and valid example `props`; their props fields carry `role` (content, style or layout) and `maxChars` (the length that fits at every aspect ratio) in the JSON Schema. A scene uses { engine, template, props }. The html engine also accepts raw { html, css } instead of a template. `available` says whether the template can render on this server; when it is false, `unavailableReason` says why and `alternatives` names templates to use instead. `requires` names what a template always needs beyond RenderWeld (the Remotion templates: your own Remotion licence).
+Lists scene templates with their engine, description, supported duration range in seconds, the theme tokens they read, and the JSON Schema of their props. Every template at once is large (over 100 KB, more than some clients show in one result): get_capabilities already lists each template's id, engine, title, jobs, description, duration and example props without the schema, so pick there, then ask here for the ones you use with `templates` (ids), `job` or `engine`. Catalogue templates also give a `title`, the `jobs` they do (hook, list, data, quote, lower-third, ...), `tags` and valid example `props`; their props fields carry `role` (content, style or layout) and `maxChars` (the length that fits at every aspect ratio) in the JSON Schema. A scene uses { engine, template, props }. The html engine also accepts raw { html, css } instead of a template. `available` says whether the template can render on this server; when it is false, `unavailableReason` says why and `alternatives` names templates to use instead. `requires` names what a template always needs beyond RenderWeld (the Remotion templates: your own Remotion licence).
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
 | `engine` | string | no | Only templates of this engine, e.g. "remotion". |
+| `templates` | string[] | no | Only these template ids, e.g. ["big-number", "checklist"]. |
+| `job` | "hook" \| "title" \| "list" \| "explain" \| "compare" \| "quote" \| "data" \| "demo" \| "lower-third" \| "transition" \| "end-card" | no | Only catalogue templates that do this job, e.g. "data" or "end-card". |
 
 ### `get_skill`
 

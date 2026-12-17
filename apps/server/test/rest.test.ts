@@ -156,6 +156,10 @@ describe('REST v1', () => {
     const t = (await (await req('GET', '/v1/templates?engine=remotion')).json()) as any;
     expect(t.templates[0].id).toBe('kinetic-title');
     expect(t.templates[0].propsSchema.properties.headline).toBeTruthy();
+    // Filters (#382): ids and job; an unknown id is a 404 that names the templates, an unknown job a 400.
+    expect(((await (await req('GET', '/v1/templates?template=animated-explainer,kinetic-title')).json()) as any).templates.map((x: any) => x.id)).toEqual(['kinetic-title', 'animated-explainer']);
+    expect((await req('GET', '/v1/templates?template=nope')).status).toBe(404);
+    expect((await req('GET', '/v1/templates?job=nope')).status).toBe(400);
   });
 
   it('creates a project from a v0.1 manifest and reports problems with paths', async () => {
