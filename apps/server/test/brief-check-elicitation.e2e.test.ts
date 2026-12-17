@@ -146,6 +146,22 @@ describe('brief_check with MCP elicitation (#297)', () => {
     expect(plan).toContain('Target length: not given: ask');
   });
 
+  it('ELI-07 one call per session waits for the person; a second call of the same session answers without asking', async () => {
+    let open: (r: ElicitResult) => void = () => undefined;
+    const c = await connect(writer, () => ({ action: 'cancel' }));
+    // Replace the answer with one that waits until the second call is done.
+    const waiting = new Promise<ElicitResult>((resolve) => (open = resolve));
+    const client = clients[clients.length - 1]!;
+    client.setRequestHandler(ElicitRequestSchema, async () => waiting);
+    const first = c.call('brief_check', { projectId: 'wide' });
+    await new Promise((r) => setTimeout(r, 300));
+    const second = await c.call('brief_check', { projectId: 'wide' });
+    expect(second.elicitation).toBeUndefined();
+    expect(second.questions.length).toBeGreaterThan(0);
+    open({ action: 'decline' });
+    expect((await first).elicitation).toMatchObject({ action: 'decline' });
+  });
+
   it('ELI-05 negotiation helpers: what declares elicitation, the session ids, and which POST is an answer', () => {
     expect(declaresElicitation({ elicitation: {} })).toBe(true);
     expect(declaresElicitation({ elicitation: { form: {} } })).toBe(true);

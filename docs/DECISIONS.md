@@ -4289,5 +4289,5 @@ call is held); the 2026-07-28 per-request capabilities for elicitation (no such 
 requests mid-call; MCP Apps keeps reading them).
 *Limits:* behind several server processes the answer can reach another process; it is dropped there, the form times
 out and `brief_check` returns the questions for the agent to ask (the same as a client without elicitation).
-*Proven (part 2):* `apps/server/test/brief-check-elicitation.e2e.test.ts` (ELI-01..06: a real SDK client with and
-without elicitation, accept, decline, cancel, a read-only key, a draft, and the guidance in every prompt).
+*Proven (part 2):* `apps/server/test/brief-check-elicitation.e2e.test.ts` (ELI-01..07: a real SDK client with and
+without elicitation, accept, decline, cancel, a read-only key, a draft, two calls of one session, and the guidance in every prompt).

@@ -2036,8 +2036,10 @@ export async function handleMcp(req: Request, auth: AuthContext, service: Render
     if (held) return deliverAnswers(held, parsedBody, authInfo);
   }
   // brief_check from a client that takes elicitation: an SSE answer, so the server can ask in the middle of the call.
-  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: !(el.elicit && sessionId && callsTool(parsedBody, 'brief_check')) });
-  const release = el.elicit && sessionId && callsTool(parsedBody, 'brief_check') ? holdForAnswers(sessionId, auth.keyId, transport) : null;
+  const sse = Boolean(el.elicit && sessionId && callsTool(parsedBody, 'brief_check'));
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: !sse });
+  // One call per session waits for the person; another one of the same session runs without asking.
+  const release = sse && sessionId ? holdForAnswers(sessionId, auth.keyId, transport) : null;
   const server = buildServer(service, auth, config, ui, release !== null);
   await server.connect(transport);
   let streaming = false;
@@ -2049,7 +2051,7 @@ export async function handleMcp(req: Request, auth: AuthContext, service: Render
       headers.set('mcp-session-id', newSessionId(ui, el.elicit));
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
-    if (release && res.body && (res.headers.get('content-type') ?? '').startsWith('text/event-stream')) {
+    if (sse && res.body && (res.headers.get('content-type') ?? '').startsWith('text/event-stream')) {
       // The call runs on after this returns: close the server when its stream ends (or after the longest wait).
       streaming = true;
       let done = false;
@@ -2057,7 +2059,7 @@ export async function handleMcp(req: Request, auth: AuthContext, service: Render
         if (done) return;
         done = true;
         clearTimeout(timer);
-        release();
+        release?.();
         void server.close().catch(() => undefined);
       };
       const timer = setTimeout(finish, ELICIT_TIMEOUT_MS + 60_000);
