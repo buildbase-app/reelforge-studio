@@ -15,6 +15,12 @@ export interface RouteEntry {
   tool: string;
   /** How the MCP tool differs, when it does. */
   note?: string;
+  /**
+   * A deprecated route (docs/API_VERSIONING.md): it keeps working and answers with `Deprecation` (RFC 9745),
+   * `Sunset` (RFC 8594, when set) and `Link` headers; the OpenAPI operation is marked deprecated.
+   * since/sunset: ISO dates; link: where the notice is (default: docs/API_VERSIONING.md on the site).
+   */
+  deprecated?: { since: string; sunset?: string; link?: string };
 }
 
 export const REST_ROUTES: RouteEntry[] = [
@@ -147,6 +153,8 @@ export const REST_ROUTES: RouteEntry[] = [
 
 /** Routes outside /v1 that are infrastructure, not product capabilities. */
 export const INFRA_ROUTES = ['GET /healthz', 'GET /readyz', 'GET /metrics', 'GET /.well-known/mcp.json', 'ALL /mcp', 'GET /mcp', 'GET /dashboard',
+  // The OpenAPI document of these routes (#124): public, like the MCP server card; it describes the API, it is not a capability.
+  'GET /v1/openapi.json',
   // OAuth protected-resource metadata for /mcp (RFC 9728, D-112): discovery, not a product capability.
   'GET /.well-known/oauth-protected-resource', 'GET /.well-known/oauth-protected-resource/mcp'];
 

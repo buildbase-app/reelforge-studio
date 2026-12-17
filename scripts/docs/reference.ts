@@ -4,6 +4,7 @@
  *
  *   docs/public/mcp/tools.md          from TOOLS (apps/server/src/mcp.ts)
  *   docs/public/api/endpoints.md      from REST_ROUTES (apps/server/src/routes.ts)
+ *   docs/public/api/openapi.json      the OpenAPI 3.1 document (apps/server/src/openapi.ts), as GET /v1/openapi.json serves it
  *   docs/public/manifest/templates.md from TEMPLATES (packages/project-schema)
  *   README.md, docs/AGENT_PLATFORM.md: only the MCP tool count
  *     between `<!-- mcp-tool-count -->` and `<!-- /mcp-tool-count -->`
@@ -17,7 +18,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { BUILT_IN_SKILLS, REST_ROUTES, TOOLS, TOOL_ALIASES, UI_EXTENSION, VIEWS, viewOfTool, viewUri } from '@renderweld/server';
+import { BUILT_IN_SKILLS, buildOpenApi, REST_ROUTES, SERVER_VERSION, TOOLS, TOOL_ALIASES, UI_EXTENSION, VIEWS, viewOfTool, viewUri } from '@renderweld/server';
 import { TEMPLATES, templateDurationLabel, type TemplateDefinition } from '@renderweld/project-schema';
 import { remotionEngine } from '@renderweld/engine-remotion';
 
@@ -278,6 +279,9 @@ export function renderEndpointsDoc(): string {
     '[REST API: lists and pages](/docs/api/rest-api#lists-and-pages). `GET /v1/audit` and the delivery log page the same way',
     'with their own sizes.',
     '',
+    'The same routes as an OpenAPI 3.1 document: `GET /v1/openapi.json` (no key needed), generated from this table. What may',
+    'change and how deprecated routes are announced: [API versioning and deprecation](/docs/api/versioning).',
+    '',
     '| Method | Path | Scope | MCP tool | Notes |',
     '| --- | --- | --- | --- | --- |',
     ...REST_ROUTES.map(
@@ -444,6 +448,7 @@ export const OUTPUTS: Array<{ path: string; render: () => string }> = [
   { path: 'docs/public/mcp/tools.md', render: renderToolsDoc },
   { path: 'docs/public/mcp/skills.md', render: renderSkillsDoc },
   { path: 'docs/public/api/endpoints.md', render: renderEndpointsDoc },
+  { path: 'docs/public/api/openapi.json', render: () => `${JSON.stringify(buildOpenApi({ version: SERVER_VERSION }), null, 2)}\n` },
   { path: 'docs/public/manifest/templates.md', render: renderTemplatesDoc },
   ...TOOL_COUNT_FILES.map((path) => ({
     path,

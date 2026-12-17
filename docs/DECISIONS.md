@@ -4075,3 +4075,40 @@ deletion and out-of-band removal; `packages/db/test/list-renders.contract.test.t
 the migration's backfill.
 *Not built:* renders kept after a quality failure before this migration are not backfilled (their jobs failed, so they
 have no summary); `get_render_output` still reads the manifest.
+
+### D-168 --- The OpenAPI 3.1 document is generated from the route table and the tool schemas, served without a key; deprecations answer with Deprecation and Sunset headers
+
+**Status:** DECIDED (reversible), issue #124. Number assigned at merge. New; builds on D-146 (/v1 stable through
+1.x), D-055 (idempotency keys) and D-102 (paged lists); changes no earlier decision.\
+**Decision:** `apps/server/src/openapi.ts` builds an OpenAPI 3.1.0 document from `REST_ROUTES` and the Zod input
+shape of each route's MCP tool, converted with Zod's own `z.toJSONSchema` (draft 2020-12, the dialect OpenAPI 3.1
+uses), so it needs no new runtime dependency. Rules: path parameters keep their route names, described by the tool
+field they stand for; `idempotencyKey` is the `Idempotency-Key` header; `expectedVersion` is `If-Match` or
+`?expectedVersion=`; GET and DELETE take the other fields as query parameters, POST, PUT and PATCH as a JSON body;
+the routes whose REST input differs from the tool (multipart upload, `?wait=`, `?every=`, a body that is the patch
+itself, SSE, file downloads) have an `OVERRIDES` entry; each route's success status is in a table that a test checks
+against the handlers. Every operation names its scope as the role list of the `apiKey` bearer scheme (OpenAPI 3.1
+allows role lists for non-OAuth schemes) and as `x-renderweld-scope`, and every error status refers to the one
+`Error` envelope. `GET /v1/openapi.json` serves it **without a key**, like `/.well-known/mcp.json`, with
+`Access-Control-Allow-Origin: *`, so a docs site or an integration can read the contract before it holds a key; it
+holds the server version and `server.publicUrl`, which the server card already shows. `pnpm docs:reference` writes
+the same document (with the source's version and server `/`) to `docs/public/api/openapi.json`, and `--check` fails
+on drift. A route is deprecated with `deprecated: { since, sunset?, link? }` in `routes.ts`: it keeps working and
+every answer, errors included, carries `Deprecation: @<unix seconds>` (RFC 9745), `Sunset: <HTTP-date>` (RFC 8594)
+when set, and `Link` with `rel="deprecation"` and `rel="sunset"`; the operation gets `deprecated: true`. A sunset
+sooner than 180 days after the deprecation stops the server from starting. docs/API_VERSIONING.md is the policy.
+*Why:* #124: integrators need a machine-readable contract that cannot drift. Generating it from the same table and
+schemas the parity test and the MCP tools already use keeps one source; enforcing the notice period in code makes
+the policy hard to break by accident.
+*Rejected:* a hand-written spec (drifts); an OpenAPI library such as a Zod-to-OpenAPI or Hono OpenAPI router (a new
+runtime dependency and a rewrite of every route registration for what `z.toJSONSchema` already gives); a key for
+the document (it describes the API, not data, and docs sites fetch it anonymously); a `/v1` header or query version
+(the path already carries it); response schemas for every route now (the tools have no output schemas; answers are
+documented as JSON objects until they do).
+*Proven:* `apps/server/test/openapi.test.ts`: the served and committed documents pass `@seriousme/openapi-schema-validator`
+2.12.0 (OpenAPI 3.1 JSON Schema) and a broken copy fails it; every route has its operation, path parameters, scope,
+security and error responses; success statuses match the handlers; GET requests built from the document and a
+project created, read, validated and deleted from it get the documented answers; a deprecated route sends the three
+headers on 200 and 401 answers and others do not; a too-short sunset is refused.
+*Not built:* response schemas per route (generic JSON objects for now); deprecation notices for MCP tools beyond
+their descriptions; the store's /docs API section rendering the document (#47, site work).

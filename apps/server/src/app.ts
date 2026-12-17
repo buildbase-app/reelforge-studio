@@ -29,6 +29,8 @@ import type { ServerConfig } from './config';
 import { auditAction, auditTarget, matchRoute, restArgs, resultOf } from './audit';
 import { mountDashboard } from './dashboard';
 import { handleMcp, serverCard } from './mcp';
+import { buildOpenApi } from './openapi';
+import { REST_ROUTES, type RouteEntry } from './routes';
 import { findSkill, skillMarkdown, skillNames, skillsFor, skillSummary } from './skills/index';
 import { httpTelemetry } from './observability/http';
 import { StructuredLogger } from './observability/logger';
@@ -537,6 +539,15 @@ export function createApp(deps: AppDeps) {
     return app;
   }
   app.get('/.well-known/mcp.json', (c) => c.json(serverCard(service, config)));
+  // The OpenAPI 3.1 document of /v1 (#124, D-168): public like the server card, so integrators and docs sites can read
+  // the contract before they hold a key. Built once, on first request, from the same route table and tool schemas.
+  let openapi: Record<string, unknown> | undefined;
+  app.get('/v1/openapi.json', (c) => {
+    openapi ??= buildOpenApi({ version: service.serverVersion, serverUrl: config.publicUrl });
+    return c.json(openapi, 200, { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300' });
+  });
+  // Deprecated routes (docs/API_VERSIONING.md) keep working and say so on every answer, errors included.
+  for (const r of REST_ROUTES.filter((x) => x.deprecated)) app.use(r.path, deprecationHeaders(r));
   // RFC 9728 protected-resource metadata for /mcp (D-112): only with OAuth on. The path form names the resource.
   const metadata = (c: Context) => (oauth ? c.json(protectedResourceMetadata(oauth.settings)) : c.json(errorBody('not_found', 'OAuth is not configured for /mcp (security.oauth.issuer); use an API key'), 404));
   app.get('/.well-known/oauth-protected-resource', metadata);
@@ -1134,4 +1145,33 @@ async function sendStored(c: Context, service: RenderWeldService, o: { key: stri
   }
   const stream = Readable.toWeb(await service.storage.driver.get(o.key)) as ReadableStream;
   return c.body(stream, 200, { ...headers, 'Content-Length': String(size) });
+}
+
+/** The shortest notice before a deprecated route may stop working (docs/API_VERSIONING.md). */
+export const DEPRECATION_NOTICE_DAYS = 180;
+
+/** RFC 9745 `Deprecation` and RFC 8594 `Sunset` headers, with their `Link` relations, for one deprecated route. */
+export function deprecationHeaders(r: RouteEntry): MiddlewareHandler {
+  const d = r.deprecated!;
+  const seconds = (iso: string, field: string) => {
+    const ms = Date.parse(iso);
+    if (Number.isNaN(ms)) throw new Error(`${r.method} ${r.path}: deprecated.${field} "${iso}" is not a date`);
+    return ms;
+  };
+  const sinceMs = seconds(d.since, 'since');
+  // The notice period of docs/API_VERSIONING.md: a sunset at least 180 days after the deprecation.
+  if (d.sunset && seconds(d.sunset, 'sunset') - sinceMs < DEPRECATION_NOTICE_DAYS * 86_400_000) {
+    throw new Error(`${r.method} ${r.path}: the sunset must be at least ${DEPRECATION_NOTICE_DAYS} days after the deprecation (docs/API_VERSIONING.md)`);
+  }
+  const since = `@${Math.floor(sinceMs / 1000)}`;
+  const sunset = d.sunset ? new Date(seconds(d.sunset, 'sunset')).toUTCString() : undefined;
+  const link = d.link ?? 'https://renderweld.com/docs/api/versioning';
+  const links = [`<${link}>; rel="deprecation"; type="text/html"`, ...(sunset ? [`<${link}>; rel="sunset"; type="text/html"`] : [])].join(', ');
+  return async (c, next) => {
+    await next();
+    if (c.req.method !== r.method) return;
+    c.res.headers.set('Deprecation', since);
+    if (sunset) c.res.headers.set('Sunset', sunset);
+    c.res.headers.append('Link', links);
+  };
 }
