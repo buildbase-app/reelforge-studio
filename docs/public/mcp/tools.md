@@ -30,6 +30,22 @@ Errors come back as a tool result with `isError: true` and `{ "error": { "code",
 | Administration | `get_config`, `update_config`, `get_storage`, `run_storage_cleanup`, `get_clip_cache`, `purge_clip_cache`, `list_keys`, `get_key`, `create_key`, `update_key`, `rotate_key`, `revoke_key`, `delete_key`, `list_audit_events` |
 | Webhooks and notifications | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `delete_webhook`, `test_webhook`, `list_webhook_deliveries`, `replay_webhook_delivery`, `resend_webhook`, `rotate_webhook_secret`, `get_webhook_log` |
 
+## Views in MCP Apps clients
+
+A client that declares the MCP Apps extension (`io.modelcontextprotocol/ui`, with the `text/html;profile=mcp-app` type) gets 4 interactive views it can show inline, next to the answer. Every other client gets exactly the same tools and answers as before, without links or extra fields. The views appear only when the setting `mcp.apps` is on (the default) and the server has its dashboard files (the Docker image has them).
+
+- **How a client declares it.** A 2025-11-25 client declares it in `initialize` (`capabilities.extensions`); the answer then carries an `Mcp-Session-Id` the client sends back, which only marks the connection as one that shows views. A client of the stateless protocol declares it on each request in `_meta["io.modelcontextprotocol/clientCapabilities"]`.
+- **What changes for that client.** The tools below carry `_meta.ui.resourceUri` in `tools/list`; their results carry the view's data in `_meta["renderweld/view"]` (signed links to this server's media, valid 15 minutes at most). `content` and `structuredContent` stay the same, so the model reads what any client reads.
+- **Keys.** A view never sees an API key: the host makes its tool calls with the connection's own key, so a read-only key's view cannot approve or render (the server refuses the call, as for any client). Media comes only from this server through signed links, under a strict content security policy.
+- **Approve and request changes.** Approve calls `approve_render_plan` (an approval token for the agent) or, for a finished render, tells the agent the person approved it; request changes sends the agent a message with the timecode, frame and scene.
+
+| View | Opened by | Shows |
+| --- | --- | --- |
+| `ui://renderweld/render-progress` | `render_project`, `preview_scene`, `retry_job` | Progress of a render or preview per scene or unit, with cancel; the output and its approve and request-changes actions when it finishes. |
+| `ui://renderweld/player` | `get_render_output` | A finished render or preview: poster, play, a frame-exact scrubber with the scene timeline, the other variants of the same render side by side, its quality checks, and approve or request changes. |
+| `ui://renderweld/storyboard` | `plan_render` | The render plan as a storyboard: every scene with its timing and a thumbnail from the newest render, the estimate, and approve the plan or request changes. |
+| `ui://renderweld/qa-report` | `validate_project` | What validate_project found, by scene, and the quality checks of the newest render. |
+
 ## Start here
 
 What this server can do, the manifest schema and the installed templates. Call these before anything else.
@@ -132,7 +148,7 @@ Changes a project. Give either patch (a JSON merge patch, RFC 7396: objects merg
 
 ### `validate_project`
 
-**Validate a project**. Scope: `read`, read-only. REST: `POST /v1/projects/:id/validate`.
+**Validate a project**. Scope: `read`, read-only. REST: `POST /v1/projects/:id/validate`. View: `ui://renderweld/qa-report` (MCP Apps clients).
 
 Full validation report: errors (block rendering) and warnings (e.g. missing licence, rounding of durationSeconds, caption quality rules), plus a summary (scenes, total frames, duration, size, engines). Checks schema, template props and durations, theme, assets on disk, render backend and engine availability on this machine, and (where this server renders) measures each sound effect against the music and voice under it as the render will: audio.sfx.N warnings name the ones that will not be heard, with the fix (errors with render.audio.sfxMaskingQa: fail).
 
@@ -504,7 +520,7 @@ Renders run as jobs: queued, running, then succeeded, failed or cancelled. get_a
 
 ### `preview_scene`
 
-**Render a quick preview**. Scope: `render`. REST: `POST /v1/projects/:id/preview`.
+**Render a quick preview**. Scope: `render`. REST: `POST /v1/projects/:id/preview`. View: `ui://renderweld/render-progress` (MCP Apps clients).
 
 Starts a low-resolution preview render (default 1/3 size) of one scene, or of the whole project when sceneId is omitted; with variant, at that output variant's size and platform (the layout reflowed for it). Previews are queued at priority "interactive" (ahead of renders) by default. Returns a job; call get_job with waitSeconds: 45 until it finishes, then get_render_output (includes a poster image). When the server is busy it refuses with 429: too_many_jobs (your key has too many unfinished jobs), queue_full (the queue is full, or a new job would wait longer than limits.maxEstimatedWaitSeconds; details has the estimate and queued counts) or quota_exceeded. Wait details.retryAfterSeconds, then call again with the same idempotencyKey.
 
@@ -519,7 +535,7 @@ Starts a low-resolution preview render (default 1/3 size) of one scene, or of th
 
 ### `plan_render`
 
-**Plan a render (estimate before rendering)**. Scope: `read`, read-only. REST: `POST /v1/projects/:id/render-plan`.
+**Plan a render (estimate before rendering)**. Scope: `read`, read-only. REST: `POST /v1/projects/:id/render-plan`. View: `ui://renderweld/storyboard` (MCP Apps clients).
 
 Before render_project: what the same call would render (each output with its size, frames, length and format; every variant when the project has variants and no variant is given), whether the project validates, and for each output an estimated render time and file size measured from this workspace's newest successful renders (basis "measured"; "partial" when an engine has no sample yet; "none" with no sample: then render or preview once). Also the queue it would join (jobs queued, measured claim rate, estimated wait) and the backend's cost note. Nothing is queued and nothing is charged. Show the user the estimate before an expensive render.
 
@@ -542,7 +558,7 @@ Approves the plan plan_render returned (planId, and the same variant), when the 
 
 ### `render_project`
 
-**Render the project**. Scope: `render`. REST: `POST /v1/projects/:id/renders`.
+**Render the project**. Scope: `render`. REST: `POST /v1/projects/:id/renders`. View: `ui://renderweld/render-progress` (MCP Apps clients).
 
 Validates the project and starts the final render (every scene with its engine, assembled with audio, checked with ffprobe and a full decode). Returns a job immediately; renders take seconds to minutes. Renders are queued at priority "standard" by default. Then call get_job with waitSeconds: 45 (repeat while it is still running) until status is succeeded or failed, then call get_render_output. Several formats from one project: give the manifest variants, e.g. [{ id: "vertical", width: 1080, height: 1920 }, { id: "wide", width: 1920, height: 1080 }, { id: "square", width: 1080, height: 1080 }]; this call then starts one render per variant (each its own job and render id, the templates laid out again for each size) and answers { job, jobs, batchId }: wait for every job in jobs. Pass variant to render only one of them. When the server is busy it refuses with 429: too_many_jobs (your key has too many unfinished jobs), queue_full (the queue is full, or a new job would wait longer than limits.maxEstimatedWaitSeconds; details has the estimate and queued counts) or quota_exceeded. Wait details.retryAfterSeconds, then call again with the same idempotencyKey.
 
@@ -609,7 +625,7 @@ Cancels a queued or running job. A cancelled render leaves no partial output and
 
 ### `retry_job`
 
-**Retry a failed or cancelled job**. Scope: `render`. REST: `POST /v1/jobs/:id/retry`.
+**Retry a failed or cancelled job**. Scope: `render`. REST: `POST /v1/jobs/:id/retry`. View: `ui://renderweld/render-progress` (MCP Apps clients).
 
 Starts a new job with the same parameters as a failed or cancelled one (same project version). Earlier outputs are never overwritten.
 
@@ -620,7 +636,7 @@ Starts a new job with the same parameters as a failed or cancelled one (same pro
 
 ### `get_render_output`
 
-**Get a render output**. Scope: `read`, read-only. REST: `GET /v1/renders/:id`, `GET /v1/renders/:id/output`.
+**Get a render output**. Scope: `read`, read-only. REST: `GET /v1/renders/:id`, `GET /v1/renders/:id/output`. View: `ui://renderweld/player` (MCP Apps clients).
 
 Returns the output of a finished render: format, codec, alpha, file and contentType (final.mp4 by default; final.mov, final.webm, final.gif, frames.zip, final.m4a or final.wav for other output.format values), downloadUrl (a signed link to that file that works WITHOUT a key until downloadUrlExpiresAt, about 1 hour; give this to the user or to curl), outputUrl (same file, needs Authorization: Bearer), poster (not for audio-only) and render-manifest URLs, size, fps, frame count, duration, checks and tool versions. checks.freeze, checks.black and checks.flash are "warn" when the picture froze, went black or flashes more than three times a second (a seizure risk); checks.motion is "warn" when it barely moves for seconds, checks.loop when a project with output.loop jumps where it repeats, and checks.seek when a frame rendered on its own differs from the video (the scene depends on earlier frames); videoQa.issues names the times and scenes: fix those scenes. Give renderId, or jobId of a succeeded job. includePoster (default true) attaches a small PNG so you can look at it: the first frame of an MP4, the middle frame of other formats (transparent where the render keeps alpha). contactSheet (absent for audio-only output or when render.contactSheet.select is off) is the labelled sheet stored with every render and preview: every scene and both sides of every cut, with the frame of each tile and a signed downloadUrl; includeContactSheet: true attaches it as an image, so you can look at the whole video in one call. For other frames, call get_frames.
 

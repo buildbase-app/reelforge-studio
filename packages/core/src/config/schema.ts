@@ -139,6 +139,16 @@ export const ConfigSchema = z.object({
         'Serve the web dashboard at `/dashboard` (D-115; docs/public/install/dashboard.md): live jobs with cancel and retry, and the library of projects and renders. Off: `/dashboard` answers 404. It is a client of the public REST API: people sign in with an API key, and every call is checked against that key\'s scopes. Same Host check as `/mcp` (`server.publicUrl`, `server.allowedHosts`), a strict Content-Security-Policy, no cookies and no external hosts. Not served by `worker` instances.',
     }),
   }),
+  mcp: z.object({
+    apps: setting(z.boolean(), {
+      kind: 'boolean',
+      scope: 'runtime',
+      env: 'RENDERWELD_MCP_APPS',
+      default: true,
+      description:
+        'MCP Apps (#354; docs/public/mcp/tools.md): show a render\'s progress, a player, the storyboard and the QA report inside MCP clients that support the `io.modelcontextprotocol/ui` extension. Only a client that declares it gets the `ui://` views and the links to them; every other client gets the same answers as with this off. The views are static pages built with the dashboard, run in the client\'s sandbox, call tools through the client with the caller\'s own key and scopes, and load pictures and video only from short-lived signed links to this server. Off: no client gets them.',
+    }),
+  }),
   queue: z.object({
     driver: setting(z.enum(['auto', 'inprocess', 'database']), {
       kind: 'enum',

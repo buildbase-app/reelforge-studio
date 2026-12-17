@@ -835,3 +835,40 @@ Read 2026-11-25 for `docs/QA.md`, which gives every check's threshold, source an
   "The MIT License (MIT) (for the icons listed above) Copyright (c) 2013-present Cole Bemis". 2,490 SVG files in
   `icons/`; `tags.json` tags 2,169 of them; the other 321 are older names whose drawing is that of a tagged icon.
 - **Lucide** (lucide.dev; github.com/lucide-icons/lucide, LICENSE): the same ISC and MIT text.
+
+## MCP Apps (2026-12-17, issue #354)
+
+modelcontextprotocol.io refused connections from this sandbox, so the specification was read from its source files
+on GitHub (raw.githubusercontent.com) and the package from the npm registry.
+
+- **Announcement**, blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/ (read 2026-12-17): "MCP Apps is now
+  live as the first official MCP extension": tools return interactive UI that hosts render in a sandboxed iframe.
+- **SEP-1865, the extension specification**, `specification/2026-01-26/apps.mdx` in
+  github.com/modelcontextprotocol/ext-apps (read 2026-12-17): "Status: Stable (2026-01-26)". Extension id
+  `io.modelcontextprotocol/ui`; UI resources are `ui://` resources of type `text/html;profile=mcp-app`; a tool
+  links its view with `_meta.ui.resourceUri` (the flat `_meta["ui/resourceUri"]` is deprecated); the resource's
+  `_meta.ui.csp` lists `connectDomains`, `resourceDomains`, `frameDomains` and `baseUriDomains`, and without it the
+  host applies `default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src
+  'self' data:; media-src 'self' data:; connect-src 'none'`. View and host speak JSON-RPC over `postMessage`:
+  `ui/initialize` (protocol version `2026-01-26`) and `ui/notifications/initialized`; the host sends
+  `ui/notifications/tool-input`, `tool-result`, `tool-cancelled`, `host-context-changed` and `ui/resource-teardown`;
+  the view may send `tools/call`, `resources/read`, `ui/message`, `ui/update-model-context`, `ui/open-link` and
+  `ui/notifications/size-changed`. A client declares support in `capabilities.extensions["io.modelcontextprotocol/ui"]`
+  with `mimeTypes`. One discrepancy: the prose shows `ui/message` params with one `content` object, the schema
+  (`src/spec.types.ts`) an array of content blocks; the views send an array, as the official `App` class does.
+- **The stateless protocol**, `docs/specification/2026-07-28/changelog.mdx` and SEP-2575
+  (`seps/2575-stateless-mcp.mdx`) in github.com/modelcontextprotocol/modelcontextprotocol (read 2026-12-17): no
+  `initialize` and no `Mcp-Session-Id`; a client sends its capabilities on each request in
+  `_meta["io.modelcontextprotocol/clientCapabilities"]`, and list endpoints no longer vary per connection. RenderWeld
+  answers both: a 2025-11-25 client's `initialize` gets a marker session id, a stateless client is read per request
+  (D-164).
+- **`@modelcontextprotocol/ext-apps` on the npm registry** (registry.npmjs.org, read 2026-12-17): latest 2.2.0
+  (published 2026-12-16); 2.x needs the version 2 SDK packages (`@modelcontextprotocol/core`, `client`, `server`
+  ^2.0.0), which this repo does not use. Pinned **1.7.5** (published 2026-07-23, the last 1.x, peer
+  `@modelcontextprotocol/sdk ^1.29.0`), `license: "MIT"`, integrity
+  `sha512-TjPH2S2y5UEGKhmI6+XGFuqfqOV4ppe1x6DA3txnUaEWkgtA4G5vo14jGKFZmegdkZ1H4QMLyujLvoU1BEdnAg==`, 40 files,
+  1.36 MB unpacked. Its `LICENSE` says the project is moving from MIT to Apache-2.0 (new contributions Apache-2.0,
+  documentation CC-BY-4.0). The README says "There's no supported host implementation in this repo (beyond the
+  examples/basic-host example)", so there is no packaged host test harness: the tests use its `AppBridge` and
+  `PostMessageTransport` (the host side of the same package) in a browser page. It is a dev dependency only; the
+  views do not bundle it.

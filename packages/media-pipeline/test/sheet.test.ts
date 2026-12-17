@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { framesImage, hasDrawtext, parseFrameRate, sheetColumns, resolveTools, type Tools } from '../src/index';
+import { framesImage, hasDrawtext, parseFrameRate, sheetColumns, sheetTileRect, resolveTools, type Tools } from '../src/index';
 
 /**
  * Contact sheets for agents (#379). The fixture paints frame n with luma 16 + (n mod 40) x 5 at 30000/1001 fps
@@ -51,6 +51,18 @@ describe('framesImage', () => {
     expect(Math.abs(inside[0]! - inside[2]!)).toBeLessThan(12);
     const top = meanRgb(out, pad + 160, pad + 30);
     expect(top[0]! - top[2]!).toBeGreaterThan(30);
+  });
+
+  it('SHEET-04 sheetTileRect finds each tile of a sheet: the MCP Apps storyboard crops scene thumbnails with it (#354)', async () => {
+    const out = join(dir, 'rects.jpg');
+    const frames = [3, 11, 17, 25, 33];
+    const r = await framesImage({ ffmpeg: tools.ffmpeg, input: video, frameRate: '30000/1001', width: 320, height: 568, tiles: frames.map((f) => ({ frame: f, label: '' })), tileWidth: 120, layout: 'sheet', out });
+    frames.forEach((f, i) => {
+      const t = sheetTileRect(i, r.columns, r.tileWidth, r.tileHeight);
+      expect(t).toMatchObject({ w: r.tileWidth, h: r.tileHeight });
+      // The top-left corner of the tile (above any label) carries the frame's code.
+      expect(lumaCode(out, t.x + 4, t.y + 4), `tile ${i} (frame ${f})`).toBe(f % 40);
+    });
   });
 
   it('SHEET-03 helpers: frame rates, columns, and a frame past the end is an error', async () => {

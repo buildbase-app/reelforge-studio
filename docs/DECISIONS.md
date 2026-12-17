@@ -3933,3 +3933,37 @@ instead of retyping numbers.
 type alone; parsing data at render time only (a malformed file would be found late); a PDF text extractor.
 *Not built:* batch rows from a stored CSV (#308 is not built: there are no batch renders from rows yet); the credits
 file (#430); resumable uploads (#364); asset retention beyond the explicit delete (#312).
+
+### D-164 --- MCP Apps: four views for clients that declare the extension, negotiated per request, with no key in the view
+
+**Status:** DECIDED (reversible), issue #354. Number assigned at merge. Builds on D-115 (the dashboard, a client of
+the public API) and D-145 (files found next to the source); changes neither.\
+**Decision:** (1) **Negotiation.** The server implements the MCP Apps extension (`io.modelcontextprotocol/ui`,
+SEP-1865, stable 2026-01-26) for a client that declares it with the `text/html;profile=mcp-app` type. The server is
+stateless, so the flag is worked out per HTTP request: a 2025-11-25 client's `initialize` that declares it gets
+`Mcp-Session-Id: rwui1.<random>`, and a request carrying that id counts; a stateless (2026-07-28) client's
+`_meta["io.modelcontextprotocol/clientCapabilities"]` counts on the request it is on. The id holds no state and
+grants nothing: a client that forges one gets views, which only a host can show, and the same scopes as before. Only
+such a client sees the extension in the server capabilities, `_meta.ui.resourceUri` on six tools, the four `ui://`
+resources and `_meta["renderweld/view"]` on those tools' results; `content` and `structuredContent` are byte-for-byte
+what every other client gets (tested). Setting `mcp.apps` (default on) and the built files gate it. (2) **Views.**
+`render-progress` (render_project, preview_scene, retry_job), `player` (get_render_output), `storyboard`
+(plan_render), `qa-report` (validate_project). get_job is not linked: agents poll it, and each poll would open a
+view; the progress view polls it itself. (3) **No key in the view.** A view's tool calls go through the host, which
+holds the connection's key, so a read-only key's view is refused by the server's own scope check. Media comes from
+signed links to this server only (at most 900 s, never storage-bucket links), so no bearer is needed in the iframe.
+Each view is one self-contained HTML file built with the dashboard (no CDN, no fetch: `connect-src 'none'`), with its
+own meta CSP (script and style by hash; images and media from this server's origin, written in when it is read) and
+`_meta.ui.csp` naming only that origin. (4) **Approve and request changes.** The storyboard approves with
+`approve_render_plan` and gives the agent the token in a `ui/message`; the player of a final render tells the agent
+the person approved it; the player of a preview plans and approves the full render. Request changes is a
+`ui/message` with timecode, frame and scene. The approval token reaches the model: it is the single-use product of
+the person's click, as with any client, not a credential of the connection.
+*Why:* #354 asks for review inside the chat where the agent works, without giving a chat iframe a key.
+*Rejected:* a key or a short-lived bearer in the view (the iframe is the host's sandbox, but any script there could
+use it); varying tools/list by a stored session (the server keeps no MCP sessions, and 2026-07-28 drops them);
+linking get_job; views that fetch JSON from the REST API (needs a credential and `connect-src`); the 2.x line of
+`@modelcontextprotocol/ext-apps` (it requires the version 2 SDK packages); a `<form>` in a view (hosts sandbox views
+without `allow-forms`, so submit never fires).
+*Not proven here:* a real MCP Apps client (a person checks one, steps in the PR); the tests use the official
+package's `AppBridge` as the host in a sandboxed iframe.
