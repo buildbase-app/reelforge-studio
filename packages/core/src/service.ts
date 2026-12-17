@@ -3,7 +3,7 @@ import { createReadStream, existsSync } from 'node:fs';
 import { mkdir, open as openFile, readFile, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { join, resolve, sep } from 'node:path';
-import { MAX_ZIP_ENTRIES, assHasAlpha, encodersOf, missingEncoders, probeMedia, resolveTools, setEncoderSettings, setFormatSettings, toolPaths, toolVersionAsync, type Tools } from '@renderweld/media-pipeline';
+import { MAX_ZIP_ENTRIES, assHasAlpha, encodersOf, missingEncoders, probeMedia, resolveTools, setEncoderSettings, setFormatSettings, setH264Settings, toolPaths, toolVersionAsync, type Tools } from '@renderweld/media-pipeline';
 import {
   CAPTION_MODES,
   captionMode,
@@ -79,6 +79,7 @@ import {
 } from '@renderweld/project-schema';
 import { BUNDLED_FONTS } from './fonts';
 import { CONTACT_SHEET_FILE, FRAMES_DEFAULT_WIDTH, FRAMES_MAX_WIDTH, FRAMES_MIN_WIDTH, framesCacheDir, framesImageWithinBudget, planFrames, sceneSpans, type ContactSheetManifest, type FramesRequest, type PlannedTile } from './frames';
+import { POSTER_FILE_PATTERN, type PosterManifest } from './poster';
 import type { VideoQaManifest } from './videoqa';
 import { audioChecks, predictSfxMasking, resolveAudioPlan, type AudioManifest } from './audio';
 import { PRODUCT_NAME, SERVER_NAME } from './product';
@@ -322,8 +323,13 @@ export interface RenderSummary {
   files: string[];
   /** Needs `Authorization: Bearer <key>`. */
   outputUrl: string;
-  /** Absent for audio-only renders (no pictures). */
+  /** Absent for audio-only renders (no pictures). Needs a key; `poster.downloadUrl` does not. */
   posterUrl?: string;
+  /**
+   * The poster stored with the render (#312, render.poster.*): its file, the frame and why it was chosen, its size,
+   * and a signed link. Absent for audio-only renders; renders before #312 have only file and links.
+   */
+  poster?: Partial<Omit<PosterManifest, 'file'>> & { file: string; url: string; downloadUrl: string; downloadUrlExpiresAt: string; downloadVia: 'bucket' | 'server' };
   manifestUrl: string;
   /** Works without a key until downloadUrlExpiresAt (signed, read-only, this file only). */
   downloadUrl: string;
@@ -360,8 +366,10 @@ export interface RenderSummary {
  */
 export type RenderFacts = Omit<
   RenderSummary,
-  'outputUrl' | 'posterUrl' | 'manifestUrl' | 'downloadUrl' | 'downloadUrlExpiresAt' | 'downloadVia' | 'retention' | 'storage' | 'captions' | 'contactSheet'
+  'outputUrl' | 'posterUrl' | 'manifestUrl' | 'downloadUrl' | 'downloadUrlExpiresAt' | 'downloadVia' | 'retention' | 'storage' | 'captions' | 'contactSheet' | 'poster'
 > & {
+  /** The poster (#312): file and how it was chosen, without links. */
+  poster?: Partial<Omit<PosterManifest, 'file'>> & { file: string };
   captions?: Omit<RenderCaptions, 'files'> & { files: Array<Omit<RenderCaptions['files'][number], 'url' | 'downloadUrl' | 'downloadUrlExpiresAt'>> };
   contactSheet?: Omit<ContactSheetManifest, 'file'> & { file: typeof CONTACT_SHEET_FILE };
   /** When the output was first downloaded (#487), recorded with the stored render by this server's download route. */
@@ -957,6 +965,11 @@ export class RenderWeldService {
     // environment value applies too, and each change at once (the next encode uses it).
     if (keys === null || keys.includes('render.encoderThreads') || keys.includes('render.encoderLookahead'))
       setEncoderSettings({ threads: resolved.config.render.encoderThreads, lookahead: resolved.config.render.encoderLookahead });
+    // The delivered H.264's encode (#312): process-wide like the above, from every source at start and on each change.
+    if (keys === null || keys.some((k) => k.startsWith('render.encode.'))) {
+      const e = resolved.config.render.encode;
+      setH264Settings({ crf: e.h264Crf, preset: e.h264Preset, profile: e.h264Profile, level: e.h264Level, maxBitrateKbps: e.h264MaxBitrateKbps, audioKbps: e.audioKbps });
+    }
     for (const [name, v] of Object.entries(this.settings.providerEnvOverlay())) {
       if (v !== undefined) this.providerEnv[name] = v;
       else if (this.baseEnv[name] !== undefined) this.providerEnv[name] = this.baseEnv[name];
@@ -2901,6 +2914,7 @@ export class RenderWeldService {
       audioDefaults: () => this.settings.current.config.render.audio,
       videoQa: () => this.settings.current.config.render.qa,
       contactSheet: () => this.settings.current.config.render.contactSheet,
+      poster: () => this.settings.current.config.render.poster,
       clipCache: (pid, read) => this.clipCacheUse(pid, read),
     };
   }
@@ -3131,6 +3145,7 @@ export class RenderWeldService {
       // The server's quality-gate settings with this render's `qa` override (#294).
       ...withQaOverride(req.qa, this.settings.current.config.render.qa, this.settings.current.config.render.audio),
       contactSheet: this.settings.current.config.render.contactSheet,
+      poster: this.settings.current.config.render.poster,
       ...(req.captionsDefault ? { captionsDefault: req.captionsDefault } : {}),
       gifMaxBytes: this.settings.current.config.render.formats.gifMaxBytes,
       ...(clipCache ? { clipCache } : {}),
@@ -3250,11 +3265,13 @@ export class RenderWeldService {
       videoQa?: VideoQaManifest;
       qaFailure?: { failures: QaFailure[] };
       contactSheet?: ContactSheetManifest;
+      poster?: PosterManifest;
     }>(projectId, runId);
     if (!m) throw notFound('render', runId);
     // The delivered file (#302); only names this server writes (the manifest is data, not a list of paths to serve).
     const outFile = m.output.file && OUTPUT_FILE_PATTERN.test(m.output.file) ? m.output.file : 'final.mp4';
-    const poster = m.output.poster === undefined && outFile === 'final.mp4' ? 'poster.png' : m.output.poster === 'poster.png' ? 'poster.png' : null;
+    // Only the names this server writes (poster.png, or poster.jpg with render.poster.format jpg, #312).
+    const poster = m.output.poster === undefined && outFile === 'final.mp4' ? 'poster.png' : m.output.poster && POSTER_FILE_PATTERN.test(m.output.poster) ? m.output.poster : null;
     let captions: RenderFacts['captions'];
     if (m.captions) {
       const c = m.captions;
@@ -3315,6 +3332,8 @@ export class RenderWeldService {
       contentType: contentTypeFor(outFile),
       ...(m.output.frameRate ? { frameRate: m.output.frameRate } : {}),
       files: [outFile, ...(poster ? [poster] : []), ...(contactSheet ? [CONTACT_SHEET_FILE] : []), 'render-manifest.json', ...(captions?.files.map((f) => f.file) ?? []), ...m.scenes.map((s) => s.file)],
+      // The poster's facts (#312); its links are added by withLinks.
+      ...(poster ? { poster: { ...(m.poster?.file === poster ? m.poster : {}), file: poster } } : {}),
       ...(captions ? { captions } : {}),
       ...(m.audio?.loudness && m.audio.track ? { audio: renderAudio(m.audio as AudioManifest) } : {}),
       ...(m.videoQa ? { videoQa: m.videoQa } : {}),
@@ -3341,7 +3360,14 @@ export class RenderWeldService {
     const link = (file: string) => this.downloadLink(projectId, runId, file, ws);
     const base = `/v1/renders/${runId}/output`;
     // Rebuilt field by field: a stored render written before #201 (a job result) also carries old links, never served.
-    const { estimate, kind, createdAt, durationSeconds, frames, width, height, fps, format, codec, alpha, file: outFile, contentType, frameRate, files, captions: c, audio, videoQa, qaFailure, contactSheet: cs, clipCache } = facts;
+    const { estimate, kind, createdAt, durationSeconds, frames, width, height, fps, format, codec, alpha, file: outFile, contentType, frameRate, files, captions: c, audio, videoQa, qaFailure, contactSheet: cs, clipCache, poster: p } = facts;
+    // The poster (#312): poster.png, or poster.jpg with render.poster.format jpg; a render stored before #312 has only the name in files.
+    const posterFile = p && POSTER_FILE_PATTERN.test(p.file) ? p.file : files.find((f) => POSTER_FILE_PATTERN.test(f));
+    let poster: RenderSummary['poster'];
+    if (posterFile) {
+      const { url: _u, downloadUrl: _d, downloadUrlExpiresAt: _e, downloadVia: _v, ...info } = (p?.file === posterFile ? p : { file: posterFile }) as NonNullable<typeof p> & { url?: string; downloadUrl?: string; downloadUrlExpiresAt?: string; downloadVia?: string };
+      poster = { ...info, file: posterFile, url: this.url(`${base}?file=${posterFile}`), ...(await link(posterFile)) };
+    }
     let captions: RenderCaptions | undefined;
     if (c) {
       const out: RenderCaptions['files'] = [];
@@ -3376,7 +3402,7 @@ export class RenderWeldService {
       ...(frameRate ? { frameRate } : {}),
       files,
       outputUrl: this.url(outFile === 'final.mp4' ? base : `${base}?file=${outFile}`),
-      ...(files.includes('poster.png') ? { posterUrl: this.url(`${base}?file=poster.png`) } : {}),
+      ...(poster ? { posterUrl: poster.url, poster } : {}),
       manifestUrl: this.url(`${base}?file=render-manifest.json`),
       ...(await link(outFile)),
       retention: this.retentionOf(createdAt, downloadedAt, ws.retention),
@@ -3441,15 +3467,25 @@ export class RenderWeldService {
    * download, so a bucket link would never start the grace.
    */
   private async downloadLink(projectId: string, runId: string, file = 'final.mp4', own?: { retention: WorkspaceRetention | undefined }) {
-    const ttl = this.config.signedUrlTtlSeconds ?? 3600;
+    const ttl = this.linkTtlSeconds();
     const tracked = Boolean((own ? own.retention : await this.workspaceRetention(currentWorkspaceId()))?.deleteAfterDownloadMinutes);
     const url = tracked ? null : await this.storage.bucketUrl(renderPrefix(projectId, runId) + file, ttl, { filename: file.split('/').pop(), contentType: contentTypeFor(file) });
     if (url) return { downloadUrl: url, downloadUrlExpiresAt: new Date(Date.now() + Math.min(ttl, 7 * 24 * 3600) * 1000).toISOString(), downloadVia: 'bucket' as const };
     return { ...this.signedDownload(runId, file, ttl), downloadVia: 'server' as const };
   }
 
+  /**
+   * How long a signed download link works (#312): `storage.signedUrlTtlSeconds` (runtime), or ServiceConfig's
+   * signedUrlTtlSeconds while the setting is at its default (embedders and tests).
+   */
+  linkTtlSeconds(): number {
+    const s = this.settings.current;
+    if (this.config.signedUrlTtlSeconds !== undefined && s.settings.get('storage.signedUrlTtlSeconds')?.source === 'default') return this.config.signedUrlTtlSeconds;
+    return s.config.storage.signedUrlTtlSeconds;
+  }
+
   /** A time-limited link to one render file on this server that needs no API key. */
-  signedDownload(runId: string, file = 'final.mp4', ttlSeconds = this.config.signedUrlTtlSeconds ?? 3600) {
+  signedDownload(runId: string, file = 'final.mp4', ttlSeconds = this.linkTtlSeconds()) {
     // The workspace is part of what is signed (#304): the link opens this render of this workspace and nothing else.
     const ws = currentWorkspaceId();
     const { expires, sig } = this.signer.sign(signedParts(ws, runId, file), ttlSeconds);
@@ -3527,8 +3563,8 @@ export class RenderWeldService {
   /** A file of a render in storage (default: its output, final.mp4 or another format's file, #302): its key, type and size, for streaming. */
   async renderObject(runId: string, fileArg?: string): Promise<{ key: string; contentType: string; bytes: number; file: string }> {
     const file = fileArg ?? (await this.getRender(runId)).file;
-    if (!isSafeRelativePath(file) || !(/^(poster\.png|contact-sheet\.jpg|render-manifest\.json|clips\/[\w.-]+\.(mp4|mov))$/.test(file) || OUTPUT_FILE_PATTERN.test(file) || CAPTION_FILE_PATTERN.test(file))) {
-      throw badRequest('file must be the output (final.mp4|mov|webm|gif|m4a|wav or frames.zip), poster.png, contact-sheet.jpg, render-manifest.json, captions[.<language>].srt|vtt|ass, descriptions[.<language>].vtt or clips/<name>.mp4|mov');
+    if (!isSafeRelativePath(file) || !(/^(poster\.(png|jpg)|contact-sheet\.jpg|render-manifest\.json|clips\/[\w.-]+\.(mp4|mov))$/.test(file) || OUTPUT_FILE_PATTERN.test(file) || CAPTION_FILE_PATTERN.test(file))) {
+      throw badRequest('file must be the output (final.mp4|mov|webm|gif|m4a|wav or frames.zip), poster.png|jpg, contact-sheet.jpg, render-manifest.json, captions[.<language>].srt|vtt|ass, descriptions[.<language>].vtt or clips/<name>.mp4|mov');
     }
     const { projectId } = await this.findRender(runId);
     const key = renderPrefix(projectId, runId) + file;

@@ -2,7 +2,7 @@ import { createWriteStream } from 'node:fs';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { PipelineError, normaliseClip, streamParams, toolVersion, type StreamParams, type Tools } from '@renderweld/media-pipeline';
+import { PipelineError, h264Changes, normaliseClip, streamParams, toolVersion, type H264Settings, type StreamParams, type Tools } from '@renderweld/media-pipeline';
 import {
   timeline,
   type CaptionMode,
@@ -24,6 +24,7 @@ import { QaFailedError, finishRender, sceneClip, withQaOverride, type ClipCacheU
 import { renderPrefix, streamToBuffer, TEMP_RUN_PREFIX } from './storage/keys';
 import type { StorageManager } from './storage/manager';
 import type { Telemetry } from './telemetry';
+import type { PosterSettings } from './poster';
 
 /**
  * Render fan-out (D-097, #156): what a `render_unit` and the `render_join`
@@ -128,6 +129,8 @@ interface UnitManifest {
   /** The normalised clip's stream parameters and the FFmpeg that encoded it: every unit of a join must agree. */
   stream: StreamParams;
   ffmpeg: string;
+  /** render.encode.* that differ from the defaults when the unit was encoded (#312): every unit of a join must agree. */
+  encode?: Partial<H264Settings>;
   jobId: string;
   attempt: number;
   createdAt: string;
@@ -152,6 +155,8 @@ export interface FanOutDeps {
   videoQa?(): VideoQaSettings;
   /** The server's render.contactSheet.* settings when the join runs. */
   contactSheet?(): ContactSheetSettings;
+  /** The server's render.poster.* settings when the join runs (#312). */
+  poster?(): PosterSettings;
   /** The scene clip cache for a unit of this project (#351); undefined when render.clipCache.enabled is false. */
   clipCache?(projectId: string, read: boolean): ClipCacheUse | undefined;
 }
@@ -303,6 +308,7 @@ export async function renderUnit(deps: FanOutDeps, ctx: JobContext): Promise<Rec
       clip: info,
       stream,
       ffmpeg: toolVersion(tools.ffmpeg),
+      encode: h264Changes(),
       jobId: ctx.job.id,
       attempt: ctx.job.attempts ?? 1,
       createdAt: new Date().toISOString(),
@@ -375,7 +381,10 @@ export async function joinUnits(deps: FanOutDeps, ctx: JobContext): Promise<Join
     }
     // Stream copy needs the same streams in every clip ("same codecs, same time base, etc."): units from another FFmpeg
     // build or an older version re-encode in assemble() instead, which is slower but always correct.
-    const differs = joinMismatch(manifests);
+    const differs =
+      joinMismatch(manifests) ??
+      // The join delivers the file: units encoded before a change of render.encode.* are encoded again (#312).
+      (JSON.stringify(manifests[0]?.encode ?? {}) !== JSON.stringify(h264Changes()) ? 'render.encode settings changed since the units were encoded' : null);
     if (differs) ctx.log(`join: ${differs}; re-encoding with the filter graph instead of stream copy`);
     res = await finishRender({
       streamCopy: !differs,
@@ -400,6 +409,7 @@ export async function joinUnits(deps: FanOutDeps, ctx: JobContext): Promise<Join
         // The server's quality-gate settings with this render's `qa` override (#294).
         ...withQaOverride(p.qa, deps.videoQa?.(), deps.audioDefaults?.()),
         ...(deps.contactSheet ? { contactSheet: deps.contactSheet() } : {}),
+        ...(deps.poster ? { poster: deps.poster() } : {}),
         ...(p.captionsDefault ? { captionsDefault: p.captionsDefault } : {}),
       },
       tmp,
@@ -433,14 +443,18 @@ async function commitRender(deps: FanOutDeps, ctx: JobContext, dir: string, pid:
   }
 }
 
-/** Why the units' clips cannot be joined by stream copy, or null when they can. */
-function joinMismatch(ms: UnitManifest[]): string | null {
+/** Why the units' clips cannot be joined by stream copy, or null when they can (exported for tests). */
+export function joinMismatch(ms: UnitManifest[]): string | null {
   const first = ms[0];
   if (!first) return 'no units';
   for (const m of ms) {
     const u = `unit ${m.index + 1}${m.range ? ` (frames ${m.range[0]}-${m.range[1]})` : ''}`;
     if (!m.stream || !m.ffmpeg) return `${u} has no stream parameters (made by an older version)`;
     if (m.ffmpeg !== first.ffmpeg) return `${u} was encoded by another FFmpeg build (${m.ffmpeg} vs ${first.ffmpeg})`;
+    // render.encode.* changed while the units rendered (#312): the level and bitrate cap are not in the stream parameters.
+    const e = JSON.stringify(m.encode ?? {});
+    const f = JSON.stringify(first.encode ?? {});
+    if (e !== f) return `${u} was encoded with other render.encode settings (${e} vs ${f})`;
     const a = JSON.stringify(m.stream);
     const b = JSON.stringify(first.stream);
     if (a !== b) return `${u} has other stream parameters (${a} vs ${b})`;

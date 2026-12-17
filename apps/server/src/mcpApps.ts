@@ -119,7 +119,7 @@ export const servedViewHtml = (html: string, service: RenderWeldService) => html
 
 /** A signed link to one file of a render on this server (never a bucket link: the view may load only this origin). */
 function link(service: RenderWeldService, runId: string, file: string): string {
-  return service.signedDownload(runId, file, Math.min(VIEW_LINK_SECONDS, service.config.signedUrlTtlSeconds ?? 3600)).downloadUrl;
+  return service.signedDownload(runId, file, Math.min(VIEW_LINK_SECONDS, service.linkTtlSeconds())).downloadUrl;
 }
 
 /** The media a player needs for one render: the delivered file, the poster and the contact sheet. */
@@ -128,7 +128,7 @@ function media(service: RenderWeldService, r: RenderSummary) {
   return {
     kind,
     ...(kind !== 'none' ? { src: link(service, r.renderId, r.file) } : {}),
-    ...(r.posterUrl ? { poster: link(service, r.renderId, 'poster.png') } : {}),
+    ...(r.posterUrl ? { poster: link(service, r.renderId, r.poster?.file ?? 'poster.png') } : {}),
   };
 }
 

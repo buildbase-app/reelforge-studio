@@ -190,12 +190,6 @@ export function encoderSettings(): Readonly<EncoderSettings> {
   return { ...encoder };
 }
 
-/**
- * @deprecated The encoding arguments with the default settings, for callers not yet moved to h264Args() (the
- * captions burn-in, #332): they get the bounded defaults but not runtime changes.
- */
-export const H264_ARGS: readonly string[] = h264Args({ ...DEFAULT_ENCODER_SETTINGS });
-
 /** The decoder thread cap: goes before each `-i` (an input option applies to the next input only). */
 export function inputThreadArgs(s: EncoderSettings = encoder): string[] {
   return s.threads > 0 ? ['-threads', String(s.threads)] : [];
@@ -223,25 +217,90 @@ export function matroskaBitexact(out: string): string[] {
   return /\.(webm|mkv)$/i.test(out) ? ['-fflags', '+bitexact'] : [];
 }
 
-/** Video encoding settings every clip is normalised to before assembly (libx264 high, yuv420p, CRF 18, medium). */
-export function h264Args(s: EncoderSettings = encoder): string[] {
+/** x264 presets (FFmpeg 5.1 and later), fastest first. */
+export const H264_PRESETS = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium', 'slow', 'slower', 'veryslow'] as const;
+/** H.264 profiles every 8-bit 4:2:0 player decodes (#312). */
+export const H264_PROFILES = ['baseline', 'main', 'high'] as const;
+/** H.264 levels an encode may be marked with; `auto`: x264 picks the lowest that fits (no `-level`). */
+export const H264_LEVELS = ['auto', '3.0', '3.1', '3.2', '4.0', '4.1', '4.2', '5.0', '5.1', '5.2', '6.0', '6.1', '6.2'] as const;
+
+/**
+ * How the delivered H.264 MP4 is encoded (#312, runtime config `render.encode.*`; process-wide like
+ * setEncoderSettings). Unlike threads and lookahead, these change the bitstream: every encode of one render must use
+ * the same values (the fan-out join compares them, render-fanout.ts) and the clip cache key includes them.
+ */
+export interface H264Settings {
+  /** x264 constant rate factor, 1 to 51; lower is better and larger (0 is lossless, which the profiles here refuse). */
+  crf: number;
+  preset: (typeof H264_PRESETS)[number];
+  profile: (typeof H264_PROFILES)[number];
+  level: (typeof H264_LEVELS)[number];
+  /** A peak bitrate cap with CRF (VBV: `-maxrate`, `-bufsize` twice it), kbit/s; 0: none. */
+  maxBitrateKbps: number;
+  /** AAC bitrate of an MP4's audio track, kbit/s. */
+  audioKbps: number;
+}
+
+/** The encode before #312 made it configurable: CRF 18, preset medium, profile high, no level or cap, AAC 192k. */
+export const DEFAULT_H264_SETTINGS: Readonly<H264Settings> = Object.freeze({ crf: 18, preset: 'medium', profile: 'high', level: 'auto', maxBitrateKbps: 0, audioKbps: 192 });
+let h264: H264Settings = { ...DEFAULT_H264_SETTINGS };
+
+export function setH264Settings(s: Partial<H264Settings>): void {
+  h264 = { ...h264, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined)) };
+}
+export function h264Settings(): Readonly<H264Settings> {
+  return { ...h264 };
+}
+/** The settings that differ from the defaults (render manifests, the clip cache key): {} with the defaults. */
+export function h264Changes(s: H264Settings = h264): Partial<H264Settings> {
+  return Object.fromEntries(Object.entries(s).filter(([k, v]) => DEFAULT_H264_SETTINGS[k as keyof H264Settings] !== v)) as Partial<H264Settings>;
+}
+
+/**
+ * The encode of a scene clip an engine writes, before assembly (#312): the defaults' preset, profile and quality
+ * (no level, no cap), or a lower CRF when `render.encode.h264Crf` asks for better than 18. An intermediate clip is
+ * encoded again at assembly, so it is kept at least as good as the final file and as fast to make as before.
+ */
+export function intermediateH264(s: H264Settings = h264): H264Settings {
+  return { ...DEFAULT_H264_SETTINGS, crf: Math.min(DEFAULT_H264_SETTINGS.crf, s.crf) };
+}
+
+/**
+ * Video encoding settings of the delivered H.264 (assembly, the fan-out's normalised clips, the captions burn):
+ * libx264, yuv420p, and `render.encode.*` (defaults: CRF 18, preset medium, profile high). With the defaults the
+ * arguments are exactly those before #312, so the output is the same file (D-153).
+ */
+export function h264Args(s: EncoderSettings = encoder, v: H264Settings = h264): string[] {
   const x264 = [...(s.lookahead > 0 ? [`rc-lookahead=${s.lookahead}`] : [])];
   return [
     '-c:v',
     'libx264',
     '-preset',
-    'medium',
+    v.preset,
     '-crf',
-    '18',
+    String(v.crf),
     '-pix_fmt',
     'yuv420p',
     '-profile:v',
-    'high',
+    v.profile,
+    ...(v.level !== 'auto' ? ['-level:v', v.level] : []),
+    ...(v.maxBitrateKbps > 0 ? ['-maxrate', `${v.maxBitrateKbps}k`, '-bufsize', `${v.maxBitrateKbps * 2}k`] : []),
     ...(s.threads > 0 ? ['-threads', String(s.threads)] : []),
     ...(x264.length ? ['-x264-params', x264.join(':')] : []),
     '-movflags',
     '+faststart',
   ];
+}
+
+/**
+ * @deprecated The encoding arguments with the default settings (the captions burn-in used them before #312; it now
+ * uses h264Args()). Kept for callers outside this package.
+ */
+export const H264_ARGS: readonly string[] = h264Args({ ...DEFAULT_ENCODER_SETTINGS }, DEFAULT_H264_SETTINGS);
+
+/** AAC encoder arguments of an MP4's audio track (render.encode.audioKbps; 192k by default). */
+export function aacArgs(v: H264Settings = h264): string[] {
+  return ['-c:a', 'aac', '-b:a', `${v.audioKbps}k`, '-ar', '48000'];
 }
 
 /**
@@ -288,7 +347,8 @@ export function startPngEncoder(
       'png',
       '-i',
       '-',
-      ...(opts.alpha ? [...ALPHA_CLIP_ARGS, ...encoderThreadArgs()] : h264Args()),
+      // An engine's clip is encoded again at assembly: the intermediate settings (#312), not the delivered file's.
+      ...(opts.alpha ? [...ALPHA_CLIP_ARGS, ...encoderThreadArgs()] : h264Args(encoder, intermediateH264())),
       '-r',
       rateArg(fps),
       '-an',

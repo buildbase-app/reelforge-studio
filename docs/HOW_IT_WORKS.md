@@ -234,8 +234,10 @@ caption mode, the render's `captions` override or the server default
 `failed`) unless the size, fps, frame count, duration (within one frame) and AAC
 audio match, and FFmpeg decodes every frame (`assertDecodable`). A join also
 checks that every frame appears once, one frame apart, and that audio and video
-have the same length. Then a 270-pixel poster of the first frame is written,
-and `render-manifest.json` last: versions (server, Node, FFmpeg, engines,
+have the same length. Then the poster is cut from the finished picture
+(`render.poster.*`: by default 540 px wide, at the first frame of the first
+scene's hold, after its entrance; `poster.png` or `poster.jpg`), the contact
+sheet is made, and `render-manifest.json` is written last: versions (server, Node, FFmpeg, engines,
 browser), the FFmpeg arguments, the checks, caption results and the project as
 rendered.
 
@@ -249,6 +251,18 @@ Nothing is visible until every check passed:
   `.tmp-<runId>/` keys, copied to `<runId>/` with the manifest last, and the
   staging directory removed. A failure leaves nothing behind; a render is never
   overwritten.
+
+Every file of one render sits under one key prefix,
+`projects/<projectId>/renders/<runId>/` (in a workspace other than the default,
+under `workspaces/<id>/` first): the delivered file (`final.mp4` or another
+format's), the poster, `contact-sheet.jpg`, caption sidecars, the scene clips
+under `clips/` and `render-manifest.json`. Uploaded assets are under
+`assets/<assetId>/`, cached scene clips under `clip-cache/`. The H.264 encode of
+the delivered MP4 follows `render.encode.*` (CRF, preset, profile, level,
+bitrate cap, AAC bitrate), recorded in the manifest's `output.encode`; with the
+defaults the file is the same, byte for byte, as before these settings existed.
+Download links last `storage.signedUrlTtlSeconds` (1 hour by default).
+Layout and lifecycle: [storage providers](providers/storage.md#what-is-stored-where).
 
 Retention later removes old renders per `storage.retention.*`.
 

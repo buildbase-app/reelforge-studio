@@ -140,6 +140,33 @@ another role with `generateUserDelegationKey`) on the storage account. A
 connection string needs the account key for signed links; a SAS-only
 connection string works with downloads through the server.
 
+## What is stored where
+
+One layout on every driver, under the driver's prefix (`storage.s3.prefix`,
+`storage.azure.prefix`, `storage.gcs.prefix`, or the data directory), and in a
+workspace other than the default under `workspaces/<workspaceId>/` first:
+
+| Key | What | Kept until |
+| --- | --- | --- |
+| `assets/<assetId>/file.<ext>` | Uploaded and generated assets: media, fonts, brand files, source documents, data files | `delete_asset` (refused while a project lists it) |
+| `projects/<projectId>/renders/<runId>/final.mp4` (or `final.mov`, `final.webm`, `final.gif`, `frames.zip`, `final.m4a`, `final.wav`) | The delivered file | `delete_render`, retention, or the project's deletion |
+| `.../<runId>/poster.png` or `poster.jpg` | The poster (`render.poster.*`) | with the render |
+| `.../<runId>/contact-sheet.jpg` | The labelled contact sheet (`render.contactSheet.*`) | with the render |
+| `.../<runId>/captions*.srt\|vtt\|ass`, `descriptions*.vtt` | Caption sidecars | with the render |
+| `.../<runId>/clips/<NN>-<sceneId>.mp4\|mov` | Each scene's clip as the engine wrote it | with the render |
+| `.../<runId>/render-manifest.json` | Versions, FFmpeg arguments, encode settings (`output.encode`), poster, checks, the project as rendered; written last | with the render |
+| `.../<runId>/downloaded.json` | When the output was first downloaded (D-138) | with the render |
+| `projects/<projectId>/renders/.tmp-<runId>/` | A render being committed, and a fanned-out render's units | the commit, or `storage.retention.tempHours` |
+| `clip-cache/<key>.mp4\|mov\|json` | Scene clip cache (D-161) | `render.clipCache.maxAgeDays` / `maxBytes` |
+
+Not in the bucket: the database (metadata, jobs, audit), local copies of
+remote files (`<cacheDir>/storage/`, `storage.retention.cacheDays`) and renders
+being produced for remote storage (`<cacheDir>/render-staging/`).
+
+Download links (`downloadUrl` of a render, its poster, contact sheet and
+captions, and batch outputs) work for `storage.signedUrlTtlSeconds` (default
+3600, 60 seconds to 7 days), whether the bucket or this server signs them.
+
 ## Behaviour
 
 - Renders for remote storage are produced in `<cacheDir>/render-staging/`,

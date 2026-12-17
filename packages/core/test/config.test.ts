@@ -20,8 +20,9 @@ import {
   resolveConfig,
   setPath,
   type ConfigIssue,
+  clipEnvironment,
 } from '../src/index';
-import { DEFAULT_ENCODER_SETTINGS, encoderSettings, h264Args, setEncoderSettings } from '@renderweld/media-pipeline';
+import { DEFAULT_ENCODER_SETTINGS, DEFAULT_H264_SETTINGS, encoderSettings, h264Args, h264Settings, resolveTools, setEncoderSettings, setH264Settings } from '@renderweld/media-pipeline';
 import { fakeEngine, tempDir } from './helpers';
 
 const { dir, cleanup } = tempDir('reelforge-config-');
@@ -548,6 +549,30 @@ describe('RenderWeldService configuration', () => {
       expect(h264Args().join(' ')).toContain('-threads 3');
     } finally {
       setEncoderSettings(DEFAULT_ENCODER_SETTINGS);
+    }
+  });
+
+  it('applies render.encode.* (#312) at start and at runtime; the clip cache key changes only for a CRF under 18', async () => {
+    const make = (env: NodeJS.ProcessEnv) =>
+      RenderWeldService.create(new PluginRegistry().registerEngine(fakeEngine('remotion')), { repositories: createMemoryRepositories(), dataDir: join(dir, 'svc-h264'), configSources: { env } });
+    const env0 = clipEnvironment(resolveTools(), 'v').encoder;
+    try {
+      await make({});
+      expect(h264Settings()).toEqual(DEFAULT_H264_SETTINGS);
+      // With the defaults the key's encoder part is what it was before #312.
+      expect(env0).toEqual({ threads: 2, lookahead: 20 });
+      const s = await make({ RENDERWELD_RENDER_H264_CRF: '24', RENDERWELD_RENDER_H264_PRESET: 'fast' });
+      expect(h264Settings()).toMatchObject({ crf: 24, preset: 'fast', profile: 'high' });
+      expect(clipEnvironment(resolveTools(), 'v').encoder).toEqual(env0);
+      await expect(s.updateConfig({ 'render.encode.h264Crf': 0 })).rejects.toThrow();
+      await expect(s.updateConfig({ 'render.encode.h264MaxBitrateKbps': 50 })).rejects.toThrow();
+      await expect(s.updateConfig({ 'render.encode.h264Profile': 'high444' })).rejects.toThrow();
+      await s.updateConfig({ 'render.encode.h264Crf': 12, 'render.encode.h264Profile': 'main', 'render.encode.h264Level': '4.0', 'render.encode.h264MaxBitrateKbps': 5000, 'render.encode.audioKbps': 128 });
+      expect(h264Settings()).toEqual({ crf: 12, preset: 'fast', profile: 'main', level: '4.0', maxBitrateKbps: 5000, audioKbps: 128 });
+      expect(h264Args().join(' ')).toContain('-crf 12 -pix_fmt yuv420p -profile:v main -level:v 4.0 -maxrate 5000k');
+      expect(clipEnvironment(resolveTools(), 'v').encoder).toEqual({ ...env0, crf: 12 });
+    } finally {
+      setH264Settings(DEFAULT_H264_SETTINGS);
     }
   });
 

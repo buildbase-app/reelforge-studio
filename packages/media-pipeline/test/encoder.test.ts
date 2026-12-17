@@ -10,7 +10,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { MIN_SCENE_FRAMES } from '@renderweld/project-schema';
 import {
   DEFAULT_ENCODER_SETTINGS,
+  DEFAULT_H264_SETTINGS,
   H264_ARGS,
+  aacArgs,
+  h264Changes,
+  h264Settings,
+  intermediateH264,
+  setH264Settings,
+  startPngEncoder,
   concatClips,
   encoderSettings,
   h264Args,
@@ -33,7 +40,10 @@ beforeAll(() => {
   tools = resolveTools();
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
-afterEach(() => setEncoderSettings(DEFAULT_ENCODER_SETTINGS));
+afterEach(() => {
+  setEncoderSettings(DEFAULT_ENCODER_SETTINGS);
+  setH264Settings(DEFAULT_H264_SETTINGS);
+});
 
 describe('encoder settings', () => {
   it('ENC-01 the defaults bound threads and lookahead; 0 leaves each to x264; the setter is partial', () => {
@@ -109,5 +119,54 @@ describe('encoder settings', () => {
     expect(two.firstDts).toBe(0);
     const short = await join_([two, six], 'beats-short');
     expect(short.frames / 30 - short.info.durationSeconds).toBeGreaterThan(1 / 30);
+  }, 60_000);
+
+  it('ENC-04 render.encode.* (#312): the defaults give exactly the arguments before it; each setting reaches the encode', () => {
+    // The literal arguments of main before #312 (CRF 18, medium, high, yuv420p): the same encode, the same bytes (D-153).
+    expect(h264Args()).toEqual(['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-threads', '2', '-x264-params', 'rc-lookahead=20', '-movflags', '+faststart']);
+    expect(aacArgs()).toEqual(['-c:a', 'aac', '-b:a', '192k', '-ar', '48000']);
+    expect(h264Changes()).toEqual({});
+    setH264Settings({ crf: 23, preset: 'slow', profile: 'main', level: '4.1', maxBitrateKbps: 6000, audioKbps: 128 });
+    expect(h264Args().join(' ')).toBe('-c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -profile:v main -level:v 4.1 -maxrate 6000k -bufsize 12000k -threads 2 -x264-params rc-lookahead=20 -movflags +faststart');
+    expect(aacArgs()).toContain('128k');
+    expect(h264Changes()).toEqual({ crf: 23, preset: 'slow', profile: 'main', level: '4.1', maxBitrateKbps: 6000, audioKbps: 128 });
+    // An engine's own clip keeps the defaults (it is encoded again at assembly), or a better CRF when asked.
+    expect(intermediateH264()).toEqual(DEFAULT_H264_SETTINGS);
+    setH264Settings({ crf: 12 });
+    expect(intermediateH264()).toEqual({ ...DEFAULT_H264_SETTINGS, crf: 12 });
+    expect(h264Settings().preset).toBe('slow');
+  });
+
+  it('ENC-05 the encode follows render.encode.*: profile, level, CRF and the bitrate cap probe as asked; engine clips keep the defaults', async () => {
+    const src = join(dir, 'enc-src.mp4');
+    await run(tools.ffmpeg, ['-hide_banner', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=360x640:rate=30', '-frames:v', '60', '-pix_fmt', 'yuv420p', src], 'test');
+    const encode = async (name: string) => {
+      const out = join(dir, `${name}.mp4`);
+      await normaliseClip({ ffmpeg: tools.ffmpeg, ffprobe: tools.ffprobe, input: src, out, width: 360, height: 640, fps: 30, frames: 60 });
+      const { stdout } = await run(tools.ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=profile,level,pix_fmt:format=size', '-of', 'json', out], 'probe');
+      const j = JSON.parse(stdout) as { streams: Array<{ profile: string; level: number; pix_fmt: string }>; format: { size: string } };
+      return { ...j.streams[0]!, bytes: Number(j.format.size) };
+    };
+    const d = await encode('enc-default');
+    expect(d).toMatchObject({ profile: 'High', pix_fmt: 'yuv420p' });
+    setH264Settings({ crf: 35, profile: 'baseline', level: '3.1' });
+    const low = await encode('enc-low');
+    expect(low).toMatchObject({ profile: 'Constrained Baseline', level: 31, pix_fmt: 'yuv420p' });
+    expect(low.bytes).toBeLessThan(d.bytes / 2);
+    setH264Settings({ ...DEFAULT_H264_SETTINGS, crf: 1, maxBitrateKbps: 200 });
+    const capped = await encode('enc-capped');
+    // 2 s at most 200 kbit/s (plus a buffer of 2x and the MP4 container): far below CRF 1 without a cap.
+    expect(capped.bytes).toBeLessThan(((200_000 * 2) / 8) * 2);
+    // startPngEncoder (the engines' clips) ignores the delivered file's settings: still High, still CRF 18-sized.
+    setH264Settings({ crf: 40, profile: 'baseline' });
+    const png = join(dir, 'frame.png');
+    await run(tools.ffmpeg, ['-hide_banner', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=360x640', '-frames:v', '1', png], 'test');
+    const enc = startPngEncoder(tools.ffmpeg, join(dir, 'engine.mp4'), 30);
+    const { readFile } = await import('node:fs/promises');
+    const bytes = await readFile(png);
+    for (let i = 0; i < 10; i++) await enc.write(bytes);
+    await enc.finish();
+    const { stdout } = await run(tools.ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=profile', '-of', 'csv=p=0', join(dir, 'engine.mp4')], 'probe');
+    expect(stdout.trim()).toBe('High');
   }, 60_000);
 });

@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import { encoderSettings, formatSettings, toolVersion, type Tools } from '@renderweld/media-pipeline';
+import { encoderSettings, formatSettings, h264Changes, h264Settings, intermediateH264, toolVersion, type Tools } from '@renderweld/media-pipeline';
 import { toRenderScene, type OutputSettings, type ThemeTokens, type TimelineScene } from '@renderweld/project-schema';
 import { BUNDLED_FONTS } from './fonts';
 import { canonicalJson } from './idempotency';
@@ -207,7 +207,9 @@ export function clipEnvironment(tools: Tools, serverVersion: string): ClipEnviro
     code: studioCodeFingerprint(),
     ffmpeg: toolVersion(tools.ffmpeg),
     ffprobe: toolVersion(tools.ffprobe),
-    encoder: { ...encoderSettings() },
+    // An engine's clip is encoded with the intermediate H.264 settings (#312): only a CRF under 18 changes them, so
+    // with the defaults the key is the same as before render.encode.* existed.
+    encoder: { ...encoderSettings(), ...h264Changes(intermediateH264(h264Settings())) },
     formats: { ...formatSettings() },
     fonts: fontsFingerprint(),
     arch: process.arch,
