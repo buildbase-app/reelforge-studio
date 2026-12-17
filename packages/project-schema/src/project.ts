@@ -31,6 +31,7 @@ import { audioBusGains, audioToggles, loudnessPreset, musicDucking, musicSfxDuck
 import { ASSET_MEDIA_TYPES, assetRefsInMarkup } from './assetRefs';
 import { transitionIn, transitionIssues } from './transitions';
 import { briefDirectionShape } from './direction';
+import { condition, projectVariables } from './variables';
 
 /**
  * Manifest v0.2: the agent-facing contract (docs/AGENT_PLATFORM.md §5).
@@ -168,6 +169,10 @@ export const scene = z
     qa: sceneQa.optional(),
     /** Free text for the agent or a human reviewer; ignored by renderers. */
     notes: z.string().max(2000).optional(),
+    /** Templates only (#308): the scene is left out unless the condition holds. */
+    if: condition.optional().describe('Templates only (a manifest with variables): leave the scene out unless this holds: "name" (set, not false, 0 or ""), "!name", or { "var": "name", "equals": value } / { "var", "notEquals" }. Any other object of a template may have if too.'),
+    /** Templates only (#308): one scene per item of this list variable. */
+    repeat: z.string().max(40).optional().describe('Templates only: one scene per item of this list variable; inside it {{item.<field>}} and {{index}} (from 1); the id becomes <id>-<index> unless it has a placeholder.'),
   })
   .strict();
 
@@ -289,6 +294,8 @@ const projectShape = z
     /** What the reel was made from (#434): documents and data files in `assets`, each with an optional note. */
     sources: z.array(projectSource).max(MAX_PROJECT_SOURCES).optional(),
     scenes: z.array(scene).min(1).max(MAX_SCENES),
+    /** Makes the manifest a template (#308, variables.ts): resolved into a plain manifest before it is validated or rendered. */
+    variables: projectVariables.optional(),
   })
   .strict();
 
@@ -351,6 +358,7 @@ function checkProject(p: Shape, ctx: z.RefinementCtx, catalog: TemplateCatalog) 
   let previousFrames: number | null = null;
   p.scenes.forEach((s, i) => {
     if (sceneIds.has(s.id)) add(['scenes', i, 'id'], `duplicate scene id "${s.id}"`);
+    for (const k of ['if', 'repeat'] as const) if (s[k] !== undefined) add(['scenes', i, k], `${k} is for templates: declare the manifest's variables`);
     sceneIds.add(s.id);
 
     const hasFrames = s.durationFrames !== undefined;

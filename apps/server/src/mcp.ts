@@ -31,6 +31,11 @@ interface ToolDef {
 }
 
 const projectId = z.string().describe('Project id (the manifest\'s projectId).');
+/** A template's values (#308). */
+const valuesArg = z
+  .record(z.string(), z.unknown())
+  .optional()
+  .describe('For a template (a project with variables): { name: value } for its variables; a variable left out takes its default, a required one must be given. Text, number, boolean, colour "#rrggbb", https URL, asset "ast-..." (a stored file), list [{ field: value }].');
 
 /** get_frames: the local image files of a result, for its `extra` (never part of the JSON answer). */
 const framePaths = new WeakMap<object, string[]>();
@@ -271,9 +276,19 @@ export const TOOLS: ToolDef[] = [
     description:
       'Full validation report: errors (block rendering) and warnings (e.g. missing licence, rounding of durationSeconds, caption quality rules), plus a summary (scenes, total frames, duration, size, engines). Checks schema, template props and durations, theme, assets on disk, render backend and engine availability on this machine, and (where this server renders) measures each sound effect against the music and voice under it as the render will: audio.sfx.N warnings name the ones that will not be heard, with the fix (errors with render.audio.sfxMaskingQa: fail).',
     scope: 'read',
-    input: { projectId },
+    input: { projectId, values: valuesArg },
     annotations: { readOnlyHint: true },
-    run: async (a, { service }) => service.validateProject(a.projectId),
+    run: async (a, { service }) => service.validateProject(a.projectId, a.values !== undefined ? { values: a.values } : {}),
+  },
+  {
+    name: 'resolve_project',
+    title: 'Resolve a template with values (dry run)',
+    description:
+      'For a template (a project whose manifest declares variables): the manifest it renders with these values, without rendering or storing anything, and its validation report. Templates: `{{name}}` placeholders in string fields (a string that is only a placeholder takes the value\'s type, so "{{seconds}}" can be a duration), `if` on any object ("name", "!name", { "var": "plan", "equals": "pro" }; the object is left out when false), `repeat: "list"` on a scene (one scene per item, with {{item.<field>}} and {{index}}); an asset variable goes alone in the uri of an entry of assets. Every variable has a type and a default. Bad values fail with invalid_manifest, each issue at values.<name> or at the placeholder\'s path with the variable named. Then render_project with the same values.',
+    scope: 'read',
+    input: { projectId, values: valuesArg },
+    annotations: { readOnlyHint: true },
+    run: async (a, { service }) => service.resolveProject(a.projectId, a.values !== undefined ? { values: a.values } : {}),
   },
   {
     name: 'add_scene',
@@ -507,10 +522,11 @@ export const TOOLS: ToolDef[] = [
       scale: z.number().gt(0).max(1).optional(),
       variant: z.string().optional().describe('Preview at this output variant (an id from the manifest\'s variants). Omit for output.'),
       priority: priorityArg('preview', 'interactive'),
+      values: valuesArg,
       idempotencyKey,
     },
     run: async (a, { service }) => {
-      const opts = { sceneId: a.sceneId, scale: a.scale, ...(a.variant ? { variant: a.variant } : {}), ...(a.priority ? { priority: a.priority } : {}) };
+      const opts = { sceneId: a.sceneId, scale: a.scale, ...(a.variant ? { variant: a.variant } : {}), ...(a.priority ? { priority: a.priority } : {}), ...(a.values !== undefined ? { values: a.values } : {}) };
       return service.idempotent(a.idempotencyKey, 'preview_scene', { projectId: a.projectId, ...opts }, async () => ({ job: await service.preview(a.projectId, opts) }));
     },
   },
@@ -520,9 +536,9 @@ export const TOOLS: ToolDef[] = [
     description:
       'Before render_project: what the same call would render (each output with its size, frames, length and format; every variant when the project has variants and no variant is given), whether the project validates, and for each output an estimated render time and file size measured from this workspace\'s newest successful renders (basis "measured"; "partial" when an engine has no sample yet; "none" with no sample: then render or preview once). Also the queue it would join (jobs queued, measured claim rate, estimated wait) and the backend\'s cost note. Nothing is queued and nothing is charged. Show the user the estimate before an expensive render.',
     scope: 'read',
-    input: { projectId: z.string(), variant: z.string().optional().describe('One of the project\'s variants; leave out for what render_project would render.') },
+    input: { projectId: z.string(), variant: z.string().optional().describe('One of the project\'s variants; leave out for what render_project would render.'), values: valuesArg },
     annotations: { readOnlyHint: true },
-    run: async (a, { service }) => service.planRender(a.projectId, { variant: a.variant }),
+    run: async (a, { service }) => service.planRender(a.projectId, { variant: a.variant, ...(a.values !== undefined ? { values: a.values } : {}) }),
   },
   {
     name: 'approve_render_plan',
@@ -530,15 +546,15 @@ export const TOOLS: ToolDef[] = [
     description:
       'Approves the plan plan_render returned (planId, and the same variant), when the server asks for approvals (render.approval; render_project answers 409 approval_required). Returns a single-use approvalToken for render_project, valid for render.approval.tokenMinutes and only for this plan: if the project changes, plan and approve again. Needs the approve scope (admin and owner imply it). Only approve when the user, having seen the plan, said yes.',
     scope: 'approve',
-    input: { projectId: z.string(), planId: z.string(), variant: z.string().optional() },
-    run: async (a, { service, auth }) => service.approveRenderPlan(a.projectId, a.planId, { variant: a.variant }, { actorType: 'api_key', actorId: auth.keyId }),
+    input: { projectId: z.string(), planId: z.string(), variant: z.string().optional(), values: valuesArg },
+    run: async (a, { service, auth }) => service.approveRenderPlan(a.projectId, a.planId, { variant: a.variant, ...(a.values !== undefined ? { values: a.values } : {}) }, { actorType: 'api_key', actorId: auth.keyId }),
   },
   {
     name: 'render_project',
     title: 'Render the project',
     description:
       'Validates the project and starts the final render (every scene with its engine, assembled with audio, checked with ffprobe and a full decode). Returns a job immediately; renders take seconds to minutes. Renders are queued at priority "standard" by default. Then call get_job with waitSeconds: 45 (repeat while it is still running) until status is succeeded or failed, then call get_render_output. ' +
-      'Several formats from one project: give the manifest variants, e.g. [{ id: "vertical", width: 1080, height: 1920 }, { id: "wide", width: 1920, height: 1080 }, { id: "square", width: 1080, height: 1080 }]; this call then starts one render per variant (each its own job and render id, the templates laid out again for each size) and answers { job, jobs, batchId }: wait for every job in jobs. Pass variant to render only one of them.' +
+      'Several formats from one project: give the manifest variants, e.g. [{ id: "vertical", width: 1080, height: 1920 }, { id: "wide", width: 1920, height: 1080 }, { id: "square", width: 1080, height: 1080 }]; this call then starts one render per variant (each its own job and render id, the templates laid out again for each size) and answers { job, jobs, batchId }: wait for every job in jobs. Pass variant to render only one of them. A template (a project with variables) renders with values (each left-out variable takes its default; check them first with resolve_project).' +
       QUEUE_REFUSALS,
     scope: 'render',
     input: {
@@ -566,10 +582,11 @@ export const TOOLS: ToolDef[] = [
         .boolean()
         .optional()
         .describe('Scene clip cache (default true): scenes unchanged since an earlier render in this workspace reuse that render\'s clips, so editing one scene re-renders only that scene; get_render_output\'s clipCache says which scenes were reused. false renders every scene again (the fresh clips replace the cached ones).'),
+      values: valuesArg,
       idempotencyKey,
     },
     run: async (a, { service }) => {
-      const opts = { backend: a.backend, ...(a.variant ? { variant: a.variant } : {}), ...(a.priority ? { priority: a.priority } : {}), ...(a.captions ? { captions: a.captions } : {}), ...(a.audio ? { audio: a.audio } : {}), ...(a.qa ? { qa: a.qa } : {}), ...(a.cache !== undefined ? { cache: a.cache } : {}) };
+      const opts = { backend: a.backend, ...(a.values !== undefined ? { values: a.values } : {}), ...(a.variant ? { variant: a.variant } : {}), ...(a.priority ? { priority: a.priority } : {}), ...(a.captions ? { captions: a.captions } : {}), ...(a.audio ? { audio: a.audio } : {}), ...(a.qa ? { qa: a.qa } : {}), ...(a.cache !== undefined ? { cache: a.cache } : {}) };
       return service.idempotent(a.idempotencyKey, 'render_project', { projectId: a.projectId, ...opts }, () => service.renderProject(a.projectId, { ...opts, approvalToken: a.approvalToken, planId: a.planId }));
     },
   },

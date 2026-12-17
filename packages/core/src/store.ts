@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import {
   framesToSeconds,
   totalFrames,
+  withTemplateDefaults,
   type Project,
 } from '@renderweld/project-schema';
 import { ApiError, notFound } from './errors';
@@ -14,7 +15,9 @@ import { currentWorkspaceId, workspaceKeyPrefix } from './workspace';
 export type { ProjectMeta, StoredProject } from './repositories';
 
 /** The list fields of a manifest; the database stores them on the project row with each version (D-102). */
-export function projectStats(m: Project): { title: string; scenes: number; durationSeconds: number } {
+export function projectStats(stored: Project): { title: string; scenes: number; durationSeconds: number } {
+  // A template (#308) is listed with its defaults.
+  const m = withTemplateDefaults(stored);
   return { title: m.title, scenes: m.scenes.length, durationSeconds: framesToSeconds(totalFrames(m), m.output.fps) };
 }
 
