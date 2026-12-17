@@ -26,7 +26,7 @@ questions, most important first, before anything is designed.
 | Which language? | `brief.language` | when there are captions or a voice |
 | The one call to action, or none | `brief.cta` | no |
 | Tone: calm, friendly or energetic | `brief.tone` | no |
-| Brand colours, fonts, logo | `theme` | no |
+| Brand: a brand kit of the workspace, or colours, fonts and logo | `brandKit`, or `theme` and assets | no |
 | Captions: off, burned, sidecar or both | `captions.mode` | no |
 | Voice-over: none, a recording, or a synthetic voice | `audio.voice` | no |
 | Music: none, or a licensed track | `audio.music` | no |
@@ -80,7 +80,7 @@ audience, platform or language:
 | 5 | `language` | ambiguous | Which language is captioned? The captions need one. |
 | 6 | `cta` | missing | The one call to action, or none? |
 | 7 | `style` | missing | Calm, friendly or energetic? |
-| 8-11 | `brand`, `voice`, `music`, `content` | assumed / missing | The default theme, no voice, no music, and anything that must appear exactly |
+| 8-11 | `brand`, `voice`, `music`, `content` | assumed / missing | The default theme with no brand kit, no voice, no music, and anything that must appear exactly |
 
 The first five are required. "Engaging" is not a goal: it says nothing about
 who acts or what they do, so the agent asks rather than inventing one.
