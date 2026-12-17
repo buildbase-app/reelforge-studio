@@ -7671,6 +7671,184 @@
         ]
       }
     },
+    "/v1/config/export": {
+      "get": {
+        "operationId": "export_config",
+        "summary": "Export the runtime settings (owner)",
+        "description": "Returns this server's runtime settings (every value set with update_config) as a versioned JSON document (kind \"renderweld-config\", schemaVersion, serverVersion), for a backup or to copy the settings to another environment with import_config. It never contains a secret: secret settings, provider keys and webhook secrets are left out (secretsOmitted names the ones set here). fileAndEnv lists, read-only, what comes from the config file, environment or build, with where (secrets as \"set\"); import_config ignores it. Audit-logged. Needs the owner scope (instance-level, #304).\n\nScope: `owner`. MCP tool: `export_config`.",
+        "tags": [
+          "config"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "owner"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "owner",
+        "x-renderweld-mcp-tool": "export_config",
+        "x-renderweld-side-effects": [
+          "reads only",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
+      }
+    },
+    "/v1/config/import": {
+      "post": {
+        "operationId": "import_config",
+        "summary": "Import runtime settings (owner)",
+        "description": "Reads a document from export_config and checks every key with update_config's validation. A dry run unless dryRun is false: answers added, changed, unchanged and refused (each with why). Secrets and start-up-only keys are always refused. With dryRun false it applies every change or none (one refused key and nothing changes) and audit-logs the changes; runtime values the document does not name are kept, and null in it clears one. Show the user the dry run first. Needs the owner scope (instance-level, #304).\n\nREST: The body is { config, dryRun }, or the exported document itself with ?dryRun=false to apply.\n\nScope: `owner`. MCP tool: `import_config`.",
+        "tags": [
+          "config"
+        ],
+        "parameters": [
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "false applies the import (all or none) when the body is the exported document itself; a dryRun in a { config, dryRun } body wins."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "config": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {},
+                    "description": "The document export_config returned (kind \"renderweld-config\")."
+                  },
+                  "dryRun": {
+                    "description": "Default true: report only. false applies the changes, all or none.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "config"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "owner"
+            ]
+          }
+        ],
+        "x-renderweld-scope": "owner",
+        "x-renderweld-mcp-tool": "import_config",
+        "x-renderweld-side-effects": [
+          "changes state",
+          "audit entry"
+        ],
+        "x-renderweld-rate-limit": [
+          "key",
+          "workspace"
+        ]
+      }
+    },
     "/v1/licence": {
       "get": {
         "operationId": "get_licence",

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -264,4 +264,31 @@ describe('renderweld config (CLI)', () => {
     expect(text.stdout).toMatch(/limits\.rateLimitPerMinute\s+500\s+\(env: RENDERWELD_RATE_LIMIT_PER_MINUTE\)/);
     expect(text.stdout).toMatch(/server\.port\s+4321\s+\(default, start-up only\)/);
   }, 60_000);
+
+  it('CFG-EXP-20 config export and import: the runtime settings without secrets, a dry run, --apply all or nothing (#290)', () => {
+    const file = join(dir, 'exported.json');
+    const ex = cli(['export', '--out', file], env);
+    expect(ex.status).toBe(0);
+    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    expect(doc).toMatchObject({ kind: 'renderweld-config', schemaVersion: 1, settings: { 'limits.rateLimitPerMinute': 77 } });
+    expect(doc.secretsOmitted).toContain('providers.elevenlabs.apiKey');
+    for (const secret of [ELEVEN, SECRET_KEY]) expect(readFileSync(file, 'utf8')).not.toContain(secret);
+
+    writeFileSync(file, JSON.stringify({ ...doc, settings: { ...doc.settings, 'limits.rateLimitPerMinute': 78 } }));
+    const dry = cli(['import', file], env);
+    expect(dry.status).toBe(0);
+    expect(dry.stdout).toMatch(/change\s+limits\.rateLimitPerMinute: 77 -> 78/);
+    expect(dry.stdout).toMatch(/dry run: 0 added, 1 changed/);
+    const bad = join(dir, 'refused.json');
+    writeFileSync(bad, JSON.stringify({ ...doc, settings: { 'limits.rateLimitPerMinute': 79, 'server.port': 1 } }));
+    const refused = cli(['import', bad, '--apply'], env);
+    expect(refused.status).toBe(1);
+    expect(refused.stdout).toMatch(/REFUSED\s+server\.port/);
+    expect(refused.stdout).toMatch(/nothing applied/);
+    const applied = cli(['import', file, '--apply', '--json'], env);
+    expect(applied.status).toBe(0);
+    expect(JSON.parse(applied.stdout)).toMatchObject({ applied: true, changed: [{ key: 'limits.rateLimitPerMinute', from: 77, to: 78 }] });
+    const shown = JSON.parse(cli(['show', '--json'], env).stdout);
+    expect(shown.settings.find((x: any) => x.key === 'limits.rateLimitPerMinute')).toMatchObject({ value: 78, source: 'runtime' });
+  }, 120_000);
 });

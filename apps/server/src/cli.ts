@@ -22,6 +22,8 @@
  *   renderweld audit sweep              delete entries past audit.retentionDays and expired idempotency keys
  *   renderweld config check [--file PATH]   validate the config file and environment (no server, no database)
  *   renderweld config show [--json] [--offline]   effective configuration, secrets redacted
+ *   renderweld config export [--out FILE]          runtime settings as JSON, never secrets (#290)
+ *   renderweld config import <FILE|-> [--apply] [--json]   dry run (diff) unless --apply; all or nothing
  *   renderweld licence status [--json] [--check]   licence status (exit 2 when renders are refused)
  *   renderweld licence activate [KEY] [--json]     store the key (encrypted) and activate it now
  *   renderweld licence deactivate [--json]         give this server's activation back
@@ -76,6 +78,7 @@ import { Database, parseDatabaseUrl, parseReadUrl, prepareDatabase } from '@rend
 import { join, resolve } from 'node:path';
 import { loadConfig, type ServerConfig } from './config';
 import { onceArgs, runWorkerOnce } from './worker';
+import { SERVER_VERSION } from './server';
 import { exportSkillFile, SKILL_NAME, skillsFor } from './skills/index';
 
 function arg(name: string, args: string[]): string | undefined {
@@ -102,6 +105,8 @@ const USAGE = `usage:
   renderweld audit sweep
   renderweld config check [--file PATH]
   renderweld config show [--json] [--offline]
+  renderweld config export [--out FILE]
+  renderweld config import <FILE|-> [--apply] [--json]   (a dry run unless --apply; all or nothing)
   renderweld licence status [--json] [--check]
   renderweld licence activate [KEY] [--json]   (KEY also from RENDERWELD_LICENCE_KEY_INPUT; omit to re-activate the configured key)
   renderweld licence deactivate [--json]
@@ -505,6 +510,57 @@ async function configShow(argv: string[], config: ServerConfig): Promise<void> {
   }
 }
 
+/**
+ * `renderweld config export|import` (#290): the runtime settings as JSON, the same document as GET /v1/config/export,
+ * and the import with its dry run, audited as the CLI. A running server sees an applied import at its next settings
+ * refresh (several instances, within 15 s) or restart.
+ */
+async function configTransfer(cmd: 'export' | 'import', argv: string[], config: ServerConfig): Promise<void> {
+  const { db } = await prepareDatabase({ url: config.databaseUrl, dataDir: config.dataDir, migrate: config.migrateOnStart, connectTimeoutSeconds: config.dbConnectTimeoutSeconds });
+  try {
+    const repos = db.repositories();
+    const audit = cliAuditLog(repos);
+    const settings = new RuntimeConfig(repos, config.sources);
+    await settings.load();
+    if (cmd === 'export') {
+      const doc = settings.exportDocument(SERVER_VERSION);
+      const text = `${JSON.stringify(doc, null, 2)}\n`;
+      const out = arg('out', argv);
+      if (out) writeFileSync(resolve(out), text, { mode: 0o600 });
+      else process.stdout.write(text);
+      await audit.write({ actorType: 'cli', action: 'config.export', targetType: 'config', data: { keys: Object.keys(doc.settings), secretsOmitted: doc.secretsOmitted } });
+      if (out) console.error(`wrote ${Object.keys(doc.settings).length} runtime setting(s) to ${resolve(out)}${doc.secretsOmitted.length ? `; left out ${doc.secretsOmitted.length} secret(s): ${doc.secretsOmitted.join(', ')}` : ''}`);
+      return;
+    }
+    const file = argv.find((a) => !a.startsWith('--'));
+    if (!file) throw new Error('renderweld config import: name the exported file (or - for standard input)');
+    let doc: unknown;
+    try {
+      doc = JSON.parse(readFileSync(file === '-' ? 0 : resolve(file), 'utf8'));
+    } catch (e) {
+      throw new Error(`renderweld config import: ${file} is not JSON (${(e as Error).message.split('\n')[0]})`);
+    }
+    const apply = argv.includes('--apply');
+    const plan = settings.planImport(doc, SERVER_VERSION);
+    let changes: unknown[] = [];
+    if (apply && !plan.diff.refused.length && Object.keys(plan.patch).length) changes = (await settings.update(plan.patch, 'cli')).changes;
+    if (apply && !plan.diff.refused.length) await audit.write({ actorType: 'cli', action: 'config.import', targetType: 'config', data: { dryRun: false, source: plan.source, changes } });
+    const applied = apply && !plan.diff.refused.length;
+    if (argv.includes('--json')) console.log(JSON.stringify({ dryRun: !apply, applied, source: plan.source, ...plan.diff, warnings: plan.warnings }, null, 2));
+    else {
+      for (const a of plan.diff.added) console.log(`add       ${a.key} = ${JSON.stringify(a.to)}`);
+      for (const c of plan.diff.changed) console.log(`change    ${c.key}: ${JSON.stringify(c.from)} -> ${JSON.stringify(c.to)}`);
+      for (const r of plan.diff.refused) console.log(`REFUSED   ${r.key}: ${r.reason}`);
+      for (const w of plan.warnings) console.log(`warning: ${w}`);
+      const sum = `${plan.diff.added.length} added, ${plan.diff.changed.length} changed, ${plan.diff.unchanged.length} unchanged, ${plan.diff.refused.length} refused`;
+      console.log(applied ? `applied: ${sum}` : plan.diff.refused.length && apply ? `nothing applied (${sum})` : `dry run: ${sum}; run again with --apply to apply`);
+    }
+    if (plan.diff.refused.length) process.exitCode = 1;
+  } finally {
+    await db.close();
+  }
+}
+
 /** `renderweld worker --once`: one job per process, for job platforms (D-100). */
 async function worker(args: string[]): Promise<void> {
   if (!args.includes('--once')) {
@@ -567,6 +623,7 @@ async function main(argv: string[]) {
   if (group === 'config' && cmd === 'check') return configCheck(rest);
   const config = loadConfig();
   if (group === 'config' && cmd === 'show') return configShow(rest, config);
+  if (group === 'config' && (cmd === 'export' || cmd === 'import')) return configTransfer(cmd, rest, config);
   const log = (line: string) => console.log(line);
   if (group === 'licence' || group === 'license') return licence(cmd, rest, config);
   if (group === 'storage') return storage(cmd, rest, config);

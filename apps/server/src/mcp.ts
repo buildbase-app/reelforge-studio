@@ -1077,6 +1077,28 @@ export const TOOLS: ToolDef[] = [
     run: async (a, { service, auth }) => service.updateConfig(a.settings, { actorType: 'api_key', actorId: auth.keyId }),
   },
   {
+    name: 'export_config',
+    title: 'Export the runtime settings (owner)',
+    description:
+      'Returns this server\'s runtime settings (every value set with update_config) as a versioned JSON document (kind "renderweld-config", schemaVersion, serverVersion), for a backup or to copy the settings to another environment with import_config. It never contains a secret: secret settings, provider keys and webhook secrets are left out (secretsOmitted names the ones set here). fileAndEnv lists, read-only, what comes from the config file, environment or build, with where (secrets as "set"); import_config ignores it. Audit-logged. Needs the owner scope (instance-level, #304).',
+    scope: 'owner',
+    input: {},
+    annotations: { readOnlyHint: true },
+    run: async (_a, { service, auth }) => service.exportConfig({ actorType: 'api_key', actorId: auth.keyId }),
+  },
+  {
+    name: 'import_config',
+    title: 'Import runtime settings (owner)',
+    description:
+      'Reads a document from export_config and checks every key with update_config\'s validation. A dry run unless dryRun is false: answers added, changed, unchanged and refused (each with why). Secrets and start-up-only keys are always refused. With dryRun false it applies every change or none (one refused key and nothing changes) and audit-logs the changes; runtime values the document does not name are kept, and null in it clears one. Show the user the dry run first. Needs the owner scope (instance-level, #304).',
+    scope: 'owner',
+    input: {
+      config: z.record(z.string(), z.unknown()).describe('The document export_config returned (kind "renderweld-config").'),
+      dryRun: z.boolean().optional().describe('Default true: report only. false applies the changes, all or none.'),
+    },
+    run: async (a, { service, auth }) => service.importConfig({ config: a.config, dryRun: a.dryRun }, { actorType: 'api_key', actorId: auth.keyId }),
+  },
+  {
     name: 'run_provider',
     title: 'Run a media provider',
     description:

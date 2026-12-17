@@ -133,6 +133,39 @@ describe('configuration sweep', () => {
     expect(wrong).toEqual([]);
   }, 120_000);
 
+  it('CFG-SWEEP-03 every runtime setting round-trips through export_config and import_config (#290)', async () => {
+    const before = (await rest('GET', '/v1/config')).json.settings as ConfigEntry[];
+    const runtime = before.filter((e) => e.scope === 'runtime' && !e.locked && !e.secret);
+    expect(runtime.length).toBeGreaterThan(100);
+    const expected: Record<string, unknown> = {};
+    const wrong: string[] = [];
+    for (const e of runtime) {
+      const v = nextValue(e);
+      const set = await rest('PATCH', '/v1/config', { [e.key]: v });
+      if (set.status === 200) expected[e.key] = (set.json.settings as ConfigEntry[]).find((x) => x.key === e.key)!.value;
+      else wrong.push(`${e.key}=${JSON.stringify(v)}: PATCH ${set.status} ${JSON.stringify(set.json).slice(0, 160)}`);
+    }
+    expect(wrong).toEqual([]);
+    const exported = await rest('GET', '/v1/config/export');
+    expect(exported.status).toBe(200);
+    expect(exported.json.settings).toEqual(expected);
+
+    // A fresh runtime layer, then the document back in: the dry run adds every key, applying restores every value.
+    expect((await rest('PATCH', '/v1/config', Object.fromEntries(Object.keys(expected).map((k) => [k, null])))).status).toBe(200);
+    const dry = await mcp('import_config', { config: exported.json });
+    expect(dry.isError).toBe(false);
+    expect(dry.json.refused).toEqual([]);
+    expect((dry.json.added as Array<{ key: string }>).map((a) => a.key).sort()).toEqual(Object.keys(expected).sort());
+    const applied = await rest('POST', '/v1/config/import', { config: exported.json, dryRun: false });
+    expect(applied.status).toBe(200);
+    expect(applied.json.applied).toBe(true);
+    expect((await rest('GET', '/v1/config/export')).json.settings).toEqual(expected);
+    const after = (await rest('GET', '/v1/config')).json.settings as ConfigEntry[];
+    for (const e of runtime) expect([e.key, after.find((x) => x.key === e.key)?.source]).toEqual([e.key, 'runtime']);
+
+    expect((await rest('PATCH', '/v1/config', Object.fromEntries(Object.keys(expected).map((k) => [k, null])))).status).toBe(200);
+  }, 120_000);
+
   it('CFG-SWEEP-02 every start-up setting is refused at runtime with where to set it, over REST and MCP', async () => {
     const startup = ((await rest('GET', '/v1/config')).json.settings as ConfigEntry[]).filter((e) => e.scope === 'startup');
     expect(startup.length).toBeGreaterThan(50);

@@ -132,6 +132,7 @@ const OVERRIDES: Record<string, Override> = {
       },
     },
   },
+  'POST /v1/config/import': { extraQuery: [{ name: 'dryRun', schema: { type: 'boolean' }, description: 'false applies the import (all or none) when the body is the exported document itself; a dryRun in a { config, dryRun } body wins.' }] },
   'POST /v1/webhooks/:id/test': { extraQuery: [{ name: 'wait', schema: { type: 'number', minimum: 0 }, description: 'Same as waitSeconds in the body.' }] },
   'GET /v1/audit': {
     success: {
