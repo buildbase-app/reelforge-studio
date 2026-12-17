@@ -579,6 +579,14 @@ export const ConfigSchema = z.object({
       description:
         'How `downloadUrl` links are made. `auto`/`presigned`: a time-limited URL signed by the bucket when the driver can sign (falls back to the server otherwise); `proxy`: always a signed link to this server, which streams the file (with Range support).',
     }),
+    signedUrlTtlSeconds: setting(z.number().int().min(60).max(604_800), {
+      kind: 'integer',
+      scope: 'runtime',
+      env: 'RENDERWELD_STORAGE_SIGNED_URL_TTL_SECONDS',
+      default: 3600,
+      description:
+        'How long a `downloadUrl` works (#312): render outputs, posters, contact sheets, captions and batch outputs, signed by this server or by the bucket (60 seconds to 7 days, the longest a bucket signature allows). Links already issued keep their own expiry; a link signed with temporary credentials (an IAM role) stops when they expire, whichever comes first.',
+    }),
     requestTimeoutSeconds: setting(z.number().int().min(1).max(3600), {
       kind: 'integer',
       scope: 'startup',
@@ -1151,6 +1159,55 @@ export const ConfigSchema = z.object({
       description:
         "Frames x264's rate control looks ahead (`rc-lookahead`, 0 to 250); each one is held in memory at full size. `0`: the preset's own (40 for `medium`). The default 20 halves that buffer for a small, measured quality cost (1080x1920: SSIM 0.99965 instead of 0.99972 against the source frames, files 7 % smaller); docs/SCALE.md.",
     }),
+    encode: z.object({
+      h264Crf: setting(z.number().int().min(1).max(51), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_H264_CRF',
+        default: 18,
+        description:
+          'Quality of H.264 MP4 renders and previews (#312): the x264 constant rate factor, 1 to 51, lower is better and larger (0, lossless, needs a 4:4:4 profile no player decodes, so it is refused); 23 is x264\'s own default, 18 looks the same as the frames to most viewers. Applies to the delivered file (assembly, the fan-out\'s scene clips, the captions burn); the clip each engine writes before assembly keeps 18, or this value when it is lower. Read when an encode starts; a fanned-out render whose units were encoded with other values is encoded again at the join. With every `render.encode.*` at its default the file is the same, byte for byte, as before these settings existed.',
+      }),
+      h264Preset: setting(z.enum(['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium', 'slow', 'slower', 'veryslow']), {
+        kind: 'enum',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_H264_PRESET',
+        default: 'medium',
+        description:
+          'x264 speed preset of H.264 MP4 renders: slower presets give smaller files at the same `h264Crf` and take longer to encode; the fastest also drop B-frames or CABAC, and x264 then writes the lowest profile the stream fits (`ultrafast` gives Constrained Baseline whatever `h264Profile` says). The engines\' own clips keep `medium`.',
+      }),
+      h264Profile: setting(z.enum(['baseline', 'main', 'high']), {
+        kind: 'enum',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_H264_PROFILE',
+        default: 'high',
+        description:
+          'H.264 profile of MP4 renders: `high` (every current phone, browser and platform), `main` or `baseline` for old or constrained players (no B-frames, larger files). The pixel format stays `yuv420p` (8-bit 4:2:0, the one every player decodes); for 10-bit, 4:4:4 or alpha use another `output.format` (MOV ProRes, WebM).',
+      }),
+      h264Level: setting(z.enum(['auto', '3.0', '3.1', '3.2', '4.0', '4.1', '4.2', '5.0', '5.1', '5.2', '6.0', '6.1', '6.2']), {
+        kind: 'enum',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_H264_LEVEL',
+        default: 'auto',
+        description:
+          'H.264 level written in MP4 renders: `auto` lets x264 pick the lowest that fits the size, frame rate and bitrate (no `-level`). A fixed level is written as asked; one too low for the render (4.1 holds 1920x1080 at 30 fps; 4K needs 5.1) is refused by some players, so set it only for a device that asks for it.',
+      }),
+      h264MaxBitrateKbps: setting(z.number().int().min(0).max(200_000).refine((n) => n === 0 || n >= 100, 'must be 0 (no cap) or at least 100 kbit/s'), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_H264_MAX_BITRATE_KBPS',
+        default: 0,
+        description:
+          'Peak video bitrate of H.264 MP4 renders in kbit/s (`-maxrate`, with a buffer of twice it): CRF quality, capped where the picture is busy, for platforms and players with a bitrate limit. `0` (default): no cap. 100 to 200000.',
+      }),
+      audioKbps: setting(z.number().int().min(32).max(512), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_AUDIO_KBPS',
+        default: 192,
+        description: 'AAC bitrate of the audio track of MP4 renders and previews (kbit/s, 32 to 512). Audio-only m4a output has its own, `render.formats.aacKbps`.',
+      }),
+    }),
     fanOut: setting(z.enum(['off', 'scenes', 'scenes+chunks']), {
       kind: 'enum',
       scope: 'runtime',
@@ -1324,6 +1381,37 @@ export const ConfigSchema = z.object({
         default: 'none',
         description:
           '`safe` tints what lies outside the content safe area of the render\'s size and platform on every tile of the stored contact sheet, and outlines it, as `get_frames` does with `overlay: "safe"`. Only the sheet is tinted, never the video.',
+      }),
+    }),
+    poster: z.object({
+      select: setting(z.enum(['auto', 'first', 'middle', 'at']), {
+        kind: 'enum',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_POSTER',
+        default: 'auto',
+        description:
+          'Which frame becomes the poster stored with every render and preview (#312; `poster` in `get_render_output`, with a signed link): `auto` the first frame after the first scene\'s entrance (where its template reports its hold starts, D-162), else the middle of the first scene, so the poster is not the empty or half-drawn first frame; `first` frame 0; `middle` the middle of the video; `at` the frame at `render.poster.atSeconds`. It is cut from the finished picture with FFmpeg (no re-render). Audio-only output has none.',
+      }),
+      atSeconds: setting(z.number().min(0).max(86_400), {
+        kind: 'number',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_POSTER_AT_SECONDS',
+        default: 1,
+        description: 'With `render.poster.select: at`: the poster\'s time in seconds (0 to 86400); past the end of the video, its last frame.',
+      }),
+      width: setting(z.number().int().min(64).max(3840), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_POSTER_WIDTH',
+        default: 540,
+        description: 'Width of the poster in pixels (64 to 3840, never wider than the video); the height keeps the aspect ratio (rounded to an even number).',
+      }),
+      format: setting(z.enum(['png', 'jpg']), {
+        kind: 'enum',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_POSTER_FORMAT',
+        default: 'png',
+        description: '`png` (`poster.png`; keeps transparency of renders with alpha) or `jpg` (`poster.jpg`, smaller; quality 2 of FFmpeg\'s 2 to 31 scale, transparent areas become black).',
       }),
     }),
     clipCache: z.object({

@@ -44,7 +44,7 @@ transparent background where the codec can carry one:
 
 | `format` | `codec` (default first) | File | What it is for | Alpha | Audio | Captions | Size notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `mp4` | `h264` | `final.mp4` | Social apps, websites, players everywhere | No | AAC 192 kbit/s | Burned and sidecar | Smallest video; the default |
+| `mp4` | `h264` | `final.mp4` | Social apps, websites, players everywhere | No | AAC 192 kbit/s (`render.encode.audioKbps`) | Burned and sidecar | Smallest video; the default |
 | `mov` | `prores-422-hq`, `prores-4444` | `final.mov` | Hand-off to editors and NLEs (Premiere, Resolve, Final Cut) | `prores-4444` only (`alpha: true` picks it) | PCM 24-bit 48 kHz | Burned and sidecar | Very large: ProRes is an intermediate codec (Apple quotes about 220 Mbit/s for 422 HQ and 330 Mbit/s for 4444 at 1920x1080, 29.97 fps) |
 | `webm` | `vp9`, `av1` | `final.webm` | The web: `<video>` in browsers, overlays with transparency | `vp9` only | Opus 128 kbit/s | Burned and sidecar | Quality and speed: `render.formats.vp9*` / `av1*`. AV1 encodes more slowly and needs an FFmpeg with SVT-AV1 or libaom |
 | `gif` | `gif` | `final.gif` | Docs, pull requests, chat | No | None | Burned and sidecar | Two-pass palette; at most `render.formats.gifFps` (15) fps, `gifMaxSide` (480 px), `gifMaxSeconds` (30 s) and `gifMaxBytes` (50 MiB) |
@@ -100,7 +100,9 @@ whole hundredths of a second, so players show 29.97 as close to it). A PNG
 sequence is one file per timeline frame; `get_render_output` gives the rate as
 `frameRate`.
 
-**Posters.** An MP4's poster is its first frame. Other formats take the middle frame (540 px wide, transparent where the render keeps alpha), because a first frame is often still empty and the dashboard shows MOV and PNG sequences as that still: browsers do not play ProRes.
+**Posters.** Every format with pictures gets a poster, chosen by `render.poster.*` (docs/CONFIG.md): by default the first frame of the first scene's hold, where its template's entrance has finished (else the middle of the first scene), 540 px wide, as `poster.png` (transparent where the render keeps alpha). `first`, `middle` or a time in seconds pick another frame; `jpg` writes `poster.jpg`. A GIF's poster is the same time on the GIF's own frames. `get_render_output` returns it as `poster`, with the frame, why it was chosen and a signed `downloadUrl`.
+
+**MP4 encode.** The delivered H.264 follows `render.encode.*`: CRF (default 18), preset (`medium`), profile (`high`), level (`auto`), an optional peak bitrate cap and the AAC bitrate (192 kbit/s). The pixel format is always `yuv420p`, the one every player decodes. The render manifest records the values in `output.encode`.
 
 **Contact sheets.** Every render and preview in a format with pictures also stores `contact-sheet.jpg`: labelled stills of the first frame, every scene's middle, both frames of every cut and the last frame (`render.contactSheet.*`). For a GIF or a PNG sequence it is taken from the master, so its frame numbers are the timeline's, not the GIF's. The render manifest lists its tiles under `contactSheet`; see [the stored contact sheet](../mcp/mcp-server.md#the-stored-contact-sheet).
 

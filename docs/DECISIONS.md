@@ -4165,3 +4165,36 @@ manifest would grow by the whole kit); errors by default (a kit added to an exis
 render of every project at once).
 *Not built:* the dashboard panel (part 3 of #296); the end card is direction only (the studio adds no scene); the
 font-family rule counts the theme and caption families, not the font files.
+
+### D-170 --- H.264 encode and posters in config: the delivered file follows `render.encode.*`, engine clips keep the old encode, the poster is the first scene's hold
+
+**Status:** DECIDED (agent, 2026-12-17, #312; reversible). Number assigned at merge. New; follows D-153
+(determinism), D-161 (clip cache), D-097 (fan-out) and D-162 (template holds); changes no earlier decision.\
+**Decision:** `render.encode.*` (runtime) sets the H.264 MP4 encode: `h264Crf` (1 to 51, default 18), `h264Preset`
+(x264 presets, `medium`), `h264Profile` (`baseline`, `main`, `high`), `h264Level` (`auto` or 3.0 to 6.2),
+`h264MaxBitrateKbps` (0 or 100 to 200000; `-maxrate` with a buffer of twice it) and `audioKbps` (AAC of MP4, 192).
+They apply to the encodes that make the delivered file (assembly, the fan-out's normalised units, the captions burn);
+the clip each engine writes before assembly keeps the old encode (CRF 18, medium, high), or a lower CRF when asked,
+so a fast preset or a low quality is not paid twice and a slow preset does not slow every scene. With every value at
+its default the arguments are exactly those before (unit test) and the file is the same, byte for byte (a
+render with html and HyperFrames scenes, a crossfade, music and burned captions: SHA-256 `9965a673...` on `main`
+and on this branch, twice). The values are recorded in the manifest (`output.encode`). The clip cache key adds the
+intermediate settings only where they differ from the defaults (a CRF under 18), so existing entries stay valid. A
+fan-out join compares the units' non-default settings with each other and with its own and re-encodes on a
+difference (level and bitrate cap are not in the stream parameters). `render.poster.*` picks the poster: `auto`
+(default) the first frame of the first scene's first reported hold (D-162: the template's entrance has finished),
+else the middle of the first scene; `first`, `middle`, or `at` seconds (clamped to the last frame); `width` (64 to
+3840, default 540, never above the video) and `png` or `jpg`. It is recorded in the manifest (`poster`: frame,
+time, reason, size) and returned by `get_render_output` as `poster` with its own signed link.
+`storage.signedUrlTtlSeconds` (60 s to 7 days, default 3600) sets every download link's lifetime.
+*Why:* #312 found CRF, preset, AAC bitrate, link lifetime and a 270 px frame-0 poster hard-coded; frame 0 of a
+template is the start of its entrance, so posters showed an empty or half-drawn card.
+*Rejected:* a configurable pixel format (10-bit or 4:4:4 H.264 does not play in browsers or on phones; MOV ProRes
+and WebM already cover alpha and high fidelity, D-123); CRF 0 (lossless needs the High 4:4:4 profile, refused with
+these profiles); applying the settings to the engines' clips too (a second lossy pass at the user's CRF, and a slow
+preset on every scene); a "best frame" by sharpness or faces (no measure here would be honest without a model; the
+template's own hold says where the card is finished); posters in several sizes (one size, any width; `get_frames`
+cuts other sizes on request).
+*Limits:* x264 writes a lower profile than asked when a fast preset fits it (`ultrafast` is Constrained Baseline). A
+level too low for the size is written as asked. With burned captions the picture is encoded twice with the
+configured settings, as before at CRF 18. An animated preview (GIF/WebP) is not made.

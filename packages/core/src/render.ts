@@ -14,7 +14,9 @@ import {
   encodersOf,
   frameGrid,
   gridDifference,
+  encoderSettings,
   formatSettings,
+  h264Settings,
   encodeAudioOnly,
   probe,
   run,
@@ -52,6 +54,7 @@ import { MP4_SPEC, checkFormatOutput, isAudioOnly, packageFormat, planFor } from
 import type { Logger, ResolvedAsset, SceneHold } from './plugins';
 import type { PluginRegistry } from './registry';
 import { NOOP_TELEMETRY, coreInstruments, withSpan, type Telemetry } from './telemetry';
+import { POSTER_DEFAULTS, posterFile, posterFilter, posterTime, type PosterManifest, type PosterSettings } from './poster';
 import { clipEnvironment, clipKey, sceneAssetHashes, type ClipCache } from './clip-cache';
 
 /** A quality gate set to `fail` that the finished render missed (#294). */
@@ -123,6 +126,8 @@ export interface RenderPipelineInput {
   videoQa?: VideoQaSettings;
   /** The server's `render.contactSheet.*` settings: the sheet stored with the render (default: CONTACT_SHEET_DEFAULTS). */
   contactSheet?: ContactSheetSettings;
+  /** The server's `render.poster.*` settings: the poster stored with the render (default: POSTER_DEFAULTS, #312). */
+  poster?: PosterSettings;
   /** The server's captions.defaultMode when the job was queued (projects without captions.mode). */
   captionsDefault?: CaptionMode;
   /** GIF output larger than this fails its check (render.formats.gifMaxBytes; 0: no limit). */
@@ -743,11 +748,25 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
   let formatChecks: Record<string, string> | null = null;
   let packaging: string[] | undefined;
   let outputTmp = finalTmp;
-  let poster: string | null = join(tmp, 'poster.png');
-  const makePoster = (from: string, o: { frame?: number; width?: number; vp9Alpha?: boolean } = {}) =>
-    ffmpegSpan('ffmpeg poster', () =>
-      run(tools.ffmpeg, ['-hide_banner', '-v', 'error', '-y', ...(o.vp9Alpha ? ['-c:v', 'libvpx-vp9'] : []), '-i', from, '-vf', `select=eq(n\\,${o.frame ?? 0}),scale=${o.width ?? 270}:-2`, '-frames:v', '1', poster!], 'poster')
+  // The poster (#312, render.poster.*): one frame of the finished picture, chosen on the timeline.
+  const posterSettings = input.poster ?? POSTER_DEFAULTS;
+  const posterName = posterFile(posterSettings.format);
+  let poster: string | null = join(tmp, posterName);
+  let posterInfo: PosterManifest | undefined;
+  const fpsNum = fpsValue(output.fps);
+  const posterAt = posterTime(posterSettings, clips, fpsNum, assembled.totalFrames);
+  const makePoster = async (from: string, o: { frames?: number; vp9Alpha?: boolean } = {}) => {
+    // A GIF has its own frame rate: the same time on its frames.
+    const frames = o.frames ?? assembled.totalFrames;
+    const rate = o.frames === undefined ? fpsNum : (frames * fpsNum) / Math.max(1, assembled.totalFrames);
+    const f = Math.min(frames - 1, Math.max(0, Math.round(posterAt.seconds * rate)));
+    await ffmpegSpan('ffmpeg poster', () =>
+      run(tools.ffmpeg, ['-hide_banner', '-v', 'error', '-y', ...(o.vp9Alpha ? ['-c:v', 'libvpx-vp9'] : []), '-i', from, '-vf', posterFilter(f, posterSettings.width, output.width), '-frames:v', '1', ...(posterSettings.format === 'jpg' ? ['-q:v', '2'] : []), poster!], 'poster')
     );
+    const p = await probe(tools.ffprobe, poster!);
+    posterInfo = { file: posterName, select: posterSettings.select, reason: posterAt.reason, atSeconds: Math.round(posterAt.seconds * 1000) / 1000, frame: f, width: p.width, height: p.height, bytes: (await stat(poster!)).size };
+    posterFrame = f;
+  };
   let posterFrame = 0;
   // The stored contact sheet (#379), from the assembled picture at the timeline's frames: made before a GIF's or PNG
   // zip's master is removed. A sheet that cannot be made is logged and left out; it never fails the render.
@@ -778,11 +797,9 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     problems.push(...fc.problems);
     info = fc.info;
     formatChecks = fc.checks;
-    // Other formats' posters come from the middle frame (a first frame is often still empty, and MOV and PNG
-    // sequences show it as their still in the dashboard) at 540 px; VP9 alpha needs libvpx to decode its alpha.
-    posterFrame = Math.floor((fmt.kind === 'animation' ? pkg.frames : assembled.totalFrames) / 2);
+    // The poster (render.poster.*); a GIF's frames are its own; VP9 alpha needs libvpx to decode its alpha.
     if (fmt.kind === 'audio') poster = null;
-    else await makePoster(fmt.kind === 'image-sequence' ? finalTmp : outputTmp, { frame: posterFrame, width: 540, vp9Alpha: spec.codec === 'vp9' && spec.alpha });
+    else await makePoster(fmt.kind === 'image-sequence' ? finalTmp : outputTmp, { ...(fmt.kind === 'animation' ? { frames: pkg.frames } : {}), vp9Alpha: spec.codec === 'vp9' && spec.alpha });
     await makeContactSheet();
     if (fmt.master && !fmt.master.final) await rm(finalTmp, { force: true });
   } else {
@@ -830,7 +847,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
 
   if (!fmt) {
 
-    // A small poster from the first frame (for agents and thumbnails).
+    // The poster (render.poster.*: by default after the first scene's entrance), for agents and thumbnails.
     await makePoster(finalTmp);
     await makeContactSheet();
   }
@@ -846,7 +863,8 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     schemaVersion: SCHEMA_VERSION,
     createdAt: new Date().toISOString(),
     wallClockMillis: Date.now() - started,
-    output: fmt ? { file: outName, ...(poster ? { poster: 'poster.png', posterFrame } : {}), ...info } : { file: 'final.mp4', poster: 'poster.png', ...info },
+    output: fmt ? { file: outName, ...(poster ? { poster: posterName, posterFrame } : {}), ...info } : { file: 'final.mp4', poster: posterName, posterFrame, ...info, encode: { ...encoderSettings(), ...h264Settings() } },
+    ...(posterInfo ? { poster: posterInfo } : {}),
     scenes: clips.map(({ text: _text, ...c }) => ({ ...c, file: rel(c.file) })),
     audio: audioQa.manifest,
     theme: input.theme,
@@ -900,7 +918,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     dir: finalDir,
     outputFile: join(finalDir, relative(tmp, outputTmp)),
     manifestFile: join(finalDir, 'render-manifest.json'),
-    posterFile: poster ? join(finalDir, 'poster.png') : null,
+    posterFile: poster ? join(finalDir, posterName) : null,
     durationSeconds: info.durationSeconds,
     frames: info.frames,
     width: info.width,

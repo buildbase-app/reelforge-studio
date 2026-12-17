@@ -1,6 +1,6 @@
 import { rm, writeFile } from 'node:fs/promises';
 import { mixGraph } from './audio';
-import { filterThreadArgs, h264Args, inputThreadArgs, matroskaBitexact, PipelineError, run, runAudio } from './ffmpeg';
+import { aacArgs, filterThreadArgs, h264Args, inputThreadArgs, matroskaBitexact, PipelineError, run, runAudio } from './ffmpeg';
 import type { MasterEncoding } from './formats';
 import { probe } from './probe';
 import { rateArg, rateValue, type Rate } from './rate';
@@ -361,7 +361,7 @@ export async function encodeAudioOnly(opts: EncodeAudioOptions): Promise<{ out: 
  * exactly `totalSeconds`. Both paths encode the same AAC.
  */
 function audioInputs(opts: AudioOptions, audioIndex: number, totalSeconds: number): { inputs: string[]; filters: string[]; map: string[]; codec: string[] } {
-  const codec = ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000'];
+  const codec = aacArgs();
   if (opts.noAudio) return { inputs: [], filters: [], map: [], codec: ['-an'] };
   if (opts.audioFile) return { inputs: ['-i', opts.audioFile], filters: [], map: ['-map', `${audioIndex}:a:0`], codec };
   const graph = mixGraph({ totalSeconds, music: opts.music ?? null, voice: opts.voice ?? null, sfx: opts.sfx ?? [] }, audioIndex);
