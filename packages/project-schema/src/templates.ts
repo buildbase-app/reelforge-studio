@@ -184,7 +184,7 @@ export const TEMPLATES = {
   'html-title': {
     engine: 'html',
     description:
-      'Headline card built from HTML/CSS with an optional kicker and subline, animated with CSS keyframes. 1-12 s.' + MEDIA_NOTE + ICON_NOTE,
+      'Plain headline card built from HTML/CSS with an optional kicker and subline, animated with CSS keyframes. A general title, not the only opener: a brief that leads with a figure opens better on big-number, with a picture or clip on title-over-media, with the brand on logo-reveal, with a date on countdown, with a new chapter on section-divider. 1-12 s.' + MEDIA_NOTE + ICON_NOTE,
     props: htmlTitleProps,
     minSeconds: 1,
     maxSeconds: 12,

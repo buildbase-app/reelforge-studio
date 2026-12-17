@@ -1,0 +1,654 @@
+{
+  "command": "e2e/agent/templates-acceptance.sh",
+  "generatedAt": "2026-12-17T01:42:26.040Z",
+  "briefHygiene": [
+    {
+      "brief": "explainer-16x9",
+      "namesTemplates": []
+    },
+    {
+      "brief": "howto-1x1",
+      "namesTemplates": []
+    },
+    {
+      "brief": "launch-9x16",
+      "namesTemplates": []
+    }
+  ],
+  "runs": [
+    {
+      "brief": "explainer-16x9",
+      "projectId": "acceptance-explainer",
+      "requested": {
+        "width": 1920,
+        "height": 1080,
+        "seconds": [
+          20,
+          32
+        ]
+      },
+      "checks": {
+        "render": true,
+        "shape": true,
+        "noRawHtml": true
+      },
+      "transcript": {
+        "tools": {
+          "get_capabilities": 1,
+          "list_templates": 1,
+          "list_themes": 1,
+          "list_assets": 6,
+          "create_project": 2,
+          "preview_scene": 1,
+          "get_job": 3,
+          "get_frames": 2,
+          "update_project": 1,
+          "render_project": 1
+        },
+        "toolErrors": [
+          "{ \"error\": { \"code\": \"invalid_manifest\", \"message\": \"the project manifest is invalid\", \"details\": { \"issues\": [ { \"path\": \"brief\", \"message\": \"Unrecognized key: \\\"tone\\\"\" } ] } } }"
+        ],
+        "rawHtmlAttempts": [],
+        "nonMcpTools": [],
+        "result": {
+          "subtype": "success",
+          "isError": false,
+          "turns": 20,
+          "durationMs": 163931,
+          "costUsd": 1.0385326,
+          "reply": "I rendered the explainer and checked the frames. It's 27 seconds long.\n\n- **Project id:** `acceptance-explainer`\n- **Render id:** `run_mxqw1c71457f3e8745`\n- **Duration:** 27.0 s\n- **Frame count:** 810 frames (1920×1080, 30 fps, H.264 MP4, silent, no captions)\n- **Download link** (works without a key until 02:37 UTC today): http://127.0.0.1:4393/v1/renders/run_mxqw1c71457f3e8745/output?expires=1797475032&sig=WsuIR-h37D_HnSvVFS_X3CLWxYeS8bOPyMemwDD4J70\n\n**What I chose:**\n- **Look:** a calm dark-navy background with a muted teal accent, the Inter font and slightly slowed motion.\n- **Engine:** all scenes use the HTML engine, so no outside licence is needed.\n- **Transitions:** 0.4 s crossfades between scenes.\n\n| # | Scene (template) | Time | Content |\n|---|---|---|---|\n| 1 | Opening title (`htm"
+        }
+      },
+      "rendersFinished": 1,
+      "renderId": "run_mxqw1c71457f3e8745",
+      "projectVersion": 2,
+      "output": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "frames": 810,
+        "durationSeconds": 27
+      },
+      "theme": {
+        "base": "midnight",
+        "custom": true
+      },
+      "scenes": [
+        {
+          "id": "hook",
+          "engine": "html",
+          "template": "html-title",
+          "frames": 135,
+          "seconds": 4.5,
+          "catalogue": false
+        },
+        {
+          "id": "how-it-works",
+          "engine": "html",
+          "template": "numbered-steps",
+          "frames": 225,
+          "seconds": 7.5,
+          "catalogue": true
+        },
+        {
+          "id": "every-copy",
+          "engine": "html",
+          "template": "icon-row",
+          "frames": 135,
+          "seconds": 4.5,
+          "catalogue": true
+        },
+        {
+          "id": "restore-time",
+          "engine": "html",
+          "template": "big-number",
+          "frames": 165,
+          "seconds": 5.5,
+          "catalogue": true
+        },
+        {
+          "id": "cta",
+          "engine": "html",
+          "template": "cta-end-card",
+          "frames": 150,
+          "seconds": 5,
+          "catalogue": true
+        }
+      ],
+      "templates": [
+        "html-title",
+        "numbered-steps",
+        "icon-row",
+        "big-number",
+        "cta-end-card"
+      ],
+      "renderChecks": {
+        "metadata": "pass",
+        "decode": "pass",
+        "duration": "pass",
+        "avSync": "pass",
+        "loudness": "skipped",
+        "sfx": "skipped",
+        "freeze": "warn",
+        "black": "warn",
+        "flash": "pass",
+        "motion": "warn",
+        "loop": "skipped",
+        "seek": "skipped",
+        "text": "pass"
+      },
+      "videoQa": [
+        "video.motion: the picture barely moves for 3.00 s, from 1.00 s to 4.00 s (scene \"hook\"): at most 0.37 luma levels of change in any second, which reads as a stuck video even though it is not a perfect still. Add visible motion (a move, a zoo",
+        "video.black: 1.37 s of black or near-black, empty picture from 4.73 s (scene \"how-it-works\"): nothing on screen that long reads as a gap. Bring the first element in sooner, and check that every layer and asset rendered",
+        "video.freeze: the picture does not change for 3.77 s, from 8.33 s to 12.10 s (scenes \"how-it-works\", \"every-copy\"): a still that long reads as a frozen video. Add motion, shorten the scene, or raise render.qa.freezeSeconds if the hold is de",
+        "video.freeze: the picture does not change for 4.00 s, from 18.10 s to 22.10 s (scenes \"restore-time\", \"cta\"): a still that long reads as a frozen video. Add motion, shorten the scene, or raise render.qa.freezeSeconds if the hold is delibera",
+        "video.freeze: the picture does not change for 4.13 s, from 22.87 s to 27.00 s (scene \"cta\"): a still that long reads as a frozen video. Add motion, shorten the scene, or raise render.qa.freezeSeconds if the hold is deliberate"
+      ],
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "warnings": []
+      },
+      "rawHtmlScenes": [],
+      "lengthInBrief": true,
+      "contactSheet": "explainer-16x9.jpg",
+      "contactSheetFrames": [
+        {
+          "scene": "hook",
+          "template": "html-title",
+          "frame": 20,
+          "seconds": 0.67
+        },
+        {
+          "scene": "hook",
+          "template": "html-title",
+          "frame": 81,
+          "seconds": 2.7
+        },
+        {
+          "scene": "how-it-works",
+          "template": "numbered-steps",
+          "frame": 169,
+          "seconds": 5.63
+        },
+        {
+          "scene": "how-it-works",
+          "template": "numbered-steps",
+          "frame": 270,
+          "seconds": 9
+        },
+        {
+          "scene": "every-copy",
+          "template": "icon-row",
+          "frame": 380,
+          "seconds": 12.67
+        },
+        {
+          "scene": "every-copy",
+          "template": "icon-row",
+          "frame": 441,
+          "seconds": 14.7
+        },
+        {
+          "scene": "restore-time",
+          "template": "big-number",
+          "frame": 520,
+          "seconds": 17.33
+        },
+        {
+          "scene": "restore-time",
+          "template": "big-number",
+          "frame": 594,
+          "seconds": 19.8
+        },
+        {
+          "scene": "cta",
+          "template": "cta-end-card",
+          "frame": 683,
+          "seconds": 22.77
+        },
+        {
+          "scene": "cta",
+          "template": "cta-end-card",
+          "frame": 750,
+          "seconds": 25
+        }
+      ]
+    },
+    {
+      "brief": "howto-1x1",
+      "projectId": "acceptance-howto",
+      "requested": {
+        "width": 1080,
+        "height": 1080,
+        "seconds": [
+          15,
+          25
+        ]
+      },
+      "checks": {
+        "render": true,
+        "shape": true,
+        "noRawHtml": true
+      },
+      "transcript": {
+        "tools": {
+          "get_capabilities": 1,
+          "list_templates": 1,
+          "list_assets": 4,
+          "create_project": 2,
+          "set_theme": 2,
+          "update_project": 1,
+          "validate_project": 1,
+          "preview_scene": 2,
+          "get_job": 4,
+          "get_frames": 4,
+          "update_scene": 1,
+          "render_project": 2
+        },
+        "toolErrors": [
+          "{ \"error\": { \"code\": \"invalid_manifest\", \"message\": \"the project manifest is invalid\", \"details\": { \"issues\": [ { \"path\": \"brief\", \"message\": \"Unrecognized key: \\\"tone\\\"\" } ] } } }"
+        ],
+        "rawHtmlAttempts": [],
+        "nonMcpTools": [],
+        "result": {
+          "subtype": "success",
+          "isError": false,
+          "turns": 26,
+          "durationMs": 177360,
+          "costUsd": 0.8866210000000001,
+          "reply": "I made the 20-second square video and it rendered successfully.\n\n- **Project id:** `acceptance-howto`\n- **Render id:** `run_mxqw61dg3966223bfe`\n- **Duration:** 20.0 s\n- **Frame count:** 600 frames (1080×1080, 30 fps, H.264 MP4, silent track, no captions)\n\n**Scenes (all on the HTML engine, hard cuts between them):**\n\n| Time | Scene | What's on screen |\n|---|---|---|\n| 0–3 s | Opening title | \"Save this for later\" above \"5 checks before your first espresso shot\", with a coffee-cup icon |\n| 3–6 s | Big number | **20 min** counts up: \"1. Let the machine fully warm up · At least 20 minutes\" |\n| 6–9 s | Big number | **18 g**: \"2. Freshly ground coffee in the basket · Grind just before you brew\" |\n| 9–12 s | Icon row | \"Then check\": \"3. Even grounds, level tamp\" and \"4. A warm cup\" |\n| 12–15 s | "
+        }
+      },
+      "rendersFinished": 2,
+      "renderId": "run_mxqw61dg3966223bfe",
+      "projectVersion": 5,
+      "output": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 30,
+        "frames": 600,
+        "durationSeconds": 20
+      },
+      "theme": {
+        "base": "default",
+        "custom": true
+      },
+      "scenes": [
+        {
+          "id": "hook",
+          "engine": "html",
+          "template": "html-title",
+          "frames": 90,
+          "seconds": 3,
+          "catalogue": false
+        },
+        {
+          "id": "warm-up",
+          "engine": "html",
+          "template": "big-number",
+          "frames": 90,
+          "seconds": 3,
+          "catalogue": true
+        },
+        {
+          "id": "dose",
+          "engine": "html",
+          "template": "big-number",
+          "frames": 90,
+          "seconds": 3,
+          "catalogue": true
+        },
+        {
+          "id": "tamp-cup",
+          "engine": "html",
+          "template": "icon-row",
+          "frames": 90,
+          "seconds": 3,
+          "catalogue": true
+        },
+        {
+          "id": "timer",
+          "engine": "html",
+          "template": "big-number",
+          "frames": 90,
+          "seconds": 3,
+          "catalogue": true
+        },
+        {
+          "id": "recap",
+          "engine": "html",
+          "template": "checklist",
+          "frames": 150,
+          "seconds": 5,
+          "catalogue": true
+        }
+      ],
+      "templates": [
+        "html-title",
+        "big-number",
+        "icon-row",
+        "checklist"
+      ],
+      "renderChecks": {
+        "metadata": "pass",
+        "decode": "pass",
+        "duration": "pass",
+        "avSync": "pass",
+        "loudness": "skipped",
+        "sfx": "skipped",
+        "freeze": "pass",
+        "black": "pass",
+        "flash": "pass",
+        "motion": "warn",
+        "loop": "skipped",
+        "seek": "skipped",
+        "text": "pass"
+      },
+      "videoQa": [
+        "video.motion: the picture barely moves for 3.03 s, from 16.97 s to 20.00 s (scene \"recap\"): at most 0.24 luma levels of change in any second, which reads as a stuck video even though it is not a perfect still. Add visible motion (a move, a "
+      ],
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "warnings": []
+      },
+      "rawHtmlScenes": [],
+      "lengthInBrief": true,
+      "contactSheet": "howto-1x1.jpg",
+      "contactSheetFrames": [
+        {
+          "scene": "hook",
+          "template": "html-title",
+          "frame": 14,
+          "seconds": 0.47
+        },
+        {
+          "scene": "hook",
+          "template": "html-title",
+          "frame": 54,
+          "seconds": 1.8
+        },
+        {
+          "scene": "warm-up",
+          "template": "big-number",
+          "frame": 104,
+          "seconds": 3.47
+        },
+        {
+          "scene": "warm-up",
+          "template": "big-number",
+          "frame": 144,
+          "seconds": 4.8
+        },
+        {
+          "scene": "dose",
+          "template": "big-number",
+          "frame": 194,
+          "seconds": 6.47
+        },
+        {
+          "scene": "dose",
+          "template": "big-number",
+          "frame": 234,
+          "seconds": 7.8
+        },
+        {
+          "scene": "tamp-cup",
+          "template": "icon-row",
+          "frame": 284,
+          "seconds": 9.47
+        },
+        {
+          "scene": "tamp-cup",
+          "template": "icon-row",
+          "frame": 324,
+          "seconds": 10.8
+        },
+        {
+          "scene": "timer",
+          "template": "big-number",
+          "frame": 374,
+          "seconds": 12.47
+        },
+        {
+          "scene": "timer",
+          "template": "big-number",
+          "frame": 414,
+          "seconds": 13.8
+        },
+        {
+          "scene": "recap",
+          "template": "checklist",
+          "frame": 473,
+          "seconds": 15.77
+        },
+        {
+          "scene": "recap",
+          "template": "checklist",
+          "frame": 540,
+          "seconds": 18
+        }
+      ]
+    },
+    {
+      "brief": "launch-9x16",
+      "projectId": "acceptance-launch",
+      "requested": {
+        "width": 1080,
+        "height": 1920,
+        "seconds": [
+          12,
+          20
+        ]
+      },
+      "checks": {
+        "render": true,
+        "shape": true,
+        "noRawHtml": true
+      },
+      "transcript": {
+        "tools": {
+          "get_capabilities": 1,
+          "list_templates": 1,
+          "list_themes": 1,
+          "create_project": 2,
+          "validate_project": 1,
+          "preview_scene": 2,
+          "get_job": 3,
+          "get_render_output": 1,
+          "update_project": 1,
+          "get_frames": 1,
+          "render_project": 1
+        },
+        "toolErrors": [
+          "{ \"error\": { \"code\": \"invalid_manifest\", \"message\": \"the project manifest is invalid\", \"details\": { \"issues\": [ { \"path\": \"brief\", \"message\": \"Unrecognized key: \\\"tone\\\"\" } ] } } }"
+        ],
+        "rawHtmlAttempts": [],
+        "nonMcpTools": [],
+        "result": {
+          "subtype": "success",
+          "isError": false,
+          "turns": 16,
+          "durationMs": 117706,
+          "costUsd": 0.7310252,
+          "reply": "The reel has finished rendering, and all of the server's quality checks passed.\n\n- **Project id:** `acceptance-launch` (version 2)\n- **Render id:** `run_mxqw8pksbc1b0e4094`\n- **Duration:** 15.0 s\n- **Frame count:** 450 frames (1080×1920, 30 fps, H.264 MP4)\n- **Download:** [final.mp4](http://127.0.0.1:4393/v1/renders/run_mxqw8pksbc1b0e4094/output?expires=1797475333&sig=WgV37Q-C3TVxSxS67_CliZxqhCUuCbQvllyVqxem8U4). The link expires at 02:42 UTC on 17 December.\n\n**Scenes**\n| # | Time | Template | Content |\n|---|---|---|---|\n| 1 | 0–3 s | html-title | Bike icon, \"New in Leeds\", \"Leeds, let's fix your bike together\", \"Spoke and Mend · community bike repair cafe\" |\n| 2 | 3–5.5 s | big-number | A counter rolls down from 10 to \"3 days until opening day\" |\n| 3 | 5.5–9 s | icon-row | \"Everything you"
+        }
+      },
+      "rendersFinished": 1,
+      "renderId": "run_mxqw8pksbc1b0e4094",
+      "projectVersion": 2,
+      "output": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "frames": 450,
+        "durationSeconds": 15
+      },
+      "theme": {
+        "base": "default",
+        "custom": true
+      },
+      "scenes": [
+        {
+          "id": "hook",
+          "engine": "html",
+          "template": "html-title",
+          "frames": 90,
+          "seconds": 3,
+          "catalogue": false
+        },
+        {
+          "id": "countdown",
+          "engine": "html",
+          "template": "big-number",
+          "frames": 75,
+          "seconds": 2.5,
+          "catalogue": true
+        },
+        {
+          "id": "whats-free",
+          "engine": "html",
+          "template": "icon-row",
+          "frames": 105,
+          "seconds": 3.5,
+          "catalogue": true
+        },
+        {
+          "id": "when-where",
+          "engine": "html",
+          "template": "feature-card",
+          "frames": 105,
+          "seconds": 3.5,
+          "catalogue": true
+        },
+        {
+          "id": "follow",
+          "engine": "html",
+          "template": "cta-end-card",
+          "frames": 75,
+          "seconds": 2.5,
+          "catalogue": true
+        }
+      ],
+      "templates": [
+        "html-title",
+        "big-number",
+        "icon-row",
+        "feature-card",
+        "cta-end-card"
+      ],
+      "renderChecks": {
+        "metadata": "pass",
+        "decode": "pass",
+        "duration": "pass",
+        "avSync": "pass",
+        "loudness": "skipped",
+        "sfx": "skipped",
+        "freeze": "pass",
+        "black": "pass",
+        "flash": "pass",
+        "motion": "pass",
+        "loop": "skipped",
+        "seek": "skipped",
+        "text": "pass"
+      },
+      "videoQa": [],
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "warnings": []
+      },
+      "rawHtmlScenes": [],
+      "lengthInBrief": true,
+      "contactSheet": "launch-9x16.jpg",
+      "contactSheetFrames": [
+        {
+          "scene": "hook",
+          "template": "html-title",
+          "frame": 14,
+          "seconds": 0.47
+        },
+        {
+          "scene": "hook",
+          "template": "html-title",
+          "frame": 54,
+          "seconds": 1.8
+        },
+        {
+          "scene": "countdown",
+          "template": "big-number",
+          "frame": 101,
+          "seconds": 3.37
+        },
+        {
+          "scene": "countdown",
+          "template": "big-number",
+          "frame": 135,
+          "seconds": 4.5
+        },
+        {
+          "scene": "whats-free",
+          "template": "icon-row",
+          "frame": 181,
+          "seconds": 6.03
+        },
+        {
+          "scene": "whats-free",
+          "template": "icon-row",
+          "frame": 228,
+          "seconds": 7.6
+        },
+        {
+          "scene": "when-where",
+          "template": "feature-card",
+          "frame": 286,
+          "seconds": 9.53
+        },
+        {
+          "scene": "when-where",
+          "template": "feature-card",
+          "frame": 333,
+          "seconds": 11.1
+        },
+        {
+          "scene": "follow",
+          "template": "cta-end-card",
+          "frame": 386,
+          "seconds": 12.87
+        },
+        {
+          "scene": "follow",
+          "template": "cta-end-card",
+          "frame": 420,
+          "seconds": 14
+        }
+      ]
+    }
+  ],
+  "templatesUsed": [
+    "html-title",
+    "numbered-steps",
+    "icon-row",
+    "big-number",
+    "cta-end-card",
+    "checklist",
+    "feature-card"
+  ],
+  "distinctCatalogueTemplates": [
+    "numbered-steps",
+    "icon-row",
+    "big-number",
+    "cta-end-card",
+    "checklist",
+    "feature-card"
+  ],
+  "checks": {
+    "briefsNameNoTemplate": true,
+    "everyRunRendered": true,
+    "everyShapeMatches": true,
+    "noRawHtml": true,
+    "atLeastFiveDistinctTemplates": true
+  },
+  "pass": true
+}

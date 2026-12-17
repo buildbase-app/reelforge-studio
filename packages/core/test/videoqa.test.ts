@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { detectVideoIssues, parseVideoQa, resolveTools, run } from '@renderweld/media-pipeline';
-import { PluginRegistry, RenderWeldService, createMemoryRepositories, lowMotionOutsideFreezes, outsideHolds, sceneTimes, seekSamples, videoQaIssues, type VideoQaManifest } from '../src/index';
+import { PluginRegistry, RenderWeldService, createMemoryRepositories, lowMotionOutsideFreezes, outsideDeclaredHolds, outsideHolds, sceneTimes, templateHoldsOnTimeline, seekSamples, videoQaIssues, type VideoQaManifest } from '../src/index';
 import { fakeEngine, tempDir } from './helpers';
 
 /**
@@ -39,7 +39,13 @@ async function render(projectId: string, opts: { preview?: string } = {}) {
 }
 
 beforeAll(async () => {
-  const registry = new PluginRegistry().registerEngine(fakeEngine('remotion', { frameRanges: true })).registerEngine(fakeEngine('motion-canvas'));
+  // #972: "hyperframes" plays a 1 s entrance and then holds, and says so (a template's hold from 1.2 s); "html" says the
+  // same hold but paints one picture from its first frame (a stuck render).
+  const registry = new PluginRegistry()
+    .registerEngine(fakeEngine('remotion', { frameRanges: true }))
+    .registerEngine(fakeEngine('motion-canvas'))
+    .registerEngine(fakeEngine('hyperframes', { entranceFrames: 30, holds: [{ start: 1.2, end: 5 }] }))
+    .registerEngine(fakeEngine('html', { holds: [{ start: 1.2, end: 5 }] }));
   svc = await RenderWeldService.create(registry, { repositories: createMemoryRepositories(), dataDir: join(dir, 'data'), configSources: { env: { RENDERWELD_LICENCE_MODE: 'off' } } });
   await create('moving', [scene('hook', 'remotion', 60), scene('body', 'remotion', 90)]);
   await create('stuck', [scene('hook', 'remotion', 60), scene('still', 'motion-canvas', 150), scene('outro', 'remotion', 45)]);
@@ -177,6 +183,38 @@ describe('renders', () => {
     expect(outsideHolds([{ startSeconds: 1, endSeconds: 6, durationSeconds: 5 }], holes, 3)).toEqual([]);
     expect(outsideHolds([{ startSeconds: 1, endSeconds: 9, durationSeconds: 8 }], holes, 3)).toEqual([{ startSeconds: 5, endSeconds: 9, durationSeconds: 4 }]);
     expect(outsideHolds([{ startSeconds: 1, endSeconds: 9, durationSeconds: 8, peakMotion: 0.2 }], [], 3)).toEqual([{ startSeconds: 1, endSeconds: 9, durationSeconds: 8, peakMotion: 0.2 }]);
+  }, 120_000);
+
+  it('VQA-13 a still inside the hold a template reports is not a freeze once its entrance played; a scene stuck from its first frame still is (#972)', async () => {
+    const card = (id: string, engine: 'hyperframes' | 'html') => ({ id, engine, template: `${engine}-title`, durationFrames: 150, props: { headline: id } });
+    for (const [id, engine] of [['template-hold', 'hyperframes'], ['template-stuck', 'html']] as const) {
+      await svc.createProject({ ...project(id, [scene('hook', 'remotion', 60), card('card', engine), scene('outro', 'remotion', 45)]), schemaVersion: '0.2', audio: undefined });
+      await svc.setTheme(id, { base: 'default', tokens: { colors: { background: '#f2f0ea' } } });
+    }
+    const held = await render('template-hold');
+    expect(held.done.status, JSON.stringify(held.done.error)).toBe('succeeded');
+    // The card moves for 1 s (from 2 s) and then holds still for 4 s: measured, not reported.
+    expect(held.manifest!.videoQa!.freezes).toHaveLength(1);
+    expect(held.manifest!.videoQa!.freezes[0]!.startSeconds).toBeCloseTo(3, 1);
+    expect(held.manifest!.videoQa!.templateHolds).toEqual([{ sceneId: 'card', startSeconds: 3.2, endSeconds: 7 }]);
+    expect(held.manifest!.checks).toMatchObject({ freeze: 'pass', motion: 'pass' });
+    expect(held.manifest!.videoQa!.issues).toEqual([]);
+    // The same hold over a picture that never moved: the render stuck, reported as before.
+    const stuck = await render('template-stuck');
+    expect(stuck.done.status, JSON.stringify(stuck.done.error)).toBe('succeeded');
+    expect(stuck.manifest!.checks.freeze).toBe('warn');
+    expect(stuck.manifest!.videoQa!.issues).toMatchObject([{ rule: 'video.freeze', scenes: ['card'] }]);
+    expect(stuck.manifest!.videoQa!.issues[0]!.durationSeconds).toBeGreaterThan(4.8);
+    // The rule on its own: a stretch that starts before a fifth of the way to the hold is not excused by it.
+    const hold = { sceneId: 'c', sceneStart: 2, start: 3.2, end: 7, kind: 'template' as const };
+    expect(outsideDeclaredHolds([{ startSeconds: 3, endSeconds: 7, durationSeconds: 4 }], [hold], 3)).toEqual([]);
+    expect(outsideDeclaredHolds([{ startSeconds: 2.25, endSeconds: 7, durationSeconds: 4.75 }], [hold], 3)).toEqual([]);
+    expect(outsideDeclaredHolds([{ startSeconds: 2.2, endSeconds: 7, durationSeconds: 4.8 }], [hold], 3)).toEqual([{ startSeconds: 2.2, endSeconds: 7, durationSeconds: 4.8 }]);
+    expect(outsideDeclaredHolds([{ startSeconds: 1, endSeconds: 7, durationSeconds: 6 }], [hold], 3)).toHaveLength(1);
+    // A scene marked qa.hold counts whatever the stretch.
+    expect(outsideDeclaredHolds([{ startSeconds: 2, endSeconds: 7, durationSeconds: 5 }], [{ ...hold, start: 2, kind: 'scene' }], 3)).toEqual([]);
+    // Holds go on the timeline once per scene (chunks repeat them), clipped to the scene.
+    expect(templateHoldsOnTimeline([{ sceneId: 'c', holds: [{ start: 1.2, end: 9 }] }, { sceneId: 'c', holds: [{ start: 1.2, end: 9 }] }], [{ sceneId: 'c', start: 2, end: 7 }])).toEqual([hold]);
   }, 120_000);
 
   it('VQA-05 a black opening is reported with the thumbnail warning; a preview of one scene is checked on its own', async () => {

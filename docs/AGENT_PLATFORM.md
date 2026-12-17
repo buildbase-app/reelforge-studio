@@ -108,7 +108,7 @@ rejected with the list of installed ones.
 Extends v0.1 (`packages/project-schema`) with, all optional except where noted:
 
 - `brief`: title, goal, audience, style, language, targetSeconds, platform, and the look as numbers:
-  colorTemperatureK, lensMm, pace { bpm, beatOffsetFrames, shotSeconds }, strictStyle (D-158).
+  tone (calm | friendly | energetic, backed by numbers, #972), colorTemperatureK, lensMm, pace { bpm, beatOffsetFrames, shotSeconds }, strictStyle (D-158).
 - `theme`: id of a theme or inline tokens (colours, fonts, spacing, motion
   speed, caption style). Engines read tokens; templates expose which they use.
 - `scenes[]`: `id`, `engine`, `template` (or `html` + `css` for the html
@@ -266,7 +266,7 @@ that was run; "partial" says what is missing.
 | §3 Docker image + compose | done | Built and run here: healthy, four-engine render via REST, MCP tools/list. Cloud recipes in docs/DEPLOY.md untested |
 | §4 Templates expose props JSON Schema, durations, theme tokens | done | `list_templates` |
 | §5 Manifest v0.2 + automatic v0.1 migration | done | 44 schema tests |
-| §5 brief, theme (id or inline tokens), durationSeconds/Frames, assets with uri, render.backend | done | Brief direction as numbers (#311, D-158): `colorTemperatureK`, `lensMm` (direction only: no grade, no lens), `pace` (cuts off the beat grid and the average shot length are warnings); style words in `brief.style` no number backs are warnings, errors with `validation.styleWords: fail` or `brief.strictStyle`. `packages/project-schema/test/direction.test.ts` (DIR-*), `packages/core/test/style-words.test.ts` (STY-01..04), `apps/server/test/style-words.e2e.test.ts` |
+| §5 brief, theme (id or inline tokens), durationSeconds/Frames, assets with uri, render.backend | done | Brief direction as numbers (#311, D-158): `colorTemperatureK`, `lensMm` (direction only: no grade, no lens), `pace` (cuts off the beat grid and the average shot length are warnings); style words in `brief.style` no number backs are warnings, errors with `validation.styleWords: fail` or `brief.strictStyle`. `brief.tone` (calm, friendly, energetic, #972) maps to theme motion numbers and `pace.shotSeconds`; a tone without them, or a theme speed against it, is reported the same way. `packages/project-schema/test/direction.test.ts` (DIR-*), `packages/core/test/style-words.test.ts` (STY-01..04), `apps/server/test/style-words.e2e.test.ts` |
 | §5 transitionIn | done (#119) | `cut` (default), `crossfade`, `fade` (black, white, theme or #rrggbb), `wipe`/`push`/`slide` (left, right, up, down), `zoom`; `durationFrames` (default 0.4 s, at most the shorter neighbour) and four easings. Made by FFmpeg at assembly for every engine and format; the timeline keeps its length (the incoming scene starts on its own frame, the outgoing one holds its last frame). A fan-out join with transitions re-encodes instead of stream-copying. Theme motion tokens: `motionSpeed` plus `motion` {ease, exitEase, spring} (#311, D-154) |
 | §5 audio voice/music/sfx | done | Mixed by the media pipeline (test with music + delayed voice + sfx) |
 | §5 music ducking | missing | Stored; validation warns it is not applied |

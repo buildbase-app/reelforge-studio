@@ -4,7 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { ApiError, PRIORITIES, PRODUCT_NAME, RenderWeldService, SERVER_NAME, SERVER_TITLE, currentRequest, hasScope, runWithRequest, type AuthContext, type Scope } from '@renderweld/core';
 import { auditAction, auditTarget } from './audit';
-import { CUE_KINDS, SCHEMA_VERSION, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, TEMPLATE_JOBS, templateDurationLabel } from '@renderweld/project-schema';
+import { CUE_KINDS, SCHEMA_VERSION, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, TEMPLATE_JOBS, TONE_GUIDE, TONE_NAMES, templateDurationLabel, toneNumbers } from '@renderweld/project-schema';
 import { z } from 'zod';
 import type { ServerConfig } from './config';
 import { resourceMetadataUrl } from './oauth';
@@ -225,7 +225,7 @@ export const TOOLS: ToolDef[] = [
     name: 'create_project',
     title: 'Create a project',
     description:
-      'Creates a project from a manifest. Minimal manifest: { schemaVersion: "0.2", projectId, title, output: { width: 1080, height: 1920, fps: 30, format: "mp4" }, scenes: [{ id, engine, template, durationSeconds, props }] }. output can be any even size from 16 to 4096 px, e.g. 1920x1080 (16:9), 1080x1080 (1:1), 1080x1350 (4:5), 1080x1920 (9:16, the usual default) or 3840x2160 (4K); built-in templates lay themselves out for the aspect ratio and keep text inside the safe area. Optional: brief (brief.platform sets the safe area for app overlays; the look as numbers, not adjectives: colorTemperatureK, lensMm, pace { bpm, shotSeconds }), theme, audio, assets (scenes use them by id: template props media and logo, or asset:<id> in html), captions. The manifest is validated against installed engines and templates; on failure you get every problem with its path. v0.1 manifests are migrated automatically.',
+      'Creates a project from a manifest. Minimal manifest: { schemaVersion: "0.2", projectId, title, output: { width: 1080, height: 1920, fps: 30, format: "mp4" }, scenes: [{ id, engine, template, durationSeconds, props }] }. output can be any even size from 16 to 4096 px, e.g. 1920x1080 (16:9), 1080x1080 (1:1), 1080x1350 (4:5), 1080x1920 (9:16, the usual default) or 3840x2160 (4K); built-in templates lay themselves out for the aspect ratio and keep text inside the safe area. Optional: brief (brief.platform sets the safe area for app overlays; brief.tone: "calm", "friendly" or "energetic", backed by numbers you set (theme motionSpeed, motion.ease, motion.spring, brief.pace.shotSeconds; validate_project gives the preset); the look as numbers, not adjectives: colorTemperatureK, lensMm, pace { bpm, shotSeconds }), theme, audio, assets (scenes use them by id: template props media and logo, or asset:<id> in html), captions. The manifest is validated against installed engines and templates; on failure you get every problem with its path. v0.1 manifests are migrated automatically.',
     scope: 'write',
     input: { manifest: manifestObj, idempotencyKey },
     run: async (a, { service }) => {
@@ -1311,6 +1311,9 @@ export const RESOURCES = [
 ] as const;
 export type ResourcePath = (typeof RESOURCES)[number]['path'];
 
+/** How to pick the first scene (#972): every agent run opened with html-title; the catalogue has openers for more briefs. */
+export const HOOK_GUIDE = 'a number (big-number), a picture or clip (title-over-media), the brand (logo-reveal), a date or deadline (countdown), a question (poll), a chapter (section-divider); html-title is the plain headline when none of those fits';
+
 /** Served as the resource renderweld://guide/workflow (and renderweld://guide/workflow) and inside the make_reel prompt. */
 /**
  * The essentials of a video brief (#313): what the brief_intake prompt has an agent ask when the request leaves
@@ -1324,8 +1327,8 @@ export const BRIEF_ESSENTIALS: ReadonlyArray<{ id: string; question: string; fie
   { id: 'language', question: 'Which language?', field: 'brief.language' },
   {
     id: 'style',
-    question: 'What tone and look? Turn each word into a number: colour temperature in kelvin, lens in mm, pace (beats per minute of the cuts, average shot seconds), easing and spring.',
-    field: 'brief.colorTemperatureK, brief.lensMm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens and motionSpeed; brief.style for notes only',
+    question: 'What tone and look? Pick a tone (calm, friendly or energetic) and turn each word into a number: colour temperature in kelvin, lens in mm, pace (beats per minute of the cuts, average shot seconds), easing and spring.',
+    field: 'brief.tone (with its numbers: ' + TONE_GUIDE + '), brief.colorTemperatureK, brief.lensMm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens and motionSpeed; brief.style for notes only',
   },
   { id: 'brand', question: 'Which brand colours, fonts and logo, if any? Upload the files or name an existing theme.', field: 'theme (create_theme), assets (upload_asset)' },
   { id: 'captions', question: 'Captions: none, burned into the video, a separate subtitle file, or both?', field: 'captions' },
@@ -1367,7 +1370,10 @@ done with tools; there is no UI.
    brief.lensMm (full-frame mm: 24 wide, 50 natural, 85 close), brief.pace
    { bpm, beatOffsetFrames, shotSeconds }, and the theme's motion tokens
    (motion.ease cubic-bezier, motion.spring { dampingRatio, frequency },
-   motionSpeed). validate_project names each style word in brief.style
+   motionSpeed). brief.tone (calm, friendly or energetic) names the tone;
+   set its numbers, then change them as the brief needs:
+   ${TONE_NAMES.map((t) => t + ': ' + toneNumbers(t)).join(';\n   ')}.
+   validate_project names each style word in brief.style
    ("warm", "snappy", "cinematic"...) that no number backs; in strict mode
    (validation.styleWords "fail" or brief.strictStyle) it refuses them. Kelvin
    and lens are direction for footage and generator prompts: the renderer
@@ -1437,7 +1443,8 @@ physical-plausibility, sound-and-mix, voice-over, captions-and-accessibility,
 av-sync, brand-consistency, review-and-qa.
 
 ## Rules of thumb
-- Open with a hook; about 3 words per second of on-screen text.
+- Open with a hook; about 3 words per second of on-screen text. Pick the
+  opener by what the brief leads with: ${HOOK_GUIDE}.
 - Use only engines with available: true; never invent templates or props.
   A template with available: false says why (unavailableReason) and what to
   use instead (alternatives). The Remotion engine is optional: its templates
@@ -1469,7 +1476,7 @@ const DELIVERY_CHECKLIST = [
   'Every scene has a clear single message; on-screen text is short enough to read in its duration (about 3 words per second).',
   'Scene durations are within each template\'s range; the total matches brief.targetSeconds.',
   'Theme colours have enough contrast (text vs background).',
-  'Style words in brief.style are backed by numbers (brief.colorTemperatureK, brief.lensMm, brief.pace, the theme\'s motion tokens); validate_project names any that are not.',
+  'Style words in brief.style and brief.tone are backed by numbers (brief.colorTemperatureK, brief.lensMm, brief.pace, the theme\'s motion tokens and motionSpeed); validate_project names any that are not. An energetic reel moves faster and cuts shorter than a calm one.',
   'Music, voice and sound effects are assets with licence metadata; no warnings about missing licences remain.',
   'No placeholder text remains (lorem ipsum, TODO, example.com).',
   'validate_project returns no errors; warnings are understood.',
@@ -1484,6 +1491,8 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
       instructions:
         `${PRODUCT_NAME} renders short videos at any size and aspect ratio (vertical 1080x1920 by default; 16:9, 1:1, 4:5, 4K and others on request) from a JSON manifest. You decide the scenes; the server validates, renders and checks. ` +
         'First complete the brief with the user (prompt brief_intake, or get_skill video-brief): never assume the size, length, platform, tone, captions, voice or music. ' +
+        `Pick every scene's template by its job (get_capabilities lists the jobs), the opener too: ${HOOK_GUIDE}. ` +
+        'brief.tone (calm, friendly or energetic) is backed by numbers you set: the theme\'s motionSpeed, motion.ease and motion.spring, and brief.pace.shotSeconds; validate_project gives the preset. ' +
         'Workflow: get_capabilities -> list_templates/list_themes -> create_project -> add_scene/update_scene/set_theme/set_audio -> validate_project -> plan_render (estimate) -> render_project -> get_job (poll) -> get_render_output (downloadUrl works without a key). ' +
         'With captions, call get_captions and ask the user to approve them (update_captions approve: true) before render_project; never assume approval. ' +
         `Full guide with a minimal manifest: resource ${resourceUri('guide/workflow')} or prompt make_reel. ` +
@@ -1674,7 +1683,8 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
                 `Plan a short video for RenderWeld.\n\nBrief: ${brief}\nTarget length: ${targetSeconds ?? '15'} seconds\nPlatform: ${platform ?? 'instagram-reels'}\n\n` +
                 `Installed templates:\n${templates}\n\nThemes:\n${themes}\n\n` +
                 'Steps:\n1. Pick templates from the list above, then call list_templates { templates: [their ids] } to read their props schemas (all of them at once is over 100 KB).\n' +
-                '2. Write a manifest with schemaVersion "0.2", output sized for the platform at 30 fps (1080x1920 for instagram-reels, tiktok and youtube-shorts; 1920x1080 for youtube or the web; 1080x1080 or 1080x1350 for feed posts; any size the user asks for), a brief with that platform and the look as numbers, not adjectives (brief.colorTemperatureK in kelvin, brief.lensMm in mm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens), a theme, and 3-6 scenes that add up to the target length. Use durationSeconds within each template\'s range. Open with a hook; keep on-screen text short (about 3 words per second).\n' +
+                '2. Write a manifest with schemaVersion "0.2", output sized for the platform at 30 fps (1080x1920 for instagram-reels, tiktok and youtube-shorts; 1920x1080 for youtube or the web; 1080x1080 or 1080x1350 for feed posts; any size the user asks for), a brief with that platform and the look as numbers, not adjectives (brief.colorTemperatureK in kelvin, brief.lensMm in mm, brief.pace { bpm, shotSeconds }, the theme\'s motion tokens), a theme, and 3-6 scenes that add up to the target length. Use durationSeconds within each template\'s range. Open with a hook. Pick the opener by what the brief leads with: ' + HOOK_GUIDE + '. Keep on-screen text short (about 3 words per second).\n' +
+                `Tone: set brief.tone to calm, friendly or energetic and its numbers in the theme (motionSpeed, motion.ease, motion.spring) and brief.pace.shotSeconds, so the tone shows in the motion and the cutting: ${TONE_GUIDE}. Change them as the brief needs.\n` +
                 '3. Call create_project, then validate_project, and fix every error.\n' +
                 '4. Show the user the scene list with timings before calling render_project.',
             },
