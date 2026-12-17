@@ -7,6 +7,7 @@
  */
 
 import { FIT_MODES, fitMedia, type FitMode, type FitResult, type Rect } from './layout';
+import { easeFunction, type EaseToken } from './motion';
 
 export { FIT_MODES, fitMedia, type FitMode, type FitResult };
 
@@ -52,6 +53,138 @@ export function logoBox(safe: MediaBox, unit: number, corner: LogoCorner, size: 
   return { x, y, width: s, height: s };
 }
 
+/**
+ * Pan and zoom over a picture or clip (#436, the Ken Burns move). A camera state is the `focus` point
+ * (0-100 per axis, the same as `focus` and CSS `object-position`) and a scale (1: the fit; 1.15: 15 % closer).
+ * The picture is fitted to its box at that focus, then scaled by `scale` about the box point at the same
+ * percentages, so the focus point stays put and `focus` keeps its meaning: 0 shows the picture's left (top)
+ * edge, 100 its right (bottom) edge. With `cover` and a scale of at least 1 the picture always fills the box.
+ */
+export interface MotionFrame {
+  focusX: number;
+  focusY: number;
+  scale: number;
+}
+
+/** A move with every default filled in: absolute times in scene seconds and one easing token. */
+export interface ResolvedMotion {
+  from: MotionFrame;
+  to: MotionFrame;
+  easing: EaseToken;
+  startSeconds: number;
+  endSeconds: number;
+}
+
+/** A move as a manifest writes it: a preset name or the full form (assetRefs.ts `mediaMotion`). */
+export type MotionInput =
+  | MotionPreset
+  | { from: MotionFrame; to: MotionFrame; easing?: EaseToken | 'theme'; startSeconds?: number | undefined; endSeconds?: number | undefined };
+
+export const MOTION_PRESETS = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'pan-up', 'pan-down'] as const;
+export type MotionPreset = (typeof MOTION_PRESETS)[number];
+/** The scale of every preset: 15 % closer, within the craft limit of 20 % per 5 s on a scene of 3.75 s or more. */
+export const MOTION_PRESET_SCALE = 1.15;
+/** Scale bounds of a move (1 is the fit). */
+export const MOTION_SCALE = { min: 0.5, max: 4 } as const;
+/** Default easing of a move (camera moves ease in and out, skill camera-language rule 8). */
+export const MOTION_DEFAULT_EASING: EaseToken = 'ease-in-out';
+
+/**
+ * A preset as its full form. `focus` is the item's own focus (default the centre): zooms close in on it, pans keep
+ * it on the other axis and travel the whole margin the scaled picture has, edge to edge.
+ */
+export function motionPreset(name: Exclude<MotionPreset, 'none'>, focus: { x: number; y: number } = { x: 50, y: 50 }): { from: MotionFrame; to: MotionFrame } {
+  const z = MOTION_PRESET_SCALE;
+  const at = (focusX: number, focusY: number, scale: number): MotionFrame => ({ focusX, focusY, scale });
+  switch (name) {
+    case 'zoom-in':
+      return { from: at(focus.x, focus.y, 1), to: at(focus.x, focus.y, z) };
+    case 'zoom-out':
+      return { from: at(focus.x, focus.y, z), to: at(focus.x, focus.y, 1) };
+    case 'pan-left': // the view moves left, so the picture slides right
+      return { from: at(100, focus.y, z), to: at(0, focus.y, z) };
+    case 'pan-right':
+      return { from: at(0, focus.y, z), to: at(100, focus.y, z) };
+    case 'pan-up':
+      return { from: at(focus.x, 100, z), to: at(focus.x, 0, z) };
+    case 'pan-down':
+      return { from: at(focus.x, 0, z), to: at(focus.x, 100, z) };
+  }
+}
+
+/**
+ * A manifest move with its defaults: the preset's values, the easing (`theme`: the theme's `motion.ease`, else
+ * the default), and the times. `endSeconds` defaults to `defaultEnd`, normally the time of the scene's last frame,
+ * so the last frame shows `to`. Undefined for no move.
+ */
+export function resolveMotion(
+  m: MotionInput | undefined,
+  o: { focus?: { x: number; y: number } | undefined; defaultEnd: number; themeEase?: EaseToken | undefined; defaultEasing?: EaseToken }
+): ResolvedMotion | undefined {
+  if (m === undefined || m === 'none') return undefined;
+  const easingDefault = o.defaultEasing ?? MOTION_DEFAULT_EASING;
+  if (typeof m === 'string') return { ...motionPreset(m, o.focus), easing: easingDefault, startSeconds: 0, endSeconds: Math.max(0, o.defaultEnd) };
+  const easing = m.easing === undefined ? easingDefault : m.easing === 'theme' ? (o.themeEase ?? MOTION_DEFAULT_EASING) : m.easing;
+  const startSeconds = m.startSeconds ?? 0;
+  return { from: m.from, to: m.to, easing, startSeconds, endSeconds: Math.max(startSeconds, m.endSeconds ?? o.defaultEnd) };
+}
+
+/** The camera state at scene time `seconds`: closed form, a pure function of the time (the same in any chunk). */
+export function motionAt(m: ResolvedMotion, seconds: number): MotionFrame {
+  const span = m.endSeconds - m.startSeconds;
+  const p = span <= 0 ? (seconds >= m.endSeconds ? 1 : 0) : Math.min(1, Math.max(0, (seconds - m.startSeconds) / span));
+  const e = p === 0 ? 0 : p === 1 ? 1 : easeFunction(m.easing)(p);
+  const lerp = (a: number, b: number) => a + (b - a) * e;
+  return { focusX: lerp(m.from.focusX, m.to.focusX), focusY: lerp(m.from.focusY, m.to.focusY), scale: lerp(m.from.scale, m.to.scale) };
+}
+
+/** Where the picture is drawn in `box` at a camera state (`blur-fill` moves its contained picture; clip to the box). */
+export function motionRect(box: Rect, mediaWidth: number, mediaHeight: number, fit: FitMode, f: MotionFrame): Rect {
+  const r = fitMedia(box, mediaWidth, mediaHeight, fit === 'cover' ? 'cover' : 'contain', { x: f.focusX, y: f.focusY }).fg;
+  const ox = box.x + (box.width * f.focusX) / 100;
+  const oy = box.y + (box.height * f.focusY) / 100;
+  return { x: ox + (r.x - ox) * f.scale, y: oy + (r.y - oy) * f.scale, width: r.width * f.scale, height: r.height * f.scale };
+}
+
+const n4 = (v: number) => String(Math.round(v * 1e6) / 1e6);
+
+/** A camera state as CSS on an element that fills its box with `object-fit` (the same pixels as `motionRect`). */
+export function motionStyle(f: MotionFrame): string {
+  const pos = `${n4(f.focusX)}% ${n4(f.focusY)}%`;
+  return `object-position:${pos};transform-origin:${pos};transform:scale(${n4(f.scale)})`;
+}
+
+/** Most keyframes one move gets (one per frame up to this, then evenly spaced frames: 60 s at 30 fps). */
+const MAX_MOTION_KEYFRAMES = 1800;
+
+/**
+ * A move as a CSS animation for the DOM engines, sampled from `motionAt` at every frame time of the move, so a
+ * renderer that seeks the animation to frame k / fps shows exactly the state of `motionAt` there. `name` must be
+ * unique in the page. Returns the @keyframes rule and the `animation` value.
+ */
+export function motionCss(name: string, m: ResolvedMotion, fps: number): { keyframes: string; animation: string } {
+  const span = m.endSeconds - m.startSeconds;
+  if (span <= 0) {
+    // A cut from `from` to `to` at the start time.
+    return { keyframes: `@keyframes ${name}{from,to{${motionStyle(m.to)}}}`, animation: `${name} 0s linear ${n4(m.startSeconds)}s both` };
+  }
+  const frames = Math.floor(span * fps + 1e-9);
+  const step = Math.max(1, Math.ceil(frames / MAX_MOTION_KEYFRAMES));
+  const times: number[] = [];
+  for (let k = 0; k <= frames; k += step) times.push(k / fps);
+  if (times.at(-1)! < span) times.push(span);
+  const rules = times.map((t) => `${(Math.min(1, t / span) * 100).toFixed(5)}%{${motionStyle(motionAt(m, m.startSeconds + t))}}`).join('');
+  return { keyframes: `@keyframes ${name}{${rules}}`, animation: `${name} ${span}s linear ${m.startSeconds}s both` };
+}
+
+/** A short name for a move's keyframes (the same move and picture give the same name). */
+export function motionName(m: ResolvedMotion, salt: string): string {
+  const s = JSON.stringify([m, salt]);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return `rf-move-${(h >>> 0).toString(36)}`;
+}
+
 /** A background layer for DOM templates (html, hyperframes). */
 export interface DomMediaLayer {
   url: string;
@@ -64,6 +197,8 @@ export interface DomMediaLayer {
   videoKey?: string;
   /** HyperFrames video: the in-point, seconds. */
   start?: number;
+  /** A pan and zoom (#436) and the output frame rate it is sampled at. */
+  motion?: { move: ResolvedMotion; fps: number };
 }
 
 export interface DomLogo {
@@ -86,10 +221,15 @@ export function mediaLayersHtml(bg: DomMediaLayer | undefined, logo: DomLogo | u
   let css = '';
   if (bg) {
     const pos = `${bg.focus?.x ?? 50}% ${bg.focus?.y ?? 50}%`;
-    const el = (cls: string, fit: 'cover' | 'contain') =>
-      bg.tag === 'video'
-        ? `<video class="${cls}" src="${attr(bg.url)}" muted playsinline data-start="0"${bg.start ? ` data-media-start="${bg.start}"` : ''} style="object-fit:${fit};object-position:${pos}"></video>`
-        : `<img class="${cls}" src="${attr(bg.url)}" alt=""${bg.videoKey ? ` data-rf-video="${attr(bg.videoKey)}"` : ''} style="object-fit:${fit};object-position:${pos}">`;
+    // The move (#436) is on the picture itself, the contained one for blur-fill; the blurred copy stays still.
+    const move = bg.motion ? motionCss(motionName(bg.motion.move, bg.url), bg.motion.move, bg.motion.fps) : undefined;
+    const el = (cls: string, fit: 'cover' | 'contain') => {
+      const style = `object-fit:${fit};object-position:${pos}${move && cls === 'rf-media-fg' ? `;animation:${move.animation}` : ''}`;
+      return bg.tag === 'video'
+        ? `<video class="${cls}" src="${attr(bg.url)}" muted playsinline data-start="0"${bg.start ? ` data-media-start="${bg.start}"` : ''} style="${style}"></video>`
+        : `<img class="${cls}" src="${attr(bg.url)}" alt=""${bg.videoKey ? ` data-rf-video="${attr(bg.videoKey)}"` : ''} style="${style}">`;
+    };
+    if (move) css += move.keyframes;
     under =
       '<div class="rf-media">' +
       (bg.fit === 'blur-fill' ? el('rf-media-bg', 'cover') + el('rf-media-fg', 'contain') : el('rf-media-fg', bg.fit)) +

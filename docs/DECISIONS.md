@@ -3765,3 +3765,42 @@ acceptance briefs (the run is meant to show that agents find them).
 *Not built:* paging of the unfiltered list; `holdEnd` in `html-title`, `hyperframes-title` and the Remotion and
 Motion Canvas templates (they keep their exits); the same `--tools ""` hardening for the `CLAUDE=1` run of
 `e2e/docker/run.sh`.
+
+### D-160 --- Pan and zoom on template media: focus and scale states, one closed-form function, sampled into CSS per frame
+
+**Status:** DECIDED (reversible), issue #436. Number assigned at merge. Builds on D-154 (closed-form motion library,
+theme motion tokens), D-153 (determinism) and D-156 (placed pictures); moves the device frame's local presets (#966)
+onto the shared form.\
+**Decision:** `motion` on a template's `media`, on a layout pane's `media` and on the `device-frame` screen is a preset
+name or `{ from, to, easing, startSeconds, endSeconds }`. A camera state is `{ focusX, focusY, scale }`: the focus in
+percent of the picture with the meaning `focus` already has (CSS `object-position`: 0 shows the left or top edge, 100
+the right or bottom edge), and the picture, fitted at that focus, scaled about the same box point (1 is the fit). So a
+still with a focus is the same picture as a move standing on that state, and with `cover` a scale of 1 or more never
+shows the picture's edge. Presets are values (media.ts `motionPreset`): zooms are 1 to 1.15 about the item's focus;
+pans hold 1.15 and go from one edge to the other on their axis. Easing is an easing token, or `"theme"` for the
+theme's `motion.ease`; the default is `ease-in-out` (camera moves ease in and out, skill rule 8), except the device
+frame's presets, which keep `linear` until the exit as before. `endSeconds` defaults to the scene's last frame, so the
+last frame shows `to`. **One function:** `motionAt(move, t)` (eased lerp of the three numbers, clamped outside the
+move) and `motionRect` (where the picture lands) in `@renderweld/project-schema/media`, which every engine bundle
+already hashes. Remotion's background sets the state of `motionAt` as inline styles each frame; Motion Canvas sets
+each frame's `motionRect` on the picture node; the DOM engines (html, HyperFrames, the Remotion layout page) get a CSS
+animation of `object-position`, `transform-origin` and `scale()` with one keyframe at every frame time of the move,
+each the value of `motionAt` there, played `linear`, so a renderer that seeks to frame k shows exactly that frame's
+state (the Remotion layout page bakes the two extra properties with the rest). The blurred copy of `blur-fill` stays
+still. **Checks** (validate_project warnings with the path): the edge coming into view (`cover`: any scale under 1;
+`contain`, `blur-fill`: under 1 when the picture filled its box), a scale change over 20 % per 5 s, and, with the
+picture's pixel size (ffprobe on a stored project's files), the picture crossing the frame in under 7 s, at the output
+and every variant (docs/QA.md "Pan and zoom").
+**Device frame:** frames measured against main (decoded-frame md5, 360x640, 96 frames): a still screen is identical;
+zooms differ at 46 to 51 dB PSNR (the scale is now on the picture rather than on its wrapper, so Chromium resamples it
+once; the geometry is the same to 1e-6); pans now travel the picture's whole margin at 1.15 (focus 100 to 0) instead of
+6.5 % either side of the centre: for a picture of the screen's own shape that is within 0.2 % of a screen width of the
+old path (50 to 53 dB), and a picture of another shape now pans across all of it.
+*Why focus and not a centre point:* a centre that can leave the picture needs the pixel size to know whether an edge
+shows, and the same move would show an edge at one aspect and not another; with `focus` semantics only the speed
+depends on the shape, and that is what the pan check measures.
+*Rejected:* CSS `cubic-bezier` from/to animations in the DOM engines (Chromium's curve, not the shared one, and no
+spring later); a translate in percent of the box (needs the pixel size in every DOM template, including the device
+frame's container-sized screen); presets that scale their travel to the picture's shape (no longer values).
+*Not built:* motion on `feature-card`'s picture and `cta-end-card`'s mark (their own prop shapes); a speed warning
+without the pixel size; zoom past the picture's native resolution (skill rule 8) is not checked.

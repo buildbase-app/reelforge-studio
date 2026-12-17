@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { builtinMediaRefs, mediaRef, templateMediaProps, type PropAssetRef } from './assetRefs';
+import { builtinMediaRefs, mediaMotion, mediaRef, templateMediaProps, type PropAssetRef } from './assetRefs';
 import { hexColor, slugId } from './common';
 import { iconName, type PropIconRef } from './icons';
 import { checkMapping, columnIndex, dataTable, formatValue, isNumericColumn, numberFormatProps } from './data-input';
@@ -249,8 +249,6 @@ export const compareProps = z
 
 /** The generic devices of a device frame (#437): plain shapes, no brand outline, notch, button layout or logo. */
 export const DEVICE_KINDS = ['phone', 'tablet', 'laptop', 'browser'] as const;
-/** Camera moves on the device's screen, as #436 names its presets; the move spans the whole scene. */
-export const SCREEN_MOTIONS = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'pan-up', 'pan-down'] as const;
 
 export const deviceFrameProps = z
   .object({
@@ -260,7 +258,11 @@ export const deviceFrameProps = z
       .omit({ dim: true })
       .extend({
         fit: z.enum(['cover', 'contain']).default('cover').describe('cover: fill the screen and crop; contain: show the whole picture inside the screen'),
-        motion: z.enum(SCREEN_MOTIONS).default('none').describe('A slow camera move over the screen from the first frame until the exit: zoom-in, zoom-out, or a pan (pan-left moves the view to the left, so the picture slides right); none keeps it still'),
+        motion: mediaMotion
+          .default('none')
+          .describe(
+            "A slow pan and zoom over the screen (#436's shared form): a preset runs linear from the first frame until the exit (zoom-in, zoom-out; a pan travels the picture at 1.15 from one edge to the other: pan-left moves the view to the left, so the picture slides right), or { from, to, easing, startSeconds, endSeconds }; none keeps it still"
+          ),
       })
       .meta(field('content', "What is on the screen: the id of an image or video in the manifest's assets, its fit, focus, in-point and motion; never dimmed")),
     title: z.string().max(60).optional().meta(field('content', 'Heading beside the device (above it when that leaves the device larger)', { maxChars: 40, example: 'Plan the week from your phone' })),
@@ -1166,7 +1168,12 @@ export const COMPONENT_TEMPLATES = {
     examples: [
       { device: 'phone', screen: { asset: 'photo', motion: 'pan-left' }, title: 'One photo from every day of the walk', caption: 'Shared from the trail, five days in a row' },
       { device: 'browser', screen: { asset: 'screenshot' }, address: 'example.org/settings', title: 'Every setting on one page' },
-      { device: 'laptop', screen: { asset: 'screenshot', motion: 'zoom-in', focus: { x: 75, y: 45 } }, caption: 'The export settings, a step closer' },
+      {
+        device: 'laptop',
+        // The shared form (#436): a 10 % push towards the export settings, slow enough for a 3 s scene (20 % per 5 s at most).
+        screen: { asset: 'screenshot', motion: { from: { focusX: 75, focusY: 45, scale: 1 }, to: { focusX: 75, focusY: 45, scale: 1.1 }, easing: 'linear' } },
+        caption: 'The export settings, a step closer',
+      },
     ],
   },
   chat: {

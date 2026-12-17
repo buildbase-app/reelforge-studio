@@ -47,9 +47,20 @@ writing a prompt for a video generator, or editing cuts.
   holds its last frame, so cue and sound times do not move. Put the sound of
   a change on the incoming scene's first frame. Do not fake transitions at
   scene edges in HTML/CSS: they make the picture change before its sound.
-- A camera move on an image or clip in an html scene: animate `transform`
-  (translate and scale) of the media element with an ease-in-out curve over
-  the scene; keep the scale change within rule 8.
+- A pan or zoom on a template's picture or clip (`media`, a layout pane, the
+  device frame's screen): set `motion`, not your own html. A preset (the zoom
+  in and zoom out presets go from scale 1 to 1.15 about `focus`; the four pan
+  presets hold 1.15 and go from one edge of the picture to the other) or
+  `{ from, to, easing, startSeconds, endSeconds }`, each state
+  `{ focusX, focusY, scale }` with focus in percent as `focus` and scale 1 the
+  fit. Keep it slow: a 1.15 zoom needs a scene of at least 3.75 s (rule 8),
+  and a pan across a picture much wider than the frame needs a long scene or a
+  smaller focus range (rule 6). Keep `scale` at 1 or more with `cover`, or
+  the picture's edge shows. `validate_project` warns about all three, with
+  the path.
+- A camera move on an image or clip in your own html scene: animate
+  `transform` (translate and scale) of the media element with an ease-in-out
+  curve over the scene; keep the scale change within rule 8.
 - When prompting a generative video provider, write one shot size, one angle
   and one move with its speed per clip, with the brief's `lensMm` (focal
   length in mm, full frame: 24 mm sees 74° across, 50 mm 40°, 85 mm 24°) and

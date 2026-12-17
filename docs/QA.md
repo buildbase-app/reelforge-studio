@@ -143,6 +143,19 @@ These shape every built-in template rather than check a result. Details:
 | music ducking | 18 dB under speech, 120 ms attack, 400 ms release, speech above -40 dBFS | Studio default (D-116): no published standard sets a ducking depth; tune `music.ducking` per project | 2026-11-25 |
 | music ducking under sound effects | off (`render.audio.sfxDuckingDb` 0); when on, 8 dB, 40 ms attack ending at the cue, 300 ms release | Studio default (#930): no published standard; a short dip under a hit or a whoosh, shallower than under speech; tune `music.sfxDucking` per project | 2026-12-16 |
 
+## Pan and zoom
+
+Checked by `validate_project` for every `motion` of a template's picture, layout pane or device screen (#436),
+as warnings with the path of the `motion`, never failures. The pixel size of each picture that moves is read from its
+file (ffprobe) on a stored project; the checks that need it are left out without it. Details:
+[public/manifest/assets.md](public/manifest/assets.md#pan-and-zoom).
+
+| Rule | Threshold | Source | Checked |
+| --- | --- | --- | --- |
+| `motion.edge` | with `cover`, a scale under 1 at any frame; with `contain` or `blur-fill`, a scale under 1 when the picture fills its box at the fit | Studio default: a structural check, no number (the picture no longer covers its box) | 2026-12-17 |
+| `motion.scale` | a scale change over 20 % per 5 s, averaged over the move | Studio default: rule 8 of the camera-language skill ("scale change of 20 % or less per 5 s"); no published source for the number was found | 2026-12-17 |
+| `motion.pan` | the picture under the frame's centre crossing the frame in under 7 s at the move's fastest point, at the output and each variant | Studio default: rule 6 of the camera-language skill (at least about 7 s to cross the frame at 24 fps), which names RED's camera panning speed guide; that guide was not re-read for this check (VERIFY). Applied at every frame rate, the stricter reading | 2026-12-17 |
+
 ## Not checked yet
 
 The craft catalogue in #313 lists more gates than the studio measures. These have a source but no check yet, so they
@@ -150,6 +163,6 @@ are guidance in the skills, not a gate:
 
 - text contrast at least 4.5:1 (WCAG 2.2 SC 1.4.3);
 - a picture-to-sound offset inside the BT.1359-1 range within a scene, not only at the file's start;
-- voice-over at most 160 words a minute, and motion, camera and physics rules;
+- voice-over at most 160 words a minute, and motion, camera and physics rules beyond the pan and zoom of template media;
 - text overflow in Remotion and Motion Canvas scenes, which draw text without a DOM page to measure (`video.text`
   checks html and HyperFrames scenes; the built-in templates fit their text by construction, D-108).

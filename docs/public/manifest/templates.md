@@ -336,7 +336,7 @@ Tags: device, phone, laptop, browser, mockup, screen.
 ```
 
 ```json
-{"device":"laptop","screen":{"asset":"screenshot","motion":"zoom-in","focus":{"x":75,"y":45}},"caption":"The export settings, a step closer"}
+{"device":"laptop","screen":{"asset":"screenshot","motion":{"from":{"focusX":75,"focusY":45,"scale":1},"to":{"focusX":75,"focusY":45,"scale":1.1},"easing":"linear"}},"caption":"The export settings, a step closer"}
 ```
 
 ### Chat (`chat`)

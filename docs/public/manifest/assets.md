@@ -68,9 +68,79 @@ per pane instead, see [Layouts](/docs/manifest/formats#layouts-split-screen-pict
 | `media.focus` | The point kept in view when `cover` crops, in percent of the media (default `50, 50`) |
 | `media.start` | Video only: the in-point, in seconds into the clip, shown at the first frame of the scene |
 | `media.dim` | How much of the background colour covers the media so the text stays readable, from 0 to 0.9 (default 0.45) |
+| `media.motion` | A slow pan and zoom over the picture or clip, see [Pan and zoom](#pan-and-zoom) |
 | `logo.asset` | An image asset (PNG with transparency or SVG work best) |
 | `logo.corner` | `top-left`, `top-right` (default), `bottom-left` or `bottom-right` of the content safe area ([Formats](/docs/manifest/formats)) |
 | `logo.size` | Width of the logo's square box in layout units (1 % of the shorter side), from 4 to 40 (default 14). The logo is contained in it and pushed into the corner |
+
+### Pan and zoom
+
+`motion` moves the camera over a picture or clip, the Ken Burns move. It works on the `media` prop of every
+built-in template that has one, on the panes of the layout templates and on the `device-frame` screen, in the
+html and HyperFrames engines. Each frame is computed from its own time alone, so seeking to a frame always gives
+the same picture.
+
+```json
+"media": { "asset": "harbour", "fit": "cover", "motion": "zoom-in", "focus": { "x": 30, "y": 40 } }
+```
+
+```json
+"media": {
+  "asset": "harbour",
+  "motion": {
+    "from": { "focusX": 20, "focusY": 50, "scale": 1 },
+    "to": { "focusX": 60, "focusY": 40, "scale": 1.1 },
+    "easing": "ease-in-out",
+    "startSeconds": 0.5,
+    "endSeconds": 5
+  }
+}
+```
+
+A camera state is `focusX`, `focusY` and `scale`. The focus is in percent of the picture, the same as `focus`:
+0 shows its left (top) edge, 100 its right (bottom) edge. The picture is fitted at that focus, then scaled by `scale`
+about the same point, so 1 is the plain fit and 1.15 is 15 % closer. A still with `focus: { "x": 30, "y": 40 }` looks
+the same as a move whose state is `{ "focusX": 30, "focusY": 40, "scale": 1 }`.
+
+| Field | Meaning |
+| --- | --- |
+| `from`, `to` | The camera state at the start and at the end. `focusX` and `focusY` 0 to 100, `scale` 0.5 to 4 |
+| `easing` | An easing name (`linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`, `in-cubic`, `out-cubic`, `out-quint`, `out-expo`, `in-out-cubic`), cubic-bezier `[x1, y1, x2, y2]`, or `"theme"` for the theme's `motion.ease`. Default `ease-in-out` |
+| `startSeconds` | When the move starts, in seconds of the scene (default 0). Before it the picture holds `from` |
+| `endSeconds` | When it ends (default: the scene's last frame, so the last frame shows `to`). After it the picture holds `to` |
+
+A preset is a name for the full form. `focus` is the item's own `focus` (default 50, 50):
+
+| Preset | `from` | `to` |
+| --- | --- | --- |
+| `zoom-in` | focus, scale 1 | focus, scale 1.15 |
+| `zoom-out` | focus, scale 1.15 | focus, scale 1 |
+| `pan-left` (the view moves left, the picture slides right) | focusX 100, focus.y, scale 1.15 | focusX 0, focus.y, scale 1.15 |
+| `pan-right` | focusX 0, focus.y, scale 1.15 | focusX 100, focus.y, scale 1.15 |
+| `pan-up` | focus.x, focusY 100, scale 1.15 | focus.x, focusY 0, scale 1.15 |
+| `pan-down` | focus.x, focusY 0, scale 1.15 | focus.x, focusY 100, scale 1.15 |
+| `none` | no move | |
+
+Presets run from the first frame to the last with `ease-in-out`. On `device-frame` they run until the exit starts,
+`linear`, as before. A pan goes from one edge of the picture to the other, so how far it travels depends on the
+picture's shape against the frame: across a 16:9 photo on a 9:16 frame it is about three frame widths. Give it a
+longer scene, or use the full form with a smaller focus range.
+
+`validate_project` warns, with the path of the `motion`, when:
+
+- the picture's edge comes into view: with `cover`, any scale under 1; with `contain` or `blur-fill`, a scale under 1
+  when the picture fills the box at the fit (checked when the file's pixel size is known);
+- the scale changes faster than 20 % per 5 s;
+- at its fastest, the picture would take less than 7 s to cross the frame (checked with the pixel size, for the output
+  and each variant).
+
+The two speed limits are rules 8 and 6 of the [camera-language skill](/docs/mcp/skills#camera-language).
+
+The same `html-title` scene at 9:16, 1:1 and 16:9 (rows), frames 0, 40, 80 and 119 of a 4 s scene. The move goes from
+`{ "focusX": 40, "focusY": 60, "scale": 1 }` to `{ "focusX": 55, "focusY": 45, "scale": 1.12 }` with `ease-in-out`:
+the sun and the hills drift and grow while the title stays put.
+
+![Pan and zoom contact sheet](../../proofs/motion/pan-zoom.jpg)
 
 ### Your own html: `asset:<id>`
 

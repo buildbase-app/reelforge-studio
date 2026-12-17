@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ResolvedAsset } from '@renderweld/core';
 import { PipelineError, extractVideoFrames } from '@renderweld/media-pipeline';
-import { layoutSceneDom, layoutSceneProps, type LayoutDom, type OutputSettings } from '@renderweld/project-schema';
+import { fpsValue, layoutSceneDom, layoutSceneProps, type EaseToken, type LayoutDom, type OutputSettings } from '@renderweld/project-schema';
 
 /**
  * Pictures for the html engine's layout scenes (#287). The page may load
@@ -72,6 +72,8 @@ export async function layoutSource(opts: {
   framesDir: string;
   stage: string;
   signal?: AbortSignal;
+  /** Theme motion.ease, for a pane move whose easing is "theme" (#436). */
+  ease?: EaseToken | undefined;
 }): Promise<LayoutSource> {
   const props = layoutSceneProps.parse(opts.props);
   const images = new Map<string, string>();
@@ -114,6 +116,8 @@ export async function layoutSource(opts: {
     height: opts.output.height,
     ...(opts.platform ? { platform: opts.platform } : {}),
     durationSeconds: opts.durationSeconds,
+    fps: fpsValue(opts.output.fps),
+    ease: opts.ease,
     picture: ({ media, className, style }) => {
       const a = opts.assets.get(media.asset)!;
       if (a.mediaType === 'image') return `<img class="${className}" style="${style}" alt="" src="${images.get(a.id)}">`;

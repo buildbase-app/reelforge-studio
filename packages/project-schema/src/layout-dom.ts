@@ -1,4 +1,5 @@
-import { motionCssVars } from './motion';
+import { motionCss, motionName, resolveMotion } from './media';
+import { motionCssVars, type EaseToken } from './motion';
 import { clearOfLowerThird, frameLayout, layoutCssVars, layoutPanes, lowerThirdBox, LAYOUT_DEFAULTS, LAYOUT_STYLE, type LayoutResult, type PaneBox } from './layout';
 import { toLayoutSpec, type LayoutPane, type LayoutSceneProps } from './layouts';
 import type { ThemeTokens } from './themes';
@@ -31,6 +32,10 @@ export interface LayoutDomOptions {
   height: number;
   platform?: string;
   durationSeconds: number;
+  /** Output frame rate: a pane's pan and zoom (#436) is sampled at every frame (default 30). */
+  fps?: number;
+  /** Theme motion.ease, for a move whose easing is "theme". */
+  ease?: EaseToken | undefined;
   /** Markup of one picture element (`<img>` or `<video>`) with the given class and style. */
   picture: (req: PictureRequest) => string;
 }
@@ -68,17 +73,22 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 const box = (r: { x: number; y: number; width: number; height: number }) => `left:${px(r.x)};top:${px(r.y)};width:${px(r.width)};height:${px(r.height)}`;
 
-function paneMarkup(o: LayoutDomOptions, p: PaneBox, pane: LayoutPane, unit: number): string {
+function paneMarkup(o: LayoutDomOptions, p: PaneBox, pane: LayoutPane, unit: number, keyframes: string[]): string {
   const parts: string[] = [];
   const m = pane.media;
   if (m) {
+    // A pan and zoom (#436) moves the picture, never the blurred copy behind it; it ends on the last frame by default.
+    const fps = o.fps ?? 30;
+    const move = resolveMotion(m.motion, { focus: m.focus, defaultEnd: o.durationSeconds - 1 / fps, themeEase: o.ease });
+    const anim = move ? motionCss(motionName(move, `pane-${p.index}`), move, fps) : undefined;
+    if (anim) keyframes.push(anim.keyframes);
     const pos = `object-position:${m.focus?.x ?? 50}% ${m.focus?.y ?? 50}%`;
     if (m.fit === 'blur-fill') {
       const blur = (m.blur ?? LAYOUT_DEFAULTS.blur) * unit;
       // Scaled up so the blur's soft edge stays outside the pane; darkened so the picture in front reads first.
       parts.push(o.picture({ pane: p.index, layer: 'bg', media: m, className: 'rfl-pic rfl-bg', style: `object-fit:cover;${pos};filter:blur(${px(blur)}) brightness(${S.blurFill.brightness});transform:scale(${S.blurFill.scale})` }));
     }
-    parts.push(o.picture({ pane: p.index, layer: 'fg', media: m, className: 'rfl-pic', style: `object-fit:${m.fit === 'cover' ? 'cover' : 'contain'};${pos}` }));
+    parts.push(o.picture({ pane: p.index, layer: 'fg', media: m, className: 'rfl-pic', style: `object-fit:${m.fit === 'cover' ? 'cover' : 'contain'};${pos}${anim ? `;animation:${anim.animation}` : ''}` }));
   }
   const bg = pane.color ? `background:${pane.color};` : '';
   return `<div class="rfl-pane rfl-${p.role}" data-rfl-pane="${p.index}" style="${box(p)};${bg}">${parts.join('')}</div>`;
@@ -134,7 +144,8 @@ export function layoutSceneDom(o: LayoutDomOptions): LayoutDom {
   const layout = o.props.lowerThird ? clearOfLowerThird(panesOnly, lowerThirdBox(l, o.props.lowerThird.align)) : panesOnly;
   const lt = lowerThirdMarkup(o);
   const textTop = Boolean(o.props.lowerThird);
-  const panes = layout.panes.map((p) => paneMarkup(o, p, o.props.panes[p.index]!, u)).join('');
+  const keyframes: string[] = [];
+  const panes = layout.panes.map((p) => paneMarkup(o, p, o.props.panes[p.index]!, u, keyframes)).join('');
   const texts = layout.panes.map((p) => textMarkup(p, o.props.panes[p.index]!, textTop, Boolean(o.props.panes[p.index]!.media), u)).join('');
   const vars = `${o.props.background ? `--rf-bg:${o.props.background};` : ''}${o.props.accent ? `--rf-accent:${o.props.accent};` : ''}`;
   const html = `<div class="rfl" style="${vars}">${panes}${texts}${lt.html}</div>`;
@@ -160,6 +171,7 @@ export function layoutSceneDom(o: LayoutDomOptions): LayoutDom {
     `@keyframes rfl-pop{from{transform:scale(${M.inset.from})}to{transform:none}}` +
     `@keyframes rfl-fade{from{opacity:0}to{opacity:1}}` +
     `@keyframes rfl-out{to{opacity:0}}` +
+    keyframes.join('') +
     lt.css;
   return { html, css, layout };
 }
