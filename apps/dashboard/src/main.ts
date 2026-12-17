@@ -8,6 +8,7 @@ import { auditView } from './views/audit';
 import { jobView, jobsView } from './views/jobs';
 import { libraryView, renderView } from './views/library';
 import { loginView } from './views/login';
+import { brandKitView, brandKitsView } from './views/brand-kits';
 import { configView, keysView, providersView, webhookView, webhooksView } from './views/settings';
 
 /** What every view gets: the API with the signed-in key, and what that key may do. */
@@ -182,6 +183,8 @@ const ROUTES: Array<[RegExp, View, Section]> = [
   [/^#\/settings\/webhooks$/, webhooksView, 'settings'],
   [/^#\/settings\/webhooks\/([\w-]+)$/, webhookView, 'settings'],
   [/^#\/settings\/providers$/, providersView, 'settings'],
+  [/^#\/settings\/brand-kits$/, brandKitsView, 'settings'],
+  [/^#\/settings\/brand-kits\/([\w-]+)$/, brandKitView, 'settings'],
   [/^#\/audit$/, auditView, 'audit'],
 ];
 
