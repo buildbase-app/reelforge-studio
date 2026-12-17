@@ -38,10 +38,23 @@ videos look generic. Ask, or write the default down and mark it assumed.
    writing scenes. Keep open questions listed; do not resolve them yourself.
 
 ## In RenderWeld
+- Call `brief_check` before designing (`manifest` for a draft, `projectId`
+  once saved). It returns the open questions ranked by impact, each with the
+  field it fills, why it matters, options and a default, and flags values
+  nobody chose (`kind: "assumed"`: a size with no platform, the default
+  theme, no captions, voice or music) and contradictions (`"ambiguous"`: a
+  size the platform does not use, a length the scenes or voice-over do not
+  fit, captions with no language). When the client supports MCP
+  elicitation it asks the person itself and saves the answers; otherwise ask
+  the person those questions, then record them with `brief_check { answers }`
+  so they land in `brief.answered` and are not asked again.
 - The `brief_intake` prompt asks the open questions in one message; use it.
-- Store the answers in the manifest `brief`: `goal`, `audience`, `style`,
-  `platform`, `targetSeconds`. `validate_project` warns when the total length
-  is more than 10 % off `targetSeconds`.
+- Store the answers in the manifest `brief`: `goal`, `audience`, `cta` (the
+  one call to action), `style`, `platform`, `targetSeconds`, `language`.
+  `validate_project` warns when the total length is more than 10 % off
+  `targetSeconds`, and while required brief questions are open. With
+  `brief.strict: true` (or the server's `validation.briefStrict: fail`)
+  `render_project` refuses (error code brief_incomplete) until they are answered.
 - Tone goes in as numbers, not adjectives: `brief.colorTemperatureK`
   (kelvin, 1000 to 12000: 3200 warm, 5600 daylight, 7500 cool),
   `brief.lensMm` (full-frame focal length: 24 wide, 50 natural, 85 close),
@@ -89,7 +102,7 @@ videos look generic. Ask, or write the default down and mark it assumed.
 - [ ] Goal sentence, audience, platform, size(s), length and the call to action are the user's, or marked assumed and confirmed.
 - [ ] Caption mode, voice and music decided with the user; every asset has a licence.
 - [ ] Every claim has a source; disclosure decided where it applies.
-- [ ] The user said yes to the brief.
+- [ ] `brief_check` has no required question open, and the user said yes to the brief.
 
 ## Sources
 - OpenAI, Sora 2 prompting guide: unstated details are invented by the model (developers.openai.com/cookbook/examples/sora/sora2_prompting_guide).

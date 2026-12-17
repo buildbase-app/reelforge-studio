@@ -77,6 +77,7 @@
     "docs/public/manifest/batches.md",
     "docs/public/manifest/brand-kits.md",
     "docs/public/cookbook/prompts.md",
+    "docs/public/cookbook/brief-checklist.md",
     {
       "file": "docs/PRIVACY.md",
       "folder": "privacy",

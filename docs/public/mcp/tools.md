@@ -159,6 +159,7 @@ Call this before designing a video, and again after the person answers: it retur
 | `manifest` | object | no | Instead of projectId: a draft not saved yet, e.g. { brief: { goal, platform }, output: { width, height } }, or a full manifest. |
 | `answers` | object | no | Answers the person gave: { questionId: answer }, e.g. { "audience": "first-time home buyers", "size": "1920x1080", "length": "30", "captions": "burned", "voice": "none" }. Ids: size-platform, length-scenes, length-voice, platform, size, goal, audience, length, language, cta, style, brand, captions, voice, music, content. Each is recorded in brief.answered (not asked again) and, where it maps to a field, written there: size "WxH" to output, length seconds to brief.targetSeconds, captions to captions.mode, tone to brief.tone, language, platform, goal, audience and cta to the brief. |
 | `expectedVersion` | integer | no | Optional optimistic-concurrency check: the project version you last read. The call fails with version_conflict if it changed. |
+| `ask` | boolean | no | Default true: when your client supports MCP elicitation, the person is shown the open questions as a form and the answers are saved. false: only return the questions. |
 
 ### `validate_project`
 

@@ -67,7 +67,7 @@ const OVERRIDES: Record<string, Override> = {
   'POST /v1/projects/:id/brief-check': { body: { type: 'object', properties: { answers: object }, additionalProperties: false, description: 'Empty: the open questions. { answers: { questionId: answer } } records them first (also needs the write scope).' } },
   'POST /v1/brief-check': {
     operationId: 'brief_check_draft',
-    omit: ['projectId', 'expectedVersion'],
+    omit: ['projectId', 'expectedVersion', 'ask'],
     body: { type: 'object', required: ['manifest'], properties: { manifest: object, answers: object }, additionalProperties: false, description: 'A draft not saved yet ({ brief, output, ... }) or a full manifest, and optional answers merged into it; nothing is stored.' },
   },
   'GET /v1/projects/:id/captions': { query: ['language'] },
