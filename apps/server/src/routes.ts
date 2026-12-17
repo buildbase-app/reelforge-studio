@@ -48,6 +48,8 @@ export const REST_ROUTES: RouteEntry[] = [
   { method: 'DELETE', path: '/v1/projects/:id', scope: 'write', tool: 'delete_project' },
   { method: 'GET', path: '/v1/projects/:id/versions', scope: 'read', tool: 'list_project_versions' },
   { method: 'POST', path: '/v1/projects/:id/validate', scope: 'read', tool: 'validate_project', note: 'A template takes { values } in the body.' },
+  { method: 'POST', path: '/v1/projects/:id/brief-check', scope: 'read', tool: 'brief_check', note: 'Body { answers } records them (also needs write, as update_project); expectedVersion as If-Match or ?expectedVersion=. MCP: asks the person through elicitation when the client supports it.' },
+  { method: 'POST', path: '/v1/brief-check', scope: 'read', tool: 'brief_check', note: 'A draft not saved yet: { manifest, answers? }; nothing is stored. MCP: brief_check { manifest }.' },
   { method: 'POST', path: '/v1/projects/:id/resolve', scope: 'read', tool: 'resolve_project' },
   { method: 'POST', path: '/v1/projects/:id/scenes', scope: 'write', tool: 'add_scene' },
   { method: 'POST', path: '/v1/projects/:id/:method{scenes:reorder}', display: '/v1/projects/:id/scenes:reorder', scope: 'write', tool: 'reorder_scenes' },

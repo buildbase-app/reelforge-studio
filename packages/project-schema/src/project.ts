@@ -232,6 +232,15 @@ export const audio = z
   })
   .strict();
 
+/** Ids of brief_check questions (#297): lower-case words joined by hyphens. */
+export const BRIEF_QUESTION_ID = /^[a-z][a-z0-9-]{0,39}$/;
+/** Most answers one brief records. */
+export const MAX_BRIEF_ANSWERS = 40;
+export const briefAnswered = z
+  .record(z.string().regex(BRIEF_QUESTION_ID, 'a brief_check question id, e.g. "audience" or "size-platform"'), z.string().min(1).max(500))
+  .refine((r) => Object.keys(r).length <= MAX_BRIEF_ANSWERS, `at most ${MAX_BRIEF_ANSWERS} answers`)
+  .describe('Questions of brief_check the person answered: { questionId: answer }, e.g. { "size": "1920x1080", "voice": "none" }. brief_check does not ask an answered question again; brief_check { answers } writes it.');
+
 export const brief = z
   .object({
     title: z.string().max(200).optional(),
@@ -248,6 +257,15 @@ export const brief = z
     targetSeconds: z.number().positive().max(MAX_PROJECT_SECONDS).optional(),
     /** e.g. "instagram-reels", "tiktok", "youtube-shorts". */
     platform: z.string().max(40).optional(),
+    /** The one thing a viewer should do at the end (#297), e.g. "Book a table at bakery.example". */
+    cta: z.string().min(1).max(200).optional().describe('The call to action: the one thing a viewer should do at the end, e.g. "Book a table at bakery.example". brief_check asks for it.'),
+    /** Questions of brief_check the person answered (#297, brief-check.ts): question id -> the answer, as given. */
+    answered: briefAnswered.optional(),
+    /** true: render_project refuses while brief_check has required questions open (#297; the server-wide switch is validation.briefStrict). */
+    strict: z
+      .boolean()
+      .optional()
+      .describe('true: render_project refuses with brief_incomplete while brief_check has required questions open (goal, audience, platform, size, length; language with captions or a voice). The server-wide switch is validation.briefStrict.'),
     /** Direction as numbers (#311, direction.ts): colorTemperatureK, lensMm, pace, strictStyle. */
     ...briefDirectionShape,
   })

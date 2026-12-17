@@ -107,7 +107,7 @@ rejected with the list of installed ones.
 
 Extends v0.1 (`packages/project-schema`) with, all optional except where noted:
 
-- `brief`: title, goal, audience, style, language, targetSeconds, platform, and the look as numbers:
+- `brief`: title, goal, audience, cta, style, language, targetSeconds, platform, answered and strict (#297), and the look as numbers:
   tone (calm | friendly | energetic, backed by numbers, #972), colorTemperatureK, lensMm, pace { bpm, beatOffsetFrames, shotSeconds }, strictStyle (D-158).
 - `theme`: id of a theme or inline tokens (colours, fonts, spacing, motion
   speed, caption style). Engines read tokens; templates expose which they use.
@@ -137,6 +137,7 @@ All JSON; `Authorization: Bearer rf_<key>`. Errors: `{ error: { code, message, d
 | `GET/POST /v1/brand-kits`, `GET/PATCH /v1/brand-kits/:id`, `POST /v1/brand-kits/:id/archive\|restore` | brand kits (#296, D-169): versioned per workspace; changes need admin |
 | `GET/POST /v1/projects`, `GET/PATCH/DELETE /v1/projects/:id` | projects; PATCH takes a JSON merge patch or a full manifest |
 | `POST /v1/projects/:id/validate` | full validation report (errors and warnings) |
+| `POST /v1/projects/:id/brief-check`, `POST /v1/brief-check` | the brief's open questions, ranked (#297); `{ answers }` records them in `brief.answered` (write scope) |
 | `POST /v1/projects/:id/scenes`, `PATCH/DELETE /v1/projects/:id/scenes/:sceneId`, `POST /v1/projects/:id/scenes:reorder` | scene editing |
 | `POST /v1/projects/:id/preview` | render one scene or a frame range quickly (low res) |
 | `POST /v1/projects/:id/renders` | start a render job (returns the job); a manifest with `variants` starts one per variant (`{ job, jobs, batchId }`), `variant` renders one |
@@ -187,7 +188,7 @@ REST handlers, with descriptions written for agents:
 Implemented extras (v0.1), so every REST route has a tool: projects and versions,
 themes, renders and jobs (`list_jobs`, `retry_job`, `list_renders`), assets,
 providers, keys and their lifecycle, the audit log (#65), configuration, licence,
-storage (#27) and webhooks (#66). **<!-- mcp-tool-count -->102<!-- /mcp-tool-count --> tools in total**; the grouped list with every
+storage (#27) and webhooks (#66). **<!-- mcp-tool-count -->103<!-- /mcp-tool-count --> tools in total**; the grouped list with every
 tool's scope, arguments and REST equivalent is generated from the server's
 registry: [public/mcp/tools.md](public/mcp/tools.md) (`pnpm docs:reference`).
 Create and render tools take an optional `idempotencyKey` (D-057). Resource
@@ -268,6 +269,7 @@ that was run; "partial" says what is missing.
 | §4 Templates expose props JSON Schema, durations, theme tokens | done | `list_templates` |
 | §5 Manifest v0.2 + automatic v0.1 migration | done | 44 schema tests |
 | §5 brief, theme (id or inline tokens), durationSeconds/Frames, assets with uri, render.backend | done | Brief direction as numbers (#311, D-158): `colorTemperatureK`, `lensMm` (direction only: no grade, no lens), `pace` (cuts off the beat grid and the average shot length are warnings); style words in `brief.style` no number backs are warnings, errors with `validation.styleWords: fail` or `brief.strictStyle`. `brief.tone` (calm, friendly, energetic, #972) maps to theme motion numbers and `pace.shotSeconds`; a tone without them, or a theme speed against it, is reported the same way. `packages/project-schema/test/direction.test.ts` (DIR-*), `packages/core/test/style-words.test.ts` (STY-01..04), `apps/server/test/style-words.e2e.test.ts` |
+| §5 Brief check: `brief_check`, `brief.cta`/`answered`/`strict`, `validation.briefStrict` (#297, D-172) | done (MCP elicitation and agent guidance: next part) | Ranked missing, ambiguous and assumed questions from `packages/project-schema/src/brief-check.ts`; answers recorded in `brief.answered`; strict brief refuses `render_project` with `brief_incomplete`. `packages/project-schema/test/brief-check.test.ts` (BRF-*), `packages/core/test/brief-strict.test.ts` (BST-*), `apps/server/test/brief-check.e2e.test.ts` (BCE-*) |
 | §5 transitionIn | done (#119) | `cut` (default), `crossfade`, `fade` (black, white, theme or #rrggbb), `wipe`/`push`/`slide` (left, right, up, down), `zoom`; `durationFrames` (default 0.4 s, at most the shorter neighbour) and four easings. Made by FFmpeg at assembly for every engine and format; the timeline keeps its length (the incoming scene starts on its own frame, the outgoing one holds its last frame). A fan-out join with transitions re-encodes instead of stream-copying. Theme motion tokens: `motionSpeed` plus `motion` {ease, exitEase, spring} (#311, D-154) |
 | §5 audio voice/music/sfx | done | Mixed by the media pipeline (test with music + delayed voice + sfx) |
 | §5 music ducking | missing | Stored; validation warns it is not applied |
@@ -286,7 +288,7 @@ that was run; "partial" says what is missing.
 | Licence activation (#25, D-028, D-035..D-038) | done | BuildBase licence API (key + instance id only), `LicenceState` table on all three databases, daily validate, 14-day offline grace, backoff, clock checks; renders/previews refused with `licence_required` / `licence_invalid` + fix; `get_licence` / `activate_licence` / `deactivate_licence`, `/v1/licence`, `renderweld licence`; unit tests (mock LicensesApi), server tests (mock licence server, injected clock), Docker e2e on SQLite and PostgreSQL, one live check against the dev environment. `licence.mode: trial` reserved |
 | Workflow guide for agents without docs | done | MCP resource `renderweld://guide/workflow` and prompt `make_reel`; the guide's manifest is validated by a test |
 | §6 Assets: upload or URL, licence, checksum | done | Content-addressed store, byte sniffing, https only, SSRF guard at connect time, size limit |
-| §7 MCP tools (24 in the spec) | done | All 24, plus a tool for every other REST route: <!-- mcp-tool-count -->102<!-- /mcp-tool-count --> in total (generated list: public/mcp/tools.md); official SDK 1.32.2, stateless Streamable HTTP; e2e with the SDK client against a real server process |
+| §7 MCP tools (24 in the spec) | done | All 24, plus a tool for every other REST route: <!-- mcp-tool-count -->103<!-- /mcp-tool-count --> in total (generated list: public/mcp/tools.md); official SDK 1.32.2, stateless Streamable HTTP; e2e with the SDK client against a real server process |
 | §7 Resources and prompts `brief_intake`, `make_reel`, `plan_reel`, `review_reel` | done | MCP tests |
 | Skills for agents (#313): 12 built-in craft skills, public (D-132), `skills.dir` for more, `get_skill`, `/v1/skills`, resources, `renderweld skills export` | done | `apps/server/test/skills.test.ts` (SKL-01..15) |
 | Agent visual review: `get_frames` / `GET /v1/renders/:id/frames` (#379): labelled contact sheet or separate stills, auto / at / every, safe-area overlay | done | `packages/core/test/frames.test.ts` (FRM-01..07), `apps/server/test/frames.test.ts` (FRM-10..13, pixel check per tile). A sheet stored with every render and preview (`contact-sheet.jpg`, `render.contactSheet.*`, `contactSheet` in `get_render_output`, shown in the dashboard): FRM-08, FRM-15..16 (pixel check per tile of the stored sheet), CS-01..02, every output format. Not yet: platform-zone tints from #385, findings drawn on tiles |

@@ -4237,3 +4237,40 @@ the audit entries, previews and assets by type, the sweep's dry run, grace, acti
 REST and MCP, two workspaces on SQLite (no hold or sweep crosses a prefix; each audit entry in its own workspace's
 trail), and the denial suite with the new routes and tools.
 *Not built:* a dashboard page for holds and the sweep; holds with an end date; a hold on a whole workspace.
+
+### D-172 --- Brief check: the studio asks ranked questions before it guesses a brief; a strict brief blocks the render
+
+**Status:** DECIDED (agent, 2026-12-17, #297; reversible). Number assigned at merge. Follows D-158 (style words: a
+`warn`/`fail` runtime setting plus a per-project switch), which it mirrors and does not change; builds on the
+`brief_intake` essentials (#313).\
+**Decision:** a pure function, `briefCheck` (`packages/project-schema/src/brief-check.ts`), turns a manifest or a
+draft not saved yet into ranked questions, each with `id`, `field`, `kind` (`missing`, `ambiguous`, `assumed`),
+`impact`, `required`, `why`, `options` and a `default`. Ambiguous cases come from briefs that go wrong: a size whose
+aspect ratio the platform does not usually take (`PLATFORM_ASPECTS`, a short table of starting points, not a platform
+spec; "keep" is an answer), a length the scenes miss by more than 10 % or that leaves under 1 s a scene, a voice-over
+longer than the video (word timings, else 150 words a minute), captions or a voice with no language. A size is never
+the person's choice on its own: with no platform it is `assumed` and asked about whatever its shape, and the platform
+suggestion follows the stated size. The brief gains `cta`, `answered` ({ question id: answer }, an answered question
+is never asked again) and `strict`. `brief_check` (MCP; REST `POST /v1/projects/:id/brief-check` and the stateless
+`POST /v1/brief-check` for a draft) returns the questions; `answers` are recorded in `brief.answered` and written to
+the field each maps to (size `WxH` to `output`, seconds to `targetSeconds`, captions mode, tone, language, platform,
+goal, audience, cta) as one new version, audited as `project.brief_answer`. **Scopes:** `read` to ask; recording
+answers on a saved project also needs `write` (as `update_project`); a draft stores nothing. **Policy:**
+`validation.briefStrict` (`off`, `warn`, `fail`; runtime) and `brief.strict: true` per project. `warn` is the default:
+one `validate_project` warning at `brief` naming the open required questions (goal, audience, platform, size, length,
+and language with captions or a voice), and renders as before. `fail` makes each an error at its field and
+`render_project` / `render_batch` answer `422 brief_incomplete` with the questions and the setting that asked for it.
+Previews still run, so a draft can be looked at while the brief is being settled.
+*Why:* #297 asks for the producer's questions before building, ranked with options, the answers kept in the project,
+and a strict mode whose default warns. `warn` keeps every existing render working (the issue's "default warns"); the
+only change for existing projects is one warning in `validate_project`. A render refusal of its own code, not
+`validation_failed`, lets an agent tell "ask the person" from "fix the manifest".
+*Rejected:* `off` as the default (agents would never see the questions unless they asked); refusing previews in
+strict mode (looking at a draft is how a person answers "is this the size you want?"); one question per variant
+(answers are keyed by question id; one `size-platform` question names every conflicting output); treating any stored
+size as chosen (the workflow and prompts used to default to 1080x1920, so a stored 9:16 says nothing about intent).
+*Proven:* `packages/project-schema/test/brief-check.test.ts` (BRF-01..13, table-driven, including 16:9, 1:1, 4:5,
+21:9, 4K and odd sizes), `packages/core/test/brief-strict.test.ts` (BST-01..05) and
+`apps/server/test/brief-check.e2e.test.ts` (BCE-01..04: REST/MCP parity, scopes, workspace isolation, strict refusal
+over REST and MCP).
+*Not built in part 1:* MCP elicitation and the agent guidance (next part of #297).

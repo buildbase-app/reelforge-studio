@@ -1759,6 +1759,14 @@ export const ConfigSchema = z.object({
       description:
         'The rules of the brand kit a project names (#296, D-169): allowed colours, smallest logo, an end card as the last scene, banned words in on-screen text, most font families, and the contrast of the theme\'s text colours (4.5:1 unless the kit sets `rules.minContrast`). `warn` (the default) lists each problem in `validate_project`\'s warnings at its path; `fail` makes them errors, so `validate_project` is not ok and `render_project` and `preview_scene` refuse the project until it is fixed. A kit can make its own rules errors with `rules.strict: true`. Projects are still stored either way.',
     }),
+    briefStrict: setting(z.enum(['off', 'warn', 'fail']), {
+      kind: 'enum',
+      scope: 'runtime',
+      env: 'RENDERWELD_VALIDATION_BRIEF_STRICT',
+      default: 'warn',
+      description:
+        'Open required questions of a project\'s brief (#297, `brief_check`): no goal, audience, platform or length, a size no platform explains, a size the platform does not use, a length the scenes or the voice-over do not fit, or captions or a voice with no language; an answered question (`brief.answered`) is closed. `warn` (the default) adds one `validate_project` warning at `brief` naming them, and renders as before; `fail` makes each an error at its field, so `validate_project` is not ok and `render_project` and `render_batch` refuse with `brief_incomplete` and the questions (previews still run, to look at drafts); `off` checks nothing. Projects are stored either way. A project can turn strict mode on for itself with `brief.strict: true`.',
+    }),
   }),
   skills: z.object({
     dir: setting(nonEmpty().max(1024).optional(), {

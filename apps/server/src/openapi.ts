@@ -38,6 +38,8 @@ interface Override {
   signedLink?: boolean;
   /** If-Match carries something other than the project version (the captions etag). */
   ifMatch?: string;
+  /** Tool fields this route does not take (the tool serves another route with them). */
+  omit?: string[];
 }
 
 const object: Json = { type: 'object', additionalProperties: true };
@@ -62,6 +64,12 @@ const OVERRIDES: Record<string, Override> = {
   'PATCH /v1/projects/:id': { body: { ...object, description: 'A full manifest (schemaVersion set) or a JSON merge patch (RFC 7396) of the stored one.' } },
   'PATCH /v1/projects/:id/scenes/:sceneId': { body: { ...object, description: 'Fields to change in the scene (merged), e.g. { "durationSeconds": 4 }.' } },
   'PATCH /v1/projects/:id/audio': { body: { ...object, description: 'The audio block: { music?, voice?, sfx? } (merged).' } },
+  'POST /v1/projects/:id/brief-check': { body: { type: 'object', properties: { answers: object }, additionalProperties: false, description: 'Empty: the open questions. { answers: { questionId: answer } } records them first (also needs the write scope).' } },
+  'POST /v1/brief-check': {
+    operationId: 'brief_check_draft',
+    omit: ['projectId', 'expectedVersion'],
+    body: { type: 'object', required: ['manifest'], properties: { manifest: object, answers: object }, additionalProperties: false, description: 'A draft not saved yet ({ brief, output, ... }) or a full manifest, and optional answers merged into it; nothing is stored.' },
+  },
   'GET /v1/projects/:id/captions': { query: ['language'] },
   'PATCH /v1/projects/:id/captions': { ifMatch: 'The captions etag from get_captions (instead of etag in the body).' },
   'GET /v1/jobs/:id': {
@@ -250,6 +258,7 @@ function operation(r: RouteEntry, tool: (typeof TOOLS)[number], ids: Set<string>
   const key = routeKey(r);
   const o = OVERRIDES[key] ?? {};
   const shape: Shape = { ...tool.input };
+  for (const f of o.omit ?? []) delete shape[f];
   const parameters: Json[] = [];
   const describe = (s: z.ZodType | undefined) => (s?.description ? { description: s.description } : {});
 

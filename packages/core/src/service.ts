@@ -5,6 +5,12 @@ import { pipeline } from 'node:stream/promises';
 import { join, resolve, sep } from 'node:path';
 import { MAX_ZIP_ENTRIES, assHasAlpha, encodersOf, missingEncoders, probeMedia, resolveTools, setEncoderSettings, setFormatSettings, setH264Settings, toolPaths, toolVersionAsync, type Tools } from '@renderweld/media-pipeline';
 import {
+  briefAnswers,
+  briefAnswersPatch,
+  BRIEF_QUESTION_IDS,
+  briefCheck,
+  briefDraft,
+  type BriefCheckResult,
   CAPTION_MODES,
   captionMode,
   CaptionParseError,
@@ -251,6 +257,8 @@ const RENDER_LIMIT_PREFIX = 'render limit: ';
 const OUTPUT_FORMAT_PREFIX = 'output format: ';
 /** Prefix of validation errors about sizes and frame rates an engine cannot render (#287, #302). */
 const UNSUPPORTED_OUTPUT_PREFIX = 'unsupported output: ';
+/** validate_project errors of a strict brief (#297): render_project refuses them as brief_incomplete; previews run. */
+const BRIEF_PREFIX = 'brief incomplete: ';
 const SWEEP_INTERVAL_MS = 3_600_000;
 /** FFmpeg/ffprobe versions in get_capabilities are probed again this often (#319). */
 const TOOL_VERSIONS_REFRESH_MS = 600_000;
@@ -1418,6 +1426,74 @@ export class RenderWeldService {
   }
 
   /**
+   * The brief policy of a project (#297): validation.briefStrict, or `fail` when the project sets brief.strict, and
+   * the open required brief_check questions.
+   */
+  private briefPolicy(project: Project): { mode: 'off' | 'warn' | 'fail'; by: string; open: BriefCheckResult['questions'] } {
+    const setting = this.settings.current.config.validation.briefStrict;
+    const mode = project.brief?.strict === true ? 'fail' : setting;
+    if (mode === 'off') return { mode, by: '', open: [] };
+    const check = briefCheck(project, { captionsDefaultMode: this.settings.current.config.captions.defaultMode });
+    return { mode, by: project.brief?.strict === true ? 'brief.strict' : 'validation.briefStrict "fail"', open: check.questions.filter((q) => q.required) };
+  }
+
+  /** A strict brief with required questions open refuses the render (#297): 422 brief_incomplete with the questions. */
+  private refuseIncompleteBrief(project: Project) {
+    const p = this.briefPolicy(project);
+    if (p.mode !== 'fail' || !p.open.length) return;
+    throw new ApiError(
+      'brief_incomplete',
+      422,
+      `the brief leaves ${p.open.length} required question${p.open.length === 1 ? '' : 's'} open (${p.open.map((q) => q.id).join(', ')}) and strict brief is on (${p.by}): ask the person (brief_check asks them for you where the client supports it), record the answers with brief_check { answers }, then render`,
+      { questions: p.open.map(({ id, field, question, options, default: d }) => ({ id, field, question, options, default: d })), setting: p.by === 'brief.strict' ? 'brief.strict' : 'validation.briefStrict' }
+    );
+  }
+
+  /**
+   * brief_check (#297): the brief's open questions, ranked, for a saved project or a draft that is not saved yet.
+   * With `answers` they are recorded first: a saved project gets a new version (brief.answered and the fields the
+   * answers map to; needs the write scope, like update_project), a draft comes back with them merged in.
+   */
+  async briefCheck(target: { projectId: string } | { manifest: unknown }, opts: { answers?: unknown; expectedVersion?: number } = {}) {
+    if (isPlainObject(opts.answers)) {
+      const unknown = Object.keys(opts.answers).filter((k) => !(BRIEF_QUESTION_IDS as readonly string[]).includes(k));
+      if (unknown.length) throw invalidManifest(unknown.map((k) => ({ path: `answers.${k}`, message: `not a brief_check question id; the ids are ${BRIEF_QUESTION_IDS.join(', ')}` })), 'answers must be { questionId: answer } with known question ids (see details.issues)');
+    }
+    const answers = opts.answers === undefined || opts.answers === null ? undefined : briefAnswers.safeParse(opts.answers);
+    if (answers && !answers.success) throw invalidManifest(answers.error.issues.map((i) => ({ path: ['answers', ...i.path].join('.'), message: i.message })), 'answers must be { questionId: answer } with known question ids (see details.issues)');
+    const captionsDefaultMode = this.settings.current.config.captions.defaultMode;
+    const strict = (b: { strict?: boolean } | undefined) => b?.strict === true || this.settings.current.config.validation.briefStrict === 'fail';
+    if ('manifest' in target) {
+      if (!isPlainObject(target.manifest)) throw badRequest('manifest must be a JSON object: a draft ({ brief, output, ... }) or a full manifest');
+      const patched = answers?.success ? applyMergePatch(target.manifest, briefAnswersPatch(answers.data)) : target.manifest;
+      const draft = briefDraft.safeParse(patched);
+      if (!draft.success) throw invalidManifest(draft.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })), 'the draft is invalid (see details.issues)');
+      return { ...briefCheck(draft.data, { captionsDefaultMode }), strict: strict(draft.data.brief), ...(answers?.success ? { recorded: Object.keys(answers.data), manifest: patched } : {}) };
+    }
+    const id = target.projectId;
+    let stored = await this.projects.get(id);
+    let recorded: string[] | undefined;
+    if (answers?.success) {
+      const auth = currentRequest()?.auth;
+      if (auth && !hasScope(auth, 'write')) throw new ApiError('forbidden', 403, 'recording answers changes the project, which needs the "write" scope (as update_project); without answers brief_check only reads', { scope: 'write' });
+      const r = await this.updateProject(id, briefAnswersPatch(answers.data), opts.expectedVersion);
+      stored = r;
+      recorded = Object.keys(answers.data);
+      await this.audit({
+        actorType: auth ? 'api_key' : 'system',
+        ...(auth?.keyId ? { actorId: auth.keyId } : {}),
+        action: 'project.brief_answer',
+        targetType: 'project',
+        targetId: id,
+        data: { questions: recorded, version: r.meta.version },
+      });
+    }
+    // A template's brief is checked as stored (its variables do not change what the person asked for).
+    const project = stored.manifest;
+    return { projectId: id, version: stored.meta.version, ...briefCheck(project, { captionsDefaultMode }), strict: strict(project.brief), ...(recorded ? { recorded } : {}) };
+  }
+
+  /**
    * Validate an arbitrary manifest without storing it. A template (#308) is resolved with `values` (defaults for the
    * rest) and the resolved manifest is checked; every problem is reported at the template's path.
    */
@@ -1473,6 +1549,19 @@ export class RenderWeldService {
       message: strictStyle ? `${message} (strict style words: ${r.project.brief?.strictStyle ? 'brief.strictStyle' : 'validation.styleWords "fail"'})` : message,
     }));
     if (strictStyle) errors.push(...styleWords);
+    // The brief's open required questions (#297, brief_check): one warning, or errors in strict mode, or nothing.
+    const brief = this.briefPolicy(r.project);
+    const briefWarnings: ValidationWarning[] = [];
+    if (brief.mode !== 'off' && brief.open.length) {
+      if (brief.mode === 'fail') {
+        for (const q of brief.open) errors.push({ path: q.field, message: `${BRIEF_PREFIX}${q.question} (brief_check question "${q.id}"; strict brief: ${brief.by})` });
+      } else {
+        briefWarnings.push({
+          path: 'brief',
+          message: `the brief leaves ${brief.open.length} required question${brief.open.length === 1 ? '' : 's'} open (${brief.open.map((q) => q.id).join(', ')}): call brief_check, ask the person, and record the answers (brief_check answers); with brief.strict or validation.briefStrict "fail" render_project refuses until they are answered`,
+        });
+      }
+    }
     for (const v of renderLimitViolations(r.project, this.settings.current.config.limits)) {
       errors.push({ path: v.limit.endsWith('Dimension') || v.limit.endsWith('Fps') ? 'output' : 'scenes', message: RENDER_LIMIT_PREFIX + v.message });
     }
@@ -1489,7 +1578,7 @@ export class RenderWeldService {
     return {
       ok: errors.length === 0,
       errors,
-      warnings: [...r.warnings, ...brand.warnings, ...deep.warnings, ...(strictStyle ? [] : styleWords), ...(strictBrand ? [] : brandRules)],
+      warnings: [...r.warnings, ...brand.warnings, ...deep.warnings, ...(strictStyle ? [] : styleWords), ...(strictBrand ? [] : brandRules), ...briefWarnings],
       migratedFrom: r.migratedFrom,
       summary: {
         scenes: r.project.scenes.length,
@@ -2284,6 +2373,7 @@ export class RenderWeldService {
     };
     // A template (#308) renders resolved with the values.
     const manifest = this.concrete((await this.projects.get(id)).manifest, opts.values).project;
+    this.refuseIncompleteBrief(manifest);
     const variants = manifest.variants ?? [];
     if (opts.variant !== undefined || variants.length === 0) {
       const estimate = estimateOf(typeof opts.variant === 'string' ? opts.variant : null);
@@ -2334,6 +2424,7 @@ export class RenderWeldService {
     const variables = stored.manifest.variables;
     if (variables === undefined) throw badRequest('this project declares no variables: it is not a template (add variables to it, or use render_project)');
     if (opts.variant !== undefined && typeof opts.variant !== 'string') throw badRequest("variant must be the id of one of the project's variants");
+    this.refuseIncompleteBrief(stored.manifest);
     let rows: unknown[];
     let source: Record<string, unknown>;
     let coerce = false;
@@ -2725,6 +2816,7 @@ export class RenderWeldService {
         if (!manifest.scenes.some((x) => x.id === s)) throw notFound('scene', s, { scenes: manifest.scenes.map((x) => x.id) });
       }
     }
+    if (kind === 'render') this.refuseIncompleteBrief(stored);
     this.refuseUnsupportedOutput(stored, variant ?? null);
     const violations = renderLimitViolations(manifest, this.settings.current.config.limits, { sceneIds, scale });
     if (violations.length) await this.refuseRenderLimits(violations, id);
@@ -2741,7 +2833,12 @@ export class RenderWeldService {
     }
     // Limits, output support and the output format were checked above for what this job renders (one variant may be fine while another is not).
     const blocking = report.errors.filter(
-      (e) => !(backendOverride && e.path === 'render.backend') && !e.message.startsWith(RENDER_LIMIT_PREFIX) && !e.message.startsWith(UNSUPPORTED_OUTPUT_PREFIX) && !e.message.startsWith(OUTPUT_FORMAT_PREFIX)
+      (e) =>
+        !(backendOverride && e.path === 'render.backend') &&
+        !e.message.startsWith(RENDER_LIMIT_PREFIX) &&
+        !e.message.startsWith(UNSUPPORTED_OUTPUT_PREFIX) &&
+        !e.message.startsWith(OUTPUT_FORMAT_PREFIX) &&
+        !e.message.startsWith(BRIEF_PREFIX)
     );
     if (blocking.length) throw new ApiError('validation_failed', 422, 'fix these problems before rendering (see details.errors)', { errors: blocking, warnings: report.warnings });
     // The output format of this render (#302): output, or the one variant. Previews are always H.264 MP4.
