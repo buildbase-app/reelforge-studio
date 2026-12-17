@@ -48,7 +48,8 @@ Full text: [`e2e/agent/briefs.json`](../../../e2e/agent/briefs.json). The produc
 ## Result (final run, this branch)
 
 All checks pass ([report.json](report.json)). Six distinct catalogue templates; no raw HTML; every render 0 errors
-and 0 warnings in `validate_project`.
+and 0 warnings in `validate_project`. The run used the 20 component templates on 647a2d8; main has since added six more
+(`pie-chart`, `table`, `compare`, `device-frame`, `chat`, `poll`), and the briefs were not re-run for them.
 
 | Run | Scenes (from the rendered manifest) | Length | Frames | Theme | Agent |
 | --- | --- | --- | --- | --- | --- |
