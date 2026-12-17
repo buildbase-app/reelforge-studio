@@ -2189,9 +2189,10 @@ export class RenderWeldService {
     id: string,
     opts: { rows?: unknown; dataAsset?: unknown; url?: unknown; variant?: unknown; backend?: string; priority?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; cache?: unknown } = {}
   ) {
+    // The project first: another workspace's project is not found, whatever the arguments.
+    const stored = await this.projects.get(id);
     const given = (['rows', 'dataAsset', 'url'] as const).filter((k) => opts[k] !== undefined && opts[k] !== null);
     if (given.length !== 1) throw badRequest('give the rows one way: rows (an array of values objects), dataAsset (a stored CSV, TSV or JSON data file) or url (a data file to import)');
-    const stored = await this.projects.get(id);
     const variables = stored.manifest.variables;
     if (variables === undefined) throw badRequest('this project declares no variables: it is not a template (add variables to it, or use render_project)');
     if (opts.variant !== undefined && typeof opts.variant !== 'string') throw badRequest("variant must be the id of one of the project's variants");

@@ -33,7 +33,7 @@ const keyA: Record<string, string> = {};
 let keyB: string;
 let owner: string;
 /** A's resources; every value is unique text, so finding one in a response to B is a leak. */
-const a = { project: 'alpha-only-reel', theme: 'alpha-only-theme', scene: 'hook', job: '', run: '', asset: '', key: '', keyName: 'alpha-only-extra-key', webhook: '', delivery: '', event: '', renderEvent: '' };
+const a = { project: 'alpha-only-reel', theme: 'alpha-only-theme', scene: 'hook', job: '', run: '', asset: '', key: '', keyName: 'alpha-only-extra-key', webhook: '', delivery: '', event: '', renderEvent: '', batch: 'bat_alpha_only' };
 
 async function rest(method: string, path: string, opts: { key?: string; body?: unknown } = {}) {
   const res = await fetch(`${server.url}${path}`, {
@@ -167,6 +167,8 @@ beforeAll(async () => {
   const done = await rest('GET', `/v1/jobs/${a.job}?wait=45`, as);
   expect(done.json.status).toBe('succeeded');
   a.run = done.json.result.renderId;
+  // A render_batch of A (#308): a stored batch row naming A's render job.
+  await runInWorkspace(A, () => server.service.repos.batches.insert({ id: a.batch, projectId: a.project, projectVersion: 1, status: 'completed', rows: 1, jobIds: [a.job], source: { kind: 'inline' }, options: {}, createdAt: new Date().toISOString(), finishedAt: new Date().toISOString() }));
   const t = await rest('POST', `/v1/webhooks/${a.webhook}/test`, { ...as, body: { waitSeconds: 5 } });
   a.delivery = t.json.id ?? t.json.delivery?.id;
   expect(a.delivery).toMatch(/^dlv_/);
@@ -213,6 +215,7 @@ const A_IDS: Record<string, () => string> = {
   keys: () => a.key,
   webhooks: () => a.webhook,
   deliveries: () => a.delivery,
+  batches: () => a.batch,
   workspaces: () => A,
   // Providers are instance-level plugins, not workspace resources: the probe names A's project in the body.
   providers: () => 'elevenlabs',
@@ -306,6 +309,7 @@ describe('workspaces: cross-workspace denial (#304)', () => {
       webhookId: () => a.webhook,
       deliveryId: () => a.delivery,
       parentId: () => a.job,
+      batchId: () => a.batch,
       workspaceId: () => A,
     };
     /** Tools that take one of several resource arguments: probed once with each. */
@@ -315,7 +319,7 @@ describe('workspaces: cross-workspace denial (#304)', () => {
       order: ['hook', 'steps'], theme: 'default', audio: {}, content: '1\n00:00:00,000 --> 00:00:01,000\nhi\n', text: 'hi', voiceId: 'v', url: 'http://127.0.0.1:1/none.png',
       dataBase64: Buffer.from('not media').toString('base64'), etag: 'stale-etag', values: {}, settings: {}, params: { text: 'hi', voiceId: 'v' }, scopes: ['read'], events: ['job.*'], providerId: 'elevenlabs', planId: 'plan_000000000000000000000000',
     };
-    const listFilters = new Set(['list_assets', 'list_jobs']);
+    const listFilters = new Set(['list_assets', 'list_jobs', 'list_batches']);
     let probed = 0;
     let denied = 0;
     const probes = TOOLS.flatMap((t) => (ONE_OF[t.name] ?? [undefined]).map((only) => ({ t, skip: new Set((ONE_OF[t.name] ?? []).filter((k) => k !== only)) })));
