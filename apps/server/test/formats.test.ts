@@ -345,6 +345,59 @@ const COMPONENT_STRESS: Array<{ template: string; seconds: number; settled: numb
     selectors: ['.rfc-lr-mark', '.rfc-lr-rule', '.rfc-lr-tag'],
     props: { mark: { asset: 'tall', size: 60 }, tagline: 'A tagline that runs to the sixty character limit, and wraps' },
   },
+  {
+    template: 'title-over-media',
+    seconds: 3,
+    settled: 0.8,
+    selectors: ['.rfc-tm', '.rfc-tm-head', '.rfc-tm-sub'],
+    props: {
+      headline: 'Internationalisation-and-localisation: a headline at the eighty character limit',
+      subline: 'A subline at the limit of the schema: one hundred and twenty characters long, so it wraps to two or three lines here, ok',
+      media: { asset: 'phone' },
+      scrim: 0.95,
+    },
+  },
+  {
+    template: 'title-over-media',
+    seconds: 2,
+    settled: 0.9,
+    selectors: ['.rfc-tm', '.rfc-tm-head'],
+    props: { headline: 'Pneumonoultramicroscopicsilicovolcanoconiosis', media: { asset: 'banner' } },
+  },
+  // The moving line runs off the band by design; the band, its label and its rule stay in the safe area.
+  {
+    template: 'ticker',
+    seconds: 3,
+    settled: 0.6,
+    selectors: ['.rfc-tk', '.rfc-tk-label', '.rfc-tk-rule'],
+    props: { label: 'Twenty characters ok', items: Array.from({ length: 12 }, (_, i) => `Item ${i + 1}: a line that runs to the sixty character limit, ok`.slice(0, 60)), speed: 600, position: 'top' },
+  },
+  {
+    template: 'ticker',
+    seconds: 3,
+    settled: 0.6,
+    selectors: ['.rfc-tk'],
+    props: { items: ['a', 'b'], speed: 20, position: 'middle' },
+  },
+  {
+    template: 'outro',
+    seconds: 3,
+    settled: 0.85,
+    selectors: ['.rfc-ou-mark', '.rfc-ou-rule', '.rfc-ou-name', '.rfc-ou-handle', '.rfc-ou-link'],
+    props: {
+      name: 'Internationalisation-and-localisation-handbook-x',
+      handle: '@a.handle.at.the.forty.character.limit.x',
+      link: 'example.org/a/link/line/at/the/sixty/character/limit/okay/x',
+      mark: { asset: 'wordmark', size: 30 },
+    },
+  },
+  {
+    template: 'outro',
+    seconds: 2,
+    settled: 0.9,
+    selectors: ['.rfc-ou-mark', '.rfc-ou-name'],
+    props: { name: 'A name over a tall logo', mark: { asset: 'tall', size: 30 } },
+  },
 ];
 
 /** Pictures the image templates place, as the html renderer hands them to a builder: the example images, and plain boxes of awkward shapes. */

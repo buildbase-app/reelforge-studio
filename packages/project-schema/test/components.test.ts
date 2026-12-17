@@ -20,6 +20,9 @@ import {
   calloutProps,
   featureCardProps,
   logoRevealProps,
+  outroProps,
+  tickerProps,
+  titleOverMediaProps,
   formatNumber,
   localeDigits,
   lowerThirdProps,
@@ -49,7 +52,7 @@ describe('motion component templates (#382)', () => {
   const ids = Object.keys(COMPONENT_TEMPLATES);
 
   it('are in the built-in catalogue on the html engine', () => {
-    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row', 'feature-card', 'callout', 'logo-reveal']);
+    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row', 'feature-card', 'callout', 'logo-reveal', 'title-over-media', 'ticker', 'outro']);
     for (const id of ids) expect(TEMPLATES[id as keyof typeof TEMPLATES].engine).toBe('html');
   });
 
@@ -158,6 +161,33 @@ describe('motion component templates (#382)', () => {
     expect(issues('callout', { screenshot: { asset: 'nope' }, callouts: [{ x: 1, y: 1, label: 'a' }] }).join()).toMatch(/screenshot\.asset.*unknown asset id "nope"/);
     expect(issues('logo-reveal', { mark: { asset: 'clip' } }).join()).toMatch(/mark\.asset.*is video; expected image/);
     expect(issues('logo-reveal', { mark: { asset: 'pic' }, tagline: 'A line' })).toEqual([]);
+  });
+
+  it('title-over-media, ticker and outro: strict props, media required, speed bounded, the outro logo only from an image', () => {
+    expect(titleOverMediaProps.safeParse({ headline: 'A title' }).success).toBe(false);
+    const tom = titleOverMediaProps.parse({ headline: 'A title', media: { asset: 'pic' } });
+    expect([tom.scrim, tom.media.dim]).toEqual([0.75, 0]);
+    expect(titleOverMediaProps.safeParse({ headline: 'A title', media: { asset: 'pic' }, scrim: 0.4 }).success).toBe(false);
+    expect(titleOverMediaProps.safeParse({ headline: 'A title', media: { asset: 'pic' }, scrim: 0.96 }).success).toBe(false);
+    expect(tickerProps.safeParse({ items: ['only one'] }).success).toBe(false);
+    expect(tickerProps.safeParse({ items: Array.from({ length: 13 }, () => 'x') }).success).toBe(false);
+    expect(tickerProps.parse({ items: ['a', 'b'] })).toMatchObject({ speed: 120, position: 'bottom' });
+    expect(tickerProps.safeParse({ items: ['a', 'b'], speed: 19 }).success).toBe(false);
+    expect(tickerProps.safeParse({ items: ['a', 'b'], speed: 601 }).success).toBe(false);
+    expect(outroProps.safeParse({ handle: '@a' }).success).toBe(false);
+    expect(outroProps.parse({ name: 'A', mark: { asset: 'pic' } }).mark?.size).toBe(14);
+    expect(outroProps.safeParse({ name: 'A', cta: 'Subscribe' }).success).toBe(false);
+    const assets = [{ id: 'pic', uri: 'project://a.png', mediaType: 'image' }, { id: 'clip', uri: 'project://a.mp4', mediaType: 'video' }];
+    const issues = (template: string, props: Record<string, unknown>) => {
+      const r = parseProject(projectWith(template, props, assets));
+      return r.ok ? [] : r.issues.map((i) => `${i.path}: ${i.message}`);
+    };
+    // The picture behind the title may be an image or a clip; the outro logo only an image.
+    expect(issues('title-over-media', { headline: 'A title', media: { asset: 'pic' } })).toEqual([]);
+    expect(issues('title-over-media', { headline: 'A title', media: { asset: 'clip' } })).toEqual([]);
+    expect(issues('title-over-media', { headline: 'A title', media: { asset: 'nope' } }).join()).toMatch(/media\.asset.*unknown asset id "nope"/);
+    expect(issues('outro', { name: 'A', mark: { asset: 'clip' } }).join()).toMatch(/mark\.asset.*is video; expected image/);
+    expect(issues('ticker', { items: ['a', 'b'], speed: 300, position: 'middle' })).toEqual([]);
   });
 
   it('the props JSON Schema carries field roles and length guidance (#381)', () => {

@@ -6,7 +6,7 @@
  * writes docs/proofs/formats/).
  */
 import { execFile } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { EnginePlugin } from '@renderweld/core';
@@ -291,7 +291,44 @@ export const SAMPLES: Sample[] = [
     settled: 0.8,
     props: { mark: { asset: 'logo', size: 36 }, tagline: 'Hand-cut joinery, made to be repaired for decades' },
   },
+  // A full-frame picture would read as ink everywhere: `backdrop` is a landscape drawn in tones of the theme background (see renderSample).
+  {
+    template: 'title-over-media',
+    engine: 'html',
+    seconds: 3,
+    settled: 0.8,
+    props: { headline: 'A weekend course in hand-cut joinery, from the first mark to the last shaving', subline: 'Two days at the bench with chisels, saws and a marking gauge, and a joint of your own to take home', media: { asset: 'backdrop' } },
+  },
+  {
+    template: 'ticker',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.6,
+    props: { label: 'This weekend', items: ['Doors open at half past nine on Saturday morning', 'Joinery basics in the main hall', 'Lunch in the yard', 'Open benches all afternoon'], speed: 240 },
+  },
+  {
+    template: 'outro',
+    engine: 'html',
+    seconds: 3,
+    settled: 0.85,
+    props: { name: 'The weekend joinery workshop', handle: '@weekend.joinery.example', link: 'example.org/workshops/joinery/weekend', mark: { asset: 'logo', size: 18 } },
+  },
 ];
+
+/** The `backdrop` image: hills and a low sun in tones within 40 of the theme background, so the overflow check does not read it as ink. */
+function writeBackdrop(dir: string, background: string): { id: string; file: string; mediaType: 'image' } {
+  const [r, g, b] = hexRgb(background);
+  const sign = 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 ? 1 : -1;
+  const tone = (d: number) => '#' + [r, g, b].map((c) => Math.max(0, Math.min(255, c + sign * d)).toString(16).padStart(2, '0')).join('');
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000"><rect width="1600" height="1000" fill="${tone(36)}"/>` +
+    `<circle cx="1180" cy="330" r="70" fill="${tone(40)}"/><path d="M0 560 C260 470 520 500 760 540 S1260 470 1600 520 V1000 H0z" fill="${tone(26)}"/>` +
+    `<path d="M0 650 C300 590 640 640 900 610 S1380 560 1600 620 V1000 H0z" fill="${tone(16)}"/><path d="M0 780 C420 740 820 800 1180 770 S1500 760 1600 780 V1000 H0z" fill="${tone(6)}"/></svg>`;
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `backdrop-${background.slice(1)}.svg`);
+  writeFileSync(file, svg);
+  return { id: 'backdrop', file, mediaType: 'image' };
+}
 
 export const THEME: ThemeTokens = builtinTheme('midnight')!.tokens;
 
@@ -321,7 +358,7 @@ export async function renderSample(engine: EnginePlugin, sample: Sample, f: Form
     workDir,
     cacheDir,
     tools,
-    assets: writeExampleImages(join(dir, 'example-images')),
+    assets: new Map([...writeExampleImages(join(dir, 'example-images')), ['backdrop', writeBackdrop(join(dir, 'example-images'), theme.colors.background)]]),
     signal: new AbortController().signal,
     progress: () => undefined,
     log: () => undefined,

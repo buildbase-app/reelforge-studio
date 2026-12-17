@@ -1,5 +1,6 @@
 import { barChartProps, beforeAfterProps, bigNumberProps, checklistProps, countdownProps, ctaEndCardProps, iconRowProps, lineChartProps, lowerThirdProps, numberedStepsProps, quoteCardProps, sectionDividerProps, statGridProps, timelineProps } from '@renderweld/project-schema';
 import { calloutProps, featureCardProps, logoRevealProps } from '@renderweld/project-schema';
+import { outroProps, tickerProps, titleOverMediaProps } from '@renderweld/project-schema';
 import { barChart } from './bar-chart';
 import { beforeAfter } from './before-after';
 import { bigNumber } from './big-number';
@@ -17,6 +18,9 @@ import { timeline } from './timeline';
 import { callout } from './callout';
 import { featureCard } from './feature-card';
 import { logoReveal } from './logo-reveal';
+import { titleOverMedia } from './title-over-media';
+import { ticker } from './ticker';
+import { outro } from './outro';
 import type { ComponentContext, ComponentDom } from './shared';
 
 export { barChart } from './bar-chart';
@@ -37,6 +41,9 @@ export { iconRow } from './icon-row';
 export { featureCard } from './feature-card';
 export { callout } from './callout';
 export { logoReveal } from './logo-reveal';
+export { titleOverMedia } from './title-over-media';
+export { ticker } from './ticker';
+export { outro } from './outro';
 export { exitTiming, timeScale, type ComponentContext, type ComponentDom } from './shared';
 
 /** The motion component templates (#382) the html engine draws: template id -> builder from raw props. */
@@ -58,4 +65,7 @@ export const HTML_COMPONENTS: Record<string, (props: unknown, ctx: ComponentCont
   'feature-card': (p, ctx) => featureCard(featureCardProps.parse(p), ctx),
   callout: (p, ctx) => callout(calloutProps.parse(p), ctx),
   'logo-reveal': (p, ctx) => logoReveal(logoRevealProps.parse(p), ctx),
+  'title-over-media': (p, ctx) => titleOverMedia(titleOverMediaProps.parse(p), ctx),
+  ticker: (p, ctx) => ticker(tickerProps.parse(p), ctx),
+  outro: (p, ctx) => outro(outroProps.parse(p), ctx),
 };

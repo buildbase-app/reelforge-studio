@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { READABILITY, contrastRatio, frameLayout, parseProject } from '../src/index';
+import { READABILITY, blendHex, contrastRatio, frameLayout, parseProject } from '../src/index';
 
 /** Readability warnings (#313 design gate): text too small at the output size, text over a pane colour that hides it. */
 const sample = JSON.parse(readFileSync(new URL('../../../examples/sample-reel.json', import.meta.url), 'utf8'));
@@ -61,5 +61,38 @@ describe('contrast', () => {
     const lt = about(base({}, [layoutScene([{ headline: 'One' }, { headline: 'Two' }], { lowerThird: { name: 'Ada Lovelace', background: '#eeeeee', text: '#dddddd' } })]), 'lower third');
     expect(lt).toHaveLength(1);
     expect(lt[0]!.path).toBe('scenes.0.props.lowerThird');
+  });
+});
+
+describe('title-over-media scrim (#382)', () => {
+  const titleScene = (props: Record<string, unknown>) => ({ id: 'title', engine: 'html', template: 'title-over-media', durationFrames: 90, props: { headline: 'A title', media: { asset: 'photo' }, ...props } });
+  const withPhoto = (theme: unknown, props: Record<string, unknown>) => {
+    const assets = [{ id: 'photo', uri: 'project://photo.png', mediaType: 'image', license: { name: 'user-provided', redistributable: false } }];
+    return about(base({ theme, assets }, [titleScene(props)]), 'scrim');
+  };
+  const dark = { base: 'default', tokens: { colors: { background: '#000000', text: '#ffffff' } } };
+  const light = { base: 'default', tokens: { colors: { background: '#ffffff', text: '#333333' } } };
+
+  it('RDB-06 blends the background colour over the worst picture: white under light text, black under dark text', () => {
+    expect(blendHex('#000000', '#ffffff', 0.75)).toBe('#404040');
+    expect(blendHex('#ffffff', '#000000', 0.5)).toBe('#808080');
+    expect(blendHex('red', '#ffffff', 0.5)).toBeNull();
+  });
+
+  it('RDB-07 warns at the scrim when the text over the scrim over a white (or black) picture misses WCAG contrast; a stronger scrim clears it', () => {
+    // Light text on a black scrim at 0.5 over white leaves #808080 behind it: 3.95:1, under 4.5 for the subline.
+    const weak = withPhoto(dark, { scrim: 0.5, subline: 'A line' });
+    expect(weak).toHaveLength(1);
+    expect(weak[0]!.path).toBe('scenes.0.props.scrim');
+    expect(weak[0]!.message).toContain(`leaves ${blendHex('#000000', '#ffffff', 0.5)} behind the text`);
+    expect(weak[0]!.message).toContain('Raise `scrim`');
+    // The headline alone is large text: 3:1 is enough at 0.5.
+    expect(withPhoto(dark, { scrim: 0.5 })).toEqual([]);
+    expect(withPhoto(dark, { scrim: 0.75, subline: 'A line' })).toEqual([]);
+    // Dark text: the worst picture is black.
+    const darkText = withPhoto(light, { scrim: 0.5, subline: 'A line' });
+    expect(darkText).toHaveLength(1);
+    expect(darkText[0]!.message).toContain('over a black part of the picture');
+    expect(withPhoto(light, { scrim: 0.8, subline: 'A line' })).toEqual([]);
   });
 });

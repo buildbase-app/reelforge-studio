@@ -209,6 +209,17 @@ export const EXAMPLE_IMAGES: Record<string, string> = {
     '<rect x="1232" y="776" width="160" height="48" rx="8" fill="#2f6fd0"/><rect x="1284" y="795" width="56" height="10" rx="5" fill="#ffffff"/>',
     '</svg>',
   ].join(''),
+  // A landscape: pale sky, a low sun, three bands of hills and a strip of sea; bright at the top, so a scrim has work to do.
+  photo: [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">',
+    '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0e8"/><stop offset="1" stop-color="#f3eee2"/></linearGradient></defs>',
+    '<rect width="1600" height="1000" fill="url(#sky)"/><circle cx="1180" cy="330" r="70" fill="#fbf6e9"/>',
+    '<path d="M0 560 C260 470 520 500 760 540 S1260 470 1600 520 V1000 H0z" fill="#9fb3a8"/>',
+    '<path d="M0 650 C300 590 640 640 900 610 S1380 560 1600 620 V1000 H0z" fill="#6f8a7c"/>',
+    '<rect y="720" width="1600" height="70" fill="#8fa9b4"/>',
+    '<path d="M0 780 C420 740 820 800 1180 770 S1500 760 1600 780 V1000 H0z" fill="#3f5a4d"/>',
+    '</svg>',
+  ].join(''),
   logo: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><path d="M160 16a144 144 0 1 0 144 144H160z" fill="#5b8f86"/><rect x="176" y="16" width="128" height="128" rx="28" fill="#9cc2bb"/></svg>',
 };
 

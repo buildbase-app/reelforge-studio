@@ -46,6 +46,9 @@ them `available: false` and names the templates to use instead. [Add the Remotio
 | `feature-card` | `html` | 3-15 s | explain, demo | One product feature: an optional kicker, the title, an accent rule and 1-3 short points between hairlines, revealed in order. An optional picture (`image`, an image asset) sits beside the text on wide frames and above it on square and tall ones, and opens with a wipe. Text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 | `callout` | `html` | 3-15 s | demo, explain | A screenshot (`screenshot`, an image asset) drawn whole, as large as the safe area allows, with 1-3 numbered callouts at points given in percent of the image: a ring settles on each point in turn, with its number beside the ring, and the labels are listed in order beside the screenshot (below it on square and tall frames), so no label covers the image. An optional heading above. 3-15 s. The example names an image asset `screenshot`: use the id of your own. Optional `media` (a background image or video) and `logo`. |
 | `logo-reveal` | `html` | 2-8 s | title, end-card | A logo (`mark`, an image asset) centred in the safe area, revealed by a mask that opens from its middle while it settles from a slightly larger scale; an accent rule draws under it and an optional tagline rises in. No spin, glow or particles. 2-8 s. The examples name an image asset `logo`: use the id of your own. Optional `media` (a background image or video) and `logo`. |
+| `title-over-media` | `html` | 2-12 s | title, hook | A headline and an optional subline over a picture or clip (`media`, required): an accent rule draws, the headline rises in at the bottom of the content safe area, and a scrim of the background colour (`scrim`) covers the picture behind the text and fades out above it. The text shrinks to fit. 2-12 s. The example names an image asset `photo`: use the id of your own. Optional `logo`. |
+| `ticker` | `html` | 3-30 s | list, lower-third | A band with an optional fixed label and a line of 2-12 short items that scrolls from right to left at `speed` (pixels per second of scene time at 1080 px, scaled with the frame) and repeats without a gap. The band sits at the bottom, top or middle of the content safe area and grows taller on square and tall frames. Paint no background with `output.alpha` to overlay it on footage. 3-30 s. Optional `media` (a background image or video) and `logo`. |
+| `outro` | `html` | 2-10 s | end-card | A quiet sign-off: an optional logo (`mark`, an image asset), the name, an optional handle and a small link line, centred under a short accent rule, each fading up in turn. No call to action: for one, use cta-end-card. 2-10 s. Optional `media` (a background image or video) and `logo`. |
 
 Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,
 below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).
@@ -240,6 +243,42 @@ Tags: logo, brand, intro, outro, reveal.
 
 ```json
 {"mark":{"asset":"logo","size":40}}
+```
+
+### Title over media (`title-over-media`)
+
+Tags: title, photo, video, cover, opener.
+
+```json
+{"headline":"A week on the north coast path","subline":"Five days on foot, from the harbour to the lighthouse","media":{"asset":"photo"}}
+```
+
+```json
+{"headline":"Planting the spring beds","subline":"Seed trays, raised beds and a first row of beans","media":{"asset":"photo","focus":{"x":50,"y":70}},"scrim":0.85}
+```
+
+### Ticker (`ticker`)
+
+Tags: ticker, crawl, news, schedule, overlay.
+
+```json
+{"label":"Today","items":["Doors open at 9:30","Joinery basics in the main hall at 10:00","Lunch from 12:30 in the yard","Open benches all afternoon"]}
+```
+
+```json
+{"items":["The library opens late on Thursdays","Bring your card to borrow tools","Repair cafe every first Saturday"],"speed":90,"position":"top"}
+```
+
+### Outro (`outro`)
+
+Tags: outro, sign-off, end screen, handle, channel.
+
+```json
+{"name":"The workshop journal","handle":"@workshop.example","link":"example.org/journal"}
+```
+
+```json
+{"name":"Thanks for watching","handle":"Amara Okafor","mark":{"asset":"logo","size":12}}
 ```
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and
