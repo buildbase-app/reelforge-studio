@@ -24,7 +24,8 @@ export function fakeEngine(
   id: string,
   /** impure: claims frame ranges but paints a range from its own start, as a scene with state kept between frames does. */
   /** sceneColor: paint the scene's `props.background` (a hex colour) instead of the theme's, so scenes can be told apart. */
-  opts: { delayPerFrameMs?: number; fail?: boolean; frameRanges?: boolean; alpha?: boolean; impure?: boolean; sceneColor?: boolean } = {}
+  /** cacheable: declare a cacheIdentity, so the scene clip cache keeps its clips (#351). */
+  opts: { delayPerFrameMs?: number; fail?: boolean; frameRanges?: boolean; alpha?: boolean; impure?: boolean; sceneColor?: boolean; cacheable?: boolean } = {}
 ): EnginePlugin & { renders: RenderScene[]; ranges: Array<readonly [number, number] | null> } {
   const renders: RenderScene[] = [];
   const ranges: Array<readonly [number, number] | null> = [];
@@ -36,6 +37,7 @@ export function fakeEngine(
     ranges,
     ...(opts.frameRanges || opts.alpha ? { capabilities: () => ({ frameRanges: opts.frameRanges === true, ...(opts.alpha ? { output: { alpha: true } } : {}) }) } : {}),
     version: () => '0.0.0-test',
+    ...(opts.cacheable ? { cacheIdentity: () => `fake ${id} 0.0.0-test` } : {}),
     availability: () => ({ ok: true }),
     templates: () =>
       Object.entries(TEMPLATES)

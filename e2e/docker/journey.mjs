@@ -45,7 +45,8 @@ writeFileSync('/out/docker-e2e.mp4', buf); step(`downloaded ${buf.length} bytes 
 {
   // Same project, same settings, same image: the same file (D-153). Render once more and compare the hashes. On amd64 a
   // difference fails; on arm64, which no other test measures yet (#311), the result is recorded in the log.
-  const again = await call('render_project', { projectId: m.projectId }); const id2 = again.jobId ?? again.job?.id ?? again.id;
+  // cache: false renders every scene again instead of reusing the first render's clips (scene clip cache, #351).
+  const again = await call('render_project', { projectId: m.projectId, cache: false }); const id2 = again.jobId ?? again.job?.id ?? again.id;
   let j2; for (;;) { j2 = await call('get_job', { jobId: id2, waitSeconds: 45 }); if (['succeeded', 'failed', 'cancelled'].includes(j2.state ?? j2.job?.state ?? j2.status)) break; }
   if ((j2.state ?? j2.job?.state ?? j2.status) !== 'succeeded') { console.log(JSON.stringify(j2).slice(0, 2000)); process.exit(1); }
   const o2 = await call('get_render_output', { jobId: id2 }); const u2 = o2.downloadUrl ?? o2.output?.downloadUrl;

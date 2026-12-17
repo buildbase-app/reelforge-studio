@@ -143,6 +143,60 @@ and its sandbox. `ffprobe` checks each clip (size, fps, at least the scene's
 frames). Progress goes to the job (`get_job`, `GET /v1/jobs/:id/events`) and,
 every 10 %, to `job.progress` subscribers.
 
+### Scene clip cache
+
+Before an engine renders a scene, the worker looks the scene up in the scene
+clip cache (#351, D-161; on by default, `render.clipCache.*`). The key is a
+SHA-256 of everything the engine is given or reads: the scene after the
+manifest's defaults (engine, template, props including media pan and zoom, html,
+css, frames, id), the resolved theme (colours, fonts, motion tokens), the
+output settings, the platform, a frame range, the alpha, text check and preview flags, the bytes of
+every asset the scene or theme names and of every font asset, the engine's own
+identity (its version and its browser's), a hash of the studio's code (the
+release image's compiled server), the server version, FFmpeg and ffprobe, the
+x264 and format settings, the bundled and installed fonts, the CPU architecture
+and the workspace. The scene's position, its transition, the audio and the
+captions are not in it: they never reach the engine (transitions are made at
+assembly, the audio is mixed once per render, captions are burned after
+assembly). The one thing a neighbour changes in a scene's own pixels is
+`holdEnd` (D-159): the last scene, and a scene followed by a transition, keep
+their content to the end instead of animating it out. It is part of the scene
+the engine gets, so it is in the key.
+
+A hit copies the clip from storage, after checking that its entry names the
+same key and workspace and that the bytes hash to the SHA-256 recorded when it
+was kept; an entry that fails is deleted and the scene renders. A miss renders
+the scene and keeps the clip (`clip-cache/<key>.mp4` and its entry
+`clip-cache/<key>.json`, written last) through the storage driver, under the
+workspace's own prefix: fan-out units on any worker and single-worker renders
+share it, and one workspace never sees another's clips. Only engines that
+declare their output repeatable are cached (`EnginePlugin.cacheIdentity`; the
+html engine does not keep a clip whose frames were screenshots, D-153). The
+join, audio mix, captions, every check, the seek check's fresh renders and the
+contact sheet still run for the whole video, so the result is byte for byte the
+file a cold render of the same version makes.
+
+What invalidates a scene: any change to the inputs above, for example its
+text, a theme token, the output size or fps, the bytes of an image it shows, a
+studio, engine, browser or FFmpeg upgrade, or the scene becoming the last one
+or getting (or losing) a transition after it. What does not: editing other
+scenes, the scene's own incoming transition, audio or captions; adding,
+removing or moving other scenes as long as the scene keeps its place relative
+to the end and to the next scene's transition.
+
+The render manifest gives each scene `cache: { status: "reused" | "rendered",
+key, sourceRunId, reason }`; `get_render_output` and `get_job`'s result give
+`clipCache: { reused, rendered, scenes }`, and each fan-out unit's result says
+`cache` and `sourceRunId`. `render_project` with `cache: false` renders every
+scene (the fresh clips replace the cached ones); `purge_clip_cache` (admin,
+`POST /v1/clip-cache/purge`) empties the workspace's cache and
+`get_clip_cache` (`GET /v1/clip-cache`) shows its size. The cache keeps at most
+`render.clipCache.maxBytes` per workspace (2 GiB by default; the least recently
+used clips go first, after every new clip and in every storage sweep) and drops
+clips unused for `render.clipCache.maxAgeDays` (7) in the storage sweep and
+`run_storage_cleanup`. `renderweld.render.clip_cache` counts hits and misses by
+engine. Measured: [PERFORMANCE.md](PERFORMANCE.md#incremental-re-render-351).
+
 ## 7. Assembly and audio
 
 Assembly runs FFmpeg once: it normalises the clips
@@ -218,7 +272,7 @@ endpoint if one is set (`observability.*`); counts and durations are on
 | Render checks | `licence.*`, `limits.maxRenderSeconds`, `limits.maxRenderFrames`, `limits.maxScenes`, `limits.maxRenderDimension`, `limits.maxRenderFps`, `limits.maxQueuedJobsPerKey`, `limits.maxQueuedJobs`, `limits.maxEstimatedWaitSeconds` |
 | Queue and claim | `server.role`, `server.workerConcurrency`, `limits.renderConcurrency`, `limits.maxRunningJobsPerKey`, `queue.*` |
 | Fan-out | `render.fanOut`, `render.chunkSeconds`, `render.chunkMinSceneSeconds` |
-| Engine render | `render.chromiumPath`, `render.chromiumNoSandbox`, `render.sceneTimeoutSeconds`, `storage.cacheDir` |
+| Engine render | `render.chromiumPath`, `render.chromiumNoSandbox`, `render.sceneTimeoutSeconds`, `render.clipCache.*`, `storage.cacheDir` |
 | Assembly, captions, checks | `render.ffmpegPath`, `render.ffprobePath`; per project: `audio`, `captions`, `output` |
 | Storage | `storage.driver`, `storage.s3.*`, `storage.azure.*`, `storage.gcs.*`, `storage.retention.*`, `storage.downloads` |
 | Events | `webhooks.*`, `notifications.email.*`, `audit.sinks`, `observability.*` |

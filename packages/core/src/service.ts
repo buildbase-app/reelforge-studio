@@ -101,7 +101,7 @@ import { withIdempotency, type IdempotentOperation } from './idempotency';
 import { applyMergePatch, isPlainObject } from './mergePatch';
 import type { BackendContext, BackendEstimate, EstimateRequest, ProviderPlugin, RenderOutcome, RenderRequest, ResolvedAsset, SttSettings, StoredAsset } from './plugins';
 import { PluginRegistry } from './registry';
-import { QaFailedError, runRenderPipeline, withQaOverride, type QaFailure } from './render';
+import { QaFailedError, runRenderPipeline, withQaOverride, type ClipCacheUse, type QaFailure, type SceneCacheInfo } from './render';
 import { JOIN_JOB_TYPE, UNIT_JOB_TYPE, joinUnits, planChunks, renderUnit, unitSpecs, type ChunkPolicy, type FanOutDeps, type RenderJobParams } from './render-fanout';
 import { UrlSigner } from './secrets';
 import { RuntimeConfig, type ConfigSources } from './config/runtime';
@@ -285,6 +285,11 @@ export interface RenderSummary {
   height: number;
   /** Frames per second as a number (29.97002997 for 30000/1001). */
   fps: number;
+  /**
+   * The scene clip cache (#351): how many scene clips were reused and rendered, and per scene (or chunk) `reused`
+   * with the run that rendered it, or `rendered` with the reason. Absent for renders made before #351.
+   */
+  clipCache?: { reused: number; rendered: number; scenes: Array<{ sceneId: string; frameRange?: [number, number]; status: 'rendered' | 'reused'; reason?: string; sourceRunId?: string }> };
   /** Output format (#302): container, codec, alpha, the delivered file and its content type. */
   format: string;
   codec: string;
@@ -1441,6 +1446,8 @@ export class RenderWeldService {
         .readManifest<{ wallClockMillis?: number; output?: { width?: number; height?: number; frames?: number; durationSeconds?: number }; scenes?: Array<{ engine?: unknown; frames?: unknown; millis?: unknown }> }>(j.projectId!, runId)
         .catch(() => undefined);
       if (!m?.output || typeof m.wallClockMillis !== 'number') continue;
+      // A render that reused scene clips (#351) did not pay for them: its times are no sample of render speed.
+      if ((m.scenes ?? []).some((s) => (s as { cache?: { status?: unknown } }).cache?.status === 'reused')) continue;
       if (!sizes.has(j.projectId!)) {
         const runs = await this.storage.renders.listRuns(j.projectId!).catch(() => []);
         sizes.set(j.projectId!, new Map(runs.filter((r) => r.outputBytes !== undefined).map((r) => [r.runId, r.outputBytes!])));
@@ -1992,11 +1999,19 @@ export class RenderWeldService {
   // ---- renders --------------------------------------------------------------
 
   /** One render at `output`, or (with `variant`) at one of the project's output variants. */
-  async startRender(id: string, opts: { backend?: string; priority?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; variant?: string; estimate?: RenderJobEstimate } = {}): Promise<JobRecord> {
+  async startRender(id: string, opts: { backend?: string; priority?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; cache?: unknown; variant?: string; estimate?: RenderJobEstimate } = {}): Promise<JobRecord> {
     const captions = this.parseCaptionOverride(opts.captions);
     const audio = this.parseAudioOverride(opts.audio);
     const qa = this.parseQaOverride(opts.qa);
-    return this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, variant: opts.variant, estimate: opts.estimate });
+    const cache = this.parseCacheOption(opts.cache);
+    return this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, variant: opts.variant, estimate: opts.estimate });
+  }
+
+  /** render_project's `cache` (#351): `false` renders every scene instead of reusing clips from the scene clip cache. */
+  private parseCacheOption(value: unknown): { cache?: false } {
+    if (value === undefined || value === null || value === true) return {};
+    if (value === false) return { cache: false };
+    throw badRequest('cache must be true or false');
   }
 
   /** render_project's `qa` override (#294): { mode, video, loudness, sfxMasking }, validated before anything is queued. */
@@ -2032,7 +2047,7 @@ export class RenderWeldService {
    * one of them (quota, queue caps), the jobs already queued for the batch are
    * cancelled and the refusal is returned.
    */
-  async renderProject(id: string, opts: { backend?: string; priority?: unknown; variant?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; approvalToken?: unknown; planId?: unknown } = {}): Promise<{ job: JobRecord; jobs?: JobRecord[]; batchId?: string }> {
+  async renderProject(id: string, opts: { backend?: string; priority?: unknown; variant?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; cache?: unknown; approvalToken?: unknown; planId?: unknown } = {}): Promise<{ job: JobRecord; jobs?: JobRecord[]; batchId?: string }> {
     if (opts.variant !== undefined && typeof opts.variant !== 'string') throw badRequest('variant must be the id of one of the project\'s variants');
     let plan = await this.requireApproval(id, opts.variant, opts.approvalToken);
     // With planId (or an approval), each job keeps its output's estimate; get_render_output reports it next to the actual time.
@@ -2048,12 +2063,13 @@ export class RenderWeldService {
     const variants = manifest.variants ?? [];
     if (opts.variant !== undefined || variants.length === 0) {
       const estimate = estimateOf(typeof opts.variant === 'string' ? opts.variant : null);
-      return { job: await this.startRender(id, { backend: opts.backend, priority: opts.priority, captions: opts.captions, audio: opts.audio, qa: opts.qa, ...(opts.variant ? { variant: opts.variant } : {}), ...(estimate ? { estimate } : {}) }) };
+      return { job: await this.startRender(id, { backend: opts.backend, priority: opts.priority, captions: opts.captions, audio: opts.audio, qa: opts.qa, cache: opts.cache, ...(opts.variant ? { variant: opts.variant } : {}), ...(estimate ? { estimate } : {}) }) };
     }
     // The same refusals as one render, before anything is queued: priority, licence, then every variant's limits.
     const captions = this.parseCaptionOverride(opts.captions);
     const audio = this.parseAudioOverride(opts.audio);
     const qa = this.parseQaOverride(opts.qa);
+    const cache = this.parseCacheOption(opts.cache);
     this.resolvePriority('render', opts.priority);
     await this.renderGate('render', id);
     this.refuseUnsupportedOutput(manifest);
@@ -2067,7 +2083,7 @@ export class RenderWeldService {
     const batchId = newId('bat');
     const jobs: JobRecord[] = [];
     try {
-      for (const v of variants) jobs.push(await this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, variant: v.id, batchId, estimate: estimateOf(v.id) }));
+      for (const v of variants) jobs.push(await this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, variant: v.id, batchId, estimate: estimateOf(v.id) }));
     } catch (e) {
       for (const j of jobs) await this.jobs.cancel(j.id).catch(() => undefined);
       throw e;
@@ -2138,8 +2154,8 @@ export class RenderWeldService {
     return requested;
   }
 
-  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; audio?: RenderAudioOptions; qa?: RenderQaOptions; variant?: string; batchId?: string; estimate?: RenderJobEstimate } = {}) {
-    const { captions, audio, qa, variant, batchId, estimate } = extra;
+  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; audio?: RenderAudioOptions; qa?: RenderQaOptions; cache?: false; variant?: string; batchId?: string; estimate?: RenderJobEstimate } = {}) {
+    const { captions, audio, qa, cache, variant, batchId, estimate } = extra;
     const priority = this.resolvePriority(kind, requestedPriority);
     await this.renderGate(kind, id);
     const { manifest: stored, meta } = await this.projects.get(id);
@@ -2193,6 +2209,7 @@ export class RenderWeldService {
           ...(batchId ? { batchId } : {}),
           ...(audio ? { audio } : {}),
           ...(qa ? { qa } : {}),
+          ...(cache === false ? { cache: false } : {}),
           ...(estimate ? { estimate } : {}),
         },
         { projectId: id, priority, ...(apiKeyId ? { apiKeyId } : {}) },
@@ -2353,7 +2370,35 @@ export class RenderWeldService {
       audioDefaults: () => this.settings.current.config.render.audio,
       videoQa: () => this.settings.current.config.render.qa,
       contactSheet: () => this.settings.current.config.render.contactSheet,
+      clipCache: (pid, read) => this.clipCacheUse(pid, read),
     };
+  }
+
+  /** The scene clip cache for a render of this project in the caller's workspace (#351); undefined when it is off. */
+  private clipCacheUse(projectId: string, read: boolean): ClipCacheUse | undefined {
+    if (!this.settings.current.config.render.clipCache.enabled) return undefined;
+    return { cache: this.storage.clipCache, read, workspaceId: currentWorkspaceId(), projectId, serverVersion: this.serverVersion };
+  }
+
+  /** get_clip_cache (#351): the caller's workspace cache (entries, bytes) and the settings. */
+  async getClipCache() {
+    const c = this.settings.current.config.render.clipCache;
+    return { ...(await this.storage.clipCache.usage()), settings: { enabled: c.enabled, maxBytes: c.maxBytes, maxAgeDays: c.maxAgeDays } };
+  }
+
+  /**
+   * purge_clip_cache (#351): delete every scene clip of the caller's workspace (dryRun: only count them). Renders
+   * already made keep their clips; the next render of each scene renders it again. Audit-logged.
+   */
+  async purgeClipCache(opts: { dryRun?: unknown } = {}, actor?: Actor) {
+    if (opts.dryRun !== undefined && typeof opts.dryRun !== 'boolean') throw badRequest('dryRun must be true or false');
+    const r = await this.storage.clipCache.sweep({ all: true, dryRun: opts.dryRun === true });
+    const removed = { entries: r.removed.length, bytes: r.removed.reduce((n, x) => n + x.bytes, 0) };
+    if (opts.dryRun !== true) {
+      const a = actor ?? { actorType: 'system' as const };
+      await this.audit({ actorType: a.actorType, ...(a.actorId ? { actorId: a.actorId } : {}), action: 'clip_cache.purge', targetType: 'storage', targetId: this.storage.driver.id, data: removed });
+    }
+    return { dryRun: opts.dryRun === true, removed };
   }
 
   /** How scenes+chunks splits long scenes on a backend: render.chunk* settings, frame-range engines only. */
@@ -2454,6 +2499,7 @@ export class RenderWeldService {
         ...(p.captions ? { captionsMode: p.captions } : {}),
         ...(p.audio ? { audio: p.audio } : {}),
         ...(p.qa ? { qa: p.qa } : {}),
+        ...(p.cache === false ? { cache: false as const } : {}),
         ...(p.captionsDefault ? { captionsDefault: p.captionsDefault } : {}),
       },
       { signal: ctx.signal, log: ctx.log, progress: ctx.progress }
@@ -2488,11 +2534,15 @@ export class RenderWeldService {
     const map = new Map<string, ResolvedAsset>();
     for (const a of project.assets) {
       let file: string;
+      let sha256: string | undefined;
       if (a.uri.startsWith('asset://')) {
         const storeId = a.uri.slice('asset://'.length);
+        const stored = await this.assets.get(storeId);
         // A project renders only its own assets and the workspace's shared ones (#299).
-        if (!assetUsableBy(await this.assets.get(storeId), projectId)) throw new ApiError('asset_not_in_project', 422, ASSET_OF_OTHER_PROJECT(a.id));
+        if (!assetUsableBy(stored, projectId)) throw new ApiError('asset_not_in_project', 422, ASSET_OF_OTHER_PROJECT(a.id));
         file = await this.assets.file(storeId);
+        // The store's content hash: the scene clip cache keys on the asset's bytes (#351).
+        sha256 = stored.sha256;
       }
       else if (a.uri.startsWith('project://')) {
         file = this.projectFile(projectId, a.uri);
@@ -2502,7 +2552,7 @@ export class RenderWeldService {
         if (base && real && !real.startsWith(base + sep)) throw new ApiError('asset_outside_project', 422, `file for asset "${a.id}" is outside the project's assets/ folder`);
       } else throw new ApiError('asset_not_imported', 422, `asset "${a.id}" is a remote URL; import it with add_asset_from_url first`);
       if (!existsSync(file)) throw new ApiError('asset_missing', 422, `file for asset "${a.id}" is missing`);
-      map.set(a.id, { id: a.id, file, mediaType: a.mediaType, ...(a.contentType ? { contentType: a.contentType } : {}) });
+      map.set(a.id, { id: a.id, file, mediaType: a.mediaType, ...(a.contentType ? { contentType: a.contentType } : {}), ...(sha256 ? { sha256 } : {}) });
     }
     return map;
   }
@@ -2511,6 +2561,7 @@ export class RenderWeldService {
     const theme = await this.themes.resolve(req.project.theme);
     const assets = await this.resolveAssets(req.project, req.project.projectId);
     const pid = req.project.projectId;
+    const clipCache = this.clipCacheUse(pid, req.cache !== false);
     // Local storage: rendered in place and renamed (atomic). Remote: rendered in a staging
     // directory, then committed to the bucket through temporary keys (D-067).
     const local = this.storage.isLocal;
@@ -2548,6 +2599,7 @@ export class RenderWeldService {
       contactSheet: this.settings.current.config.render.contactSheet,
       ...(req.captionsDefault ? { captionsDefault: req.captionsDefault } : {}),
       gifMaxBytes: this.settings.current.config.render.formats.gifMaxBytes,
+      ...(clipCache ? { clipCache } : {}),
     }).catch(async (e: unknown) => {
       // A render that missed a gate set to fail is finished and kept for inspection (#294): store it, then fail.
       if (e instanceof QaFailedError && !local) await commit(e.dir);
@@ -2652,7 +2704,7 @@ export class RenderWeldService {
       createdAt: string;
       wallClockMillis?: number;
       output: { durationSeconds: number; frames: number; width: number; height: number; fps: number; frameRate?: string; file?: string; poster?: string; format?: string; codec?: string; alpha?: boolean };
-      scenes: Array<{ file: string }>;
+      scenes: Array<{ file: string; sceneId?: string; frameRange?: [number, number]; cache?: SceneCacheInfo }>;
       captions?: CaptionManifest;
       audio?: Partial<AudioManifest>;
       videoQa?: VideoQaManifest;
@@ -2738,6 +2790,7 @@ export class RenderWeldService {
       ...(m.videoQa ? { videoQa: m.videoQa } : {}),
       ...(m.qaFailure ? { qaFailure: m.qaFailure } : {}),
       ...(contactSheet ? { contactSheet } : {}),
+      ...(clipCacheSummary(m.scenes) ?? {}),
       storage: { driver: this.storage.driver.id, prefix: renderPrefix(projectId, runId) },
     };
   }
@@ -3786,4 +3839,17 @@ export interface RenderRetention {
   deleteReason?: 'deleted_after_download' | 'older_than_workspace_retention' | 'older_than_renderDays';
   deleteAfterDownloadMinutes?: number;
   keepLast?: number;
+}
+
+/** RenderSummary.clipCache from a render manifest's scenes (#351); undefined for renders made before it. */
+function clipCacheSummary(scenes: Array<{ sceneId?: string; frameRange?: [number, number]; cache?: SceneCacheInfo }>): { clipCache: NonNullable<RenderSummary['clipCache']> } | undefined {
+  if (!scenes.some((s) => s.cache)) return undefined;
+  const list = scenes.map((s) => ({
+    sceneId: s.sceneId ?? '',
+    ...(s.frameRange ? { frameRange: s.frameRange } : {}),
+    status: s.cache?.status === 'reused' ? ('reused' as const) : ('rendered' as const),
+    ...(s.cache?.reason ? { reason: s.cache.reason } : {}),
+    ...(s.cache?.sourceRunId ? { sourceRunId: s.cache.sourceRunId } : {}),
+  }));
+  return { clipCache: { reused: list.filter((s) => s.status === 'reused').length, rendered: list.filter((s) => s.status === 'rendered').length, scenes: list } };
 }

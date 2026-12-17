@@ -102,7 +102,7 @@ export interface AnalyticsDeps {
   /** storage.usage(): walks the render and asset prefixes. */
   storageUsage(): Promise<StorageUsageReport>;
   /** The render manifest, or null when it is gone (retention). */
-  readManifest(projectId: string, runId: string): Promise<{ scenes?: Array<{ engine?: unknown; millis?: unknown }> } | null>;
+  readManifest(projectId: string, runId: string): Promise<{ scenes?: Array<{ engine?: unknown; millis?: unknown; cache?: unknown }> } | null>;
   now(): number;
 }
 
@@ -279,6 +279,8 @@ export class Analytics {
       if (m) {
         list = (Array.isArray(m.scenes) ? m.scenes : [])
           .filter((s) => typeof s.engine === 'string' && typeof s.millis === 'number' && Number.isFinite(s.millis) && s.millis >= 0)
+          // A scene reused from the clip cache (#351) was not rendered: its time is a copy, not an engine's.
+          .filter((s) => (s as { cache?: { status?: unknown } }).cache?.status !== 'reused')
           .map((s) => ({ engine: (s.engine as string).slice(0, 64), millis: s.millis as number }));
       }
     } catch {

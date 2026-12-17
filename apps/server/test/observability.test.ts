@@ -180,6 +180,8 @@ describe('Prometheus metrics, JSON access logs and /readyz (default exporters)',
     expect(find('renderweld_job_duration_seconds_count', { renderweld_job_type: 'render' })[0]?.value).toBe(1);
     expect(find('renderweld_render_frames_total', { renderweld_engine: 'remotion' })[0]?.value).toBeGreaterThan(0);
     expect(find('renderweld_render_frames_total', { renderweld_engine: 'motion-canvas' })[0]?.value).toBeGreaterThan(0);
+    // Scene clip cache (#351): the fake engines declare no cacheIdentity, so their clips are counted as not cacheable.
+    expect(find('renderweld_render_clip_cache_total', { renderweld_engine: 'remotion', renderweld_outcome: 'not-cacheable' })[0]?.value).toBeGreaterThan(0);
     expect(find('renderweld_render_scene_duration_seconds_count', { renderweld_engine: 'remotion', renderweld_outcome: 'ok' })[0]?.value).toBe(1);
     expect(find('renderweld_render_fps_count', { renderweld_engine: 'remotion' })[0]?.value).toBe(1);
     expect(find('renderweld_jobs_queued')[0]?.value).toBe(0);

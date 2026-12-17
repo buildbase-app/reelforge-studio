@@ -117,6 +117,7 @@ OpenTelemetry names; the Prometheus name is what `GET /metrics` shows.
 | `renderweld.limits.rejections` | `renderweld_limits_rejections_total` | counter | `renderweld_limit_reason` (`render_limit`, `jobs_per_key`, `queue_full`, `queue_wait`, `render_quota`, `upload_too_large`, `provider_runs_per_key`, `provider_budget`): requests refused by a resource limit |
 | `renderweld.render.scene.duration` (s) | `renderweld_render_scene_duration_seconds_*` | histogram | `renderweld_engine`, `renderweld_outcome` (`ok`/`error`) |
 | `renderweld.render.frames` | `renderweld_render_frames_total` | counter | `renderweld_engine` |
+| `renderweld.render.clip_cache` | `renderweld_render_clip_cache_total` | counter | `renderweld_engine`, `renderweld_outcome` (`hit`, `miss`, `rejected`, `bypassed`, `off`, `not-cacheable`): scene clips by how they were made (#351); hit rate = hit / (hit + miss + rejected) |
 | `renderweld.render.fps` | `renderweld_render_fps_*` | histogram | `renderweld_engine` (frames per wall-clock second per scene) |
 | `renderweld.provider.calls` | `renderweld_provider_calls_total` | counter | `renderweld_provider`, `renderweld_provider_kind`, `renderweld_outcome` (`ok`/`cached`/`error`) |
 | `renderweld.licence.state` | `renderweld_licence_state` | gauge | `renderweld_licence_state` (`valid`, `grace`, `invalid`, `unlicensed`, `checking`; 1 for the current one) |

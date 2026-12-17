@@ -125,6 +125,9 @@ describe.skipIf(!enabled)('render fan-out e2e: real engines, PostgreSQL, MinIO, 
     RENDERWELD_QUEUE_POLL_INTERVAL_MS: '250',
     RENDERWELD_WORKER_CONCURRENCY: '1',
     RENDERWELD_CHROMIUM_PATH: env.RENDERWELD_CHROMIUM_PATH!,
+    // Every render here must really render: FAN-30/32 compare and time two renders of one project, and FAN-31 kills
+    // a worker mid-unit. With the scene clip cache (#351) the second render would reuse the first one's clips.
+    RENDERWELD_RENDER_CLIP_CACHE_ENABLED: 'false',
   });
   const worker = async (name: string) => {
     const proc = await startServerProcess({ ...baseEnv(), RENDERWELD_ROLE: 'worker', RENDERWELD_DATA_DIR: join(dir, name) });

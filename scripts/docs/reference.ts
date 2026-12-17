@@ -84,6 +84,8 @@ export const TOOL_GROUPS: Array<{ title: string; intro: string; tools: string[] 
       'update_config',
       'get_storage',
       'run_storage_cleanup',
+      'get_clip_cache',
+      'purge_clip_cache',
       'list_keys',
       'get_key',
       'create_key',

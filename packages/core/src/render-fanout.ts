@@ -19,7 +19,7 @@ import { describeUnit, JOIN_JOB_TYPE, UNIT_JOB_TYPE, type ChildSpec } from './fa
 import type { JobContext } from './jobs';
 import type { ResolvedAsset } from './plugins';
 import type { PluginRegistry } from './registry';
-import { QaFailedError, finishRender, renderSceneClip, withQaOverride, type RenderPipelineResult, type SceneClip } from './render';
+import { QaFailedError, finishRender, sceneClip, withQaOverride, type ClipCacheUse, type RenderPipelineResult, type SceneClip } from './render';
 import { renderPrefix, streamToBuffer, TEMP_RUN_PREFIX } from './storage/keys';
 import type { StorageManager } from './storage/manager';
 import type { Telemetry } from './telemetry';
@@ -77,6 +77,8 @@ export interface RenderJobParams {
   variant?: string;
   /** Renders started by one render_project call over the project's variants share this id. */
   batchId?: string;
+  /** render_project `cache: false` (#351): render every scene instead of reusing clips from the scene clip cache. */
+  cache?: false;
   /**
    * Set when the render fans out: the scenes split into chunks, by timeline
    * index, each with its chunks' frame ranges (first, last, inclusive). Scenes
@@ -145,6 +147,8 @@ export interface FanOutDeps {
   videoQa?(): VideoQaSettings;
   /** The server's render.contactSheet.* settings when the join runs. */
   contactSheet?(): ContactSheetSettings;
+  /** The scene clip cache for a unit of this project (#351); undefined when render.clipCache.enabled is false. */
+  clipCache?(projectId: string, read: boolean): ClipCacheUse | undefined;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -198,6 +202,7 @@ export function unitSpecs(p: RenderJobParams, project: Project, chunks: Record<s
         backend: p.backend,
         runId: p.runId,
         ...(p.variant ? { variant: p.variant } : {}),
+        ...(p.cache === false ? { cache: false as const } : {}),
         index,
         count: scenes.length,
         sceneId: s.id,
@@ -251,7 +256,7 @@ export async function renderUnit(deps: FanOutDeps, ctx: JobContext): Promise<Rec
   await rm(work, { recursive: true, force: true });
   await mkdir(work, { recursive: true });
   try {
-    const clip = await renderSceneClip({
+    const clip = await sceneClip({
       runId: p.runId,
       theme: await deps.theme(project),
       assets: await deps.assets(project, p.projectId),
@@ -269,7 +274,7 @@ export async function renderUnit(deps: FanOutDeps, ctx: JobContext): Promise<Rec
       progress: (n, total) => ctx.progress('render', (0.85 * Math.min(n, total)) / Math.max(1, total), `${n}/${total} frames`),
       ...(p.range ? { frameRange: p.range } : {}),
       ...(textCheckOn(withQaOverride(p.qa, deps.videoQa?.()).videoQa) ? { textCheck: true } : {}),
-    });
+    }, deps.clipCache?.(p.projectId, p.cache !== false));
     if (ctx.signal.aborted) throw new PipelineError('unit', 'cancelled');
     // Normalise once here, so the join can stream-copy (D-097).
     ctx.progress('normalise', 0.87);
@@ -298,7 +303,17 @@ export async function renderUnit(deps: FanOutDeps, ctx: JobContext): Promise<Rec
     };
     // The manifest last: it marks the clip complete (a retry or the join trusts nothing without it).
     await deps.storage.driver.put(unitKey(p.projectId, p.runId, p.index, 'json', p.range), Buffer.from(JSON.stringify(manifest, null, 2)), { contentType: 'application/json' });
-    return { index: p.index, sceneId: p.sceneId, frames: p.frames, ...(p.range ? { range: p.range } : {}), clip: clipKey, engine: clip.engine, millis: clip.millis };
+    return {
+      index: p.index,
+      sceneId: p.sceneId,
+      frames: p.frames,
+      ...(p.range ? { range: p.range } : {}),
+      clip: clipKey,
+      engine: clip.engine,
+      millis: clip.millis,
+      // Rendered here or reused from the scene clip cache (#351), with the run that rendered it.
+      ...(clip.cache ? { cache: clip.cache.status, ...(clip.cache.sourceRunId ? { sourceRunId: clip.cache.sourceRunId } : {}), ...(clip.cache.reason ? { cacheReason: clip.cache.reason } : {}) } : {}),
+    };
   } finally {
     await rm(work, { recursive: true, force: true });
   }

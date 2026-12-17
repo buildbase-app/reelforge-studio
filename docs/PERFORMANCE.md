@@ -598,6 +598,35 @@ the shared host (lower bounds):
 Reproduce: `pnpm load:depth`, `pnpm load:encode`, and the burst with `pnpm load` (commands in
 [SCALE.md](SCALE.md#reproduce)).
 
+## Incremental re-render (#351)
+
+The scene clip cache (D-161, [HOW_IT_WORKS.md](HOW_IT_WORKS.md#scene-clip-cache)) skips the engine for every
+scene that did not change. Measured 2026-12-17 on the shared 4-vCPU development host (Intel Xeon 2.30 GHz,
+load average 6 to 7 from other work during the run, so a lower bound), FFmpeg 6.1.1, Chrome Headless Shell
+1243, one worker, local storage, default settings: a 1080x1920, 30 fps, 15 s project of five 3 s scenes (html,
+Motion Canvas, html, HyperFrames, Remotion), no audio.
+
+| Render | Wall time | Scenes reused / rendered |
+| --- | --- | --- |
+| Full, `cache: false` (three runs) | 46.8 s, 47.3 s, 41.1 s | 0 / 5 |
+| Scene 3's headline edited, then rendered (two edits) | 15.9 s, 16.9 s | 4 / 1 |
+
+About 2.8 times faster. What is left in the incremental render: the html engine renders scene 3 (about 3 s of
+video), then the assembly encodes the whole 15 s once more, and the picture checks, poster and contact sheet run
+over the whole video, as for any render. The share saved grows with the engine time of the scenes that did not
+change (Remotion and HyperFrames scenes cost the most per frame here).
+
+The incremental file is byte for byte the file a cold render of the same version makes (CC-1, CC-6, CCF-1
+with the fake engine; CCE-1 with the real engines, music, burned captions and a crossfade). The unchanged
+scenes' clips are the first render's clips byte for byte; the frames of those scenes in the final file are
+the first render's within H.264 noise (CCE-1 at 360x640: 52.3 dB PSNR at the lowest; every frame before the
+edited scene identical), because the video is encoded once over the whole timeline and x264's rate control
+sees the new scene (D-153).
+
+Reproduce: `apps/server/test/clip-cache.e2e.test.ts` prints both wall times for its 360x640 project
+(19.5 s full, 7.4 s incremental on the same host); the 1080x1920 numbers above come from the same steps with
+the service API (`startRender`, `updateScene`, `startRender`, and `startRender` with `cache: false`).
+
 ## Dedicated run (not yet measured)
 
 The acceptance criteria of #151 ask for named, dedicated hardware; this sandbox is not that. The
