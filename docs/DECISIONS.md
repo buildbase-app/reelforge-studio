@@ -4291,3 +4291,36 @@ requests mid-call; MCP Apps keeps reading them).
 out and `brief_check` returns the questions for the agent to ask (the same as a client without elicitation).
 *Proven (part 2):* `apps/server/test/brief-check-elicitation.e2e.test.ts` (ELI-01..07: a real SDK client with and
 without elicitation, accept, decline, cancel, a read-only key, a draft, two calls of one session, and the guidance in every prompt).
+
+### D-176 --- Render toggles: a voice with a script and no audio refuses the render; ducking depth, bus gains and the caption language per render
+
+**Status:** DECIDED (agent, 2026-12-17, #298 and #301; reversible). Number assigned at merge. Follows D-116 (audio
+toggles, ducking), D-147 (sfx ducking), D-107/D-114 (caption modes, languages as tracks) and D-161 (clip cache);
+replaces none of them.\
+**Voice without audio.** The founder decided on 2026-11-24 that a voice with text and no asset is a render error, not
+only a warning (#301). `render_project`, `render_batch` and a whole-project `preview_scene` now refuse it before
+queueing with `422 voice_not_generated` (`details.path: "audio.voice.asset"`, the fixes listed: `generate_voice`, set
+the asset, or switch the voice off). It is not refused when nothing would play the voice: `audio.mute`, the voice bus
+off in the manifest or in the render's `audio`, an output format without audio (GIF, PNG sequence), or a preview of
+some scenes (always silent: the voice's timing is the whole timeline's). A voice track with no text is still only the
+warning, and `validate_project` keeps the warning so an agent sees it while writing. *Why the one-scene preview is
+allowed:* agents design scenes before they pay for TTS; refusing a silent preview would block that and protect nothing.
+*Rejected:* generating the voice at enqueue with the configured TTS provider (it spends the customer's provider
+credits from a render call; #301 names it with `acknowledgeCost`, left for a later step); making it a validation error
+(it would mark every draft with a script invalid, and `create_project` / `update_project` would refuse them).
+**Ducking and gains per render.** `render_project`'s `audio` takes `ducking` (`true`, `false`, or `{ depthDb 0-40,
+attackMs, releaseMs, thresholdDb }` laid field by field over the manifest's `music.ducking`) and `gainDb`
+(`{ voice, music, sfx }`, -60 to +12 dB, each replacing that bus's manifest gain), with the manifest's bounds, over REST
+and MCP (the same Zod schema, so OpenAPI and the malformed-input sweep check them). The render manifest records the
+request (`audio.overrides`) next to the result (`audio.gainDb`, `audio.ducking`). Unset, the mix is the one before
+this change, byte for byte. *Keys:* the scene clip key never had audio in it (D-161: audio is mixed at assembly), and
+the fan-out join and retries read the job's `audio` parameter, so the new fields reach them with no key to extend; the
+idempotency fingerprint hashes the whole argument object and so includes them. *Rejected:* a single `duckingDb`
+number (it could not turn ducking on with tuned attack and release, and would be a second shape of the same setting).
+**Caption language per render.** `captions` on `render_project` and `render_batch` takes a mode or `{ mode, language }`.
+`language` (the primary `captions.language` or a `captions.tracks` key, compared without case) is the language burned,
+in place of `captions.burnLanguage`, and the only one whose sidecars and description file are written; an unknown one
+is `400 bad_request` with `details.languages`. The captions etag stays computed over every language, so an approval
+holds whichever language a render picks. *Rejected:* `language` choosing only the burn (a "German cut" would still
+ship every other language's files) and a separate `captionLanguage` argument (two arguments for one setting, and output
+variants would need both).

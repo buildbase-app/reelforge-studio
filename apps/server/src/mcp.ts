@@ -4,7 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import type { CallToolResult, ElicitRequestFormParams, ElicitResult } from '@modelcontextprotocol/sdk/types.js';
 import { ApiError, PRIORITIES, PRODUCT_NAME, RenderWeldService, SERVER_NAME, SERVER_TITLE, currentRequest, hasScope, runWithRequest, type AuthContext, type Scope } from '@renderweld/core';
 import { auditAction, auditTarget } from './audit';
-import { BRIEF_ESSENTIALS, CUE_KINDS, SCHEMA_VERSION, briefAnswers, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, TEMPLATE_JOBS, TONE_GUIDE, TONE_NAMES, templateDurationLabel, toneNumbers } from '@renderweld/project-schema';
+import { BRIEF_ESSENTIALS, CUE_KINDS, SCHEMA_VERSION, briefAnswers, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderCaptionOptions, renderQaOptions, TEMPLATE_JOBS, TONE_GUIDE, TONE_NAMES, templateDurationLabel, toneNumbers } from '@renderweld/project-schema';
 import { z } from 'zod';
 import type { ServerConfig } from './config';
 import { assertSafeJson } from './input';
@@ -622,7 +622,7 @@ export const TOOLS: ToolDef[] = [
     name: 'preview_scene',
     title: 'Render a quick preview',
     description:
-      'Starts a low-resolution preview render (default 1/3 size) of one scene, or of the whole project when sceneId is omitted; with variant, at that output variant\'s size and platform (the layout reflowed for it). Previews are queued at priority "interactive" (ahead of renders) by default. Returns a job; call get_job with waitSeconds: 45 until it finishes, then get_render_output (includes a poster image).' +
+      'Starts a low-resolution preview render (default 1/3 size) of one scene, or of the whole project when sceneId is omitted; with variant, at that output variant\'s size and platform (the layout reflowed for it). Previews are queued at priority "interactive" (ahead of renders) by default. Returns a job; call get_job with waitSeconds: 45 until it finishes, then get_render_output (includes a poster image). A whole-project preview plays the audio, so a voice with text and no audio asset is refused (voice_not_generated: run generate_voice, or switch the voice off); a one-scene preview is silent and is not refused.' +
       QUEUE_REFUSALS,
     scope: 'render',
     input: {
@@ -673,14 +673,13 @@ export const TOOLS: ToolDef[] = [
       approvalToken: z.string().optional().describe('When render.approval asks for one (409 approval_required): the token approve_render_plan returned for this plan.'),
       planId: z.string().optional().describe('The planId from plan_render: each job keeps its output\'s estimate, and get_render_output reports it next to the actual render time. Refused when the project changed since the plan.'),
       priority: priorityArg('render', 'standard'),
-      captions: z
-        .enum(['off', 'burned', 'sidecar', 'both'])
+      captions: renderCaptionOptions
         .optional()
-        .describe('Captions for this render, overriding the manifest\'s captions.mode (and the server default captions.defaultMode): off, burned into the video, sidecar files (SRT, WebVTT, ASS per language) next to final.mp4, or both.'),
+        .describe('Captions for this render, overriding the manifest\'s captions.mode (and the server default captions.defaultMode): off, burned into the video, sidecar files (SRT, WebVTT, ASS per language) next to final.mp4, or both. Or { mode, language }: language (the primary captions.language or a key of captions.tracks) is the one language burned and the only one exported, e.g. { mode: "burned", language: "es" }.'),
       audio: renderAudioOptions
         .optional()
         .describe(
-          'Audio for this render, overriding the manifest: mute (silence everything), voice / music / sfx (false leaves that track out), loudness (social -14 LUFS, broadcast-ebu -23, broadcast-atsc -24, podcast -16, off). E.g. { music: false } for a voice-only cut, { mute: true } for a silent autoplay version.'
+          'Audio for this render, overriding the manifest: mute (silence everything), voice / music / sfx (false leaves that track out), loudness (social -14 LUFS, broadcast-ebu -23, broadcast-atsc -24, podcast -16, off), ducking (the music under the voice: false, true, or { depthDb 0-40, attackMs, releaseMs, thresholdDb } over the manifest\'s), gainDb ({ voice, music, sfx } in dB, -60 to 12, each replacing the manifest\'s). E.g. { music: false } for a voice-only cut, { mute: true } for a silent autoplay version, { gainDb: { music: -6 }, ducking: { depthDb: 12 } } for a quieter bed. A voice with text and no audio asset is refused (voice_not_generated) unless the voice is off or muted: run generate_voice first.'
         ),
       qa: renderQaOptions
         .optional()
@@ -714,7 +713,7 @@ export const TOOLS: ToolDef[] = [
       variant: z.string().optional().describe('The output variant every row renders (required when the manifest has variants).'),
       backend: z.string().optional().describe('Render backend id; default from the manifest ("local").'),
       priority: priorityArg('render', 'batch'),
-      captions: z.enum(['off', 'burned', 'sidecar', 'both']).optional().describe('Captions for every row, overriding the manifest\'s captions.mode (as render_project).'),
+      captions: renderCaptionOptions.optional().describe('Captions for every row, overriding the manifest\'s captions.mode: a mode or { mode, language } (as render_project).'),
       audio: renderAudioOptions.optional().describe('Audio for every row, overriding the manifest (as render_project).'),
       qa: renderQaOptions.optional().describe('Quality gates for every row (as render_project).'),
       cache: z.boolean().optional().describe('Scene clip cache (default true): scenes the same as in an earlier row or render are reused. false renders every scene of every row.'),

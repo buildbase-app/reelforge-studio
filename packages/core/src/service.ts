@@ -12,7 +12,9 @@ import {
   briefDraft,
   type BriefCheckResult,
   CAPTION_MODES,
-  captionMode,
+  normaliseRenderCaptions,
+  sameLanguage,
+  renderCaptionOptions,
   CaptionParseError,
   DEFAULT_OUTPUT,
   fpsValue,
@@ -2315,7 +2317,7 @@ export class RenderWeldService {
     const audio = this.parseAudioOverride(opts.audio);
     const qa = this.parseQaOverride(opts.qa);
     const cache = this.parseCacheOption(opts.cache);
-    return this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, variant: opts.variant, estimate: opts.estimate, ...(opts.values !== undefined ? { values: opts.values } : {}) });
+    return this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { ...captions, audio, qa, ...cache, variant: opts.variant, estimate: opts.estimate, ...(opts.values !== undefined ? { values: opts.values } : {}) });
   }
 
   /** render_project's `cache` (#351): `false` renders every scene instead of reusing clips from the scene clip cache. */
@@ -2341,12 +2343,41 @@ export class RenderWeldService {
     return Object.keys(r.data).length ? r.data : undefined;
   }
 
-  /** render_project's `captions` override, validated before anything is queued. */
-  private parseCaptionOverride(value: unknown): CaptionMode | undefined {
-    if (value === undefined || value === null) return undefined;
-    const m = captionMode.safeParse(value);
-    if (!m.success) throw badRequest(`captions must be one of ${CAPTION_MODES.join(', ')}`);
-    return m.data;
+  /** render_project's `captions` override (a mode, or { mode, language }, #298), validated before anything is queued. */
+  private parseCaptionOverride(value: unknown): { captions?: CaptionMode; captionLanguage?: string } {
+    if (value === undefined || value === null) return {};
+    const m = renderCaptionOptions.safeParse(value);
+    if (!m.success) throw badRequest(`captions must be one of ${CAPTION_MODES.join(', ')}, or { mode, language } (language: a BCP 47 tag of the project's captions)`);
+    const o = normaliseRenderCaptions(m.data);
+    return { ...(o?.mode ? { captions: o.mode } : {}), ...(o?.language ? { captionLanguage: o.language } : {}) };
+  }
+
+  /**
+   * `422 voice_not_generated` (#301): the voice track has a script (`text`) and no audio asset, and this render or
+   * preview would play the voice. Not refused when nothing would play it: audio muted, the voice bus off (manifest or
+   * render option), an output format without audio (GIF, PNG sequence) or a preview of some scenes (silent).
+   */
+  private refuseUngeneratedVoice(p: Project, kind: 'render' | 'preview', o: { audio?: RenderAudioOptions; sceneIds?: string[] }): void {
+    const v = p.audio.voice;
+    if (!v || v.asset || !v.text?.trim()) return;
+    if (o.sceneIds?.length) return;
+    const plan = resolveAudioPlan(p, kind === 'render' ? o.audio : undefined);
+    if (plan.mute || !plan.voice) return;
+    if (kind === 'render' && (p.output.format === 'gif' || p.output.format === 'png-sequence')) return;
+    throw new ApiError(
+      'voice_not_generated',
+      422,
+      `the voice track has a script but no audio, so this ${kind} would be silent where the voice should speak. Generate it with generate_voice (the TTS provider writes audio.voice.asset), set audio.voice.asset to an uploaded recording, or leave the voice out: audio.enabled.voice false in the manifest, or audio { voice: false } (or { mute: true }) on render_project`,
+      { path: 'audio.voice.asset', provider: v.provider ?? null, fixes: ['generate_voice', 'audio.voice.asset', 'audio.enabled.voice: false', 'render_project audio.voice: false'] }
+    );
+  }
+
+  /** render_project's captions.language must be one the project has (#298): the primary language or a captions.tracks key. */
+  private refuseUnknownCaptionLanguage(p: Project, language: string): void {
+    const languages = resolveCaptions(p).tracks.map((t) => t.language).filter((l): l is string => !!l);
+    if (!languages.some((l) => sameLanguage(l, language))) {
+      throw badRequest(`captions.language "${language}" is not a language of this project's captions; it has ${languages.length ? languages.join(', ') : 'no tagged language (set captions.language for the primary one, or add captions.tracks)'}`, { languages });
+    }
   }
 
   /**
@@ -2380,7 +2411,7 @@ export class RenderWeldService {
       return { job: await this.startRender(id, { backend: opts.backend, priority: opts.priority, captions: opts.captions, audio: opts.audio, qa: opts.qa, cache: opts.cache, ...(opts.variant ? { variant: opts.variant } : {}), ...(estimate ? { estimate } : {}), ...withValues }) };
     }
     // The same refusals as one render, before anything is queued: priority, licence, then every variant's limits.
-    const captions = this.parseCaptionOverride(opts.captions);
+    const { captions, captionLanguage } = this.parseCaptionOverride(opts.captions);
     const audio = this.parseAudioOverride(opts.audio);
     const qa = this.parseQaOverride(opts.qa);
     const cache = this.parseCacheOption(opts.cache);
@@ -2397,7 +2428,7 @@ export class RenderWeldService {
     const batchId = newId('bat');
     const jobs: JobRecord[] = [];
     try {
-      for (const v of variants) jobs.push(await this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, variant: v.id, batchId, estimate: estimateOf(v.id), ...withValues }));
+      for (const v of variants) jobs.push(await this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, ...(captionLanguage ? { captionLanguage } : {}), audio, qa, ...cache, variant: v.id, batchId, estimate: estimateOf(v.id), ...withValues }));
     } catch (e) {
       for (const j of jobs) await this.jobs.cancel(j.id).catch(() => undefined);
       throw e;
@@ -2496,12 +2527,12 @@ export class RenderWeldService {
     if (issues.length) throw invalidManifest(issues, `${coerce ? 'rows of the data file' : 'rows'} do not fit the template's variables (see details.issues; rows count from 0)`);
     const variants = this.concrete(stored.manifest).project.variants ?? [];
     if (variants.length && opts.variant === undefined) throw badRequest(`this project has variants (${variants.map((v) => v.id).join(', ')}): a batch renders one of them, pass variant`);
-    const captions = this.parseCaptionOverride(opts.captions);
+    const { captions, captionLanguage } = this.parseCaptionOverride(opts.captions);
     const audio = this.parseAudioOverride(opts.audio);
     const qa = this.parseQaOverride(opts.qa);
     const cache = this.parseCacheOption(opts.cache);
     const priority = this.resolvePriority('render', opts.priority ?? 'batch');
-    const options = { priority, ...(opts.variant ? { variant: opts.variant } : {}), ...(opts.backend ? { backend: opts.backend } : {}), ...(captions ? { captions } : {}), ...(audio ? { audio } : {}), ...(qa ? { qa } : {}), ...cache };
+    const options = { priority, ...(opts.variant ? { variant: opts.variant } : {}), ...(opts.backend ? { backend: opts.backend } : {}), ...(captions ? { captions } : {}), ...(captionLanguage ? { captionLanguage } : {}), ...(audio ? { audio } : {}), ...(qa ? { qa } : {}), ...cache };
     const apiKeyId = currentRequest()?.auth?.keyId;
     const batch: BatchRecord = {
       id: newId('bat'),
@@ -2519,7 +2550,7 @@ export class RenderWeldService {
     const jobs: JobRecord[] = [];
     try {
       for (const [i, values] of resolved.entries()) {
-        jobs.push(await this.enqueueRender(id, 'render', priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, ...(opts.variant ? { variant: opts.variant as string } : {}), batchId: batch.id, batchRow: i, values }));
+        jobs.push(await this.enqueueRender(id, 'render', priority, opts.backend, undefined, undefined, { captions, ...(captionLanguage ? { captionLanguage } : {}), audio, qa, ...cache, ...(opts.variant ? { variant: opts.variant as string } : {}), batchId: batch.id, batchRow: i, values }));
       }
     } catch (e) {
       for (const j of jobs) await this.jobs.cancel(j.id).catch(() => undefined);
@@ -2799,8 +2830,8 @@ export class RenderWeldService {
     return requested;
   }
 
-  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; audio?: RenderAudioOptions; qa?: RenderQaOptions; cache?: false; variant?: string; batchId?: string; batchRow?: number; estimate?: RenderJobEstimate; values?: unknown } = {}) {
-    const { captions, audio, qa, cache, variant, batchId, batchRow, estimate } = extra;
+  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; captionLanguage?: string; audio?: RenderAudioOptions; qa?: RenderQaOptions; cache?: false; variant?: string; batchId?: string; batchRow?: number; estimate?: RenderJobEstimate; values?: unknown } = {}) {
+    const { captions, captionLanguage, audio, qa, cache, variant, batchId, batchRow, estimate } = extra;
     const priority = this.resolvePriority(kind, requestedPriority);
     await this.renderGate(kind, id);
     const current = await this.projects.get(id);
@@ -2841,6 +2872,10 @@ export class RenderWeldService {
         !e.message.startsWith(BRIEF_PREFIX)
     );
     if (blocking.length) throw new ApiError('validation_failed', 422, 'fix these problems before rendering (see details.errors)', { errors: blocking, warnings: report.warnings });
+    // A voice with a script and no audio would render silently (#301, founder decision 2026-11-24): refused unless this
+    // render plays no voice (muted, voice off, a format without audio, or a preview of some scenes, which is silent).
+    this.refuseUngeneratedVoice(manifest, kind, { audio, ...(sceneIds ? { sceneIds } : {}) });
+    if (captionLanguage) this.refuseUnknownCaptionLanguage(manifest, captionLanguage);
     // The output format of this render (#302): output, or the one variant. Previews are always H.264 MP4.
     if (kind === 'render') {
       const formatProblems = await this.formatIssues(stored, { variant: variant ?? null, ...(captions ? { captions } : {}) });
@@ -2859,6 +2894,7 @@ export class RenderWeldService {
           ...(sceneIds ? { sceneIds } : {}),
           ...(scale ? { scale } : {}),
           ...(captions ? { captions } : {}),
+          ...(captionLanguage ? { captionLanguage } : {}),
           // The server default as it is now (captions.defaultMode), for projects without captions.mode.
           ...(captionsDefault !== 'off' ? { captionsDefault } : {}),
           ...(variant ? { variant } : {}),
@@ -3157,6 +3193,7 @@ export class RenderWeldService {
         sceneIds: p.sceneIds,
         scale: p.scale,
         ...(p.captions ? { captionsMode: p.captions } : {}),
+        ...(p.captionLanguage ? { captionLanguage: p.captionLanguage } : {}),
         ...(p.audio ? { audio: p.audio } : {}),
         ...(p.qa ? { qa: p.qa } : {}),
         ...(p.cache === false ? { cache: false as const } : {}),
@@ -3256,6 +3293,7 @@ export class RenderWeldService {
       progress: ctx.progress,
       telemetry: this.telemetry,
       ...(req.captionsMode ? { captionsMode: req.captionsMode } : {}),
+      ...(req.captionLanguage ? { captionLanguage: req.captionLanguage } : {}),
       ...(req.audio ? { audio: req.audio } : {}),
       // The server's quality-gate settings with this render's `qa` override (#294).
       ...withQaOverride(req.qa, this.settings.current.config.render.qa, this.settings.current.config.render.audio),

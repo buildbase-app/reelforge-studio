@@ -14,6 +14,7 @@ import {
   fpsValue,
   vttCueSettings,
   resolveCaptions,
+  sameLanguage,
   type CaptionCue,
   type CaptionMode,
   type CaptionQa,
@@ -493,6 +494,13 @@ export function mapCuesToClips(cues: readonly CaptionCue[], clips: readonly Clip
   return out;
 }
 
+/** The resolved captions with only `language`'s track (the primary one keeps its file names when it is the one). */
+function onlyLanguage(r: ResolvedCaptions, language: string): ResolvedCaptions {
+  const tracks = r.tracks.filter((t) => sameLanguage(t.language, language));
+  if (!tracks.length) throw new PipelineError('captions', `captions.language "${language}" is not a language of this project's captions`);
+  return { ...r, tracks };
+}
+
 /** Sidecar file names of one language: captions.srt/.vtt/.ass and descriptions.vtt for the primary one, captions.<tag>.* and descriptions.<tag>.vtt for the others. */
 export function captionFileNames(language: string | null, primary: boolean): { srt: string; vtt: string; ass: string; descriptions: string } {
   const tag = primary || !language ? '' : `.${language}`;
@@ -561,6 +569,8 @@ export interface CaptionPassInput {
   theme: ThemeTokens;
   output: OutputSettings;
   modeOverride?: CaptionMode;
+  /** render_project's captions.language (#298): burn this language and write only its sidecar and description files. */
+  language?: string;
   /** The server's captions.defaultMode when the job was queued. */
   defaultMode?: CaptionMode;
   /** The rendered clips, when they are a subset of the timeline (a preview). */
@@ -589,8 +599,12 @@ export interface CaptionPassInput {
  * Returns null when captions are off.
  */
 export async function captionPass(i: CaptionPassInput, finalFile: string): Promise<CaptionManifest | null> {
-  const r = resolveCaptions(i.project, { ...(i.modeOverride ? { mode: i.modeOverride } : {}), ...(i.defaultMode ? { defaultMode: i.defaultMode } : {}), themeCaptionStyle: i.theme.captionStyle });
-  if (r.mode === 'off') return null;
+  const opts = { ...(i.modeOverride ? { mode: i.modeOverride } : {}), ...(i.defaultMode ? { defaultMode: i.defaultMode } : {}), themeCaptionStyle: i.theme.captionStyle };
+  const all = resolveCaptions(i.project, opts);
+  if (all.mode === 'off') return null;
+  // One language for this render (#298): it is the burn language, and the only one written. The etag stays the
+  // project's (every language's cues), so an approval holds whichever language a render picks.
+  const r = i.language ? onlyLanguage(resolveCaptions({ ...i.project, captions: { ...i.project.captions, burnLanguage: i.language } }, opts), i.language) : all;
   const fit = (cs: readonly CaptionCue[]) =>
     (i.subset ? mapCuesToClips(cs, i.subset, fpsValue(i.output.fps)) : [...cs])
       .filter((c) => c.start < i.durationSeconds)
@@ -610,7 +624,7 @@ export async function captionPass(i: CaptionPassInput, finalFile: string): Promi
     };
   });
   const primary = tracks[0]!;
-  const etag = captionsEtag(i.project, r);
+  const etag = captionsEtag(i.project, all);
   const base = {
     mode: r.mode,
     modeSource: r.modeSource,

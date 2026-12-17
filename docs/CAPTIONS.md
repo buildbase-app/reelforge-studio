@@ -29,7 +29,7 @@ language and description tracks, with signed download links) and `captions.qa`.
 
 | Where | How | Wins over |
 | --- | --- | --- |
-| One render | `render_project` / `POST /v1/projects/:id/renders` `captions: off \| burned \| sidecar \| both` | everything |
+| One render | `render_project` / `POST /v1/projects/:id/renders` `captions: off \| burned \| sidecar \| both`, or `{ mode, language }` | everything |
 | One project | `captions.mode` (`update_captions { mode }`, `update_project`, `import_captions { mode }`) | the server default |
 | The server | `captions.defaultMode` (`RENDERWELD_CAPTIONS_DEFAULT_MODE`, the config file, or at runtime `update_config` / `PATCH /v1/config`, admin) | nothing; default `off` |
 
@@ -259,6 +259,14 @@ to case.
 - **Quality rules** run per language (`validate_project` warnings name the track, e.g.
   `captions.tracks.de.cues.0`; `get_captions` and the render manifest have `qa` per
   language).
+
+**One language per render.** `render_project`'s `captions` also takes
+`{ "mode": "burned", "language": "es" }`: that render burns `es` (instead of
+`captions.burnLanguage`) and writes only `es`'s sidecar and description files. The
+language must be the primary one (`captions.language`) or a key of `captions.tracks`;
+any other is refused before queueing (`400 bad_request`, `details.languages`).
+Without `language` a render writes every language, as above. The captions etag
+covers every language, so an approval holds whichever language a render picks.
 
 The line breaker's word lists are English; other languages get the punctuation and
 balance rules. CJK text is broken at spaces only (TODO: per-character breaking).

@@ -75,6 +75,8 @@ export interface RenderJobParams {
   qa?: RenderQaOptions;
   /** The server's captions.defaultMode when the render was queued. */
   captionsDefault?: CaptionMode;
+  /** render_project's captions.language (#298). */
+  captionLanguage?: string;
   /** Render this output variant of the project (#287): its size and platform replace `output`'s. */
   variant?: string;
   /** Renders started by one render_project call over the project's variants share this id. */
@@ -405,6 +407,7 @@ export async function joinUnits(deps: FanOutDeps, ctx: JobContext): Promise<Join
         progress: ctx.progress,
         telemetry: deps.telemetry,
         ...(p.captions ? { captionsMode: p.captions } : {}),
+        ...(p.captionLanguage ? { captionLanguage: p.captionLanguage } : {}),
         ...(p.audio ? { audio: p.audio } : {}),
         // The server's quality-gate settings with this render's `qa` override (#294).
         ...withQaOverride(p.qa, deps.videoQa?.(), deps.audioDefaults?.()),

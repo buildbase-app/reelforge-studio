@@ -23,6 +23,7 @@ import {
 import {
   framesToSeconds,
   LOUDNESS_TARGETS,
+  overrideDucking,
   resolveDucking,
   resolveSfxDucking,
   type DuckingSettings,
@@ -67,6 +68,10 @@ export interface AudioPlan {
   sfxMaskingDb: number;
   sfxQa: 'warn' | 'fail';
   sfxDuckingDb: number;
+  /** render_project's `audio.ducking` (#298): laid over the music's `ducking`; unset: the manifest's. */
+  ducking?: RenderAudioOptions['ducking'];
+  /** render_project's `audio.gainDb` (#298): replaces the manifest's gain of each bus it names. */
+  gainDb?: RenderAudioOptions['gainDb'];
 }
 
 /** What one render plays: the render's `audio` option, else the manifest, else the server defaults. */
@@ -83,6 +88,8 @@ export function resolveAudioPlan(project: Project, overrides: RenderAudioOptions
     sfxMaskingDb: defaults.sfxMaskingDb ?? AUDIO_DEFAULTS.sfxMaskingDb!,
     sfxQa: defaults.sfxMaskingQa ?? 'warn',
     sfxDuckingDb: defaults.sfxDuckingDb ?? 0,
+    ...(overrides.ducking !== undefined ? { ducking: overrides.ducking } : {}),
+    ...(overrides.gainDb && Object.keys(overrides.gainDb).length ? { gainDb: overrides.gainDb } : {}),
   };
 }
 
@@ -174,6 +181,8 @@ export interface AudioManifest {
   silence?: { thresholdDb: number; minSeconds: number; stretches: Array<{ startSeconds: number; endSeconds: number; durationSeconds: number }> };
   qa?: { ok: boolean; mode: AudioPlan['qa']; issues: AudioQaIssue[] };
   mixArgs?: string[];
+  /** render_project's `audio.ducking` and `audio.gainDb` when the render set them (#298); `ducking` and `gainDb` above are the result. */
+  overrides?: Pick<RenderAudioOptions, 'ducking' | 'gainDb'>;
 }
 
 export interface AudioPassResult {
@@ -191,10 +200,12 @@ type PlayingVoice = { asset: string; volume: number; startFrame: number };
 /** The tracks one render plays: none in a scene-subset preview or when muted, and only the buses that are on. */
 function playingTracks(a: Project['audio'], plan: AudioPlan, fullTimeline: boolean) {
   const play = fullTimeline && !plan.mute;
-  const music: Music | null = play && plan.music && a.music ? a.music : null;
+  // The render's ducking (#298) replaces the music's; without one the track is used as it is.
+  const music: Music | null = play && plan.music && a.music ? (plan.ducking === undefined ? a.music : { ...a.music, ducking: overrideDucking(a.music.ducking, plan.ducking) ?? false }) : null;
   const voice: PlayingVoice | null = play && plan.voice && a.voice?.asset ? { ...a.voice, asset: a.voice.asset } : null;
   const sfx = play && plan.sfx ? a.sfx : [];
-  const gainDb = { voice: a.gainDb?.voice ?? 0, music: a.gainDb?.music ?? 0, sfx: a.gainDb?.sfx ?? 0 };
+  const g = plan.gainDb;
+  const gainDb = { voice: g?.voice ?? a.gainDb?.voice ?? 0, music: g?.music ?? a.gainDb?.music ?? 0, sfx: g?.sfx ?? a.gainDb?.sfx ?? 0 };
   return { music, voice, sfx, gainDb };
 }
 
@@ -328,6 +339,7 @@ export async function audioPass(i: AudioPassInput): Promise<AudioPassResult> {
     ducking: null,
     sfxDucking: null,
     loudness: { preset: plan.loudness, target: target ? { integrated: target.integrated, truePeak: target.truePeak, lra: target.lra, tolerance: target.tolerance, truePeakCeiling: target.truePeak } : null, input: null, normalisation: 'none' },
+    ...(plan.ducking !== undefined || plan.gainDb ? { overrides: { ...(plan.ducking !== undefined ? { ducking: plan.ducking } : {}), ...(plan.gainDb ? { gainDb: plan.gainDb } : {}) } } : {}),
   };
   if (i.formatWithoutAudio) {
     log(`audio: none (${i.formatWithoutAudio} has no audio)`);

@@ -4230,7 +4230,7 @@
       "post": {
         "operationId": "preview_scene",
         "summary": "Render a quick preview",
-        "description": "Starts a low-resolution preview render (default 1/3 size) of one scene, or of the whole project when sceneId is omitted; with variant, at that output variant's size and platform (the layout reflowed for it). Previews are queued at priority \"interactive\" (ahead of renders) by default. Returns a job; call get_job with waitSeconds: 45 until it finishes, then get_render_output (includes a poster image). When the server is busy it refuses with 429: too_many_jobs (your key has too many unfinished jobs), queue_full (the queue is full, or a new job would wait longer than limits.maxEstimatedWaitSeconds; details has the estimate and queued counts) or quota_exceeded. Wait details.retryAfterSeconds, then call again with the same idempotencyKey.\n\nScope: `render`. MCP tool: `preview_scene`.",
+        "description": "Starts a low-resolution preview render (default 1/3 size) of one scene, or of the whole project when sceneId is omitted; with variant, at that output variant's size and platform (the layout reflowed for it). Previews are queued at priority \"interactive\" (ahead of renders) by default. Returns a job; call get_job with waitSeconds: 45 until it finishes, then get_render_output (includes a poster image). A whole-project preview plays the audio, so a voice with text and no audio asset is refused (voice_not_generated: run generate_voice, or switch the voice off); a one-scene preview is silent and is not refused. When the server is busy it refuses with 429: too_many_jobs (your key has too many unfinished jobs), queue_full (the queue is full, or a new job would wait longer than limits.maxEstimatedWaitSeconds; details has the estimate and queued counts) or quota_exceeded. Wait details.retryAfterSeconds, then call again with the same idempotencyKey.\n\nScope: `render`. MCP tool: `preview_scene`.",
         "tags": [
           "projects"
         ],
@@ -4653,17 +4653,42 @@
                     ]
                   },
                   "captions": {
-                    "description": "Captions for this render, overriding the manifest's captions.mode (and the server default captions.defaultMode): off, burned into the video, sidecar files (SRT, WebVTT, ASS per language) next to final.mp4, or both.",
-                    "type": "string",
-                    "enum": [
-                      "off",
-                      "burned",
-                      "sidecar",
-                      "both"
+                    "description": "Captions for this render, overriding the manifest's captions.mode (and the server default captions.defaultMode): off, burned into the video, sidecar files (SRT, WebVTT, ASS per language) next to final.mp4, or both. Or { mode, language }: language (the primary captions.language or a key of captions.tracks) is the one language burned and the only one exported, e.g. { mode: \"burned\", language: \"es\" }.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "off",
+                          "burned",
+                          "sidecar",
+                          "both"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "off",
+                              "burned",
+                              "sidecar",
+                              "both"
+                            ]
+                          },
+                          "language": {
+                            "description": "The language to burn and export: the primary language (captions.language) or a key of captions.tracks",
+                            "type": "string",
+                            "minLength": 2,
+                            "maxLength": 35
+                          }
+                        },
+                        "additionalProperties": false
+                      }
                     ]
                   },
                   "audio": {
-                    "description": "Audio for this render, overriding the manifest: mute (silence everything), voice / music / sfx (false leaves that track out), loudness (social -14 LUFS, broadcast-ebu -23, broadcast-atsc -24, podcast -16, off). E.g. { music: false } for a voice-only cut, { mute: true } for a silent autoplay version.",
+                    "description": "Audio for this render, overriding the manifest: mute (silence everything), voice / music / sfx (false leaves that track out), loudness (social -14 LUFS, broadcast-ebu -23, broadcast-atsc -24, podcast -16, off), ducking (the music under the voice: false, true, or { depthDb 0-40, attackMs, releaseMs, thresholdDb } over the manifest's), gainDb ({ voice, music, sfx } in dB, -60 to 12, each replacing the manifest's). E.g. { music: false } for a voice-only cut, { mute: true } for a silent autoplay version, { gainDb: { music: -6 }, ducking: { depthDb: 12 } } for a quieter bed. A voice with text and no audio asset is refused (voice_not_generated) unless the voice is off or muted: run generate_voice first.",
                     "type": "object",
                     "properties": {
                       "mute": {
@@ -4687,6 +4712,62 @@
                           "podcast",
                           "off"
                         ]
+                      },
+                      "ducking": {
+                        "description": "Ducking of the music under the voice for this render: false (off), true (on, with the manifest's settings or the defaults), or { depthDb 0-40, attackMs, releaseMs, thresholdDb } laid over the manifest's settings",
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "depthDb": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 40
+                              },
+                              "attackMs": {
+                                "type": "integer",
+                                "minimum": 5,
+                                "maximum": 2000
+                              },
+                              "releaseMs": {
+                                "type": "integer",
+                                "minimum": 20,
+                                "maximum": 5000
+                              },
+                              "thresholdDb": {
+                                "type": "number",
+                                "minimum": -80,
+                                "maximum": -10
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "gainDb": {
+                        "description": "Bus gains in dB for this render (-60 to 12), each replacing the manifest's audio.gainDb for that bus: { voice, music, sfx }",
+                        "type": "object",
+                        "properties": {
+                          "voice": {
+                            "type": "number",
+                            "minimum": -60,
+                            "maximum": 12
+                          },
+                          "music": {
+                            "type": "number",
+                            "minimum": -60,
+                            "maximum": 12
+                          },
+                          "sfx": {
+                            "type": "number",
+                            "minimum": -60,
+                            "maximum": 12
+                          }
+                        },
+                        "additionalProperties": false
                       }
                     },
                     "additionalProperties": false
@@ -4986,13 +5067,38 @@
                     ]
                   },
                   "captions": {
-                    "description": "Captions for every row, overriding the manifest's captions.mode (as render_project).",
-                    "type": "string",
-                    "enum": [
-                      "off",
-                      "burned",
-                      "sidecar",
-                      "both"
+                    "description": "Captions for every row, overriding the manifest's captions.mode: a mode or { mode, language } (as render_project).",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "off",
+                          "burned",
+                          "sidecar",
+                          "both"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "off",
+                              "burned",
+                              "sidecar",
+                              "both"
+                            ]
+                          },
+                          "language": {
+                            "description": "The language to burn and export: the primary language (captions.language) or a key of captions.tracks",
+                            "type": "string",
+                            "minLength": 2,
+                            "maxLength": 35
+                          }
+                        },
+                        "additionalProperties": false
+                      }
                     ]
                   },
                   "audio": {
@@ -5020,6 +5126,62 @@
                           "podcast",
                           "off"
                         ]
+                      },
+                      "ducking": {
+                        "description": "Ducking of the music under the voice for this render: false (off), true (on, with the manifest's settings or the defaults), or { depthDb 0-40, attackMs, releaseMs, thresholdDb } laid over the manifest's settings",
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "depthDb": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 40
+                              },
+                              "attackMs": {
+                                "type": "integer",
+                                "minimum": 5,
+                                "maximum": 2000
+                              },
+                              "releaseMs": {
+                                "type": "integer",
+                                "minimum": 20,
+                                "maximum": 5000
+                              },
+                              "thresholdDb": {
+                                "type": "number",
+                                "minimum": -80,
+                                "maximum": -10
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "gainDb": {
+                        "description": "Bus gains in dB for this render (-60 to 12), each replacing the manifest's audio.gainDb for that bus: { voice, music, sfx }",
+                        "type": "object",
+                        "properties": {
+                          "voice": {
+                            "type": "number",
+                            "minimum": -60,
+                            "maximum": 12
+                          },
+                          "music": {
+                            "type": "number",
+                            "minimum": -60,
+                            "maximum": 12
+                          },
+                          "sfx": {
+                            "type": "number",
+                            "minimum": -60,
+                            "maximum": 12
+                          }
+                        },
+                        "additionalProperties": false
                       }
                     },
                     "additionalProperties": false
