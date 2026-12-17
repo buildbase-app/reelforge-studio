@@ -398,6 +398,52 @@ const COMPONENT_STRESS: Array<{ template: string; seconds: number; settled: numb
     selectors: ['.rfc-ou-mark', '.rfc-ou-name'],
     props: { name: 'A name over a tall logo', mark: { asset: 'tall', size: 30 } },
   },
+  {
+    template: 'pie-chart',
+    seconds: 5,
+    settled: 0.9,
+    selectors: ['.rfc-ch-title', '.rfc-pc-fit', '.rfc-pc-name', '.rfc-pc-fig', '.rfc-pc-centre', '.rfc-ch-source'],
+    props: {
+      title: 'A chart title at the eighty character limit of the schema, so that it wraps',
+      // Ten rows: six stay, the rest are summed into the "other" slice, named at its limit.
+      data: { columns: ['Name', 'Value'], rows: Array.from({ length: 10 }, (_, i) => [i === 0 ? 'Pneumonoultramicroscopicsilicovolcanoconiosis' : `A slice label that runs long, number ${i + 1} of ten`, 123456789.123 * (10 - i)]) },
+      highlight: 'Pneumonoultramicroscopicsilicovolcanoconiosis',
+      donut: true,
+      show: 'both',
+      other: 'Everything else, 24 ch.',
+      format: { decimals: 3, prefix: 'US$', suffix: ' tonnes' },
+      source: 'A source line that runs to the eighty character limit of the schema, with a year',
+    },
+  },
+  {
+    template: 'table',
+    seconds: 5,
+    settled: 0.9,
+    selectors: ['.rfc-ch-title', '.rfc-tb-fit', '.rfc-tb-h', '.rfc-tb-c', '.rfc-ch-source'],
+    props: {
+      title: 'A table title at the sixty character limit, so that it wraps',
+      // 8 rows and 5 columns whose longest cells add up to the 44-character limit.
+      data: {
+        columns: ['Neighbourhood', 'Trips by bike', 'On foot', 'Change', 'Rank'],
+        rows: Array.from({ length: 8 }, (_, i) => [i === 0 ? 'Harbourandoldtownquarte' : `Area number ${i + 1}`, 31500 - i * 3000, 9000 + i, -12.5 + i, i + 1]),
+      },
+      formats: { Change: { decimals: 1, suffix: '%' } },
+      highlight: 'Area number 4',
+      source: 'A source line that runs to the eighty character limit of the schema, with a year',
+    },
+  },
+  {
+    template: 'compare',
+    seconds: 6,
+    settled: 0.9,
+    selectors: ['.rfc-cp-title', '.rfc-cp-fit', '.rfc-cp-label', '.rfc-cp-point'],
+    props: {
+      title: 'Internationalisation-and-localisation compared at the limit',
+      left: 'A left label at thirty-two chars',
+      right: 'Pneumonoultramicroscopicsilicovo',
+      rows: Array.from({ length: 5 }, (_, i) => ({ left: 'A point that runs to the seventy-two character limit, so that it wraps x', right: i === 1 ? 'Short' : 'A point that runs to the seventy-two character limit, so that it wraps x' })),
+    },
+  },
 ];
 
 /** Pictures the image templates place, as the html renderer hands them to a builder: the example images, and plain boxes of awkward shapes. */

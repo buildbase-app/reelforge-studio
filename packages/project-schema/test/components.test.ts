@@ -6,6 +6,12 @@ import {
   barChartProps,
   bigNumberProps,
   dataTable,
+  dataTableFromCsv,
+  formatPercent,
+  percentShares,
+  pieChartProps,
+  tableProps,
+  compareProps,
   formatValue,
   lineChartProps,
   statGridProps,
@@ -52,7 +58,7 @@ describe('motion component templates (#382)', () => {
   const ids = Object.keys(COMPONENT_TEMPLATES);
 
   it('are in the built-in catalogue on the html engine', () => {
-    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row', 'feature-card', 'callout', 'logo-reveal', 'title-over-media', 'ticker', 'outro']);
+    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row', 'feature-card', 'callout', 'logo-reveal', 'title-over-media', 'ticker', 'outro', 'pie-chart', 'table', 'compare']);
     for (const id of ids) expect(TEMPLATES[id as keyof typeof TEMPLATES].engine).toBe('html');
   });
 
@@ -256,6 +262,72 @@ describe('the shared chart data input (#437)', () => {
     expect(formatValue(61200, { prefix: '$' }, true)).toBe('$61.2K');
     expect(formatValue(-1200, { prefix: '$' })).toBe('-$1,200');
     expect(formatValue(2500000, { locale: 'de-DE' }, true)).toBe('2,5\u00a0Mio.');
+  });
+
+  it('the same table feeds the pie chart and the table too', () => {
+    const t = { columns: ['Region', 'Orders', 'Revenue'], rows: [['North', 1240, 48200], ['East', 980, null]] };
+    for (const schema of [barChartProps, pieChartProps, tableProps]) expect(schema.safeParse({ data: { ...t, rows: [...t.rows, ['West', 760, 27400]] } }).success).toBe(true);
+  });
+
+  it('pie-chart: parts of a whole need at least 2 rows, values of zero or more and a total above zero; the lead must be a row', () => {
+    const issue = (p: object) => pieChartProps.safeParse(p).error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+    const d = (rows: unknown[][]) => ({ data: { columns: ['k', 'v'], rows } });
+    expect(pieChartProps.parse(d([['a', 1], ['b', 0]]))).toMatchObject({ donut: false, show: 'percent', other: 'Other' });
+    expect(issue(d([['a', 1]]))).toEqual(['data.rows: a pie needs at least 2 rows (slices)']);
+    expect(issue(d([['a', 1], ['b', -2], ['c', null]]))).toEqual(['data.rows.1.1: row 2: a slice needs a value of zero or more (got -2)', 'data.rows.2.1: row 3: a slice needs a value of zero or more (got none)']);
+    expect(issue(d([['a', 0], ['b', 0]]))).toEqual(['data.rows: every value is zero: a pie needs a total above zero']);
+    expect(issue({ ...d([['a', 1], ['b', 2]]), highlight: 'c' })).toEqual(['highlight: no row labelled "c" in column "k"']);
+    expect(issue(d([['a', 'x'], ['b', 'y']]))).toEqual(['value: no number column for `value` in data: name one']);
+    expect(pieChartProps.safeParse({ ...d([['a', 1], ['b', 2]]), other: 'x'.repeat(25) }).success).toBe(false);
+  });
+
+  it('table: more than 8 rows, more than 5 columns or a table too wide for 9:16 is refused with a message that says what to do', () => {
+    const issue = (p: object) => tableProps.safeParse(p).error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => [`r${i}`, i]);
+    expect(tableProps.safeParse({ data: { columns: ['k', 'v'], rows: rows(8) } }).success).toBe(true);
+    expect(issue({ data: { columns: ['k', 'v'], rows: rows(9) } })).toEqual(['data.rows: a table shows up to 8 rows; this data has 9: split it over two scenes, or show it as a chart']);
+    const six = { columns: ['a', 'b', 'c', 'd', 'e', 'f'], rows: [[1, 2, 3, 4, 5, 6]] };
+    expect(issue({ data: six })).toEqual(['show: the data has 6 columns; a table shows up to 5: name them in `show`']);
+    expect(tableProps.safeParse({ data: six, show: ['f', 'a'] }).success).toBe(true);
+    expect(issue({ data: six, show: ['a', 'g'] })).toEqual(['show.1: `show`: no column "g" in data.columns']);
+    expect(issue({ data: six, show: ['a', 'b'], formats: { z: { decimals: 1 } } })).toEqual(['formats.z: `formats`: no column "z" in data.columns']);
+    // Width: the longest cell of each column (headers by their longest word, numbers as printed) adds up to at most 44.
+    const wide = { columns: ['Name', 'Revenue in the year'], rows: [['A neighbourhood with a long name, 40 ch.', 1234567]] };
+    expect(issue({ data: wide, format: { prefix: 'US$' } })).toEqual(['data: the table is 52 characters wide (the longest cell of each shown column: Name 40, Revenue in the year 12); up to 44 stay readable on a 9:16 frame: shorten the longest cells or show fewer columns']);
+    expect(tableProps.safeParse({ data: { ...wide, rows: [['A shorter name', 1234567]] }, format: { prefix: 'US$' } }).success).toBe(true);
+    expect(issue({ data: { columns: ['k', 'v'], rows: rows(2) }, highlight: 'r9' })).toEqual(['highlight: no row whose first shown cell is "r9"']);
+    expect(tableProps.safeParse({ data: { columns: ['k', 'v'], rows: rows(2) }, title: 'x'.repeat(61) }).success).toBe(false);
+  });
+
+  it('compare: two labels and 1-5 pairs of points, the right side leading by default', () => {
+    const pair = { left: 'a', right: 'b' };
+    expect(compareProps.parse({ left: 'Myth', right: 'Fact', rows: [pair] }).emphasis).toBe('right');
+    expect(compareProps.safeParse({ left: 'Myth', right: 'Fact', rows: [] }).success).toBe(false);
+    expect(compareProps.safeParse({ left: 'Myth', right: 'Fact', rows: Array(6).fill(pair) }).success).toBe(false);
+    expect(compareProps.safeParse({ left: 'Myth', right: 'Fact', rows: [{ left: 'a' }] }).success).toBe(false);
+    expect(compareProps.safeParse({ left: 'Myth', right: 'Fact', rows: [{ ...pair, right: 'x'.repeat(73) }] }).success).toBe(false);
+    expect(compareProps.safeParse({ left: 'x'.repeat(33), right: 'Fact', rows: [pair] }).success).toBe(false);
+  });
+
+  it('shares in percent add up to exactly 100 (largest remainder) and print the locale way', () => {
+    expect(percentShares([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(percentShares([1, 1, 1], 1)).toEqual([33.4, 33.3, 33.3]);
+    expect(percentShares([20, 30, 50])).toEqual([20, 30, 50]);
+    expect(percentShares([0, 0])).toEqual([0, 0]);
+    for (const v of [[3, 7, 11, 13, 17, 19, 23], [1, 2, 2, 995], [0.1, 0.2, 0.3]]) expect(percentShares(v).reduce((a, b) => a + b, 0)).toBe(100);
+    // The largest remainder wins the spare unit, not the first row: 2/7 = 28.57 beats 1/7 = 14.29.
+    expect(percentShares([1, 2, 2, 2])).toEqual([14, 29, 29, 28]);
+    expect(formatPercent(12.5, 1, 'de-DE')).toBe('12,5\u00a0%');
+    expect(formatPercent(12, 0, 'en-US')).toBe('12%');
+  });
+
+  it('a CSV file is a data table: header columns, plain numbers as numbers, empty cells as null, quoted commas and quotes kept', () => {
+    const csv = '\uFEFFName, Value ,Note\r\n"Harbour, old town",1240,"He said ""hi"""\r\n\r\nEast,-3.5e2,\nWest,"1,200",n/a\n';
+    const t = dataTableFromCsv(csv);
+    expect(t).toEqual({ columns: ['Name', 'Value', 'Note'], rows: [['Harbour, old town', 1240, 'He said "hi"'], ['East', -350, null], ['West', '1,200', 'n/a']] });
+    expect(dataTable.safeParse(t).success).toBe(true);
+    // A ragged line is left to the table check, which names the row.
+    expect(dataTable.safeParse(dataTableFromCsv('a,b\n1\n')).error?.issues[0]).toMatchObject({ path: ['rows', 0] });
   });
 
   it('the props JSON Schema documents the data input', () => {

@@ -234,3 +234,10 @@ export function writeExampleImages(dir: string): Map<string, { id: string; file:
     })
   );
 }
+
+/**
+ * One CSV file of example data (#437): orders and revenue by area. The same
+ * file feeds the bar chart, the pie chart and the table in the tests, the
+ * formats samples and the contact sheets, unchanged.
+ */
+export const EXAMPLE_CSV = join(import.meta.dirname, 'example-data.csv');

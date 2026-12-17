@@ -1,6 +1,7 @@
 import { barChartProps, beforeAfterProps, bigNumberProps, checklistProps, countdownProps, ctaEndCardProps, iconRowProps, lineChartProps, lowerThirdProps, numberedStepsProps, quoteCardProps, sectionDividerProps, statGridProps, timelineProps } from '@renderweld/project-schema';
 import { calloutProps, featureCardProps, logoRevealProps } from '@renderweld/project-schema';
 import { outroProps, tickerProps, titleOverMediaProps } from '@renderweld/project-schema';
+import { compareProps, pieChartProps, tableProps } from '@renderweld/project-schema';
 import { barChart } from './bar-chart';
 import { beforeAfter } from './before-after';
 import { bigNumber } from './big-number';
@@ -21,6 +22,9 @@ import { logoReveal } from './logo-reveal';
 import { titleOverMedia } from './title-over-media';
 import { ticker } from './ticker';
 import { outro } from './outro';
+import { pieChart } from './pie-chart';
+import { table } from './table';
+import { compare } from './compare';
 import type { ComponentContext, ComponentDom } from './shared';
 
 export { barChart } from './bar-chart';
@@ -44,6 +48,9 @@ export { logoReveal } from './logo-reveal';
 export { titleOverMedia } from './title-over-media';
 export { ticker } from './ticker';
 export { outro } from './outro';
+export { pieChart, pieSlices } from './pie-chart';
+export { table } from './table';
+export { compare } from './compare';
 export { exitTiming, timeScale, type ComponentContext, type ComponentDom } from './shared';
 
 /** The motion component templates (#382) the html engine draws: template id -> builder from raw props. */
@@ -68,4 +75,7 @@ export const HTML_COMPONENTS: Record<string, (props: unknown, ctx: ComponentCont
   'title-over-media': (p, ctx) => titleOverMedia(titleOverMediaProps.parse(p), ctx),
   ticker: (p, ctx) => ticker(tickerProps.parse(p), ctx),
   outro: (p, ctx) => outro(outroProps.parse(p), ctx),
+  'pie-chart': (p, ctx) => pieChart(pieChartProps.parse(p), ctx),
+  table: (p, ctx) => table(tableProps.parse(p), ctx),
+  compare: (p, ctx) => compare(compareProps.parse(p), ctx),
 };

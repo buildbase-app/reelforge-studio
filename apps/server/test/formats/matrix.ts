@@ -6,7 +6,7 @@
  * writes docs/proofs/formats/).
  */
 import { execFile } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { EnginePlugin } from '@renderweld/core';
@@ -15,8 +15,11 @@ import { hyperframesEngine } from '@renderweld/engine-hyperframes';
 import { motionCanvasEngine } from '@renderweld/engine-motion-canvas';
 import { remotionEngine } from '@renderweld/engine-remotion';
 import { resolveTools } from '@renderweld/media-pipeline';
-import { builtinTheme, frameLayout, type OutputSettings, type RenderScene, type ThemeTokens } from '@renderweld/project-schema';
-import { writeExampleImages } from '../../../../packages/media-pipeline/test/media-fixtures';
+import { builtinTheme, dataTable, dataTableFromCsv, frameLayout, type OutputSettings, type RenderScene, type ThemeTokens } from '@renderweld/project-schema';
+import { EXAMPLE_CSV, writeExampleImages } from '../../../../packages/media-pipeline/test/media-fixtures';
+
+/** The example CSV file as a `data` table: the pie chart and table samples show it unchanged (#437). */
+export const CSV_DATA = dataTable.parse(dataTableFromCsv(readFileSync(EXAMPLE_CSV, 'utf8')));
 
 const run = promisify(execFile);
 
@@ -312,6 +315,38 @@ export const SAMPLES: Sample[] = [
     seconds: 3,
     settled: 0.85,
     props: { name: 'The weekend joinery workshop', handle: '@weekend.joinery.example', link: 'example.org/workshops/joinery/weekend', mark: { asset: 'logo', size: 18 } },
+  },
+  {
+    template: 'pie-chart',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: { title: 'Orders by area, last quarter', data: CSV_DATA, highlight: 'Riverside', source: 'Example data' },
+  },
+  {
+    template: 'table',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: { title: 'Orders and revenue by area, last quarter', data: CSV_DATA, formats: { Revenue: { decimals: 0, prefix: '$' } }, highlight: 'Riverside', source: 'Example data' },
+  },
+  {
+    template: 'compare',
+    engine: 'html',
+    seconds: 5,
+    settled: 0.85,
+    props: {
+      title: 'Two ways to start a vegetable bed',
+      left: 'Dig it over',
+      right: 'Lay cardboard and compost',
+      rows: [
+        { left: 'Plant the same weekend', right: 'Wait a few weeks before planting' },
+        { left: 'Weeds come back from turned soil', right: 'Weeds are smothered under the layers' },
+        { left: 'Hard work on clay soil', right: 'No digging at all' },
+        { left: 'Needs only a spade', right: 'Needs a load of compost' },
+      ],
+      emphasis: 'none',
+    },
   },
 ];
 
