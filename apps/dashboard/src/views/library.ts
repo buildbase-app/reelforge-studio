@@ -2,29 +2,8 @@ import { HttpError, sameOriginLink, type ProjectSummary, type RenderAudio, type 
 import { fill, h, notice, tableWrap } from '../dom';
 import { ago, clock, dateTime, downloadLabel, duration, outputFormat, outputShort, playerKind, retentionText, size, stillNote } from '../format';
 import type { Ctx, View } from '../main';
+import { CHECK_LABEL } from '../checks';
 
-const CHECK_LABEL: Record<string, string> = {
-  metadata: 'Metadata matches the manifest',
-  decode: 'Decodes from start to end',
-  duration: 'Length matches the timeline',
-  timestamps: 'Timestamps are continuous',
-  avDuration: 'Audio and video end together',
-  captions: 'Captions meet the reading rules',
-  alpha: 'Alpha channel present',
-  size: 'Within the GIF size limit',
-  entries: 'One PNG per frame in the zip',
-  pngHeaders: 'Frame size and colour type match',
-  audio: 'Audio codec and length match',
-  avSync: 'Audio and video stay in sync',
-  loudness: 'Loudness meets the preset',
-  sfx: 'Sound effects are heard over music and voice',
-  freeze: 'The picture never freezes',
-  black: 'No black stretches',
-  flash: 'No flashing that could trigger seizures',
-  motion: 'The picture keeps moving',
-  loop: 'The loop joins without a jump',
-  seek: 'Frames match when rendered on their own',
-};
 
 function format(r: Pick<RenderSummary, 'width' | 'height' | 'fps' | 'durationSeconds' | 'format' | 'codec' | 'alpha'>): string {
   const parts = playerKind(r.format) === 'audio'
