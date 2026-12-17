@@ -4,6 +4,7 @@
  *   dist/index.html
  *   dist/assets/app-<hash>.js, app-<hash>.css, mark-<hash>.svg
  *   dist/assets/apple-touch-icon-<hash>.png, icon-*-<hash>.png, manifest-<hash>.webmanifest
+ *   dist/mcp-apps/<view>.html (the MCP Apps views, #354; build-apps.ts)
  *
  * The icons are the RenderWeld kit's web icons (docs/brand/web, #410/#413).
  *
@@ -18,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
+import { buildMcpApps } from './build-apps';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_OUT = join(here, 'dist');
@@ -106,6 +108,8 @@ export async function buildDashboard(outDir = DEFAULT_OUT): Promise<{ files: Bui
   }));
   const totalGzip = files.filter((f) => /\.(js|css)$/.test(f.name)).reduce((n, f) => n + f.gzip, 0);
   if (totalGzip > BUDGET_GZIP_BYTES) throw new Error(`dashboard JS + CSS is ${totalGzip} bytes gzipped, over the ${BUDGET_GZIP_BYTES} byte budget`);
+  // The MCP Apps views (#354): self-contained pages the server serves as ui:// resources, not part of the dashboard's load.
+  files.push(...(await buildMcpApps(join(outDir, 'mcp-apps'))));
   return { files, totalGzip };
 }
 

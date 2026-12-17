@@ -1,0 +1,498 @@
+/*
+ * RenderWeld MCP Apps views (#354). The dashboard's direction (D-115) inside a chat: a monitor from the render
+ * room. Quiet tinted neutrals that take the host's own colours when it sends them (SEP-1865 style variables), one
+ * accent (the tally-light orange of the mark) for what is live and the playhead, and the reel itself on a dark
+ * screen as the only bright material. No inline styles, no external fonts.
+ */
+:root {
+  color-scheme: light dark;
+  --rw-bg: #f4f3ef;
+  --rw-surface: #ffffff;
+  --rw-raised: #ecebe6;
+  --rw-text: #141413;
+  --rw-text-2: #4d4c48;
+  --rw-muted: #63625d;
+  --rw-line: rgba(20, 20, 19, 0.12);
+  --rw-btn: #141413;
+  --rw-btn-text: #ffffff;
+  --accent: #ff4f00;
+  --accent-ink: #b83a00;
+  --positive: #18794e;
+  --warning: #9a5b00;
+  --negative: #c62a2f;
+  --screen: #0e0f11;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --rw-bg: #191b1f;
+    --rw-surface: #202227;
+    --rw-raised: #2a2d33;
+    --rw-text: #f1f2f4;
+    --rw-text-2: #b8bbc2;
+    --rw-muted: #979ba4;
+    --rw-line: rgba(241, 242, 244, 0.14);
+    --rw-btn: #f1f2f4;
+    --rw-btn-text: #141413;
+    --accent: #ff5f1a;
+    --accent-ink: #ff8a52;
+    --positive: #4cc38a;
+    --warning: #e0a443;
+    --negative: #f2777b;
+  }
+}
+:root[data-theme="dark"] {
+  --rw-bg: #191b1f;
+  --rw-surface: #202227;
+  --rw-raised: #2a2d33;
+  --rw-text: #f1f2f4;
+  --rw-text-2: #b8bbc2;
+  --rw-muted: #979ba4;
+  --rw-line: rgba(241, 242, 244, 0.14);
+  --rw-btn: #f1f2f4;
+  --rw-btn-text: #141413;
+  --accent: #ff5f1a;
+  --accent-ink: #ff8a52;
+  --positive: #4cc38a;
+  --warning: #e0a443;
+  --negative: #f2777b;
+}
+:root {
+  --bg: var(--color-background-primary, var(--rw-bg));
+  --raised: var(--color-background-secondary, var(--rw-raised));
+  --text: var(--color-text-primary, var(--rw-text));
+  --text-2: var(--color-text-secondary, var(--rw-text-2));
+  --muted: var(--color-text-secondary, var(--rw-muted));
+  --line: var(--color-border-primary, var(--rw-line));
+  --radius: var(--border-radius-md, 8px);
+  --sans: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  --mono: var(--font-mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/20px var(--sans);
+}
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+figure {
+  margin: 0;
+}
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+h1 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+}
+h2 {
+  margin: 24px 0 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+h3 {
+  font-size: 14px;
+  font-weight: 500;
+}
+.app {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  max-width: 1040px;
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.meta,
+.sub,
+.empty {
+  color: var(--muted);
+}
+.fine {
+  font-size: 12px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease), transform 120ms var(--ease);
+}
+.btn:hover {
+  background: var(--raised);
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+.btn-primary {
+  border-color: var(--rw-btn);
+  background: var(--rw-btn);
+  color: var(--rw-btn-text);
+}
+.btn-primary:hover {
+  background: var(--rw-btn);
+  opacity: 0.9;
+}
+.btn-quiet {
+  min-height: 32px;
+  padding: 0 10px;
+  border-color: transparent;
+  color: var(--text-2);
+}
+.btn-danger {
+  border-color: var(--negative);
+  color: var(--negative);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.notice {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+.notice-error {
+  border-color: var(--negative);
+}
+
+/* Status: the running dot is the mark's tally light */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.status-running .dot {
+  background: var(--accent);
+}
+.status-queued .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+.status-succeeded .dot,
+.checks .pass .dot {
+  background: var(--positive);
+}
+.status-failed .dot,
+.checks .fail .dot {
+  background: var(--negative);
+}
+.checks .warn .dot {
+  background: var(--warning);
+}
+
+/* Player: the reel on a dark screen, the only bright thing */
+rw-player {
+  display: grid;
+  gap: 12px;
+}
+.screens {
+  display: grid;
+  gap: 12px;
+}
+.screens.multi {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: end;
+}
+.screen {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--screen);
+}
+.screen video,
+.screen img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  background: #000;
+}
+.screen audio {
+  width: 100%;
+}
+.screen-fig .meta {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.controls {
+  display: grid;
+  gap: 8px;
+}
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.transport .play {
+  min-width: 80px;
+  margin-right: 4px;
+}
+.readout {
+  margin-left: 8px;
+  color: var(--text-2);
+}
+.scrub-wrap {
+  display: block;
+}
+.scrub {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.scene-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.scene-jump {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.scene-jump[aria-current="true"] {
+  border-color: var(--accent-ink);
+}
+
+/* Checks and issues */
+.checks {
+  display: grid;
+  gap: 8px;
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+}
+.issues {
+  margin-top: 8px;
+}
+.issues li {
+  align-items: start;
+}
+.issues .dot {
+  margin-top: 6px;
+}
+.verdict {
+  font-weight: 500;
+}
+
+/* Steer */
+.steer {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+[hidden] {
+  display: none !important;
+}
+.change-form {
+  display: grid;
+  gap: 8px;
+}
+.change-form label {
+  font-weight: 500;
+}
+textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+/* Storyboard and QA scenes */
+.estimate {
+  font-size: 15px;
+}
+.scenes {
+  display: grid;
+  gap: 8px;
+}
+.scene {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.no-thumbs .scene {
+  grid-template-columns: minmax(0, 1fr);
+}
+.thumb {
+  display: block;
+  width: 72px;
+  height: auto;
+  border-radius: 4px;
+  background: var(--screen);
+}
+.empty-thumb {
+  aspect-ratio: 9 / 16;
+}
+.scene-body {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.timing {
+  color: var(--text-2);
+}
+
+/* Progress */
+.job {
+  display: grid;
+  gap: 12px;
+}
+.job + .job {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.job h2 {
+  margin: 8px 0 0;
+}
+.job-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+.figure {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.progress-rows {
+  display: grid;
+  gap: 8px;
+}
+.progress-rows li {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) minmax(80px, 2fr) 48px;
+  align-items: center;
+  gap: 12px;
+}
+.row-label {
+  overflow-wrap: anywhere;
+}
+.row-label .sub {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .progress-rows li {
+    grid-template-columns: minmax(0, 1fr) 48px;
+    gap: 4px 12px;
+  }
+  .progress-rows progress {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+.progress-rows .num {
+  text-align: right;
+}
+progress {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--raised);
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: var(--raised);
+  border-radius: 3px;
+}
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 3px;
+}
+progress::-moz-progress-bar {
+  background: var(--accent);
+}
+/* Only live work carries the accent. */
+progress.settled::-webkit-progress-value {
+  background: var(--muted);
+}
+progress.settled::-moz-progress-bar {
+  background: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
