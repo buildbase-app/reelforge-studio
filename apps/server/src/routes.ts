@@ -105,6 +105,8 @@ export const REST_ROUTES: RouteEntry[] = [
   { method: 'POST', path: '/v1/providers/:id/run', scope: 'render', tool: 'run_provider', note: 'generate_voice is a TTS shortcut.' },
   { method: 'GET', path: '/v1/config', scope: 'owner', tool: 'get_config' },
   { method: 'PATCH', path: '/v1/config', scope: 'owner', tool: 'update_config' },
+  { method: 'GET', path: '/v1/config/export', scope: 'owner', tool: 'export_config' },
+  { method: 'POST', path: '/v1/config/import', scope: 'owner', tool: 'import_config', note: 'The body is { config, dryRun }, or the exported document itself with ?dryRun=false to apply.' },
   { method: 'GET', path: '/v1/licence', scope: 'read', tool: 'get_licence' },
   { method: 'POST', path: '/v1/licence', scope: 'owner', tool: 'activate_licence' },
   { method: 'DELETE', path: '/v1/licence', scope: 'owner', tool: 'deactivate_licence' },

@@ -4291,3 +4291,55 @@ requests mid-call; MCP Apps keeps reading them).
 out and `brief_check` returns the questions for the agent to ask (the same as a client without elicitation).
 *Proven (part 2):* `apps/server/test/brief-check-elicitation.e2e.test.ts` (ELI-01..07: a real SDK client with and
 without elicitation, accept, decline, cancel, a read-only key, a draft, two calls of one session, and the guidance in every prompt).
+
+*Not built in part 1:* MCP elicitation and the agent guidance (next part of #297).
+
+### D-174 --- Configuration export and import: the runtime layer as versioned JSON without secrets, a dry-run diff, all or nothing; no storage prefix per workspace or render
+
+**Status:** DECIDED (agent, 2026-12-17, #290; reversible). Number assigned at merge. New; follows D-029 and D-031..D-034
+(configuration), D-171 (legal holds) and #304 (owner scope); changes no earlier decision.\
+**Decision:** `export_config` / `GET /v1/config/export` / `renderweld config export` and `import_config` /
+`POST /v1/config/import` / `renderweld config import` (owner scope). The document is `{ kind: "renderweld-config",
+schemaVersion: 1, serverVersion, edition, exportedAt, settings, secretsOmitted, fileAndEnv }`. `settings` is the
+runtime layer only: every value set with `update_config` (source `runtime`), never a setting marked secret in the
+schema; the provider keys stored under it (`providers.*`), plugin-declared provider settings, workspace provider keys
+and webhook secrets are not configuration rows of this layer and are never read. `secretsOmitted` names the secrets
+set here (names only) so the operator knows what to set again. Start-up keys and runtime keys set by the file,
+environment or build are listed read-only in `fileAndEnv` with their source and origin (secrets as `set`), and the
+import ignores that list: those values belong in the target's own file or environment, and the target's start-up
+configuration (data directory, database, public URL) is usually meant to differ. The import runs `update_config`'s
+own check (the same code: unknown key, build-locked, start-up only, value, then the whole configuration) and refuses
+secrets (`secret_not_imported`) before it. It is a dry run unless `dryRun: false` and answers `added`, `changed`,
+`unchanged` and `refused` (each with its code and reason). Applied, it is one `update_config` call, so it changes
+every key or none (one transaction: secrets, the only keys stored elsewhere, are refused); any refused key answers
+`422 config_import_refused` with the list and nothing changes. Runtime values the file does not name are kept
+(`null` clears one). It is audited as one `config.import` entry listing each change with from and to, as
+`config.update` does (D-034), and sends `config.changed`; dry runs and exports are audited (`config.import` with
+`dryRun: true` and counts, `config.export` with the keys). `update_config` has no `expectedVersion`, so neither has
+the import: applying recomputes the diff against the current values. A document with a newer `schemaVersion` is
+refused (`unsupported_config_version`); another `serverVersion` is a warning.
+*Why:* #290 asks for export and import for backups and several environments, without secrets. Exporting only what was
+set at runtime keeps precedence intact on the target: pinning every effective value (defaults, the source's
+environment) as runtime values would override the target's own environment.
+*Workspaces:* runtime configuration belongs to the install (#304), so there is nothing per workspace to scope; another
+workspace's admin gets 403 like any non-owner key, and the audit entries are written to the caller's workspace.
+*Not built, a storage prefix per workspace or per render:* the workspace root is a pure function of the id
+(`workspaceKeyPrefix`, used synchronously by the scoped driver, the local cache, purge, `storage migrate`, the orphan
+sweep and signed-link checks). A prefix set on an existing workspace would leave its renders, assets, clip-cache
+entries and legal-hold objects (D-171) under the old root, where retention and the orphan sweep no longer see them,
+holds are no longer read before a deletion, and existing signed links fail; moving the files is a storage migration,
+not a setting. Allowing it only on an empty workspace avoids the move but makes the layout depend on a row each
+instance caches (an instance with a stale cache writes under the old root, D-077) and adds nothing the per-workspace
+root does not already give (`workspaces/<id>/` is what bucket lifecycle rules and IAM policies target;
+`storage.s3.prefix` sets the install's root). Per render, retention, the sweep and holds enumerate
+`projects/<pid>/renders/<runId>/` and signed links rebuild that key from the ids, so a render elsewhere would be
+invisible to all of them.
+*Proven:* CFG-EXP-01..03 (core: canaries in every secret setting from the environment and at runtime, and a plugin
+provider setting, never in the export; the dry-run diff; round trip between two servers; refused documents) and
+CFG-EXP-10..13 (server: owner only over REST and MCP, admin, write, read and another workspace's admin 403; no runtime
+secret, webhook secret or workspace provider key in either export; the dry run, the apply with `?dryRun=false`, the
+audit entries and none in the other workspace's trail; one refused key and nothing applied). CFG-SWEEP-03: every
+non-secret runtime key set over REST, exported, cleared, imported (dry run over MCP adds each, applied over REST),
+exported again equal.
+*Not built:* a dashboard button; replacing the whole runtime layer (keys absent from the file are kept); importing
+secrets (an encrypted export would need the target to share `RENDERWELD_SECRET_KEY`).

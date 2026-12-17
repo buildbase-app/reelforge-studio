@@ -36,6 +36,41 @@ logging:
   level: info
 ```
 
+## Export and import configuration
+
+For a backup, or to give another environment the same settings, export the runtime settings as JSON and import
+them there (owner scope, #290):
+
+| | REST | MCP | CLI |
+| --- | --- | --- | --- |
+| Export | `GET /v1/config/export` | `export_config` | `renderweld config export [--out FILE]` |
+| Import | `POST /v1/config/import` | `import_config` | `renderweld config import <FILE\|-> [--apply] [--json]` |
+
+- **What is in the file:** `kind` (`renderweld-config`), `schemaVersion` (1), `serverVersion`, `edition`,
+  `exportedAt`, and `settings`: every value set at runtime (source **runtime**), by dotted key. Values from the
+  config file, environment or build are listed read-only in `fileAndEnv`, with where they come from, because they
+  belong in the target's own file or environment; import ignores that list.
+- **Never a secret:** secret settings (the **Secret** column), provider keys, workspace provider keys and webhook
+  secrets are left out; `secretsOmitted` names the runtime secrets set on the source, so you know what to set again
+  with `update_config` or `configure_provider`. `fileAndEnv` shows secrets only as `set`.
+- **Dry run first:** an import checks every key with the same validation as `update_config` and answers `added`,
+  `changed`, `unchanged` and `refused` (each with its reason), changing nothing. Secrets (`secret_not_imported`),
+  start-up keys (`startup_only`, with where to set them), keys fixed by the build, unknown keys and invalid values are
+  refused.
+- **Applying** (`dryRun: false`, REST also `?dryRun=false` with the document itself as the body; CLI `--apply`)
+  changes every key or none: one refused key answers `422 config_import_refused` with the list, and nothing
+  changes. Runtime values the file does not name are kept; `null` in `settings` clears one. The changes are
+  audit-logged as `config.import` (each key with from and to) and send `config.changed`; exports are audit-logged
+  as `config.export`. Runtime configuration belongs to the install, not a workspace, so other workspaces' keys
+  (even their admins) get `403`.
+
+```bash
+curl -H "Authorization: Bearer $OWNER_KEY" https://studio.example.com/v1/config/export > renderweld-config.json
+curl -H "Authorization: Bearer $OWNER_KEY" -H content-type:application/json --data @renderweld-config.json \
+  https://staging.example.com/v1/config/import              # dry run: the diff
+curl ... --data @renderweld-config.json "https://staging.example.com/v1/config/import?dryRun=false"   # apply
+```
+
 ## server
 
 | Key | Env | Type | Default | Scope | Secret | Description |

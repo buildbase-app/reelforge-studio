@@ -88,6 +88,8 @@ export const TOOL_GROUPS: Array<{ title: string; intro: string; tools: string[] 
     tools: [
       'get_config',
       'update_config',
+      'export_config',
+      'import_config',
       'get_storage',
       'run_storage_cleanup',
       'run_orphan_sweep',

@@ -63,6 +63,51 @@ export interface ConfigChange {
   to: unknown;
 }
 
+/** One setting update_config or import_config refuses, and why. */
+export interface SettingIssue {
+  key: string;
+  code: string;
+  message: string;
+  setIn?: { configFile: string; env: string[] };
+}
+
+/** What export_config writes (#290): this server's runtime settings as versioned JSON, never a secret. */
+export const CONFIG_EXPORT_KIND = 'renderweld-config';
+export const CONFIG_EXPORT_SCHEMA_VERSION = 1;
+export interface ConfigExport {
+  kind: typeof CONFIG_EXPORT_KIND;
+  /** The document format; import_config refuses a newer one. */
+  schemaVersion: typeof CONFIG_EXPORT_SCHEMA_VERSION;
+  serverVersion: string;
+  edition: BuildInfo['edition'];
+  exportedAt: string;
+  /** Every runtime value set with update_config (source "runtime"), by dotted key: what import_config applies. */
+  settings: Record<string, unknown>;
+  /** Secret settings and provider settings with a stored value here that the file leaves out: set them again on the target. */
+  secretsOmitted: string[];
+  /**
+   * Read-only, ignored by import_config: settings from the config file, the environment or the build, with where they
+   * come from (secrets as "set"), so the target can be given the same start-up configuration.
+   */
+  fileAndEnv: Array<{ key: string; scope: SettingScope; source: ConfigSource; origin?: string; value: unknown }>;
+}
+
+/** What import_config would do, or did, per key. */
+export interface ConfigImportDiff {
+  added: Array<{ key: string; to: unknown }>;
+  changed: Array<{ key: string; from: unknown; to: unknown }>;
+  unchanged: Array<{ key: string; value: unknown }>;
+  refused: Array<{ key: string; code: string; reason: string }>;
+}
+
+export interface ConfigImportPlan {
+  source: { schemaVersion: number; serverVersion?: string; edition?: string; exportedAt?: string };
+  diff: ConfigImportDiff;
+  /** The update_config patch of the added and changed keys. */
+  patch: Record<string, unknown>;
+  warnings: string[];
+}
+
 export type ConfigListener = (resolved: ResolvedConfig, changedKeys: string[]) => void;
 
 /** Shown value of a setting: secrets only as set / not set. */
@@ -305,17 +350,12 @@ export class RuntimeConfig {
   }
 
   /**
-   * PATCH /v1/config: set (value) or clear (null) runtime settings, all or
-   * nothing. Start-up-only keys, unknown keys, invalid values and secrets
-   * without RENDERWELD_SECRET_KEY are refused with every problem listed.
+   * The validation of update_config, without changing anything: each key (known, not fixed by the build, runtime
+   * scope, a valid value, a secret only with RENDERWELD_SECRET_KEY), then the whole configuration with the changes.
+   * import_config uses the same check (#290).
    */
-  async update(patch: unknown, actorId?: string): Promise<{ changes: ConfigChange[]; settings: ConfigEntry[] }> {
-    if (patch === null || typeof patch !== 'object' || Array.isArray(patch) || Object.keys(patch).length === 0) {
-      throw new ApiError('bad_request', 400, 'send the settings to change, e.g. { "settings": { "limits.rateLimitPerMinute": 120 } } (null clears a runtime value)');
-    }
-    const flat = flattenPatch(patch as Record<string, unknown>);
-    type Issue = { key: string; code: string; message: string; setIn?: { configFile: string; env: string[] } };
-    const issues: Issue[] = [];
+  private check(flat: Record<string, unknown>): { issues: SettingIssue[]; changed: Array<{ def: SettingDef; value: unknown }> } {
+    const issues: SettingIssue[] = [];
     const next: Record<string, unknown> = { ...this.runtime };
     const changed: Array<{ def: SettingDef; value: unknown }> = [];
     for (const [key, raw] of Object.entries(flat)) {
@@ -358,6 +398,19 @@ export class RuntimeConfig {
         for (const i of e.issues) issues.push({ key: i.key, code: 'invalid_value', message: formatIssue(i) });
       }
     }
+    return { issues, changed };
+  }
+
+  /**
+   * PATCH /v1/config: set (value) or clear (null) runtime settings, all or
+   * nothing. Start-up-only keys, unknown keys, invalid values and secrets
+   * without RENDERWELD_SECRET_KEY are refused with every problem listed.
+   */
+  async update(patch: unknown, actorId?: string): Promise<{ changes: ConfigChange[]; settings: ConfigEntry[] }> {
+    if (patch === null || typeof patch !== 'object' || Array.isArray(patch) || Object.keys(patch).length === 0) {
+      throw new ApiError('bad_request', 400, 'send the settings to change, e.g. { "settings": { "limits.rateLimitPerMinute": 120 } } (null clears a runtime value)');
+    }
+    const { issues, changed } = this.check(flattenPatch(patch as Record<string, unknown>));
     if (issues.length) {
       const codes = new Set(issues.map((i) => i.code));
       const [code, status] =
@@ -396,6 +449,70 @@ export class RuntimeConfig {
       to: redact(def, this.resolved.settings.get(def.key)!.value),
     }));
     return { changes, settings: keys.map((k) => this.entry(this.resolved.settings.get(k)!)) };
+  }
+
+  /** export_config (#290): the runtime layer as a versioned document; secrets are left out by name. */
+  exportDocument(serverVersion: string, now = new Date()): ConfigExport {
+    const settings: Record<string, unknown> = {};
+    const secretsOmitted: string[] = [];
+    const fileAndEnv: ConfigExport['fileAndEnv'] = [];
+    for (const d of SETTINGS) {
+      const s = this.resolved.settings.get(d.key)!;
+      if (s.source === 'runtime') {
+        if (d.secret) secretsOmitted.push(d.key);
+        else settings[d.key] = s.value;
+      } else if (s.source !== 'default') {
+        fileAndEnv.push({ key: d.key, scope: d.scope, source: s.source, ...(s.origin ? { origin: s.origin } : {}), value: redact(d, s.value) });
+      }
+    }
+    for (const name of Object.keys(this.providerValues)) if (!PROVIDER_ROW_KEYS.has(name)) secretsOmitted.push(`provider:${name}`);
+    return { kind: CONFIG_EXPORT_KIND, schemaVersion: CONFIG_EXPORT_SCHEMA_VERSION, serverVersion, edition: this.resolved.build.edition, exportedAt: now.toISOString(), settings, secretsOmitted, fileAndEnv };
+  }
+
+  /**
+   * import_config (#290): check an export document key by key with update_config's validation and say what applying
+   * it would add, change, leave unchanged or refuse. Secrets and start-up keys are refused. Changes nothing.
+   */
+  planImport(doc: unknown, serverVersion: string): ConfigImportPlan {
+    const d = (doc && typeof doc === 'object' && !Array.isArray(doc) ? doc : null) as Partial<ConfigExport> | null;
+    const hint = 'send the document export_config (GET /v1/config/export) wrote';
+    if (!d || d.kind !== CONFIG_EXPORT_KIND) throw new ApiError('bad_request', 400, `not a configuration export (kind must be "${CONFIG_EXPORT_KIND}"): ${hint}`);
+    if (typeof d.schemaVersion !== 'number' || !Number.isInteger(d.schemaVersion) || d.schemaVersion < 1) throw new ApiError('bad_request', 400, `schemaVersion must be a positive integer: ${hint}`);
+    if (d.schemaVersion > CONFIG_EXPORT_SCHEMA_VERSION) {
+      throw new ApiError('unsupported_config_version', 422, `this export has schemaVersion ${d.schemaVersion}; this server (${serverVersion}) reads up to ${CONFIG_EXPORT_SCHEMA_VERSION}: upgrade it first`);
+    }
+    if (!d.settings || typeof d.settings !== 'object' || Array.isArray(d.settings)) throw new ApiError('bad_request', 400, `settings must be an object of dotted keys: ${hint}`);
+    const flat = flattenPatch(d.settings as Record<string, unknown>);
+    const diff: ConfigImportDiff = { added: [], changed: [], unchanged: [], refused: [] };
+    const candidates: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(flat)) {
+      const def = SETTINGS_BY_KEY.get(key);
+      if (def?.secret) diff.refused.push({ key, code: 'secret_not_imported', reason: `${key} is a secret: an export never carries one and an import never sets one; set it on this server with update_config${def.providerEnv ? ' or configure_provider' : ''}` });
+      else candidates[key] = value;
+    }
+    const { issues, changed } = this.check(candidates);
+    for (const i of issues) diff.refused.push({ key: i.key, code: i.code, reason: i.message });
+    const patch: Record<string, unknown> = {};
+    for (const { def, value } of changed) {
+      const has = Object.hasOwn(this.runtime, def.key);
+      const from = this.runtime[def.key];
+      if (value === undefined ? !has : has && JSON.stringify(from) === JSON.stringify(value)) {
+        diff.unchanged.push({ key: def.key, value: value ?? null });
+        continue;
+      }
+      if (has) diff.changed.push({ key: def.key, from, to: value ?? null });
+      else diff.added.push({ key: def.key, to: value });
+      patch[def.key] = value ?? null;
+    }
+    const warnings: string[] = [];
+    if (d.serverVersion && d.serverVersion !== serverVersion) warnings.push(`exported by server version ${d.serverVersion}; this server is ${serverVersion}`);
+    if (Array.isArray(d.secretsOmitted) && d.secretsOmitted.length) warnings.push(`the export left out ${d.secretsOmitted.length} secret setting(s) (${d.secretsOmitted.join(', ')}): set them on this server if it needs them`);
+    return {
+      source: { schemaVersion: d.schemaVersion, ...(typeof d.serverVersion === 'string' ? { serverVersion: d.serverVersion } : {}), ...(typeof d.edition === 'string' ? { edition: d.edition } : {}), ...(typeof d.exportedAt === 'string' ? { exportedAt: d.exportedAt } : {}) },
+      diff,
+      patch,
+      warnings,
+    };
   }
 
   private emit(keys: string[]) {

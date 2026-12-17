@@ -964,6 +964,14 @@ export function createApp(deps: AppDeps) {
     const patch = 'settings' in b && b.settings && typeof b.settings === 'object' ? b.settings : b;
     return c.json(await service.updateConfig(patch, actor(c)));
   });
+  v1.get('/config/export', need('owner'), async (c) => c.json(await service.exportConfig(actor(c))));
+  v1.post('/config/import', need('owner'), json, async (c) => {
+    const b = await body(c);
+    // { "config": <export>, "dryRun": false }, or the export itself (curl --data @config.json '...?dryRun=false').
+    const bare = b.kind !== undefined && !('config' in b);
+    const dryRun = !bare && typeof b.dryRun === 'boolean' ? b.dryRun : c.req.query('dryRun') !== 'false';
+    return c.json(await service.importConfig({ config: bare ? b : b.config, dryRun }, actor(c)));
+  });
 
   v1.get('/licence', need('read'), (c) => c.json(service.getLicence()));
   v1.post('/licence', need('owner'), json, async (c) => {

@@ -240,7 +240,7 @@ export function effectiveQueueMode(role: 'all' | 'api' | 'worker', driver: 'auto
 }
 
 /** Audit actions that are also outbound events (#66, D-070). */
-const AUDIT_EVENTS: Record<string, string> = { 'key.create': 'key.created', 'key.revoke': 'key.revoked', 'config.update': 'config.changed' };
+const AUDIT_EVENTS: Record<string, string> = { 'key.create': 'key.created', 'key.revoke': 'key.revoked', 'config.update': 'config.changed', 'config.import': 'config.changed' };
 const JOB_EVENTS: Record<string, string> = { queued: 'job.queued', running: 'job.started', succeeded: 'job.succeeded', failed: 'job.failed', cancelled: 'job.cancelled' };
 
 /** Most audit entries one MCP export returns (REST streams up to MAX_AUDIT_EXPORT). */
@@ -4424,6 +4424,46 @@ export class RenderWeldService {
     return r;
   }
 
+  /**
+   * export_config (#290): the runtime settings set with update_config as versioned JSON, for a backup or another
+   * environment. Never a secret: secret settings and provider keys are listed by name only. Audited.
+   */
+  async exportConfig(actor?: Actor) {
+    const doc = this.settings.exportDocument(this.serverVersion);
+    await this.audit({
+      actorType: actor?.actorType ?? 'system',
+      ...(actor?.actorId ? { actorId: actor.actorId } : {}),
+      action: 'config.export',
+      targetType: 'config',
+      data: { keys: Object.keys(doc.settings), secretsOmitted: doc.secretsOmitted },
+    });
+    return doc;
+  }
+
+  /**
+   * import_config (#290): a dry run by default, answering what would be added, changed, left as it is or refused
+   * (with update_config's validation; secrets and start-up keys are refused). With dryRun false it applies every
+   * change or none: one refused key and nothing is changed. Runtime values the file does not name are kept. Audited.
+   */
+  async importConfig(input: { config: unknown; dryRun?: boolean }, actor?: Actor) {
+    const plan = this.settings.planImport(input.config, this.serverVersion);
+    const dryRun = input.dryRun !== false;
+    const out = { dryRun, applied: false, source: plan.source, ...plan.diff, warnings: plan.warnings };
+    const who = { actorType: actor?.actorType ?? 'system', ...(actor?.actorId ? { actorId: actor.actorId } : {}) } as const;
+    if (dryRun) {
+      const counts = { added: plan.diff.added.length, changed: plan.diff.changed.length, unchanged: plan.diff.unchanged.length, refused: plan.diff.refused.length };
+      await this.audit({ ...who, action: 'config.import', targetType: 'config', data: { dryRun, ...counts, changes: [] } });
+      return out;
+    }
+    if (plan.diff.refused.length) {
+      const list = plan.diff.refused.map((r) => `${r.key}: ${r.reason}`).join(' | ');
+      throw new ApiError('config_import_refused', 422, `${plan.diff.refused.length} setting(s) were refused, so nothing was changed: ${list}`, { refused: plan.diff.refused, added: plan.diff.added, changed: plan.diff.changed });
+    }
+    const changes = Object.keys(plan.patch).length ? (await this.settings.update(plan.patch, actor?.actorId)).changes : [];
+    await this.audit({ ...who, action: 'config.import', targetType: 'config', data: { dryRun, source: plan.source, changes } });
+    return { ...out, applied: true };
+  }
+
   // ---- licence ----------------------------------------------------------------
 
   /** Licence status: valid / grace / invalid / unlicensed, why, and how to fix it. The key only masked. */
@@ -4485,7 +4525,10 @@ export class RenderWeldService {
     if (type && e.result === 'success') {
       const d = (e.data ?? {}) as Record<string, any>;
       const actor = { type: e.actorType, ...(e.actorId ? { id: e.actorId } : {}), ...(e.actorName ? { name: e.actorName } : {}) };
-      if (type === 'config.changed') this.webhooks.emit(type, { keys: Array.isArray(d.changes) ? d.changes.map((c: { key: string }) => c.key) : [], actor });
+      if (type === 'config.changed') {
+        // An import's dry run (or a refused one, audited by the transport) changed nothing: no event.
+        if (Array.isArray(d.changes) && d.changes.length) this.webhooks.emit(type, { keys: d.changes.map((c: { key: string }) => c.key), actor });
+      }
       else this.webhooks.emit(type, { keyId: e.targetId, ...(d.name ? { name: d.name } : {}), ...(d.scopes ? { scopes: d.scopes } : {}), ...(d.expiresAt ? { expiresAt: d.expiresAt } : {}), actor });
     }
     return e;
