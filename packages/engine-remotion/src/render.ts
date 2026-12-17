@@ -158,6 +158,8 @@ export function remotionLayoutInput(
     height: output.height,
     ...(platform ? { platform } : {}),
     durationSeconds: seconds,
+    fps: fpsValue(output.fps),
+    ease: theme?.motion?.ease,
     picture: ({ media: m, className, style }) => {
       const key = mediaKey(m.asset, m.startSeconds || undefined);
       const staged = media[key];

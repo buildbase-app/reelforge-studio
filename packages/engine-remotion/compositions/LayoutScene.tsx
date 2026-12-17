@@ -53,8 +53,8 @@ const baked = new Map<HTMLElement, string | null>();
 
 /**
  * Every CSS animation of the scene paused at `ms`, then its state written into
- * the element's inline style (`animation: none` with the computed opacity and
- * transform). Remotion moves the composition's DOM into its own wrapper after
+ * the element's inline style (`animation: none` with the computed opacity,
+ * transform, transform-origin and object-position). Remotion moves the composition's DOM into its own wrapper after
  * the first frame is ready, and a moved element restarts its CSS animations;
  * baked styles do not move in time. The previous frame's baking is undone
  * first, so the CSS animations come back and are seeked afresh.
@@ -72,15 +72,18 @@ function bakeAnimations(root: HTMLElement, ms: number): void {
     const t = (a.effect as KeyframeEffect | null)?.target;
     if (t instanceof HTMLElement) targets.add(t);
   }
+  // A pane's pan and zoom (#436) also animates object-position and transform-origin.
   const states = [...targets].map((t) => {
     const cs = getComputedStyle(t);
-    return [t, cs.opacity, cs.transform] as const;
+    return [t, cs.opacity, cs.transform, cs.objectPosition, cs.transformOrigin] as const;
   });
-  for (const [t, opacity, transform] of states) {
+  for (const [t, opacity, transform, objectPosition, transformOrigin] of states) {
     baked.set(t, t.getAttribute('style'));
     t.style.animation = 'none';
     t.style.opacity = opacity;
     t.style.transform = transform;
+    t.style.objectPosition = objectPosition;
+    t.style.transformOrigin = transformOrigin;
   }
 }
 

@@ -12,7 +12,7 @@ import {
 } from '@motion-canvas/core';
 import { frameLayout } from '@renderweld/project-schema/layout';
 import { easeFunction, type MotionTokens } from '@renderweld/project-schema/motion';
-import { fitMedia, logoBox, mediaKey, mediaUrlAt, type FitMode, type LogoCorner, type MediaBox, type SceneMedia } from '@renderweld/project-schema/media';
+import { fitMedia, logoBox, mediaKey, mediaUrlAt, motionAt, motionRect, resolveMotion, type FitMode, type LogoCorner, type MediaBox, type MotionInput, type SceneMedia } from '@renderweld/project-schema/media';
 
 interface ThemeVars {
   colors: { background: string; text: string; mutedText: string; accent: string; accent2: string };
@@ -28,6 +28,7 @@ interface MediaVar {
   focus?: { x: number; y: number };
   start?: number;
   dim: number;
+  motion?: MotionInput;
 }
 interface LogoVar {
   asset: string;
@@ -100,24 +101,38 @@ export default makeScene2D(function* (view) {
   const node = (r: MediaBox) => ({ x: r.x + r.width / 2 - width / 2, y: r.y + r.height / 2 - height / 2, width: r.width, height: r.height });
   const bgMedia = media ? assets[mediaKey(media.asset, media.start)] : undefined;
   if (media && bgMedia) {
-    const fit = fitMedia({ x: 0, y: 0, width, height }, bgMedia.width, bgMedia.height, media.fit, media.focus);
+    const frameBox = { x: 0, y: 0, width, height };
+    const fit = fitMedia(frameBox, bgMedia.width, bgMedia.height, media.fit, media.focus);
+    // A pan and zoom (#436): the shared closed-form state at each frame's time, drawn as the picture's rectangle.
+    const fps = usePlayback().fps;
+    const move = resolveMotion(media.motion, { focus: media.focus, defaultEnd: duration - 1 / fps, themeEase: theme.motion?.ease });
+    const fgAt = (frame: number) => (move ? motionRect(frameBox, bgMedia.width, bgMedia.height, media.fit, motionAt(move, frame / fps)) : fit.fg);
     const layers = [fit.bg ? createRef<Img>() : null, createRef<Img>()];
     if (fit.bg) view.add(<Img ref={layers[0]!} src={bgMedia.url} {...node(fit.bg)} filters={[blur(3 * u)]} />);
-    view.add(<Img ref={layers[1]!} src={bgMedia.url} {...node(fit.fg)} />);
+    view.add(<Img ref={layers[1]!} src={bgMedia.url} {...node(fgAt(0))} />);
     if (media.dim > 0) view.add(<Rect width={width} height={height} fill={background} opacity={media.dim} />);
     const frames = bgMedia.frames;
-    if (frames && frames.urls.length > 1) {
+    const video = frames && frames.urls.length > 1;
+    if (video || move) {
       // The thread reads the frame being rendered (a spawned thread starts a frame late, so counting yields would lag).
       spawn(function* () {
         let shown = bgMedia.url;
-        const end = frames.first + frames.urls.length;
-        while (usePlayback().frame < end) {
-          const next = mediaUrlAt(bgMedia, usePlayback().frame);
-          if (next !== shown) {
-            for (const ref of layers) ref?.().src(next);
-            delete imgPool[shown];
-            shown = next;
+        const end = video ? frames.first + frames.urls.length : Infinity;
+        for (;;) {
+          const frame = usePlayback().frame;
+          if (move) {
+            const r = node(fgAt(frame));
+            layers[1]!().position([r.x, r.y]);
+            layers[1]!().size([r.width, r.height]);
           }
+          if (video && frame < end) {
+            const next = mediaUrlAt(bgMedia, frame);
+            if (next !== shown) {
+              for (const ref of layers) ref?.().src(next);
+              delete imgPool[shown];
+              shown = next;
+            }
+          } else if (!move) return;
           yield;
         }
       });
