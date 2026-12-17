@@ -43,8 +43,10 @@ const running = async (jobId) => {
   }
   fail(`job ${jobId} never ran`);
 };
+// cache: false: every render here really renders (the start and cancel phases need a worker busy with scale-long,
+// which an earlier render would otherwise have left in the scene clip cache, #351).
 const render = async (projectId) => {
-  const r = await call('render_project', { projectId });
+  const r = await call('render_project', { projectId, cache: false });
   return r.job?.id ?? r.jobId ?? r.id;
 };
 

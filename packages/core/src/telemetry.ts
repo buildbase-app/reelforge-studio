@@ -38,6 +38,7 @@ export interface CoreInstruments {
   jobDuration: Histogram;
   sceneDuration: Histogram;
   framesRendered: Counter;
+  clipCache: Counter;
   renderFps: Histogram;
   providerCalls: Counter;
   /** Database queue: jobs handed back to the queue (reason: lease_expired, released). */
@@ -86,6 +87,10 @@ export function coreInstruments(meter: Meter): CoreInstruments {
         advice: { explicitBucketBoundaries: SECONDS_BUCKETS },
       }),
       framesRendered: meter.createCounter('renderweld.render.frames', { description: 'Frames rendered by the engines, by engine.' }),
+      clipCache: meter.createCounter('renderweld.render.clip_cache', {
+        description:
+          'Scene clips by how they were made (#351), by engine and outcome: hit (reused from the scene clip cache), miss (rendered and kept), rejected (an entry failed its check), bypassed (cache: false), off (render.clipCache.enabled false), not-cacheable. Hit rate: hit / (hit + miss + rejected).',
+      }),
       renderFps: meter.createHistogram('renderweld.render.fps', {
         description: 'Frames per second of wall-clock time for each scene render, by engine.',
         advice: { explicitBucketBoundaries: FPS_BUCKETS },

@@ -1,5 +1,5 @@
 import { mkdir, rename, rm, stat } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import {
   PipelineError,
   SEEK_GRID,
@@ -52,6 +52,7 @@ import { MP4_SPEC, checkFormatOutput, isAudioOnly, packageFormat, planFor } from
 import type { Logger, ResolvedAsset } from './plugins';
 import type { PluginRegistry } from './registry';
 import { NOOP_TELEMETRY, coreInstruments, withSpan, type Telemetry } from './telemetry';
+import { clipEnvironment, clipKey, sceneAssetHashes, type ClipCache } from './clip-cache';
 
 /** A quality gate set to `fail` that the finished render missed (#294). */
 export interface QaFailure {
@@ -126,6 +127,34 @@ export interface RenderPipelineInput {
   captionsDefault?: CaptionMode;
   /** GIF output larger than this fails its check (render.formats.gifMaxBytes; 0: no limit). */
   gifMaxBytes?: number;
+  /** The scene clip cache for this render (#351); unset: off (render.clipCache.enabled false). */
+  clipCache?: ClipCacheUse;
+}
+
+/** The scene clip cache as one render uses it (#351, D-161). */
+export interface ClipCacheUse {
+  cache: ClipCache;
+  /** false: render every scene (render_project `cache: false`); the fresh clips are still kept. */
+  read: boolean;
+  workspaceId: string;
+  projectId: string;
+  serverVersion: string;
+}
+
+/**
+ * How a scene's clip was made (#351): `reused` from the clip cache (with the run that rendered it), or `rendered`,
+ * with why it was not reused: `miss` (not in the cache), `rejected` (an entry failed its check), `bypassed` (the
+ * render asked for `cache: false`), `off` (render.clipCache.enabled is false) or `not-cacheable` (the engine does not
+ * declare repeatable output, or this clip was not).
+ */
+export interface SceneCacheInfo {
+  status: 'rendered' | 'reused';
+  reason?: 'miss' | 'rejected' | 'bypassed' | 'off' | 'not-cacheable';
+  /** The clip key (a SHA-256), when the engine is cacheable. */
+  key?: string;
+  /** reused: the render that made the clip, and how long its engine took. */
+  sourceRunId?: string;
+  renderMillis?: number;
 }
 
 export interface RenderPipelineResult {
@@ -160,6 +189,10 @@ export interface SceneClip {
   millis: number;
   /** The text overflow samples of this clip (ClipResult.text), when its engine took them. */
   text?: ClipTextCheck;
+  /** Rendered or reused from the scene clip cache (#351). */
+  cache?: SceneCacheInfo;
+  /** Set by renderSceneClip when the engine said this clip is not repeatable (ClipResult.cacheable false); never stored. */
+  uncacheable?: true;
 }
 
 /** What renderSceneClip needs: one scene of the timeline, rendered to `out` at `output`. */
@@ -249,17 +282,7 @@ export async function renderSceneClip(input: SceneRenderInput): Promise<SceneCli
   metrics.sceneDuration.record(sceneSeconds, { ...engineAttrs, 'renderweld.outcome': 'ok' });
   metrics.framesRendered.add(frames, engineAttrs);
   if (sceneSeconds > 0) metrics.renderFps.record(frames / sceneSeconds, engineAttrs);
-  const info = await withSpan(tracer, 'ffprobe clip', { 'renderweld.render.id': input.runId }, () => probe(tools.ffprobe, out));
-  const problems = checkExpectation(info, {
-    width: output.width,
-    height: output.height,
-    fps: output.fps,
-    frames,
-    ...(input.alpha ? { videoCodec: 'prores' } : {}),
-  }).filter((p) => !p.startsWith('pixel format') && !p.startsWith('frame count')); // normalised during assembly
-  if (input.alpha && !info.pixelFormat.startsWith('yuva')) problems.push(`clip has pixel format ${info.pixelFormat}, expected one with alpha (ProRes 4444)`);
-  if (info.frames < frames) problems.push(`clip has ${info.frames} frames, needs ${frames}`);
-  if (problems.length) throw new PipelineError(stage, problems.join('; '));
+  await checkClip(input, stage, frames);
   log(`${stage}: done in ${(res.millis / 1000).toFixed(1)}s`);
   await rm(workDir, { recursive: true, force: true });
   return {
@@ -274,7 +297,106 @@ export async function renderSceneClip(input: SceneRenderInput): Promise<SceneCli
     ...(res.browserVersion ? { browserVersion: res.browserVersion } : {}),
     millis: res.millis,
     ...(input.textCheck && res.text ? { text: res.text } : {}),
+    ...(res.cacheable === false ? { uncacheable: true as const } : {}),
   };
+}
+
+/** Probe a scene clip: size, fps and at least its frames (pixel format and exact count are normalised later). */
+async function checkClip(input: SceneRenderInput, stage: string, frames: number): Promise<void> {
+  const { tracer } = input.telemetry ?? NOOP_TELEMETRY;
+  const info = await withSpan(tracer, 'ffprobe clip', { 'renderweld.render.id': input.runId }, () => probe(input.tools.ffprobe, input.out));
+  const problems = checkExpectation(info, {
+    width: input.output.width,
+    height: input.output.height,
+    fps: input.output.fps,
+    frames,
+    ...(input.alpha ? { videoCodec: 'prores' } : {}),
+  }).filter((p) => !p.startsWith('pixel format') && !p.startsWith('frame count')); // normalised during assembly
+  if (input.alpha && !info.pixelFormat.startsWith('yuva')) problems.push(`clip has pixel format ${info.pixelFormat}, expected one with alpha (ProRes 4444)`);
+  if (info.frames < frames) problems.push(`clip has ${info.frames} frames, needs ${frames}`);
+  if (problems.length) throw new PipelineError(stage, problems.join('; '));
+}
+
+/**
+ * One scene clip through the scene clip cache (#351, D-161): copied from the cache when an entry with the scene's
+ * key passes its checks, else rendered by renderSceneClip and kept. The render and fan-out units use it; the seek
+ * check does not (it compares a fresh render with the video). Cache errors never fail the render.
+ */
+export async function sceneClip(input: SceneRenderInput, use: ClipCacheUse | undefined): Promise<SceneClip> {
+  const metrics = coreInstruments((input.telemetry ?? NOOP_TELEMETRY).meter);
+  const attrs = { 'renderweld.engine': input.scene.engine };
+  const range = input.frameRange;
+  const stage = `render:${input.scene.id}${range ? `[${range[0]}-${range[1]}]` : ''}`;
+  const render = async (cache: SceneCacheInfo): Promise<SceneClip & { cacheable: boolean }> => {
+    const { uncacheable, ...clip } = await renderSceneClip(input);
+    const info: SceneCacheInfo = uncacheable ? { ...cache, reason: 'not-cacheable' } : cache;
+    metrics.clipCache.add(1, { ...attrs, 'renderweld.outcome': info.reason ?? 'miss' });
+    return { ...clip, cache: info, cacheable: !uncacheable };
+  };
+  const strip = ({ cacheable: _c, ...clip }: SceneClip & { cacheable: boolean }): SceneClip => clip;
+  if (!use) return strip(await render({ status: 'rendered', reason: 'off' }));
+  const identity = input.registry.engine(input.scene.engine).cacheIdentity?.();
+  if (!identity) return strip(await render({ status: 'rendered', reason: 'not-cacheable' }));
+  const key = clipKey({
+    workspaceId: use.workspaceId,
+    scene: input.scene,
+    output: input.output,
+    theme: input.theme,
+    ...(input.platform ? { platform: input.platform } : {}),
+    ...(range ? { frameRange: range } : {}),
+    ...(input.alpha ? { alpha: true } : {}),
+    ...(input.textCheck ? { textCheck: true } : {}),
+    ...(input.preview ? { preview: true } : {}),
+    engine: { id: input.scene.engine, identity },
+    assets: await sceneAssetHashes(input.scene, input.theme, input.assets),
+    environment: clipEnvironment(input.tools, use.serverVersion),
+  });
+  const frames = range ? range[1] - range[0] + 1 : input.scene.durationFrames;
+  let reason: SceneCacheInfo['reason'] = use.read ? 'miss' : 'bypassed';
+  if (use.read) {
+    const started = Date.now();
+    await mkdir(dirname(input.out), { recursive: true });
+    const hit = await use.cache.get(key, use.workspaceId, input.out, input.log).catch((e: Error) => {
+      input.log(`clip cache: lookup failed (${e.message}); rendering`);
+      return 'rejected' as const;
+    });
+    if (hit && hit !== 'rejected') {
+      try {
+        await checkClip(input, stage, frames);
+        metrics.clipCache.add(1, { ...attrs, 'renderweld.outcome': 'hit' });
+        input.progress(frames, frames);
+        input.log(`${stage}: reused from the clip cache (rendered by ${hit.source.runId}, key ${key.slice(0, 12)})`);
+        const { text, browserVersion, ...c } = hit.clip;
+        return {
+          ...c,
+          file: input.out,
+          frames,
+          startFrame: input.scene.startFrame + (range ? range[0] : 0),
+          ...(range ? { frameRange: [range[0], range[1]] as [number, number] } : {}),
+          ...(browserVersion ? { browserVersion } : {}),
+          millis: Date.now() - started,
+          ...(input.textCheck && text ? { text } : {}),
+          cache: { status: 'reused', key, sourceRunId: hit.source.runId, renderMillis: hit.source.renderMillis },
+        };
+      } catch (e) {
+        input.log(`clip cache: entry ${key.slice(0, 12)} is not a clip of this scene (${(e as Error).message}); rendering`);
+        reason = 'rejected';
+      }
+    } else if (hit === 'rejected') reason = 'rejected';
+  }
+  const clip = await render({ status: 'rendered', reason, key });
+  if (clip.cacheable) {
+    const { text, browserVersion, frameRange } = clip;
+    await use.cache
+      .put(key, use.workspaceId, clip.file, {
+        clip: { sceneId: clip.sceneId, frames: clip.frames, engine: clip.engine, template: clip.template, engineVersion: clip.engineVersion, ...(browserVersion ? { browserVersion } : {}), ...(frameRange ? { frameRange } : {}), ...(text ? { text } : {}) },
+        runId: input.runId,
+        projectId: use.projectId,
+        renderMillis: clip.millis,
+      }, input.log)
+      .catch((e: Error) => input.log(`clip cache: the clip of scene "${clip.sceneId}" could not be kept (${e.message})`));
+  }
+  return strip(clip);
 }
 
 /**
@@ -336,7 +458,7 @@ export async function runRenderPipeline(input: RenderPipelineInput): Promise<Ren
       const out = join(tmp, 'clips', `${String(i + 1).padStart(2, '0')}-${scene.id}.${spec.alpha ? 'mov' : 'mp4'}`);
       input.progress(stage, (0.85 * framesBefore) / totalSceneFrames, `scene ${i + 1}/${scenes.length}`);
       clips.push(
-        await renderSceneClip({
+        await sceneClip({
           ...input,
           scene,
           output,
@@ -348,7 +470,7 @@ export async function runRenderPipeline(input: RenderPipelineInput): Promise<Ren
           workDir: join(tmp, 'work', scene.id),
           progress: (done, total) =>
             input.progress(stage, (0.85 * (framesBefore + Math.min(done, total))) / totalSceneFrames, `scene ${i + 1}/${scenes.length}: ${done}/${total} frames`),
-        })
+        }, input.clipCache)
       );
       framesBefore += scene.durationFrames;
     }

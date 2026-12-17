@@ -96,6 +96,8 @@ export const REST_ROUTES: RouteEntry[] = [
   },
   { method: 'GET', path: '/v1/storage', scope: 'owner', tool: 'get_storage' },
   { method: 'POST', path: '/v1/storage/cleanup', scope: 'owner', tool: 'run_storage_cleanup' },
+  { method: 'GET', path: '/v1/clip-cache', scope: 'read', tool: 'get_clip_cache' },
+  { method: 'POST', path: '/v1/clip-cache/purge', scope: 'admin', tool: 'purge_clip_cache' },
   { method: 'GET', path: '/v1/keys', scope: 'admin', tool: 'list_keys' },
   { method: 'POST', path: '/v1/keys', scope: 'admin', tool: 'create_key' },
   { method: 'GET', path: '/v1/keys/:id', scope: 'admin', tool: 'get_key' },

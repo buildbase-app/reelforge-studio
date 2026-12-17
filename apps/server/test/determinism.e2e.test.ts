@@ -34,7 +34,8 @@ async function service(name: string, opts: { repos?: Repositories; env?: Record<
     repositories: opts.repos ?? createMemoryRepositories(),
     dataDir: join(dir, name),
     cacheDir,
-    configSources: { env: { RENDERWELD_LICENCE_MODE: 'off', ...opts.env } },
+    // The scene clip cache off (#351): every render must really render, or the hashes compare a copy with itself.
+    configSources: { env: { RENDERWELD_LICENCE_MODE: 'off', RENDERWELD_RENDER_CLIP_CACHE_ENABLED: 'false', ...opts.env } },
     ...(opts.worker ? { queue: { mode: 'database' as const, workerId: opts.worker, runJobs: opts.runJobs ?? true, leaseMs: 30_000, heartbeatMs: 500, pollMs: 50 } } : {}),
     maintenance: false,
     storage: { sweep: false },

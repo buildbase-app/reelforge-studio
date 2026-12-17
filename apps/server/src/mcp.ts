@@ -561,10 +561,14 @@ export const TOOLS: ToolDef[] = [
         .describe(
           'What this render does when a quality check misses, overriding the server settings for this render only. mode sets every gate; a gate named on its own wins: video (frozen, black, flashing, barely moving, loop seam, seek, text overflow; off skips them), loudness (target and true peak after the encode), sfxMasking (sound effects buried under the music). warn records the miss in get_render_output and delivers the video; fail fails the job with qa_failed and keeps the render\'s files for inspection (get_render_output with the job\'s runId). E.g. { mode: "fail" } before a client delivery.'
         ),
+      cache: z
+        .boolean()
+        .optional()
+        .describe('Scene clip cache (default true): scenes unchanged since an earlier render in this workspace reuse that render\'s clips, so editing one scene re-renders only that scene; get_render_output\'s clipCache says which scenes were reused. false renders every scene again (the fresh clips replace the cached ones).'),
       idempotencyKey,
     },
     run: async (a, { service }) => {
-      const opts = { backend: a.backend, ...(a.variant ? { variant: a.variant } : {}), ...(a.priority ? { priority: a.priority } : {}), ...(a.captions ? { captions: a.captions } : {}), ...(a.audio ? { audio: a.audio } : {}), ...(a.qa ? { qa: a.qa } : {}) };
+      const opts = { backend: a.backend, ...(a.variant ? { variant: a.variant } : {}), ...(a.priority ? { priority: a.priority } : {}), ...(a.captions ? { captions: a.captions } : {}), ...(a.audio ? { audio: a.audio } : {}), ...(a.qa ? { qa: a.qa } : {}), ...(a.cache !== undefined ? { cache: a.cache } : {}) };
       return service.idempotent(a.idempotencyKey, 'render_project', { projectId: a.projectId, ...opts }, () => service.renderProject(a.projectId, { ...opts, approvalToken: a.approvalToken, planId: a.planId }));
     },
   },
@@ -949,6 +953,26 @@ export const TOOLS: ToolDef[] = [
     annotations: { destructiveHint: true },
     run: async (a, { service, auth }) =>
       service.runStorageCleanup({ dryRun: a.dryRun, renderDays: a.renderDays, keepLastRendersPerProject: a.keepLastRendersPerProject }, { actorType: 'api_key', actorId: auth.keyId }),
+  },
+  {
+    name: 'get_clip_cache',
+    title: 'Get the scene clip cache of this workspace',
+    description:
+      'Returns the scene clip cache of this workspace (#351): how many scene clips it keeps (entries) and their bytes, and the settings (render.clipCache.enabled, maxBytes per workspace, maxAgeDays since the last use; change them with update_config). A render reuses the clip of every scene that has not changed since an earlier render (same scene, theme, output, asset bytes, engine and studio build); get_render_output\'s clipCache lists which scenes were reused.',
+    scope: 'read',
+    input: {},
+    annotations: { readOnlyHint: true },
+    run: async (_a, { service }) => service.getClipCache(),
+  },
+  {
+    name: 'purge_clip_cache',
+    title: 'Empty the scene clip cache of this workspace (admin)',
+    description:
+      'Deletes every scene clip the cache keeps for this workspace (#351); the next render of each scene renders it again. Renders already made are not touched. Use it when a clip should not be reused, or to free space now; to render one project afresh without emptying the cache, use render_project with cache: false. dryRun: true only counts. Audit-logged. Needs the admin scope.',
+    scope: 'admin',
+    input: { dryRun: z.boolean().optional().describe('true: only report what would be deleted. Default false.') },
+    annotations: { destructiveHint: true },
+    run: async (a, { service, auth }) => service.purgeClipCache({ dryRun: a.dryRun }, { actorType: 'api_key', actorId: auth.keyId }),
   },
   {
     name: 'list_keys',
