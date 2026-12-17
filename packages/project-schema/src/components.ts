@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { builtinMediaRefs, mediaMotion, mediaRef, templateMediaProps, type PropAssetRef } from './assetRefs';
 import { hexColor, slugId } from './common';
 import { iconName, type PropIconRef } from './icons';
-import { checkMapping, columnIndex, dataTable, formatValue, isNumericColumn, numberFormatProps } from './data-input';
+import { checkMapping, columnIndex, dataAssetRef, dataTable, formatValue, isNumericColumn, numberFormatProps } from './data-input';
 import { numberLocale } from './number-format';
 import type { TemplateDefinition, ThemeTokenName } from './templates';
 
@@ -223,6 +223,40 @@ export function tableColumns(p: { data: z.infer<typeof dataTable>; show?: string
 
 /** A table cell as printed: a number with its column's format, text as written, a dash for a missing value. */
 export const tableCell = (c: string | number | null | undefined, f: z.infer<typeof numberFormatProps>) => (c === null || c === undefined ? '–' : typeof c === 'number' ? formatValue(c, f) : c);
+
+/**
+ * A chart template's props as a manifest writes them (#434): the table inline in `data`, or `dataAsset` naming a
+ * stored CSV, TSV or JSON file of the manifest's assets; exactly one of the two. With `data`, every check of the
+ * chart runs here; with `dataAsset`, the server reads the file, puts its table in `data` and runs them then
+ * (validate_project, and every render before the scene is drawn). Engines get the resolved props (`data`).
+ */
+export function withDataAsset(resolved: z.ZodObject): z.ZodType {
+  const shape = resolved.shape as Record<string, z.ZodType>;
+  return z
+    .object({
+      ...shape,
+      data: dataTable.optional().meta(field('content', 'The table: `columns` (names) and `rows` (one cell per column). The same table can feed every chart template. Give `data` or `dataAsset`')),
+      dataAsset: dataAssetRef.optional().meta(field('content', 'A stored data file (CSV, TSV or JSON in the manifest\'s assets) to read the table from instead of `data`: `asset`, and optional `columns` (pick and order), `rename` and `rows` { from, count }. The mapping props name its columns')),
+    })
+    .strict()
+    .superRefine((p, ctx) => {
+      if ((p.data === undefined) === (p.dataAsset === undefined)) {
+        ctx.addIssue({ code: 'custom', path: [p.data === undefined ? 'data' : 'dataAsset'], message: p.data === undefined ? 'give `data` (the table) or `dataAsset` (a stored CSV, TSV or JSON file)' : 'give `data` or `dataAsset`, not both' });
+        return;
+      }
+      if (p.dataAsset !== undefined) return;
+      const r = resolved.safeParse(p);
+      if (!r.success) for (const issue of r.error.issues) ctx.addIssue({ code: 'custom', path: issue.path as Array<string | number>, message: issue.message });
+    });
+}
+
+/** Asset references of a chart's props: the media props, and the data file of `dataAsset`. */
+export function chartAssetRefs(props: unknown): PropAssetRef[] {
+  const p = (props ?? {}) as { dataAsset?: { asset?: unknown } };
+  const refs = builtinMediaRefs(props);
+  if (p.dataAsset && typeof p.dataAsset.asset === 'string') refs.push({ path: ['dataAsset', 'asset'], asset: p.dataAsset.asset, mediaTypes: ['data'] });
+  return refs;
+}
 
 export const compareProps = z
   .object({
@@ -752,11 +786,11 @@ export const COMPONENT_TEMPLATES = {
     tags: ['chart', 'bars', 'ranking', 'comparison'],
     description:
       'Horizontal bars from one label column and one number column of `data` (up to 10 rows), growing from a shared baseline in order, each with its value at the tip; `highlight` picks one bar out in the accent. Negative values grow left of the baseline. 3-15 s.' + MEDIA,
-    props: barChartProps,
+    props: withDataAsset(barChartProps),
     minSeconds: 3,
     maxSeconds: 15,
     themeTokens: TOKENS,
-    mediaAssets: builtinMediaRefs,
+    mediaAssets: chartAssetRefs,
     examples: [
       {
         title: 'Loaves sold by day of the week',
@@ -773,11 +807,11 @@ export const COMPONENT_TEMPLATES = {
     tags: ['chart', 'line', 'trend', 'time series'],
     description:
       'One to three number columns of `data` as lines over an x column (2-24 rows), drawn left to right on light gridlines with a few axis values; the first series is in the accent with its last value labelled, the others in text and muted colours with a legend. 3-15 s.' + MEDIA,
-    props: lineChartProps,
+    props: withDataAsset(lineChartProps),
     minSeconds: 3,
     maxSeconds: 15,
     themeTokens: TOKENS,
-    mediaAssets: builtinMediaRefs,
+    mediaAssets: chartAssetRefs,
     examples: [
       {
         title: 'Weekly sign-ups after the launch',
@@ -799,11 +833,11 @@ export const COMPONENT_TEMPLATES = {
     tags: ['stats', 'kpi', 'numbers', 'grid'],
     description:
       'Two to six stats from `data`, one per row: a value, its label and an optional comparison, in a grid that reflows by frame shape (one row on wide frames for up to 4, two columns on square and tall ones); each tile rises in under an accent rule. 3-15 s.' + MEDIA,
-    props: statGridProps,
+    props: withDataAsset(statGridProps),
     minSeconds: 3,
     maxSeconds: 15,
     themeTokens: TOKENS,
-    mediaAssets: builtinMediaRefs,
+    mediaAssets: chartAssetRefs,
     examples: [
       {
         title: 'The shop in numbers',
@@ -1072,11 +1106,11 @@ export const COMPONENT_TEMPLATES = {
     tags: ['chart', 'pie', 'donut', 'share', 'breakdown'],
     description:
       `Parts of a whole from one label column and one number column of \`data\` (2-24 rows, values zero or more): slices drawn one after another clockwise from the top, as a pie or a ring (\`donut\`). The lead slice (\`highlight\`, default the first row) is in the accent and the others in neutral steps; a legend beside the pie (under it when the safe area is taller than wide, as on 4:5) names each slice with its share (percent of the total, adding up to 100), its value or both. More than ${PIE_MAX_SLICES} rows: the ${PIE_MAX_SLICES - 1} largest stay (and the lead), the rest are summed into one slice named \`other\`, drawn last. 3-15 s.` + MEDIA,
-    props: pieChartProps,
+    props: withDataAsset(pieChartProps),
     minSeconds: 3,
     maxSeconds: 15,
     themeTokens: TOKENS,
-    mediaAssets: builtinMediaRefs,
+    mediaAssets: chartAssetRefs,
     examples: [
       {
         title: 'What the bakery sold last week',
@@ -1100,11 +1134,11 @@ export const COMPONENT_TEMPLATES = {
     tags: ['table', 'rows', 'columns', 'figures', 'comparison'],
     description:
       `A header row and up to ${TABLE_MAX_ROWS} rows of \`data\` in up to ${TABLE_MAX_COLUMNS} columns (\`show\` picks and orders them). Number columns are right-aligned with tabular figures and print with \`format\` (or a column's own in \`formats\`), text as written, a dash for a missing value. An accent rule draws under the header, then the rows rise in order; \`highlight\` marks one row with a surface band. A table that would not stay readable on a 9:16 frame is refused at validation (more than ${TABLE_MAX_ROWS} rows or ${TABLE_MAX_COLUMNS} columns, or longest cells adding up to more than ${TABLE_MAX_CHARS} characters), never shrunk. 3-15 s.` + MEDIA,
-    props: tableProps,
+    props: withDataAsset(tableProps),
     minSeconds: 3,
     maxSeconds: 15,
     themeTokens: TOKENS,
-    mediaAssets: builtinMediaRefs,
+    mediaAssets: chartAssetRefs,
     examples: [
       {
         title: 'Orders by region, first quarter',

@@ -1,14 +1,14 @@
 import { z } from 'zod';
+import { slugId } from './common';
 import { DEFAULT_NUMBER_LOCALE, numberLocale } from './number-format';
 
 /**
  * The one data input of every chart template (#437, used by the #382 bar
- * chart, line chart and stat grid): `data: { columns, rows }` inline, a
- * column mapping per template (which column is the label, which the values),
- * and one number format. One schema and one validator, so an agent learns it
- * once and the same table renders as any chart or table. A `dataAsset` (a
- * stored CSV or JSON file) joins this when stored data assets exist (#434);
- * `dataTableFromCsv` is the CSV half of it.
+ * chart, line chart and stat grid): `data: { columns, rows }` inline, or
+ * `dataAsset` naming a stored CSV, TSV or JSON file (#434), a column mapping
+ * per template (which column is the label, which the values), and one number
+ * format. One schema and one validator, so an agent learns it once and the
+ * same table renders as any chart or table.
  */
 
 export const dataCell = z.union([z.number().finite(), z.string().max(60), z.null()]);
@@ -384,4 +384,49 @@ export function describeDataFile(t: DataFileTable, format: DataFileFormat): { fo
       return { name, kind: num && txt ? 'mixed' : num ? 'number' : txt ? 'text' : 'empty' };
     }),
   };
+}
+
+// ---- a chart's table from a stored data file (#434) ----------------------------
+
+const colName = z.string().min(1).max(DATA_FILE_LIMITS.maxCellChars);
+
+/** `dataAsset`: a chart reads its table from a data asset of the manifest instead of inline `data`. */
+export const dataAssetRef = z
+  .object({
+    asset: slugId.describe("Id of a data asset (CSV, TSV or JSON) in the manifest's assets"),
+    columns: z.array(colName).min(2).max(8).optional().describe("The file's columns to read, in this order (default: every column, when there are 8 or fewer)"),
+    rename: z.record(colName, z.string().min(1).max(40)).optional().describe('New names for columns, file name -> name in the chart, e.g. { "rev_usd": "Revenue" }; the mapping props use the new names'),
+    rows: z
+      .object({
+        from: z.number().int().min(1).default(1).describe('The first row to read, counted from 1 (the header is not a row)'),
+        count: z.number().int().min(1).max(24).optional().describe('How many rows to read (default: the rest, at most 24)'),
+      })
+      .strict()
+      .optional()
+      .describe('Which rows to read (default: all, when there are 24 or fewer)'),
+  })
+  .strict();
+export type DataAssetRef = z.infer<typeof dataAssetRef>;
+
+/**
+ * The table a chart reads from a parsed data file through its `dataAsset` (columns picked and renamed, rows sliced),
+ * or the problems with paths inside `dataAsset`. The table is not validated: the template's schema does that.
+ */
+export function tableFromDataFile(t: DataFileTable, ref: DataAssetRef): { table: { columns: string[]; rows: DataCell[][] } } | { issues: Array<{ path: (string | number)[]; message: string }> } {
+  const issues: Array<{ path: (string | number)[]; message: string }> = [];
+  const list = (names: string[]) => names.slice(0, 12).map((n) => `"${n.slice(0, 40)}"`).join(', ') + (names.length > 12 ? ', ...' : '');
+  const picked = ref.columns ?? t.columns;
+  if (!ref.columns && t.columns.length > 8) issues.push({ path: ['columns'], message: `the file has ${t.columns.length} columns; a chart reads up to 8: name them in \`dataAsset.columns\` (the file's columns: ${list(t.columns)})` });
+  const index = picked.map((name, i) => {
+    const at = t.columns.indexOf(name);
+    if (at < 0) issues.push({ path: ['columns', i], message: `no column "${name.slice(0, 60)}" in the file (its columns: ${list(t.columns)})` });
+    return at;
+  });
+  for (const from of Object.keys(ref.rename ?? {})) if (!picked.includes(from)) issues.push({ path: ['rename', from], message: `"${from.slice(0, 60)}" is not one of the columns read (${list(picked)})` });
+  const first = (ref.rows?.from ?? 1) - 1;
+  if (first >= t.rows.length) issues.push({ path: ['rows', 'from'], message: `the file has ${t.rows.length} rows; row ${first + 1} does not exist` });
+  const slice = t.rows.slice(first, ref.rows?.count === undefined ? undefined : first + ref.rows.count);
+  if (ref.rows?.count === undefined && slice.length > 24) issues.push({ path: ['rows'], message: `${slice.length} rows to read; a chart reads up to 24: pick them with \`dataAsset.rows\` { from, count }` });
+  if (issues.length) return { issues };
+  return { table: { columns: picked.map((n) => ref.rename?.[n] ?? n), rows: slice.map((r) => index.map((i) => r[i]!)) } };
 }
