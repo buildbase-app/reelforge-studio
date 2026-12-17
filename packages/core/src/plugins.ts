@@ -59,6 +59,8 @@ export interface ResolvedAsset {
   file: string;
   mediaType: 'audio' | 'image' | 'video' | 'font';
   contentType?: string;
+  /** SHA-256 of the file's bytes when the asset store recorded it (the scene clip cache hashes the file otherwise). */
+  sha256?: string;
 }
 
 export interface EngineRenderContext {
@@ -146,6 +148,11 @@ export interface ClipResult {
   millis: number;
   /** With `EngineRenderContext.textCheck`, from an engine that samples text: what it found. */
   text?: ClipTextCheck;
+  /**
+   * `false`: this clip may differ from another render of the same scene (e.g. the html engine fell back to
+   * screenshots, D-153), so the scene clip cache must not keep it. Omitted: as the engine's cacheIdentity says.
+   */
+  cacheable?: boolean;
 }
 
 export interface Availability {
@@ -180,6 +187,13 @@ export interface EnginePlugin {
   browserSandbox?(): boolean;
   /** What it can do beyond whole scenes; omitted: no frame ranges. */
   capabilities?(): EngineCapabilities;
+  /**
+   * The scene clip cache (#351): everything outside the scene, theme, output, platform and assets that decides this
+   * engine's pixels, as one string: its version, its browser's version and any engine setting that changes the
+   * picture. Declaring it promises that a scene rendered twice with the same inputs gives the same clip (D-153).
+   * Omit it (or return undefined) and the engine's clips are never cached.
+   */
+  cacheIdentity?(): string | undefined;
   render(scene: RenderScene, ctx: EngineRenderContext): Promise<ClipResult>;
 }
 
@@ -320,6 +334,8 @@ export interface RenderRequest {
   audio?: RenderAudioOptions;
   /** What this render does when a quality gate misses, overriding the server's settings (render_project's `qa`, #294). */
   qa?: RenderQaOptions;
+  /** render_project `cache: false` (#351): render every scene instead of reusing clips from the scene clip cache. */
+  cache?: false;
   /** The server's captions.defaultMode when the job was queued (projects without captions.mode). */
   captionsDefault?: CaptionMode;
 }

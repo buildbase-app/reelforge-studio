@@ -1,4 +1,4 @@
-import { chromiumSandbox, type EnginePlugin } from '@renderweld/core';
+import { browserVersion, chromiumSandbox, type EnginePlugin } from '@renderweld/core';
 import { PipelineError } from '@renderweld/media-pipeline';
 import { TEMPLATES } from '@renderweld/project-schema';
 import { motionCanvasVersion, renderMotionCanvasScene, resolveBrowser } from './render';
@@ -20,6 +20,14 @@ export function motionCanvasEngine(opts: MotionCanvasEngineOptions = {}): Engine
         .filter(([, t]) => t.engine === 'motion-canvas')
         .map(([id, t]) => ({ ...t, id })),
     browserSandbox: () => chromiumSandbox(),
+    // Scene clip cache (#351): Motion Canvas and its browser decide the pixels (the same clip run to run, D-153).
+    cacheIdentity() {
+      try {
+        return `motion-canvas ${motionCanvasVersion()}; ${browserVersion(resolveBrowser(opts.browserExecutable)) ?? 'unknown browser'}`;
+      } catch {
+        return undefined;
+      }
+    },
     availability() {
       try {
         resolveBrowser(opts.browserExecutable);

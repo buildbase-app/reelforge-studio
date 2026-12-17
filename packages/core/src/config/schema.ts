@@ -1283,6 +1283,32 @@ export const ConfigSchema = z.object({
           '`safe` tints what lies outside the content safe area of the render\'s size and platform on every tile of the stored contact sheet, and outlines it, as `get_frames` does with `overlay: "safe"`. Only the sheet is tinted, never the video.',
       }),
     }),
+    clipCache: z.object({
+      enabled: setting(z.boolean(), {
+        kind: 'boolean',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_CLIP_CACHE_ENABLED',
+        default: true,
+        description:
+          'Scene clip cache (#351, docs/HOW_IT_WORKS.md#scene-clip-cache): each scene clip an engine renders is kept in the configured storage, per workspace, under a hash of everything that decides its pixels (the scene after defaults, the resolved theme, output, platform, the bytes of the assets it uses, the engine and its browser, the studio build, FFmpeg and the encoder settings). A later render or preview whose scene has the same hash copies the clip instead of rendering it, so editing one scene re-renders only that scene; the join, audio mix, captions and every check still run for the whole video. Only engines that declare their output repeatable are cached. `false`: every scene renders every time and nothing is stored. One render can skip the cache with `cache: false` on `render_project`.',
+      }),
+      maxBytes: setting(z.number().int().min(0).max(1_099_511_627_776), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_CLIP_CACHE_MAX_BYTES',
+        default: 2_147_483_648,
+        description:
+          'Most bytes the scene clip cache keeps per workspace (default 2 GiB; 0: no size limit). After each new clip, and in every storage sweep, the clips used least recently are deleted until the workspace\'s cache fits. A clip larger than the limit is not kept.',
+      }),
+      maxAgeDays: setting(z.number().int().min(0).max(3650), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_CLIP_CACHE_MAX_AGE_DAYS',
+        default: 7,
+        description:
+          'Scene clips not used for this many days are deleted by the storage sweep and `run_storage_cleanup` (0: never for their age). Every reuse counts as a use.',
+      }),
+    }),
     ffmpegPath: setting(nonEmpty(), {
       kind: 'path',
       scope: 'startup',

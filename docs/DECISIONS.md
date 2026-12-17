@@ -3804,3 +3804,54 @@ spring later); a translate in percent of the box (needs the pixel size in every 
 frame's container-sized screen); presets that scale their travel to the picture's shape (no longer values).
 *Not built:* motion on `feature-card`'s picture and `cta-end-card`'s mark (their own prop shapes); a speed warning
 without the pixel size; zoom past the picture's native resolution (skill rule 8) is not checked.
+
+### D-161 --- Scene clip cache: a scene's clip is reused when everything that makes its pixels is the same
+
+**Status:** DECIDED (reversible), issue #351. Number assigned at merge. Builds on D-153 (same input, same bytes),
+D-097 (fan-out units), D-149 (transitions made at assembly) and D-159 (`holdEnd`).\
+**Decision:** before an engine renders a scene (or a fan-out frame range of one), the renderer computes a key: SHA-256
+over the canonical JSON of the render scene (engine, template, html, css, duration, props with media pan and zoom, D-160,
+assets, `holdEnd`), the output settings, theme, platform, frame range and the alpha, text-check and preview flags, the engine's `cacheIdentity()`
+(engine version and browser build), the content hash of every asset the scene or theme names and of every font asset,
+the environment (server version, a fingerprint of the studio's render code, FFmpeg and ffprobe versions, encoder and
+format settings, installed fonts, CPU architecture), the workspace id and a key version
+(`packages/core/src/clip-cache.ts`). The scene's start frame and its incoming transition are left out on purpose:
+transitions are made at assembly over the incoming scene's first frames (D-149), audio is mixed once over the whole
+timeline and captions are burned after assembly. The one thing a neighbour changes in a scene's own pixels,
+`holdEnd` (D-159: the last scene and a scene followed by a transition keep their content to the end), is a field of
+the render scene and so in the key: a scene that becomes last, or gets a transition after it, renders again. A test lists every field
+of the engine render context and fails when one is neither in the key nor named as not changing pixels, and a test
+changes each input and asserts the key changes. **Storage:** clips go through the configured storage driver under
+`clip-cache/<key>.mp4|mov` with a `<key>.json` entry written last (the clip's sha256, bytes, workspace, source run),
+inside the workspace's scoped driver (#304), so fan-out workers and single-worker renders share one cache and a
+workspace only sees its own. **Reuse is verified:** the entry's kind, version, key, workspace and file name must
+match, then the clip's sha256 and size, then the same ffprobe check a fresh clip gets; any mismatch deletes the entry
+and the scene is rendered (`rejected`). Cache errors never fail a render. **Limits and defaults:** runtime settings
+`render.clipCache.enabled` (true), `maxBytes` (2 GiB per workspace) and `maxAgeDays` (7), over file, env
+(`RENDERWELD_RENDER_CLIP_CACHE_*`), `update_config` (REST/MCP). After each store the workspace is trimmed least
+recently used first; the storage sweep also removes clips older than `maxAgeDays` and incomplete objects older than an
+hour. **Reporting:** each scene in the manifest records `cache` (rendered or reused, the reason, the run that made a
+reused clip); `get_render` returns `clipCache` with hits and misses; the counter `renderweld.render.clip_cache` counts
+outcomes by engine. `render_project { cache: false }` renders every scene fresh without reading the cache (it still
+stores). `get_clip_cache` (read) shows the workspace's usage and `purge_clip_cache` (admin, audited) empties it.
+Engines whose output is not repeatable are not cached: an html render that fell back to screenshot capture or had
+stale frames returns `cacheable: false`, and an engine without `cacheIdentity()` is never cached.
+*Why:* #351 asks that editing one scene re-renders only that scene. D-153 makes a scene's clip a function of its
+inputs, so a stored clip is the clip a new render would make. Measured at 1080x1920, five 3 s scenes, one edited: 41-47
+s full, 16-17 s incremental (docs/PERFORMANCE.md). Default on, because the result is byte-identical to a cold render of
+the same version; 2 GiB and 7 days hold a few dozen 1080p reels per workspace at once without growing the disk of a
+small host much. Caps are per workspace so one tenant's renders cannot evict another's clips.
+*What is proven:* the final file of an incremental render is byte-identical to a cold render (`cache: false`) of the
+same version, with real engines, a crossfade, music and burned captions (`apps/server/test/clip-cache.e2e.test.ts`);
+the reused clips are byte-identical to the first render's. Against the previous version's final file, frames outside
+the edited scene are only equal within H.264 noise (measured above 52 dB PSNR, frames before the edit identical),
+because the whole timeline is encoded once at assembly and the rate control sees the new scene. With fake engines
+(`packages/core/test/clip-cache.service.test.ts`) the decoded frames outside the edit are identical.
+*Rejected:* a per-worker directory (fan-out workers on other hosts would never hit, and it escapes the storage
+driver and the workspace scope); caching normalised fan-out clips or the joined video (the join depends on
+neighbours); slicing a cached whole-scene clip into fan-out chunks (a re-encode; a chunk is keyed by its frame range
+instead); one global LRU across workspaces (cross-tenant eviction); keying assets by id or path instead of content
+(an asset replaced under the same name would reuse a stale clip); trusting an entry without hashing the clip (a
+corrupted or planted object would ship).
+*Limits:* `render_plan` estimates do not subtract expected hits; clips are shared across projects inside a workspace
+(same key, same pixels); determinism tests turn the cache off so they compare two real renders.

@@ -62,6 +62,11 @@ export function remotionEngine(opts: RemotionEngineOptions = {}): EnginePlugin {
     // renderMedia takes a frameRange, and Remotion compositions are frame-pure by design (frames render in parallel tabs,
     // in any order, from useCurrentFrame()): a chunk's frames are the whole render's (ENG-REM-FR, FAN-32).
     capabilities: () => ({ frameRanges: true }),
+    // Scene clip cache (#351): the installed Remotion and its browser decide the pixels (the same clip run to run, D-153).
+    cacheIdentity() {
+      const found = remotionInstall(settings);
+      return 'install' in found ? `remotion ${found.install.version}; ${browserVersion(browser()) ?? 'unknown browser'}` : undefined;
+    },
     availability(): Availability {
       const found = remotionInstall(settings);
       if ('reason' in found) return { ok: false, reason: found.reason };
