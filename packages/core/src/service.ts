@@ -91,7 +91,7 @@ import { outputSupportIssues } from './output-support';
 /** Longest a single get_job call may block; below common MCP client request timeouts (60 s). */
 export const MAX_JOB_WAIT_SECONDS = 50;
 import { KeyStore, hasScope, quotaWindows, type AuthContext, type KeyOptions, type PublicKey, type Scope } from './keys';
-import { DEFAULT_WORKSPACE_ID, type JobStatus, type AuditEntryInput, type AuditFilter, type JobCaps, type QuotaWindow, type Repositories, type WorkspaceStatus } from './repositories';
+import { DEFAULT_WORKSPACE_ID, batchIdOf, type BatchRecord, type JobStatus, type AuditEntryInput, type AuditFilter, type JobCaps, type QuotaWindow, type Repositories, type WorkspaceStatus } from './repositories';
 import { WORKSPACE_ID, currentWorkspaceId, isWorkspaceRouter, mergeAuditPages, runInWorkspace, workspaceKeyPrefix, type WorkspaceRouter } from './workspace';
 import { WorkspaceAdmin } from './workspace-admin';
 import { estimateOutput, planId, renderRates, type PlanOutput, type RenderSample } from './render-plan';
@@ -129,6 +129,7 @@ import { WebhookService, jobPayload, renderDedupeKey, renderOutcome, renderSumma
 import type { AuditEntry } from './repositories';
 import type { JobEvent, JobUsage } from './jobs';
 import { Analytics, type AnalyticsSummary } from './analytics';
+import { batchCounts, batchRowsPage, batchView, rowsFromTable } from './batch';
 
 /** Successful renders a render plan reads its rates from (#485). */
 const RENDER_PLAN_SAMPLE = 50;
@@ -784,6 +785,15 @@ export class RenderWeldService {
     // One terminal render.* event per render or preview job, whatever the outcome (#306).
     const outcome = job.type === 'render' || job.type === 'preview' ? renderOutcome(job) : null;
     if (outcome) this.webhooks.emit(outcome, () => this.terminalPayload(job, e.usage), { dedupeKey: renderDedupeKey(job.id) });
+    // The last row of a render_batch (#308) ends the batch: batch.completed, once. Counted once this job's final
+    // state is stored, so of two rows finishing together the later one always sees both.
+    const batchId = outcome ? batchIdOf(job) : null;
+    if (batchId) {
+      void this.jobs
+        .written(job.id)
+        .then(() => this.finishBatchIfDone(batchId))
+        .catch((err) => this.config.log?.('warn', `batch ${batchId}: could not check whether it finished (${(err as Error).message})`));
+    }
   }
 
   /**
@@ -1364,12 +1374,12 @@ export class RenderWeldService {
    * and validated by the schema; any other manifest as it is (and values are refused). Problems are `422
    * invalid_manifest` at the template's paths, a value's at `values.<name>`.
    */
-  private concrete(manifest: Project, values?: unknown): { project: Project; values?: VariableValues } {
+  private concrete(manifest: Project, values?: unknown, coerce = false): { project: Project; values?: VariableValues } {
     if (manifest.variables === undefined) {
       if (values !== undefined && values !== null) throw invalidManifest([{ path: 'values', message: 'this project declares no variables, so it takes no values' }], 'this project is not a template');
       return { project: manifest };
     }
-    const r = parseProject(manifest, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, ...(values !== undefined ? { values } : {}) });
+    const r = parseProject(manifest, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, ...(values !== undefined ? { values } : {}), ...(coerce ? { coerceValues: true } : {}) });
     if (!r.ok) throw invalidManifest(r.issues, 'the template cannot be resolved with these values (see details.issues)');
     return { project: r.concrete, ...(r.values ? { values: r.values } : {}) };
   }
@@ -2168,6 +2178,228 @@ export class RenderWeldService {
   }
 
   /**
+   * render_batch (#308): one render of a template per row of values: inline rows, a stored data file (CSV, TSV,
+   * JSON) whose columns name the variables, or a URL imported as a data file through the SSRF-safe import (the
+   * same limits). Every row is resolved before anything is queued (problems at rows.N.<variable>); then each row
+   * is a render job under the same limits as render_project (queue, key, quota), at priority "batch" by default.
+   * A row that is refused while queueing cancels the rows already queued and deletes the batch: a batch is queued
+   * whole or not at all.
+   */
+  async renderBatch(
+    id: string,
+    opts: { rows?: unknown; dataAsset?: unknown; url?: unknown; variant?: unknown; backend?: string; priority?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; cache?: unknown } = {}
+  ) {
+    // The project first: another workspace's project is not found, whatever the arguments.
+    const stored = await this.projects.get(id);
+    const given = (['rows', 'dataAsset', 'url'] as const).filter((k) => opts[k] !== undefined && opts[k] !== null);
+    if (given.length !== 1) throw badRequest('give the rows one way: rows (an array of values objects), dataAsset (a stored CSV, TSV or JSON data file) or url (a data file to import)');
+    const variables = stored.manifest.variables;
+    if (variables === undefined) throw badRequest('this project declares no variables: it is not a template (add variables to it, or use render_project)');
+    if (opts.variant !== undefined && typeof opts.variant !== 'string') throw badRequest("variant must be the id of one of the project's variants");
+    let rows: unknown[];
+    let source: Record<string, unknown>;
+    let coerce = false;
+    if (opts.rows !== undefined && opts.rows !== null) {
+      if (!Array.isArray(opts.rows)) throw badRequest('rows must be an array of values objects, one per render');
+      rows = opts.rows;
+      source = { kind: 'inline' };
+    } else {
+      let asset: StoredAsset;
+      if (opts.url !== undefined && opts.url !== null) {
+        // The fetched file is stored (an asset of the workspace), as add_asset_from_url does: that needs the write
+        // scope as well as render, checked before anything is fetched.
+        const auth = currentRequest()?.auth;
+        if (auth && !hasScope(auth, 'write')) {
+          throw new ApiError('forbidden', 403, 'rows from a url are imported into the asset store first, which needs the "write" scope as well as "render" (as add_asset_from_url); upload the file with a write key and pass dataAsset, or pass rows inline', { scope: 'write' });
+        }
+        // The URL import of upload_asset: https only, private and internal addresses refused, the size limits.
+        asset = (await this.addAssetFromUrl(opts.url as string)).asset;
+        source = { kind: 'url', url: opts.url, asset: asset.id };
+      } else {
+        const m = typeof opts.dataAsset === 'string' ? /^(?:asset:\/\/)?(ast-[0-9a-f]{16})$/.exec(opts.dataAsset) : null;
+        if (!m) throw badRequest('dataAsset must be a stored asset id, ast-<16 hex digits> (upload_asset returns it)');
+        const found = await this.assets.find(m[1]!);
+        if (!found) throw notFound('asset', m[1]!);
+        if (!assetUsableBy(found, id)) throw new ApiError('asset_outside_project', 422, ASSET_OF_OTHER_PROJECT(found.id), { asset: found.id });
+        asset = found;
+        source = { kind: 'asset', asset: asset.id };
+      }
+      if (asset.mediaType !== 'data') throw badRequest(`asset ${asset.id} is ${asset.contentType}, not a CSV, TSV or JSON data file`);
+      let table: DataFileTable;
+      try {
+        table = await this.dataFileTable(asset);
+      } catch (e) {
+        if (!(e instanceof DataFileError)) throw e;
+        throw new ApiError('invalid_data_file', 422, `data file ${asset.id} cannot be read: ${e.message}`, { asset: asset.id });
+      }
+      const read = rowsFromTable(table, variables, given[0]!);
+      if (read.issues.length) throw invalidManifest(read.issues, "the data file's columns do not match the template's variables");
+      rows = read.rows;
+      coerce = true;
+    }
+    const l = this.settings.current.config;
+    const max = l.render.batch.maxRows;
+    if (rows.length === 0) throw badRequest('the batch has no rows');
+    const perKey = currentRequest()?.auth?.keyId && l.limits.maxQueuedJobsPerKey > 0 ? l.limits.maxQueuedJobsPerKey : 0;
+    const over = [
+      ...(rows.length > max ? [{ limit: 'render.batch.maxRows', max, actual: rows.length }] : []),
+      ...(perKey && rows.length > perKey ? [{ limit: 'limits.maxQueuedJobsPerKey', max: perKey, actual: rows.length }] : []),
+      ...(l.limits.maxQueuedJobs > 0 && rows.length > l.limits.maxQueuedJobs ? [{ limit: 'limits.maxQueuedJobs', max: l.limits.maxQueuedJobs, actual: rows.length }] : []),
+    ];
+    if (over.length) {
+      await this.recordLimitRejection('render_limit', { projectId: id, limits: over });
+      throw new ApiError('render_limit_exceeded', 422, `this batch has ${rows.length} rows; at most ${Math.min(...over.map((o) => o.max))} can be queued at once (${over.map((o) => o.limit).join(', ')}). Split the rows into smaller batches.`, { limits: over });
+    }
+    // Every row resolved before anything is queued; a file's row N is line N + 1 (after the header).
+    const resolved: VariableValues[] = [];
+    const issues: ValidationIssue[] = [];
+    for (const [i, row] of rows.entries()) {
+      try {
+        resolved.push(this.concrete(stored.manifest, row ?? {}, coerce).values ?? {});
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.code !== 'invalid_manifest') throw e;
+        for (const x of (e.details as { issues?: ValidationIssue[] }).issues ?? []) {
+          issues.push({ ...x, path: x.path === 'values' ? `rows.${i}` : x.path.startsWith('values.') ? `rows.${i}.${x.path.slice(7)}` : `rows.${i}: ${x.path}` });
+        }
+      }
+      if (issues.length >= 50) break;
+    }
+    if (issues.length) throw invalidManifest(issues, `${coerce ? 'rows of the data file' : 'rows'} do not fit the template's variables (see details.issues; rows count from 0)`);
+    const variants = this.concrete(stored.manifest).project.variants ?? [];
+    if (variants.length && opts.variant === undefined) throw badRequest(`this project has variants (${variants.map((v) => v.id).join(', ')}): a batch renders one of them, pass variant`);
+    const captions = this.parseCaptionOverride(opts.captions);
+    const audio = this.parseAudioOverride(opts.audio);
+    const qa = this.parseQaOverride(opts.qa);
+    const cache = this.parseCacheOption(opts.cache);
+    const priority = this.resolvePriority('render', opts.priority ?? 'batch');
+    const options = { priority, ...(opts.variant ? { variant: opts.variant } : {}), ...(opts.backend ? { backend: opts.backend } : {}), ...(captions ? { captions } : {}), ...(audio ? { audio } : {}), ...(qa ? { qa } : {}), ...cache };
+    const apiKeyId = currentRequest()?.auth?.keyId;
+    const batch: BatchRecord = {
+      id: newId('bat'),
+      projectId: id,
+      projectVersion: stored.meta.version,
+      status: 'running',
+      rows: rows.length,
+      jobIds: [],
+      source,
+      options,
+      ...(apiKeyId && apiKeyId !== 'signed-url' ? { apiKeyId } : {}),
+      createdAt: new Date(this.now()).toISOString(),
+    };
+    await this.repos.batches.insert(batch);
+    const jobs: JobRecord[] = [];
+    try {
+      for (const [i, values] of resolved.entries()) {
+        jobs.push(await this.enqueueRender(id, 'render', priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, ...(opts.variant ? { variant: opts.variant as string } : {}), batchId: batch.id, batchRow: i, values }));
+      }
+    } catch (e) {
+      for (const j of jobs) await this.jobs.cancel(j.id).catch(() => undefined);
+      await this.repos.batches.delete(batch.id);
+      if (!(e instanceof ApiError)) throw e;
+      const queued = jobs.length ? ` (the ${jobs.length} row${jobs.length === 1 ? '' : 's'} already queued were cancelled)` : '';
+      throw new ApiError(e.code, e.status, `row ${jobs.length}: ${e.message}${queued}`, { ...((e.details as Record<string, unknown> | undefined) ?? {}), row: jobs.length });
+    }
+    batch.jobIds = jobs.map((j) => j.id);
+    await this.repos.batches.setJobs(batch.id, batch.jobIds);
+    return { batch: batchView(batch, batchCounts(await this.repos.jobs.countByBatch(batch.id))), links: this.batchLinks(batch.id) };
+  }
+
+  private batchLinks(id: string) {
+    return { batch: this.url(`/v1/batches/${id}`), outputs: this.url(`/v1/batches/${id}/outputs`) };
+  }
+
+  private async batch(id: string): Promise<BatchRecord> {
+    const b = isRowId(id) ? await this.repos.batches.get(id) : null;
+    if (!b) throw notFound('batch', id);
+    return b;
+  }
+
+  /** A batch with every row's job counted; ends it (batch.completed) if its last row finished unnoticed. */
+  private async batchState(id: string) {
+    let b = await this.batch(id);
+    const counts = batchCounts(await this.repos.jobs.countByBatch(id));
+    if (b.status === 'running' && (await this.finishBatchIfDone(id, counts))) b = await this.batch(id);
+    return { record: b, view: batchView(b, counts) };
+  }
+
+  /**
+   * Ends a running batch whose every row's job finished: completed, or cancelled after cancel_batch. The status
+   * change is a compare-and-set, so batch.completed is sent once however many instances see the last row end.
+   */
+  private async finishBatchIfDone(id: string, known?: ReturnType<typeof batchCounts>): Promise<boolean> {
+    const b = await this.repos.batches.get(id);
+    if (!b || b.status !== 'running') return false;
+    const counts = known ?? batchCounts(await this.repos.jobs.countByBatch(id));
+    const total = counts.queued + counts.running + counts.succeeded + counts.failed + counts.cancelled;
+    if (total < b.rows || counts.queued + counts.running > 0) return false;
+    const status = b.cancelRequestedAt ? 'cancelled' : 'completed';
+    const finishedAt = new Date(this.now()).toISOString();
+    if (!(await this.repos.batches.finish(id, status, finishedAt))) return false;
+    this.webhooks.emit('batch.completed', { batch: batchView({ ...b, status, finishedAt }, counts), links: this.batchLinks(id) }, { dedupeKey: `batch:${id}` });
+    return true;
+  }
+
+  /** get_batch (#308): the batch, its rows by outcome, and one page of its rows (job, status, render or error). */
+  async getBatch(id: string, q: { limit?: unknown; cursor?: unknown } = {}) {
+    const { record, view } = await this.batchState(id);
+    const { start, limit } = batchRowsPage(record.rows, q);
+    const ids = record.jobIds.slice(start, start + limit);
+    const rows = await Promise.all(
+      ids.map(async (jobId, k) => {
+        const j = await this.repos.jobs.get(jobId);
+        const renderId = j?.status === 'succeeded' ? (j.result?.renderId as string | undefined) : undefined;
+        return { row: start + k, jobId, status: j?.status ?? 'deleted', ...(renderId ? { renderId } : {}), ...(j?.error ? { error: { code: j.error.code, message: j.error.message } } : {}) };
+      })
+    );
+    const next = start + ids.length;
+    return { batch: view, rows, nextCursor: next < record.jobIds.length ? String(next) : null, links: this.batchLinks(id) };
+  }
+
+  /** list_batches (#308): newest first, keyset pages (D-102), optionally of one project. */
+  async listBatches(filter: { projectId?: string } = {}, q: { limit?: unknown; cursor?: unknown } = {}) {
+    const projectId = filter.projectId || undefined;
+    const req = parsePageQuery('batches', projectId ?? '', q);
+    if (projectId !== undefined && !isProjectId(projectId)) return { batches: [], nextCursor: null };
+    const { items, nextCursor } = await readPage('batches', projectId ?? '', req, (r) => this.repos.batches.page(projectId ? { projectId } : {}, r));
+    const batches = await Promise.all(items.map(async (b) => batchView(b, batchCounts(await this.repos.jobs.countByBatch(b.id)))));
+    return { batches, nextCursor };
+  }
+
+  /** cancel_batch (#308): cancels every row still queued or running; the batch ends as cancelled once they stop. */
+  async cancelBatch(id: string) {
+    const b = await this.batch(id);
+    if (b.status === 'running' && (await this.repos.batches.requestCancel(id, new Date(this.now()).toISOString()))) {
+      for (const jobId of b.jobIds) {
+        const j = await this.repos.jobs.get(jobId);
+        if (j && (j.status === 'queued' || j.status === 'running')) await this.jobs.cancel(jobId).catch(() => undefined);
+      }
+    }
+    return { batch: (await this.batchState(id)).view, links: this.batchLinks(id) };
+  }
+
+  /**
+   * The outputs of a batch (#308, D-166): a page of rows, each finished one with its render and a signed download
+   * link (the links of get_render_output). A manifest of links rather than a zip: the videos are already
+   * compressed, a zip of hundreds of them would be written to disk again and held for its download.
+   */
+  async batchOutputs(id: string, q: { limit?: unknown; cursor?: unknown } = {}) {
+    const page = await this.getBatch(id, q);
+    const outputs = await Promise.all(
+      page.rows.map(async (r) => {
+        if (!r.renderId) return r;
+        try {
+          const s = await this.getRender(r.renderId);
+          return { ...r, format: s.format, durationSeconds: s.durationSeconds, url: s.outputUrl, downloadUrl: s.downloadUrl, downloadUrlExpiresAt: s.downloadUrlExpiresAt };
+        } catch (e) {
+          if (!(e instanceof ApiError) || e.code !== 'not_found') throw e;
+          return { ...r, status: 'deleted' as const };
+        }
+      })
+    );
+    return { batch: page.batch, outputs, nextCursor: page.nextCursor };
+  }
+
+  /**
    * Why this server cannot render the project's output format (#302): engines without alpha, encoders its FFmpeg
    * lacks, audio-only without audio or with burned captions, GIF and zip limits. Asks FFmpeg (once, cached) only
    * when an output or variant is not MP4.
@@ -2334,8 +2566,8 @@ export class RenderWeldService {
     return requested;
   }
 
-  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; audio?: RenderAudioOptions; qa?: RenderQaOptions; cache?: false; variant?: string; batchId?: string; estimate?: RenderJobEstimate; values?: unknown } = {}) {
-    const { captions, audio, qa, cache, variant, batchId, estimate } = extra;
+  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; audio?: RenderAudioOptions; qa?: RenderQaOptions; cache?: false; variant?: string; batchId?: string; batchRow?: number; estimate?: RenderJobEstimate; values?: unknown } = {}) {
+    const { captions, audio, qa, cache, variant, batchId, batchRow, estimate } = extra;
     const priority = this.resolvePriority(kind, requestedPriority);
     await this.renderGate(kind, id);
     const current = await this.projects.get(id);
@@ -2390,6 +2622,7 @@ export class RenderWeldService {
           ...(captionsDefault !== 'off' ? { captionsDefault } : {}),
           ...(variant ? { variant } : {}),
           ...(batchId ? { batchId } : {}),
+          ...(batchRow !== undefined ? { batchRow } : {}),
           ...(values && extra.values !== undefined ? { values } : {}),
           ...(audio ? { audio } : {}),
           ...(qa ? { qa } : {}),

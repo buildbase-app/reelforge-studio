@@ -4002,3 +4002,38 @@ with the html-title escaping removed (half the frame red); problems at template 
 refused.
 *Not built:* batch renders from rows (`render_batch`), localisation and a template library (#308 follow-ups); asset
 fields inside list items; regenerating a voice track per set of values.
+
+### D-166 --- Batch renders: one render job per row, queued whole or refused, a manifest of signed links instead of a zip
+
+**Status:** DECIDED (reversible), issue #308. Number assigned at merge. New; builds on D-165 (templates), D-161 (scene
+clip cache), D-163 (data files) and D-102 (keyset pages); changes no earlier decision.\
+**Decision:** `render_batch` (MCP; REST `POST /v1/projects/:id/batches`, render scope) renders a template once per
+row: rows inline, from a stored CSV/TSV/JSON data file (columns name the variables; an empty cell takes the default;
+a column naming no variable is refused), or from an `https` URL imported through the asset store's URL import (same
+SSRF rules and size limits as `upload_asset` with `url`; because that stores the file, `url` rows need the `write`
+scope as well as `render`, checked before the fetch). Every row is resolved before anything is queued (problems
+at `rows.N.<variable>`). A `Batch` row (migration `0016_render_batch`: table `Batch`, column `Job.batchId` with index
+(workspace, batch, status)) records the project version, the source, the options and the row jobs; each row is an
+ordinary render job (`params.batchId`, `params.batchRow`, `params.values`) at priority `batch` by default, so queue,
+key, quota and workspace limits apply unchanged. More rows than `render.batch.maxRows` (default 100, max 1000), than
+`limits.maxQueuedJobsPerKey` or than `limits.maxQueuedJobs` is `422 render_limit_exceeded` before anything is
+queued; a row refused while queueing cancels the rows already queued and deletes the batch. A batch ends once every
+row's job finished: `completed`, or `cancelled` after `cancel_batch`. The end is a compare-and-set from `running`,
+checked after the last row's final state is stored, and sends `batch.completed` once (`dedupeKey` `batch:<id>`); a
+read of the batch finishes one whose end went unnoticed. `get_batch` pages rows by index; `list_batches` is a keyset
+page; `get_batch_outputs` gives each succeeded row's signed download link.
+*Why:* #308 asks for batch renders from CSV or feeds without overloading the server. One job per row reuses every
+existing limit, retry and webhook; queueing whole or not at all leaves no half batch to clean up.
+*Rejected:* a zip export (the outputs are already compressed video; zipping hundreds would write every file again
+and hold it on disk for the download, so a list of signed links is cheaper and resumable); one job rendering every
+row (one failure or cancel would hit all rows, and the queue could not share workers fairly); counting rows from the
+job list on every read (one grouped count on an indexed column instead); queueing what fits and reporting the rest
+(callers would have to reconcile partial batches); fetching a URL's rows without storing them (the stored copy makes a
+batch reproducible and inspectable: `source.asset` names the exact file every row was read from).
+*Proven:* rows that differ in one scene re-render only that scene and identical rows reuse every clip; batch.completed
+once, signed, verified with the standardwebhooks library; URL rows to loopback, private, link-local addresses and
+`http://` refused; URL rows from a key without `write` refused before anything is fetched or stored; over-limit batches refused with nothing queued; a refusal mid-way cancels the queued rows;
+another workspace sees no batch, row, output or data file; scopes over REST and MCP; the repository contract on
+memory, SQLite, PostgreSQL and MySQL.
+*Not built:* a batch over several variants at once (one variant per batch); live data feeds beyond a URL fetched once
+(no polling); a batch detail view in the dashboard (the jobs view lists the five newest batches with progress).

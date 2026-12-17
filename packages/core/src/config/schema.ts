@@ -1175,6 +1175,16 @@ export const ConfigSchema = z.object({
       description:
         'With `render.fanOut: scenes+chunks`: scenes shorter than this (seconds, 2 to 3600) are never split and render as one unit.',
     }),
+    batch: z.object({
+      maxRows: setting(z.number().int().min(1).max(1000), {
+        kind: 'integer',
+        scope: 'runtime',
+        env: 'RENDERWELD_RENDER_BATCH_MAX_ROWS',
+        default: 100,
+        description:
+          'Most rows in one `render_batch` (#308, 1 to 1000): one render job per row, all queued by the call. More rows are refused with `422 render_limit_exceeded` before anything is queued. Each row is also a render under the key\'s limits (`limits.maxQueuedJobsPerKey`, `limits.maxQueuedJobs`, render quotas): a batch that does not fit is refused whole and the rows already queued are cancelled.',
+      }),
+    }),
     audio: z.object({
       loudness: setting(z.enum(['social', 'broadcast-ebu', 'broadcast-atsc', 'podcast', 'off']), {
         kind: 'enum',

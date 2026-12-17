@@ -1703,6 +1703,11 @@ export class JobRunner {
     return next;
   }
 
+  /** Once this job's state writes so far are stored (its job events are sent before the write lands). */
+  written(jobId: string): Promise<void> {
+    return this.chains.get(jobId) ?? Promise.resolve();
+  }
+
   /** Wait for pending state and log writes (tests, shutdown). */
   async flush(): Promise<void> {
     while (this.chains.size) await Promise.all([...this.chains.values()]);

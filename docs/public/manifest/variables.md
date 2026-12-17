@@ -131,6 +131,9 @@ and may test `item.<field>`. A list with no items leaves the scene out.
   opens nothing) are found in every branch, including those the defaults
   leave out.
 
+To render a template for many sets of values at once (inline rows, a CSV,
+TSV or JSON data file, or a URL), use [`render_batch`](batches.md).
+
 `get_project` returns the template itself. Updating it (`update_project`,
 `add_scene`, ...) works as for any project; each save checks the template
 with its defaults.

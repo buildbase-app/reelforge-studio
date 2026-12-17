@@ -31,6 +31,7 @@ wants; several endpoints of any type at once are the notification rules
 | `job.progress` | a running job passes another 10 % (at most 10 per job); only when named | `job` as above |
 | `render.ready` | a render or preview is stored | renderId, projectId, jobId, kind, duration, frames, size, fps, files, API URLs (`outputUrl`, `manifestUrl`: need a key), plus timing, costs, links (below) |
 | `render.failed`, `render.timeout`, `render.cancelled`, `render.qa_failed`, `render.blocked` | the other terminal outcomes of a render or preview: [Terminal render events](#terminal-render-events) | jobId, kind, projectId, status, error {code, message, stage}, logExcerpt, timing, costs, links |
+| `batch.completed` | every row of a `render_batch` finished (#308); once per batch, next to each row's own `job.*` and `render.*` events; `dedupeKey` `batch:<batchId>` | batch {id, projectId, projectVersion, status (`completed`, or `cancelled` after `cancel_batch`), rows, counts {succeeded, failed, cancelled}, createdAt, finishedAt}, links {batch, outputs} |
 | `licence.state_changed` | the licence status or reason changed (checked every 30 s and after activate/deactivate) | status, reason, renderAllowed, message, fix, previous {status, reason} |
 | `key.created`, `key.revoked` | an API key was created / revoked (REST, MCP or CLI) | keyId, name, scopes, actor {type, id, name}; never the key |
 | `config.changed` | runtime settings changed | keys (names only, never values), actor |

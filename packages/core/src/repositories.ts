@@ -38,6 +38,12 @@ export function runIdOf(job: Pick<JobRecord, 'type' | 'params'>): string | null 
   return (job.type === 'render' || job.type === 'preview') && typeof runId === 'string' ? runId : null;
 }
 
+/** The render_batch (#308) a render job belongs to (params.batchId); stored as Job.batchId for grouped counts. */
+export function batchIdOf(job: Pick<JobRecord, 'type' | 'params'>): string | null {
+  const batchId = (job.params as { batchId?: unknown } | undefined)?.batchId;
+  return job.type === 'render' && typeof batchId === 'string' ? batchId : null;
+}
+
 // ---- projects ---------------------------------------------------------------
 
 export interface ProjectMeta {
@@ -270,6 +276,8 @@ export type QuotaResult =
 
 export interface JobFilter {
   projectId?: string;
+  /** render_batch (#308): only the render jobs of this batch. */
+  batchId?: string;
   /** Fan-out: only the units and join of this render. */
   parentId?: string;
   status?: JobStatus;
@@ -417,6 +425,8 @@ export interface JobRepository {
    * across keys and aging are not predicted).
    */
   countQueued(before?: { createdAt: string; id: string; priority?: JobPriority }): Promise<number>;
+  /** render_batch (#308): the batch's render jobs by status (one grouped count; Job.batchId, index with the workspace). */
+  countByBatch(batchId: string): Promise<Partial<Record<JobStatus, number>>>;
   /** How many jobs of these types `apiKeyId` started at or after `since` (render quotas). */
   countByApiKey(apiKeyId: string, since: string, types: string[]): Promise<number>;
   /** How many jobs of these types the workspace started at or after `since` (workspace render limits, #304). */
@@ -769,6 +779,43 @@ export interface WorkspaceRepository {
   purge(id: string): Promise<boolean>;
 }
 
+/** A render_batch (#308): one render job per row, all of one project version. */
+export interface BatchRecord {
+  id: string;
+  workspaceId?: string;
+  projectId: string;
+  projectVersion: number;
+  /** running until every row's job finished; then completed, or cancelled when cancel_batch was called. */
+  status: 'running' | 'completed' | 'cancelled';
+  /** Rows (one render job each). */
+  rows: number;
+  /** The job of each row, by row index; filled in once every job is queued. */
+  jobIds: string[];
+  /** Where the rows came from: { kind: inline } | { kind: asset, asset } | { kind: url, url, asset }. */
+  source: Record<string, unknown>;
+  /** What every row's render was started with (variant, priority, captions, ...). */
+  options: Record<string, unknown>;
+  apiKeyId?: string;
+  createdAt: string;
+  cancelRequestedAt?: string;
+  finishedAt?: string;
+}
+
+export interface BatchRepository {
+  insert(batch: BatchRecord): Promise<void>;
+  get(id: string): Promise<BatchRecord | null>;
+  /** One keyset page, newest first (D-102). */
+  page(filter: { projectId?: string }, req: PageRequest): Promise<BatchRecord[]>;
+  /** Record the row jobs (once they are all queued). */
+  setJobs(id: string, jobIds: string[]): Promise<void>;
+  /** cancel_batch: mark it, so its end is reported as cancelled. False when it already finished. */
+  requestCancel(id: string, at: string): Promise<boolean>;
+  /** From running to its final status, once: true for the one caller whose update changed the row (batch.completed). */
+  finish(id: string, status: 'completed' | 'cancelled', at: string): Promise<boolean>;
+  /** A batch refused while its rows were being queued. */
+  delete(id: string): Promise<void>;
+}
+
 export interface Repositories {
   readonly workspaceId: string;
   /** Workspaces of the install (instance-level, #304). */
@@ -788,4 +835,6 @@ export interface Repositories {
   readonly webhooks: WebhookRepository;
   /** Queue dispatch outbox (D-105): job ids for external brokers. */
   readonly dispatchOutbox: DispatchOutboxRepository;
+  /** render_batch (#308). */
+  readonly batches: BatchRepository;
 }

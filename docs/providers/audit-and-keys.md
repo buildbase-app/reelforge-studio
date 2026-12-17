@@ -143,7 +143,7 @@ secret per key: rotating again inside the grace window ends the older one.
 ## Idempotency keys
 
 `create_project`, `create_theme`, `add_scene`, `render_project`,
-`preview_scene`, `retry_job`, `run_provider`, `generate_voice` and
+`render_batch`, `preview_scene`, `retry_job`, `run_provider`, `generate_voice` and
 `add_asset_from_url` take an `Idempotency-Key` header (REST) or an
 `idempotencyKey` argument (MCP): 1-128 printable ASCII characters without
 spaces; a UUID per intended action is a good choice.

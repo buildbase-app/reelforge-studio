@@ -70,7 +70,8 @@ export const ModelName = {
   WebhookDelivery: 'WebhookDelivery',
   WebhookAttempt: 'WebhookAttempt',
   DispatchOutbox: 'DispatchOutbox',
-  InstanceLease: 'InstanceLease'
+  InstanceLease: 'InstanceLease',
+  Batch: 'Batch'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -179,7 +180,8 @@ export const JobScalarFieldEnum = {
   parentId: 'parentId',
   pendingChildren: 'pendingChildren',
   runId: 'runId',
-  priority: 'priority'
+  priority: 'priority',
+  batchId: 'batchId'
 } as const
 
 export type JobScalarFieldEnum = (typeof JobScalarFieldEnum)[keyof typeof JobScalarFieldEnum]
@@ -415,6 +417,25 @@ export const InstanceLeaseScalarFieldEnum = {
 export type InstanceLeaseScalarFieldEnum = (typeof InstanceLeaseScalarFieldEnum)[keyof typeof InstanceLeaseScalarFieldEnum]
 
 
+export const BatchScalarFieldEnum = {
+  workspaceId: 'workspaceId',
+  id: 'id',
+  projectId: 'projectId',
+  projectVersion: 'projectVersion',
+  status: 'status',
+  rowCount: 'rowCount',
+  jobIds: 'jobIds',
+  source: 'source',
+  options: 'options',
+  apiKeyId: 'apiKeyId',
+  createdAt: 'createdAt',
+  cancelRequestedAt: 'cancelRequestedAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type BatchScalarFieldEnum = (typeof BatchScalarFieldEnum)[keyof typeof BatchScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -492,7 +513,8 @@ export const JobOrderByRelevanceFieldEnum = {
   queue: 'queue',
   workerId: 'workerId',
   parentId: 'parentId',
-  runId: 'runId'
+  runId: 'runId',
+  batchId: 'batchId'
 } as const
 
 export type JobOrderByRelevanceFieldEnum = (typeof JobOrderByRelevanceFieldEnum)[keyof typeof JobOrderByRelevanceFieldEnum]
@@ -682,4 +704,18 @@ export const InstanceLeaseOrderByRelevanceFieldEnum = {
 } as const
 
 export type InstanceLeaseOrderByRelevanceFieldEnum = (typeof InstanceLeaseOrderByRelevanceFieldEnum)[keyof typeof InstanceLeaseOrderByRelevanceFieldEnum]
+
+
+export const BatchOrderByRelevanceFieldEnum = {
+  workspaceId: 'workspaceId',
+  id: 'id',
+  projectId: 'projectId',
+  status: 'status',
+  jobIds: 'jobIds',
+  source: 'source',
+  options: 'options',
+  apiKeyId: 'apiKeyId'
+} as const
+
+export type BatchOrderByRelevanceFieldEnum = (typeof BatchOrderByRelevanceFieldEnum)[keyof typeof BatchOrderByRelevanceFieldEnum]
 
