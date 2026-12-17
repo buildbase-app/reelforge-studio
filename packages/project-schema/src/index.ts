@@ -1,6 +1,7 @@
 import { readabilityWarnings } from './readability';
 import { z } from 'zod';
 import { migrate } from './migrate';
+import { projectVariables, resolveTemplate, resolveValues, templateIssues, type VariableValues } from './variables';
 import {
   projectSchemaFor,
   projectShapeSchema,
@@ -53,12 +54,15 @@ export * from './icons';
 export * from './readability';
 export * from './motion-check';
 export * from './transitions';
+export * from './variables';
 export { projectV01, V01_SCHEMA_VERSION, type ProjectV01, type ProjectV01Input } from './v01';
 
 export interface ValidationIssue {
   /** Dotted path into the manifest, e.g. "scenes.1.props.headline". */
   path: string;
   message: string;
+  /** Templates (#308): the variable the problem comes from. */
+  variable?: string;
 }
 
 export interface ValidationWarning {
@@ -67,7 +71,19 @@ export interface ValidationWarning {
 }
 
 export type ParseResult =
-  | { ok: true; project: Project; warnings: ValidationWarning[]; migratedFrom: string | null }
+  | {
+      ok: true;
+      /** What is stored: the manifest, or for a template (#308) the template itself (top-level defaults filled in). */
+      project: Project;
+      /** What is rendered: the manifest, or the template resolved with the values (defaults for the rest). */
+      concrete: Project;
+      /** Templates: the values used. */
+      values?: VariableValues;
+      /** Templates: a path of `concrete` as a path of the template, with the variable and the repeat it comes from. */
+      mapPath?: (path: string) => { path: string; variable?: string; note?: string };
+      warnings: ValidationWarning[];
+      migratedFrom: string | null;
+    }
   | { ok: false; issues: ValidationIssue[] };
 
 export interface ParseOptions {
@@ -77,6 +93,10 @@ export interface ParseOptions {
   captionsDefaultMode?: CaptionMode;
   /** The caption tokens of the project's resolved theme (a theme made with create_theme is not known here), for cue grouping (#397). */
   themeCaptionStyle?: Partial<CaptionStyle>;
+  /** Templates (#308): the values to resolve with (defaults for the rest). */
+  values?: unknown;
+  /** Templates: read text values as numbers, true/false and JSON lists where the variable wants one (CSV rows). */
+  coerceValues?: boolean;
 }
 
 /**
@@ -87,6 +107,9 @@ export interface ParseOptions {
 export function parseProject(input: unknown, opts: ParseOptions = {}): ParseResult {
   const migrated = migrate(input);
   if (!migrated.ok) return { ok: false, issues: migrated.issues };
+  const m = migrated.manifest as Record<string, unknown>;
+  if (m.variables !== undefined) return parseTemplate(m, migrated.migratedFrom, opts);
+  if (opts.values !== undefined && opts.values !== null) return { ok: false, issues: [{ path: 'values', message: 'this project declares no variables, so it takes no values' }] };
   const result = projectSchemaFor(opts.catalog ?? BUILTIN_CATALOG).safeParse(migrated.manifest);
   if (!result.success) {
     return {
@@ -100,9 +123,63 @@ export function parseProject(input: unknown, opts: ParseOptions = {}): ParseResu
   return {
     ok: true,
     project: result.data,
+    concrete: result.data,
     warnings: collectWarnings(result.data, opts.captionsDefaultMode, opts.themeCaptionStyle),
     migratedFrom: migrated.migratedFrom,
   };
+}
+
+/**
+ * A template (#308): its variables, then the problems no value changes (templateIssues), then the values, then the
+ * resolved manifest is validated like any other, each problem at the template's path and naming its variable.
+ */
+function parseTemplate(m: Record<string, unknown>, migratedFrom: string | null, opts: ParseOptions): ParseResult {
+  const vars = projectVariables.safeParse(m.variables);
+  if (!vars.success) return { ok: false, issues: vars.error.issues.map((i) => ({ path: ['variables', ...i.path.map(String)].join('.'), message: i.message })) };
+  const issues: ValidationIssue[] = templateIssues(m, vars.data);
+  const v = resolveValues(vars.data, opts.values, { coerce: opts.coerceValues === true });
+  issues.push(...v.issues);
+  if (issues.length) return { ok: false, issues };
+  const r = resolveTemplate(m, v.values);
+  const mapIssue = (i: { path: string; message: string }): ValidationIssue => {
+    const x = r.mapPath(i.path);
+    const variable = x.variable?.split(', ')[0];
+    return { path: x.path, message: `${i.message}${x.variable ? ` (from {{${x.variable.split(', ').join('}}, {{')}}})` : ''}${x.note ? ` (${x.note})` : ''}`, ...(variable ? { variable } : {}) };
+  };
+  const result = projectSchemaFor(opts.catalog ?? BUILTIN_CATALOG).safeParse(r.manifest);
+  if (!result.success) return { ok: false, issues: result.error.issues.map((i) => mapIssue({ path: i.path.map(String).join('.') || '(root)', message: i.message })) };
+  return {
+    ok: true,
+    project: fillDefaults(m, result.data) as Project,
+    concrete: result.data,
+    values: v.values,
+    mapPath: r.mapPath,
+    warnings: collectWarnings(result.data, opts.captionsDefaultMode, opts.themeCaptionStyle).map(mapIssue),
+    migratedFrom,
+  };
+}
+
+/**
+ * A stored template (#308) with its defaults, resolved but not validated: for list fields (title, scene count,
+ * length) and timing. Any other manifest as it is.
+ */
+export function withTemplateDefaults(m: Project): Project {
+  if (m.variables === undefined) return m;
+  const vars = projectVariables.safeParse(m.variables);
+  if (!vars.success) return m;
+  return resolveTemplate(m as unknown as Record<string, unknown>, resolveValues(vars.data, undefined).values).manifest as unknown as Project;
+}
+
+/** The template with the keys the schema defaults (render, audio, captions, assets, ...) filled in from the resolved manifest; lists are left as they are. */
+function fillDefaults(raw: unknown, parsed: unknown): unknown {
+  const plain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+  if (!plain(raw) || !plain(parsed)) return raw;
+  const out: Record<string, unknown> = { ...raw };
+  for (const [k, v] of Object.entries(parsed)) {
+    if (!(k in raw)) out[k] = v;
+    else if (plain(raw[k]) && (raw[k] as Record<string, unknown>).if === undefined) out[k] = fillDefaults(raw[k], v);
+  }
+  return out;
 }
 
 function collectWarnings(p: Project, captionsDefaultMode?: CaptionMode, themeCaptionStyle?: Partial<CaptionStyle>): ValidationWarning[] {

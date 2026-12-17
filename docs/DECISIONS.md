@@ -3967,3 +3967,38 @@ linking get_job; views that fetch JSON from the REST API (needs a credential and
 without `allow-forms`, so submit never fires).
 *Not proven here:* a real MCP Apps client (a person checks one, steps in the PR); the tests use the official
 package's `AppBridge` as the host in a sandboxed iframe.
+
+### D-165 --- Templates: typed variables with defaults, `{{name}}` in strings, `if` and `repeat`, resolved before validation
+
+**Status:** DECIDED (reversible), issue #308. Number assigned at merge. New; builds on #287 (variants) and D-163
+(stored assets per workspace); changes no earlier decision.\
+**Decision:** a manifest with `variables` is a template (`packages/project-schema/src/variables.ts`). Each variable
+has a type (`text`, `number`, `boolean`, `colour`, `url`, `asset`, `list`), a **required default** (the template as
+stored renders with its defaults, so validation, previews, project lists and `render_project` without values work
+unchanged), and optional `required` (a call that passes values must give it), `maxChars` (text), `items` and
+`maxItems` (list). `{{name}}` may appear in any string except `schemaVersion`, `projectId`, the variables and a
+source scene's `html`/`css`; a string that is exactly one placeholder takes the value's type, inside text the value is
+written as text, and a value is never read again for placeholders. `if` on any object except the root (a name,
+`!name`, or one `equals`/`notEquals` test) leaves the object out when false; `repeat` on a scene makes one scene per
+list item with `{{item.<field>}}`, `{{index}}` and the id `<id>-<n>`. An asset variable's value is a stored asset id
+and goes alone in an `assets` entry's `uri`; the file must be in the caller's workspace, usable by the project and of
+the entry's media type. **Order:** template mistakes that no value changes are found first, in every branch; then the
+values (`values.<name>`); then the resolved manifest is validated like any other and each problem is mapped back to
+the template path, with `variable` and the repeat item named. The project stores the template; renders, previews,
+plans and validation resolve it (`job.params.values` keeps a render's values, the job renders the version it was
+queued for). `resolve_project` / `POST /v1/projects/:id/resolve` (read) is the dry run. Limits: 50 variables, 50 list
+items, 5000 characters a text, 64 KB of values JSON.
+*Why:* #308 asks for merge fields, conditions and repeats that agents can use safely and that batch rows (next PR)
+can fill. A required default keeps every existing path (plans, previews, estimates, lists) working on a template
+without special cases.
+*Rejected:* an expression language or helpers (Mustache/Handlebars sections, filters): attack surface and
+non-determinism for no feature asked; substituting into `html`/`css` with escaping (escaping is context dependent:
+attributes, CSS, script and template literals each need another rule; template props are escaped by the engines
+already); storing only the resolved manifest (loses the template); a variable without a default (the stored template
+could not be validated or previewed); asset values as URLs (a render never downloads; URLs go through
+`add_asset_from_url` first).
+*Proven:* a value with markup in a template prop renders as text on the real html engine, and the same test fails
+with the html-title escaping removed (half the frame red); problems at template paths; cross-workspace asset values
+refused.
+*Not built:* batch renders from rows (`render_batch`), localisation and a template library (#308 follow-ups); asset
+fields inside list items; regenerating a voice track per set of values.

@@ -11,6 +11,7 @@ import {
   type RenderQaOptions,
   type ThemeTokens,
   type FrameRate,
+  type VariableValues,
 } from '@renderweld/project-schema';
 import type { AudioDefaults } from './audio';
 import { textCheckOn, type VideoQaSettings } from './videoqa';
@@ -77,6 +78,8 @@ export interface RenderJobParams {
   variant?: string;
   /** Renders started by one render_project call over the project's variants share this id. */
   batchId?: string;
+  /** A template's values (#308), checked when the job was queued; the template is resolved with them before rendering. */
+  values?: VariableValues;
   /** render_project `cache: false` (#351): render every scene instead of reusing clips from the scene clip cache. */
   cache?: false;
   /**
@@ -138,7 +141,7 @@ export interface FanOutDeps {
   /** Local storage: where a project's renders live. */
   rendersDir(projectId: string): string;
   /** The project version as rendered: with `variant`, at that variant's size (withVariant). */
-  project(projectId: string, version: number, variant?: string): Promise<Project>;
+  project(projectId: string, version: number, variant?: string, values?: VariableValues): Promise<Project>;
   theme(project: Project): Promise<ThemeTokens>;
   assets(project: Project, projectId: string): Promise<Map<string, ResolvedAsset>>;
   /** The server's render.audio.* settings when the join runs. */
@@ -235,7 +238,7 @@ const sameRange = (a?: readonly [number, number], b?: readonly [number, number])
 /** `render_unit`: render one scene (or one chunk of it) and upload its clip, then its manifest, to the run's temporary prefix. */
 export async function renderUnit(deps: FanOutDeps, ctx: JobContext): Promise<Record<string, unknown>> {
   const p = ctx.job.params as unknown as UnitJobParams;
-  const project = await deps.project(p.projectId, p.version, p.variant);
+  const project = await deps.project(p.projectId, p.version, p.variant, p.values);
   const scene = timeline(project)[p.index];
   const matches =
     scene?.id === p.sceneId &&
@@ -332,7 +335,7 @@ export interface JoinResult extends RenderPipelineResult {
 export async function joinUnits(deps: FanOutDeps, ctx: JobContext): Promise<JoinResult> {
   const p = ctx.job.params as unknown as RenderJobParams;
   const pid = p.projectId;
-  const project = await deps.project(pid, p.version, p.variant);
+  const project = await deps.project(pid, p.version, p.variant, p.values);
   const scenes = timeline(project);
   const output = project.output;
   const local = deps.storage.isLocal;

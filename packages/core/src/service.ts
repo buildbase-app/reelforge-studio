@@ -28,6 +28,7 @@ import {
   type FrameRate,
   SUPPORTED_SCHEMA_VERSIONS,
   totalFrames,
+  withTemplateDefaults,
   withVariant,
   renderAudioOptions,
   type RenderAudioOptions,
@@ -68,6 +69,7 @@ import {
   type DataAssetRef,
   type DataFileFormat,
   type DataFileTable,
+  type VariableValues,
 } from '@renderweld/project-schema';
 import { BUNDLED_FONTS } from './fonts';
 import { CONTACT_SHEET_FILE, FRAMES_DEFAULT_WIDTH, FRAMES_MAX_WIDTH, FRAMES_MIN_WIDTH, framesCacheDir, framesImageWithinBudget, planFrames, sceneSpans, type ContactSheetManifest, type FramesRequest, type PlannedTile } from './frames';
@@ -105,7 +107,7 @@ import {
   parseAuditQuery,
   type AuditSink,
 } from './audit';
-import { withIdempotency, type IdempotentOperation } from './idempotency';
+import { canonicalJson, withIdempotency, type IdempotentOperation } from './idempotency';
 import { applyMergePatch, isPlainObject } from './mergePatch';
 import type { BackendContext, BackendEstimate, EstimateRequest, ProviderPlugin, RenderOutcome, RenderRequest, ResolvedAsset, SttSettings, StoredAsset } from './plugins';
 import { PluginRegistry } from './registry';
@@ -1284,16 +1286,33 @@ export class RenderWeldService {
     return this.projects.listVersions(id);
   }
 
-  /** Validate an arbitrary manifest without storing it. */
-  async validateManifest(input: unknown, projectId: string | null = null): Promise<ValidationReport> {
-    let r = parseProject(input, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
+  /**
+   * Validate an arbitrary manifest without storing it. A template (#308) is resolved with `values` (defaults for the
+   * rest) and the resolved manifest is checked; every problem is reported at the template's path.
+   */
+  async validateManifest(input: unknown, projectId: string | null = null, opts: { values?: unknown } = {}): Promise<ValidationReport> {
+    const base = { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, ...(opts.values !== undefined ? { values: opts.values } : {}) };
+    let parsed = parseProject(input, base);
     // A theme made with create_theme can group the cues (#397); the schema only knows the built-in themes.
-    if (r.ok && typeof r.project.theme === 'string' && !builtinTheme(r.project.theme)) {
-      const themeCaptionStyle = await this.captionTheme(r.project);
-      if (themeCaptionStyle) r = parseProject(input, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, themeCaptionStyle });
+    if (parsed.ok && typeof parsed.concrete.theme === 'string' && !builtinTheme(parsed.concrete.theme)) {
+      const themeCaptionStyle = await this.captionTheme(parsed.concrete);
+      if (themeCaptionStyle) parsed = parseProject(input, { ...base, themeCaptionStyle });
     }
-    if (!r.ok) return { ok: false, errors: r.issues, warnings: [], migratedFrom: null };
-    const deep = await this.deepChecks(r.project, projectId);
+    if (!parsed.ok) return { ok: false, errors: parsed.issues, warnings: [], migratedFrom: null };
+    const report = await this.validateParsed({ ...parsed, project: parsed.concrete }, projectId, parsed.mapPath !== undefined);
+    if (!parsed.mapPath) return report;
+    // Problems of the resolved manifest at the template's paths, naming their variable.
+    const map = parsed.mapPath;
+    const at = (i: ValidationIssue) => {
+      if (i.variable) return i;
+      const x = map(i.path);
+      return { path: x.path, message: `${i.message}${x.variable ? ` (from {{${x.variable}}})` : ''}${x.note && !i.message.includes(x.note) ? ` (${x.note})` : ''}`, ...(x.variable ? { variable: x.variable.split(', ')[0]! } : {}) };
+    };
+    return { ...report, errors: report.errors.map(at), warnings: report.warnings.map(at) };
+  }
+
+  private async validateParsed(r: { project: Project; warnings: ValidationWarning[]; migratedFrom: string | null }, projectId: string | null, template: boolean): Promise<ValidationReport> {
+    const deep = await this.deepChecks(r.project, projectId, { assetTypes: template });
     const errors = deep.errors;
     // Style words no number backs (#311, D-158): warnings, or errors in strict mode. A server setting, so a check of
     // validation, not of the schema: a stored project stays loadable and editable when the setting changes.
@@ -1341,20 +1360,48 @@ export class RenderWeldService {
   }
 
   /**
+   * A stored manifest as rendered (#308): a template resolved with `values` (each variable's default for the rest)
+   * and validated by the schema; any other manifest as it is (and values are refused). Problems are `422
+   * invalid_manifest` at the template's paths, a value's at `values.<name>`.
+   */
+  private concrete(manifest: Project, values?: unknown): { project: Project; values?: VariableValues } {
+    if (manifest.variables === undefined) {
+      if (values !== undefined && values !== null) throw invalidManifest([{ path: 'values', message: 'this project declares no variables, so it takes no values' }], 'this project is not a template');
+      return { project: manifest };
+    }
+    const r = parseProject(manifest, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, ...(values !== undefined ? { values } : {}) });
+    if (!r.ok) throw invalidManifest(r.issues, 'the template cannot be resolved with these values (see details.issues)');
+    return { project: r.concrete, ...(r.values ? { values: r.values } : {}) };
+  }
+
+  /**
+   * resolve_project (#308): the manifest a template renders with these values, without rendering or storing
+   * anything, with the full validation report of that manifest (problems at the template's paths). Values that do
+   * not fit are `422 invalid_manifest`.
+   */
+  async resolveProject(id: string, opts: { values?: unknown } = {}) {
+    const stored = await this.projects.get(id);
+    if (stored.manifest.variables === undefined) throw badRequest('this project declares no variables: it is not a template (add variables to it, or use get_project)');
+    const { project, values } = this.concrete(stored.manifest, opts.values);
+    const report = await this.validateManifest(stored.manifest, id, { values: opts.values });
+    return { projectId: id, version: stored.meta.version, values, manifest: project, valid: report.ok, errors: report.errors, warnings: report.warnings, ...(report.summary ? { summary: report.summary } : {}) };
+  }
+
+  /**
    * The render plan (#485): before render_project, what the same call would render (every output with its frames,
    * length, size and format), whether it validates, how long each output should take and how large it should be,
    * measured from this workspace's newest successful renders, and the queue it would join. A sample without a render
    * of an engine says so (`basis`); nothing is guessed. `planId` names the project version and options it was made for.
    */
-  async planRender(projectId: string, opts: { variant?: unknown } = {}) {
+  async planRender(projectId: string, opts: { variant?: unknown; values?: unknown } = {}) {
     const stored = await this.projects.get(projectId);
-    const project = stored.manifest;
+    const { project, values } = this.concrete(stored.manifest, opts.values);
     const variantIds = project.variants?.map((v) => v.id) ?? [];
     if (opts.variant !== undefined && (typeof opts.variant !== 'string' || !variantIds.includes(opts.variant))) {
       throw badRequest(`variant must be one of the project's variants: ${variantIds.join(', ') || '(the project has none)'}`);
     }
     const targets: Array<string | null> = typeof opts.variant === 'string' ? [opts.variant] : variantIds.length ? variantIds : [null];
-    const validation = await this.validateManifest(project, projectId);
+    const validation = await this.validateManifest(stored.manifest, projectId, { values: opts.values });
     const rates = renderRates(await this.renderSamples(RENDER_PLAN_SAMPLE));
     const outputs = targets.map((variant) => {
       const p = variant ? withVariant(project, variant) : project;
@@ -1376,7 +1423,7 @@ export class RenderWeldService {
     const claimsPerSecond = await this.claimRate.perSecond();
     const sampleEngines = Object.keys(rates.msPerMegapixelFrame);
     return {
-      planId: planId(projectId, stored.meta.version, { variant: opts.variant ?? null }),
+      planId: planId(projectId, stored.meta.version, { variant: opts.variant ?? null, ...(values && opts.values !== undefined ? { values: canonicalJson(values) } : {}) }),
       projectId,
       projectVersion: stored.meta.version,
       valid: validation.ok,
@@ -1410,7 +1457,7 @@ export class RenderWeldService {
    * that lets render_project start exactly this plan, the project version and options it was made for, before it
    * expires (`render.approval.tokenMinutes`). A plan id of an older version is refused: plan again and show it.
    */
-  async approveRenderPlan(projectId: string, planIdArg: unknown, opts: { variant?: unknown } = {}, actor?: Actor) {
+  async approveRenderPlan(projectId: string, planIdArg: unknown, opts: { variant?: unknown; values?: unknown } = {}, actor?: Actor) {
     await this.projects.get(projectId); // not found first, as every project route answers another workspace
     if (typeof planIdArg !== 'string' || !/^plan_[0-9a-f]{24}$/.test(planIdArg)) throw badRequest('planId must be the planId plan_render returned');
     const plan = await this.planRender(projectId, opts);
@@ -1437,10 +1484,10 @@ export class RenderWeldService {
    * token must be one approve_render_plan made for this workspace, project and plan (version and options), not
    * expired and not used before; it is spent here, so a render is started once per approval.
    */
-  private async requireApproval(projectId: string, variant: unknown, token: unknown): Promise<Awaited<ReturnType<RenderWeldService['planRender']>> | undefined> {
+  private async requireApproval(projectId: string, variant: unknown, token: unknown, values?: unknown): Promise<Awaited<ReturnType<RenderWeldService['planRender']>> | undefined> {
     const cfg = this.settings.current.config.render.approval;
     if (cfg.mode === 'off') return undefined;
-    const plan = await this.planRender(projectId, { variant });
+    const plan = await this.planRender(projectId, { variant, ...(values !== undefined ? { values } : {}) });
     const needed = cfg.mode === 'always' || plan.total.renderSeconds === null || plan.total.renderSeconds > cfg.aboveSeconds;
     if (!needed) return plan;
     const why = cfg.mode === 'always' ? 'every render needs an approval here (render.approval.mode always)' : plan.total.renderSeconds === null ? 'its render time cannot be estimated yet (render.approval.mode above)' : `its estimated render time, ${plan.total.renderSeconds} s, is over ${cfg.aboveSeconds} s (render.approval.mode above)`;
@@ -1511,12 +1558,13 @@ export class RenderWeldService {
    * effect against the music and voice under it, as the render will (#930);
    * startRender leaves it out, since the render measures them anyway.
    */
-  async validateProject(id: string, opts: { measureAudio?: boolean } = {}): Promise<ValidationReport> {
+  async validateProject(id: string, opts: { measureAudio?: boolean; values?: unknown } = {}): Promise<ValidationReport> {
     const { manifest } = await this.projects.get(id);
-    let report = await this.validateManifest(manifest, id);
+    let report = await this.validateManifest(manifest, id, { values: opts.values });
     if (!report.ok || !this.rendersHere) return report;
-    const r = parseProject(manifest, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode });
-    if (!r.ok) return report;
+    const parsed = parseProject(manifest, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, ...(opts.values !== undefined ? { values: opts.values } : {}) });
+    if (!parsed.ok) return report;
+    const r = { project: parsed.concrete };
     // Pan and zoom (#436): checked again with the pictures' pixel sizes, which only the files give.
     const sized = await this.sizedMotionWarnings(r.project, id);
     if (sized) report = { ...report, warnings: [...report.warnings.filter((w) => !w.message.startsWith(MOTION_WARNING_PREFIX)), ...sized] };
@@ -1592,7 +1640,7 @@ export class RenderWeldService {
   }
 
   /** Checks that need the server: theme exists, backend usable, engines available, asset files present. */
-  private async deepChecks(p: Project, projectId: string | null): Promise<{ errors: ValidationIssue[]; warnings: ValidationWarning[] }> {
+  private async deepChecks(p: Project, projectId: string | null, opts: { assetTypes?: boolean } = {}): Promise<{ errors: ValidationIssue[]; warnings: ValidationWarning[] }> {
     const errors: ValidationIssue[] = [];
     const warnings: ValidationWarning[] = [];
     let theme: ThemeTokens | null = null;
@@ -1653,6 +1701,9 @@ export class RenderWeldService {
           errors.push({ path: `assets.${i}.uri`, message: `asset "${a.id}" (${a.uri}) is not in the asset store` });
         } else if (projectId !== null && !assetUsableBy(stored, projectId)) {
           errors.push({ path: `assets.${i}.uri`, message: ASSET_OF_OTHER_PROJECT(a.id) });
+        } else if (opts.assetTypes && stored.mediaType !== a.mediaType) {
+          // A template's asset comes from a value (#308): the stored file must be what the entry says it is.
+          errors.push({ path: `assets.${i}.uri`, message: `asset "${a.id}" is ${a.mediaType} in the manifest, but ${stored.id} is ${stored.mediaType}` });
         }
       } else if (a.uri.startsWith('project://')) {
         if (projectId === null) {
@@ -2022,12 +2073,12 @@ export class RenderWeldService {
   // ---- renders --------------------------------------------------------------
 
   /** One render at `output`, or (with `variant`) at one of the project's output variants. */
-  async startRender(id: string, opts: { backend?: string; priority?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; cache?: unknown; variant?: string; estimate?: RenderJobEstimate } = {}): Promise<JobRecord> {
+  async startRender(id: string, opts: { backend?: string; priority?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; cache?: unknown; variant?: string; estimate?: RenderJobEstimate; values?: unknown } = {}): Promise<JobRecord> {
     const captions = this.parseCaptionOverride(opts.captions);
     const audio = this.parseAudioOverride(opts.audio);
     const qa = this.parseQaOverride(opts.qa);
     const cache = this.parseCacheOption(opts.cache);
-    return this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, variant: opts.variant, estimate: opts.estimate });
+    return this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, variant: opts.variant, estimate: opts.estimate, ...(opts.values !== undefined ? { values: opts.values } : {}) });
   }
 
   /** render_project's `cache` (#351): `false` renders every scene instead of reusing clips from the scene clip cache. */
@@ -2070,23 +2121,25 @@ export class RenderWeldService {
    * one of them (quota, queue caps), the jobs already queued for the batch are
    * cancelled and the refusal is returned.
    */
-  async renderProject(id: string, opts: { backend?: string; priority?: unknown; variant?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; cache?: unknown; approvalToken?: unknown; planId?: unknown } = {}): Promise<{ job: JobRecord; jobs?: JobRecord[]; batchId?: string }> {
+  async renderProject(id: string, opts: { backend?: string; priority?: unknown; variant?: unknown; captions?: unknown; audio?: unknown; qa?: unknown; cache?: unknown; approvalToken?: unknown; planId?: unknown; values?: unknown } = {}): Promise<{ job: JobRecord; jobs?: JobRecord[]; batchId?: string }> {
     if (opts.variant !== undefined && typeof opts.variant !== 'string') throw badRequest('variant must be the id of one of the project\'s variants');
-    let plan = await this.requireApproval(id, opts.variant, opts.approvalToken);
+    const withValues = opts.values !== undefined ? { values: opts.values } : {};
+    let plan = await this.requireApproval(id, opts.variant, opts.approvalToken, opts.values);
     // With planId (or an approval), each job keeps its output's estimate; get_render_output reports it next to the actual time.
     if (!plan && opts.planId !== undefined) {
-      plan = await this.planRender(id, { variant: opts.variant });
+      plan = await this.planRender(id, { variant: opts.variant, ...withValues });
       if (plan.planId !== opts.planId) throw new ApiError('plan_changed', 409, 'the project or the options changed since this plan: call plan_render again', { planId: plan.planId });
     }
     const estimateOf = (variant: string | null) => {
       const o = plan?.outputs.find((x) => x.variant === variant);
       return o ? { planId: plan!.planId, ...o.estimate } : undefined;
     };
-    const { manifest } = await this.projects.get(id);
+    // A template (#308) renders resolved with the values.
+    const manifest = this.concrete((await this.projects.get(id)).manifest, opts.values).project;
     const variants = manifest.variants ?? [];
     if (opts.variant !== undefined || variants.length === 0) {
       const estimate = estimateOf(typeof opts.variant === 'string' ? opts.variant : null);
-      return { job: await this.startRender(id, { backend: opts.backend, priority: opts.priority, captions: opts.captions, audio: opts.audio, qa: opts.qa, cache: opts.cache, ...(opts.variant ? { variant: opts.variant } : {}), ...(estimate ? { estimate } : {}) }) };
+      return { job: await this.startRender(id, { backend: opts.backend, priority: opts.priority, captions: opts.captions, audio: opts.audio, qa: opts.qa, cache: opts.cache, ...(opts.variant ? { variant: opts.variant } : {}), ...(estimate ? { estimate } : {}), ...withValues }) };
     }
     // The same refusals as one render, before anything is queued: priority, licence, then every variant's limits.
     const captions = this.parseCaptionOverride(opts.captions);
@@ -2106,7 +2159,7 @@ export class RenderWeldService {
     const batchId = newId('bat');
     const jobs: JobRecord[] = [];
     try {
-      for (const v of variants) jobs.push(await this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, variant: v.id, batchId, estimate: estimateOf(v.id) }));
+      for (const v of variants) jobs.push(await this.enqueueRender(id, 'render', opts.priority, opts.backend, undefined, undefined, { captions, audio, qa, ...cache, variant: v.id, batchId, estimate: estimateOf(v.id), ...withValues }));
     } catch (e) {
       for (const j of jobs) await this.jobs.cancel(j.id).catch(() => undefined);
       throw e;
@@ -2143,8 +2196,9 @@ export class RenderWeldService {
    * a stored data file (dataAsset, #434) with that file's table in `data`, so everything after this (the render
    * manifest, fan-out units, the clip cache key) sees the numbers themselves.
    */
-  private async projectAsRendered(projectId: string, version: number, variant?: string): Promise<Project> {
-    const stored = await this.projects.getVersion(projectId, version);
+  private async projectAsRendered(projectId: string, version: number, variant?: string, values?: VariableValues): Promise<Project> {
+    // A template (#308) with the values the job was queued with (checked then; checked again here).
+    const stored = this.concrete(await this.projects.getVersion(projectId, version), values).project;
     const { project, issues } = await this.resolveDataAssets(stored, projectId);
     if (issues.length) throw invalidManifest(issues, "a chart's data asset cannot be read");
     return variant ? withVariant(project, variant) : project;
@@ -2248,11 +2302,11 @@ export class RenderWeldService {
   }
 
   /** A low-resolution preview of one scene (or all), at `output` or (with `variant`, #287) at one of the output variants. */
-  async preview(id: string, opts: { sceneId?: string; scale?: number; priority?: unknown; variant?: unknown } = {}): Promise<JobRecord> {
+  async preview(id: string, opts: { sceneId?: string; scale?: number; priority?: unknown; variant?: unknown; values?: unknown } = {}): Promise<JobRecord> {
     const scale = opts.scale ?? 1 / 3;
     if (!(scale > 0 && scale <= 1)) throw badRequest('scale must be > 0 and <= 1');
     if (opts.variant !== undefined && typeof opts.variant !== 'string') throw badRequest('variant must be the id of one of the project\'s variants');
-    return this.enqueueRender(id, 'preview', opts.priority, undefined, opts.sceneId ? [opts.sceneId] : undefined, scale, opts.variant ? { variant: opts.variant } : {});
+    return this.enqueueRender(id, 'preview', opts.priority, undefined, opts.sceneId ? [opts.sceneId] : undefined, scale, { ...(opts.variant ? { variant: opts.variant as string } : {}), ...(opts.values !== undefined ? { values: opts.values } : {}) });
   }
 
   /** The highest class the calling key may use for a job type: its maxPriority, else the type's default (D-103). */
@@ -2280,11 +2334,14 @@ export class RenderWeldService {
     return requested;
   }
 
-  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; audio?: RenderAudioOptions; qa?: RenderQaOptions; cache?: false; variant?: string; batchId?: string; estimate?: RenderJobEstimate } = {}) {
+  private async enqueueRender(id: string, kind: 'render' | 'preview', requestedPriority: unknown, backendOverride?: string, sceneIds?: string[], scale?: number, extra: { captions?: CaptionMode; audio?: RenderAudioOptions; qa?: RenderQaOptions; cache?: false; variant?: string; batchId?: string; estimate?: RenderJobEstimate; values?: unknown } = {}) {
     const { captions, audio, qa, cache, variant, batchId, estimate } = extra;
     const priority = this.resolvePriority(kind, requestedPriority);
     await this.renderGate(kind, id);
-    const { manifest: stored, meta } = await this.projects.get(id);
+    const current = await this.projects.get(id);
+    const meta = current.meta;
+    // A template (#308): what is rendered is the template resolved with the values; the job keeps the values.
+    const { project: stored, values } = this.concrete(current.manifest, extra.values);
     if (variant !== undefined && !stored.variants?.some((v) => v.id === variant)) {
       throw notFound('variant', variant, { variants: (stored.variants ?? []).map((v) => v.id) });
     }
@@ -2297,7 +2354,7 @@ export class RenderWeldService {
     this.refuseUnsupportedOutput(stored, variant ?? null);
     const violations = renderLimitViolations(manifest, this.settings.current.config.limits, { sceneIds, scale });
     if (violations.length) await this.refuseRenderLimits(violations, id);
-    const report = await this.validateProject(id, { measureAudio: false });
+    const report = await this.validateProject(id, { measureAudio: false, ...(extra.values !== undefined ? { values: extra.values } : {}) });
     const backendId = backendOverride ?? manifest.render.backend;
     const backend = this.registry.backend(backendId);
     if (!backend.configured()) {
@@ -2333,6 +2390,7 @@ export class RenderWeldService {
           ...(captionsDefault !== 'off' ? { captionsDefault } : {}),
           ...(variant ? { variant } : {}),
           ...(batchId ? { batchId } : {}),
+          ...(values && extra.values !== undefined ? { values } : {}),
           ...(audio ? { audio } : {}),
           ...(qa ? { qa } : {}),
           ...(cache === false ? { cache: false } : {}),
@@ -2490,7 +2548,7 @@ export class RenderWeldService {
       serverVersion: this.serverVersion,
       telemetry: this.telemetry,
       rendersDir: (pid) => this.projects.rendersDir(pid),
-      project: (pid, version, variant) => this.projectAsRendered(pid, version, variant),
+      project: (pid, version, variant, values) => this.projectAsRendered(pid, version, variant, values),
       theme: (project) => this.themes.resolve(project.theme),
       assets: (project, pid) => this.resolveAssets(project, pid),
       audioDefaults: () => this.settings.current.config.render.audio,
@@ -2579,7 +2637,7 @@ export class RenderWeldService {
       this.renderIndex.set(this.rk(p.runId), p.projectId);
       return { ...(await this.getRender(p.runId)) };
     }
-    const project = await this.projectAsRendered(p.projectId, p.version, p.variant);
+    const project = await this.projectAsRendered(p.projectId, p.version, p.variant, p.values);
     // The engines must run on this worker (#197): an api instance queued the render without checking its own browser.
     // Checked before fan-out, so the units of a fanned-out render (on workers of the same image) need no check of their own.
     if (p.backend === 'local') {
@@ -3298,7 +3356,9 @@ export class RenderWeldService {
   async deleteAsset(id: string): Promise<{ deleted: string; mediaType: StoredAsset['mediaType']; bytes: number }> {
     const a = await this.assets.get(id);
     const uri = `asset://${a.id}`;
-    const users = (await this.repos.projects.list()).filter((p) => p.manifest.assets.some((x) => x.uri === uri)).map((p) => p.meta.id);
+    // A template's asset variable (#308) names its default by store id.
+    const isDefault = (p: Project) => Object.values(p.variables ?? {}).some((v) => v.type === 'asset' && typeof v.default === 'string' && v.default.replace(/^asset:\/\//, '') === a.id);
+    const users = (await this.repos.projects.list()).filter((p) => p.manifest.assets.some((x) => x.uri === uri) || isDefault(p.manifest)).map((p) => p.meta.id);
     if (users.length) {
       throw new ApiError('asset_in_use', 409, `asset ${a.id} is in the assets of project${users.length > 1 ? 's' : ''} ${users.slice(0, 10).join(', ')}${users.length > 10 ? ` and ${users.length - 10} more` : ''}: remove it from their manifests first (update_project)`, { projects: users.slice(0, 100) });
     }
@@ -3928,7 +3988,9 @@ export class RenderWeldService {
   }
 
   /** Frames of every scene, for agents planning exact timing. */
-  static sceneTiming(p: Project) {
+  static sceneTiming(stored: Project) {
+    // A template (#308): the timing of its defaults.
+    const p = withTemplateDefaults(stored);
     let cursor = 0;
     return p.scenes.map((s) => {
       const frames = sceneFrames(s, p.output.fps);
