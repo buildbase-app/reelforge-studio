@@ -4291,3 +4291,38 @@ requests mid-call; MCP Apps keeps reading them).
 out and `brief_check` returns the questions for the agent to ask (the same as a client without elicitation).
 *Proven (part 2):* `apps/server/test/brief-check-elicitation.e2e.test.ts` (ELI-01..07: a real SDK client with and
 without elicitation, accept, decline, cancel, a read-only key, a draft, two calls of one session, and the guidance in every prompt).
+
+### D-175 --- Missing-glyph QA: measure the real fallback in the browser and read libass's own warnings, instead of reading character maps
+
+**Status:** DECIDED (agent, 2026-12-17, #303; reversible). Number assigned at merge. New; follows D-122 (fonts), D-107
+and #447 (burned captions and their font) and #294/#386 (the picture gate and the text samples); changes no earlier
+decision.\
+**Decision:** characters that no font can draw are reported as `text.missing_glyph` (`videoQa.glyphs`,
+`checks.glyphs`) under `render.qa.video`, with the text overflow check. In html scenes, at each text sample, every
+distinct character of the text on screen is drawn into a canvas with the element's own computed font (style, weight,
+family list) and compared, advance and alpha pixels, with U+10FFFD and U+FFFFD drawn the same way: Chromium draws a
+character no family and no installed font has as the first font's `.notdef`, exactly like those last private-use code
+points. Results are cached per font and character. HyperFrames' audit has no glyph check, so the rendered composition
+is opened once more in the same browser (requests answered from its folder only) and all its text is checked.
+Burned captions are checked by libass itself: the burn pass runs at FFmpeg's warning level and libass's
+`failed to find any fallback with glyph 0x...` lines are mapped to the cues that hold those characters.\
+*Why:* tofu depends on the whole fallback chain the renderer really uses, installed fonts included: the release
+image draws Arabic and Hebrew from Noto core but has no CJK font; a test machine with Unifont draws all of the BMP.
+A character-map check of the project's fonts would report Hebrew in an Inter theme that renders fine, and miss
+nothing it could not know about. Measured in Chrome Headless Shell 157 (local sandbox): U+20BB7 and other CJK
+Extension B characters drew exactly like U+10FFFD in Inter, DejaVu Sans Mono and the generic serif (whose `.notdef`
+is blank), while Arabic, Hebrew, Hangul, kanji and the box-like U+25A1 and U+25AF did not. libass reports what it could
+not draw in its own words, in FFmpeg 6.1.1 and 5.1.9 with libass 0.17.1 alike; it also showed that libass 0.17.1
+reads only a font's first Microsoft Unicode character map (BMP-only in most fonts), so characters above U+FFFF are
+tofu in burned captions even from a font that has them (a fixture with only the full map draws them), which a
+character-map check would have called covered.\
+*Rejected:* reading each font's `cmap` at upload and checking text against it before the render (misses installed
+fallbacks and libass's map choice, and the engines' unicode-range subsets); `document.fonts.check()` (it reports
+whether faces are loaded, not whether they cover a character, and is true for any installed family); width-only
+comparison against a fallback font (a fallback that draws the character is not tofu); CDP
+`CSS.getPlatformFontsForNode` (names the fonts used per node, not which characters became `.notdef`).\
+*Limits:* combining marks are not checked on their own; a real glyph identical in advance and pixels to `.notdef`
+would be missed (none seen); HyperFrames findings span the whole scene and include text that never shows; Remotion and
+Motion Canvas scenes are not checked.\
+*Proven:* GQA-01..05 (packages/core/test/glyphqa.test.ts), GLYPH-HTML and GLYPH-HF (the engines' glyphs.test.ts) with
+Noto subsets in packages/core/test/fixtures/fonts (OFL-Noto.txt, make-noto-subsets.py).

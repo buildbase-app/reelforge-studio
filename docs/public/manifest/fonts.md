@@ -119,10 +119,67 @@ the burn pass (`ass` filter `fontsdir`). When none of the families is available,
 render manifest records the font used in `captions.style.fontName` and where it
 came from in `fontSource` (`project`, `bundled`, `installed` or `fallback`).
 
+## Scripts and languages
+
+The bundled fonts cover Latin, Cyrillic, Greek and Vietnamese. For any other
+script (Arabic, Hebrew, Chinese, Japanese, Korean, Devanagari, Thai and so on),
+upload a font that has it and name it **before** the Latin font in the list, so
+the script's characters come from it and Latin text falls through to the next
+family:
+
+```json
+"theme": { "base": "default", "tokens": { "fontFamily": "\"Noto Sans JP\", Inter, sans-serif" } }
+```
+
+For burned captions, name it in `captions.style.fontFamily` (or the theme's
+`captionStyle.fontFamily`) the same way. Noto fonts (SIL Open Font License) exist
+for nearly every script. A font file for Chinese, Japanese or Korean is large
+(several MB); a subset with only the characters your text uses renders the same.
+
+Without such a font, what you get depends on the machine: the release image has
+DejaVu, Liberation and Noto core fonts, which cover Arabic, Hebrew, Devanagari
+and many other scripts in a fallback face, but no Chinese, Japanese or Korean
+font. Characters that no font has are drawn as empty boxes ("tofu") or not at
+all, and the quality checks report them.
+
+### Missing glyphs (`text.missing_glyph`)
+
+Every render checks for characters that no font can draw, and reports each one
+as a `text.missing_glyph` issue in `videoQa.issues` (summary in
+`checks.glyphs`, details in `videoQa.glyphs.findings`):
+
+```json
+{ "rule": "text.missing_glyph", "severity": "warning", "scenes": ["intro"],
+  "message": "the text \"𠮷野家 opens\" has characters no font can draw (U+20BB7 𠮷), so they show as empty boxes or nothing, from 0.00 s to 3.00 s (scene \"intro\", props.headline, element span; fonts: Inter, sans-serif). ..." }
+```
+
+Each finding names the scene, where the text comes from (the template prop
+such as `props.headline`, or `html` for a scene's own markup), the element, the
+font list and the characters as code points.
+
+- **html and HyperFrames scenes:** each character is drawn with the element's
+  own fonts, and compared with the font's empty "missing" glyph. This follows
+  the browser's real fallback (your fonts, the bundled fonts, then the
+  installed ones), so a character the installed Noto fonts draw is not
+  reported, and one nothing draws is. html scenes are checked at the same
+  times as the text overflow check, only for text on screen. HyperFrames
+  scenes are checked once after the render, for all their text, including text
+  that never shows.
+- **Burned captions:** libass, which draws them, names every character it found
+  in no font; the finding names the cue (`captions.cues.1`) and the font libass
+  asked for. libass 0.17.1 (the release image) reads only the first Unicode
+  character map of a font, which in most fonts holds no character above
+  U+FFFF (rare CJK characters such as 𠮷, some symbols): those are reported
+  even when your caption font has them. Use sidecar captions for such text.
+- **Remotion and Motion Canvas scenes** are not checked (`videoQa.glyphs.notCheckedScenes`).
+
+A finding is a warning by default. With `render.qa.video` set to `fail`, or
+`qa: { "video": "fail" }` (or `"mode": "fail"`) on the render, it fails the
+render with `qa_failed` and the render is kept for inspection. The check runs
+with the text overflow check (`render.qa.textSeconds` above 0, the default).
+
 ## Not yet
 
 - No CJK, Arabic, Hebrew or Devanagari fonts are bundled. Upload a font for
-  those scripts; the image's Noto core fonts cover some of them.
+  those scripts (above).
 - Font collections (`.ttc`) are refused.
-- Missing glyphs are not reported yet: a character that no font in the chain
-  has shows as a fallback glyph or a box.

@@ -600,6 +600,11 @@ Each frame costs one more engine start, 0.8 to 1 s at 1080 × 1920 on that
 machine. Tests: the frames chosen, a frame-pure engine that passes, one that
 paints from its own start and fails, and the check on a chunked render.
 
+Characters that no font can draw (empty boxes, "tofu") are reported as
+`text.missing_glyph` (`checks.glyphs`, `videoQa.glyphs`), in html and
+HyperFrames scenes and in burned captions, under the same `render.qa.video`
+mode: see [Fonts: missing glyphs](fonts.md#missing-glyphs-textmissing_glyph).
+
 Not yet measured: text overflow in the final file.
 
 ## Proof: contact sheets

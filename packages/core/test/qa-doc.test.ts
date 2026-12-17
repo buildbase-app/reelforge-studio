@@ -77,6 +77,7 @@ describe('docs/QA.md matches the code', () => {
     expect(f).toContain(`for red, a move of more than ${FLASH_RULES.redChromaChange} in CIE 1976 u'v' to or from saturated red (R/(R+G+B) at least ${FLASH_RULES.redRatio}, linear values), a cell under ${FLASH_RULES.blackBelow} relative luminance counting as neutral black`);
     expect(f).toContain(`only flashing over ${pct(FLASH_RULES.minArea)} of the picture counts`);
     expect(row('video.flash (sustained)')).toContain(`at least ${FLASH_RULES.extendedMinTransitionsPerSecond} transitions (two flashes) in every one-second window for ${FLASH_RULES.extendedSeconds} s or more`);
+    expect(row('text.missing_glyph')).toContain('the same advance and pixels as U+10FFFD or U+FFFFD');
     expect(row('video.motion')).toContain(`by ${setting('render.qa.motionFloor')} or more for ${setting('render.qa.lowMotionSeconds')} s or more (mean change of a ${MOTION_GRID} x ${MOTION_GRID} luma grid`);
     expect(row('video.loop')).toContain(`over ${SEAM_MIN} levels and over ${SEAM_RATIO} times the 95th percentile`);
     expect(row('video.loop')).toContain(`(${MOTION_GRID} x ${MOTION_GRID} luma grid)`);

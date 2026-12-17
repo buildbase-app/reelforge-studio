@@ -47,7 +47,7 @@ import {
 import { AUDIO_DEFAULTS, audioChecks, audioPass, resolveAudioPlan, verifyAudio, type AudioDefaults } from './audio';
 import { ApiError } from './errors';
 import { captionPass } from './captions';
-import { VIDEO_QA_DEFAULTS, lowMotionOutsideFreezes, outsideDeclaredHolds, sceneTimes, templateHoldsOnTimeline, seekSamples, textCheckOn, textQa, videoQaIssues, type SeekResult, type VideoQaIssue, type VideoQaManifest, type VideoQaSettings } from './videoqa';
+import { VIDEO_QA_DEFAULTS, glyphQa, lowMotionOutsideFreezes, outsideDeclaredHolds, sceneTimes, templateHoldsOnTimeline, seekSamples, textCheckOn, textQa, videoQaIssues, type SeekResult, type VideoQaIssue, type VideoQaManifest, type VideoQaSettings } from './videoqa';
 import { writeJsonAtomic } from './fsutil';
 import { CONTACT_SHEET_DEFAULTS, CONTACT_SHEET_FILE, framesImageWithinBudget, planContactSheet, sceneSpans, type ContactSheetManifest, type ContactSheetSettings } from './frames';
 import { MP4_SPEC, checkFormatOutput, isAudioOnly, packageFormat, planFor } from './output-formats';
@@ -704,6 +704,8 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     const seeks = input.kind === 'render' && !spec.alpha && seekFrames > 0 ? await ffmpegSpan('seek check', () => checkSeek({ input, clips, output, tmp, video: finalTmp, count: seekFrames })) : undefined;
     // Text overflow (#386): the samples the DOM engines took while rendering, joined into runs on the timeline.
     const text = textCheckOn(qa) ? textQa(clips, fpsValue(output.fps), qa.textSeconds ?? VIDEO_QA_DEFAULTS.textSeconds) : undefined;
+    // Missing glyphs (#303): found by the DOM engines with the text samples, and by libass in burned captions.
+    const glyphs = glyphQa(textCheckOn(qa) ? clips : clips.map(({ text: _t, ...c }) => c), fpsValue(output.fps), captions);
     // Deliberate stills (scene qa.hold, #294): measured, but neither frozen nor barely-moving pictures there are issues.
     // Holds a template reports (#972) count the same way for a still that starts once its entrance has moved.
     const times = sceneTimes(clips, fpsValue(output.fps));
@@ -719,6 +721,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
         loop: measured.motion?.loop,
         ...(seeks ? { seeks } : {}),
         ...(text ? { texts: text.runs } : {}),
+        glyphs: glyphs.findings,
       },
       times,
       qa.video === 'fail' ? 'error' : 'warning'
@@ -736,6 +739,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
         : {}),
       ...(seeks?.length ? { seek: { grid: SEEK_GRID, maxDiff: SEEK_MAX_DIFF, frames: seeks } } : {}),
       ...(text ? { text } : {}),
+      glyphs,
       ...(holes.length ? { holds: holes.map((h) => h.sceneId) } : {}),
       ...(templateHolds.length ? { templateHolds: templateHolds.map((h) => ({ sceneId: h.sceneId, startSeconds: h.start, endSeconds: h.end })) } : {}),
       issues,
@@ -890,6 +894,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
       loop: pictureCheck('video.loop', !!videoQa?.motion?.loop),
       seek: pictureCheck('video.seek', !!videoQa?.seek?.frames.some((s) => s.maxDiff !== undefined)),
       text: pictureCheck('video.text', !!videoQa?.text?.sampledScenes.length),
+      glyphs: pictureCheck('text.missing_glyph', !!videoQa?.glyphs && (videoQa.glyphs.checkedScenes.length > 0 || videoQa.glyphs.captionsChecked)),
     },
     ...(videoQa ? { videoQa } : {}),
     ...(qaFailures.length ? { qaFailure: { failures: qaFailures } } : {}),

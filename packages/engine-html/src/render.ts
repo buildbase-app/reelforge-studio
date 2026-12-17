@@ -28,6 +28,9 @@ import {
   BUILTIN_THEMES,
   FIT_TEXT_SCRIPT,
   TEXT_SAMPLE_SCRIPT,
+  GLYPH_SAMPLE_SCRIPT,
+  glyphTracker,
+  type GlyphSample,
   fpsArg,
   fpsValue,
   resolveMotion,
@@ -385,6 +388,8 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
     const staleFrames: number[] = [];
     const textStep = textSampleStep(fpsValue(output.fps));
     const text = opts.textCheck ? textRunTracker({ frames, step: textStep }) : undefined;
+    // Missing glyphs (#303): sampled with the text, at the same frames.
+    const glyphs = opts.textCheck ? glyphTracker({ frames, step: textStep }) : undefined;
     for (let f = 0; f < frames; f++) {
       if (signal.aborted) break;
       const t = framesToSeconds(f, output.fps) * 1000;
@@ -429,6 +434,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
       }
       // Text overflow (#386): the page is laid out at this frame already, so a sample is one DOM walk.
       if (text && f % textStep === 0) text.add(f, (await page.evaluate(TEXT_SAMPLE_SCRIPT)) as TextSample[]);
+      if (glyphs && f % textStep === 0) glyphs.add(f, (await page.evaluate(GLYPH_SAMPLE_SCRIPT)) as GlyphSample[]);
       const png = await capture.shoot();
       if (capture.lastWasStale) staleFrames.push(f);
       if (f === 0 && capture.deterministic === false) opts.log?.('html: frames are screenshots and may differ between runs: this Chromium build has no HeadlessExperimental.beginFrame that returns pictures (Chrome Headless Shell has) (D-153)');
@@ -442,7 +448,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
     if (signal.aborted) throw new PipelineError(stage, 'cancelled');
     await encoder.finish();
     const version = browser.version();
-    return { out: opts.out, frames, millis: Date.now() - started, browser: version, blockedRequests: blocked, assetRequests, ...(text ? { text: text.finish() } : {}), ...(holds.length ? { holds } : {}), repeatable: capture.deterministic === true && staleFrames.length === 0 };
+    return { out: opts.out, frames, millis: Date.now() - started, browser: version, blockedRequests: blocked, assetRequests, ...(text ? { text: { ...text.finish(), glyphs: glyphs!.finish(scene) } } : {}), ...(holds.length ? { holds } : {}), repeatable: capture.deterministic === true && staleFrames.length === 0 };
   } catch (e) {
     encoder.kill();
     if (navigation.signal.aborted) throw navigationError();

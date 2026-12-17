@@ -17,7 +17,7 @@ and the API answer, or fails the render, as the "On a miss" column says. Setting
 Every gate records what it measured in the render manifest and `get_render_output`, whatever its mode. What a miss
 does is set per gate on the server and can be overridden for one render (#294):
 
-- picture (frozen, black, flashes, motion, loop, seek, text): `render.qa.video` (`off`, `warn` by default, `fail`);
+- picture (frozen, black, flashes, motion, loop, seek, text, missing glyphs): `render.qa.video` (`off`, `warn` by default, `fail`);
   `qa.video` for one render;
 - loudness after the final encode: `render.audio.loudnessQa` (`warn` by default, `fail`); `qa.loudness`;
 - masked sound effects: `render.audio.sfxMaskingQa` (`warn` by default, `fail`); `qa.sfxMasking`.
@@ -91,7 +91,7 @@ Checked on every render with sound (`checks.avSync`). On a miss: the render fail
 ## Picture
 
 Every finished render and preview is decoded once more (#294). Results: `checks.freeze`, `checks.black`,
-`checks.flash`, `checks.motion`, `checks.loop`, `checks.seek` and `videoQa`. On a miss: `render.qa.video`, `warn` by default, `fail` (kept for inspection, [policy](#quality-policy)), or `off`. Details:
+`checks.flash`, `checks.motion`, `checks.loop`, `checks.seek`, `checks.glyphs` (#303) and `videoQa`. On a miss: `render.qa.video`, `warn` by default, `fail` (kept for inspection, [policy](#quality-policy)), or `off`. Details:
 [public/manifest/formats.md](public/manifest/formats.md#picture-checks).
 
 | Rule | Threshold | Setting | Source | Checked |
@@ -103,6 +103,7 @@ Every finished render and preview is decoded once more (#294). Results: `checks.
 | `video.motion` | no frame differs from the picture a second before by 0.4 or more for 3 s or more (mean change of a 32 x 32 luma grid, 8-bit levels); stretches already frozen are left out | `render.qa.lowMotionSeconds`, `render.qa.motionFloor` | Studio default, measured on 1080 x 1920 H.264 with FFmpeg 6.1.1 (local sandbox): heavy grain on a still 0.31, a blinking cursor 0.14, text drifting at 20 px/s 0.63. The floor sits just above the grain. No published standard sets one. Not reported inside a scene marked `qa: { hold: true }`, nor inside a template's hold under the same rule as `video.freeze` | 2026-12-17 |
 | `video.loop` | for a project with `output.loop`: the change from the last frame back to the first is over 0.5 levels and over 2 times the 95th percentile of the video's own frame-to-frame change (32 x 32 luma grid) | fixed | Studio default: a seam below 0.5 levels is not visible, and one within twice the video's ordinary motion reads as part of it. No published standard sets one | 2026-11-26 |
 | `video.seek` | 2 frames of each render (from scenes whose engine renders frame ranges), rendered again on their own, differ from the same frames of the video by more than 24 levels in any cell of a 64 x 64 luma grid | `render.qa.seekFrames` | Studio default, measured with Remotion's kinetic-title on FFmpeg 6.1.1 (local sandbox): the same frame differs by at most 3 levels at 1080 x 1920 and 10 at 320 x 568 (encoding noise); a frame that moves, by 16 to 71. No published standard sets one | 2026-11-26 |
+| `text.missing_glyph` | a character drawn as its font's missing (`.notdef`) glyph: in html and HyperFrames scenes, the same advance and pixels as U+10FFFD or U+FFFFD drawn in the element's own fonts (no font maps those last private-use code points); in burned captions, a character libass reports it found in no font. Whitespace, control and format characters, combining marks and default-ignorable characters are not checked | `render.qa.video` (with the text check, `render.qa.textSeconds` above 0) | Studio default: a structural check, no number (a character no font has cannot be read). The method is D-175: measured in headless Chromium (Chrome Headless Shell 157.0.8103.78, local sandbox), U+20BB7 and other CJK Extension B characters drew exactly like U+10FFFD in Inter, DejaVu Sans Mono and serif, while Arabic, Hebrew, Hangul, kanji and the box-like U+25A1 and U+25AF did not; libass 0.17.1 prints `fontselect: failed to find any fallback with glyph 0x...` at FFmpeg's warning level (FFmpeg 6.1.1 and 5.1.9) | 2026-12-17 |
 
 About the flash check:
 

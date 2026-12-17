@@ -21,6 +21,7 @@ import {
   type StagedSceneAssets,
 } from '@renderweld/core';
 import { PipelineError, type Tools } from '@renderweld/media-pipeline';
+import { hyperframesGlyphCheck } from './glyphs';
 import {
   BUILTIN_THEMES,
   FIT_TEXT_SCRIPT,
@@ -347,7 +348,7 @@ export interface HyperframesRenderOptions {
   assets?: ReadonlyMap<string, ResolvedAsset>;
   /** ffprobe/ffmpeg for checking assets before the render. */
   tools?: Tools;
-  /** Text overflow check (#294, #386): after the render, HyperFrames' own layout audit at TEXT_SAMPLES_PER_SECOND. */
+  /** Text overflow check (#294, #386): after the render, HyperFrames' own layout audit at TEXT_SAMPLES_PER_SECOND; and missing glyphs (#303, glyphs.ts). */
   textCheck?: boolean;
 }
 
@@ -513,6 +514,11 @@ export async function renderHyperframesScene(opts: HyperframesRenderOptions): Pr
     }
     opts.log?.(`hyperframes ${hyperframesVersion()}: rendered ${scene.durationFrames} frames`);
     const text = opts.textCheck ? await textCheck({ scene, output, project, doc, run, timeoutMs, ...(opts.log ? { log: opts.log } : {}) }) : undefined;
+    // Missing glyphs (#303): the composition opened once more, every text node checked.
+    if (text) {
+      const glyphs = await hyperframesGlyphCheck({ scene, output, project, browser, timeoutMs: Math.min(timeoutMs, 60_000), ...(opts.log ? { log: opts.log } : {}) });
+      if (glyphs) text.glyphs = glyphs;
+    }
     if (opts.signal?.aborted) throw new PipelineError(stage, 'cancelled');
     return { out: opts.out, millis: Date.now() - started, ...(text ? { text } : {}) };
   } finally {

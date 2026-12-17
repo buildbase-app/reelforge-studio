@@ -6,6 +6,7 @@ import { PipelineError, burnSubtitles, hasLibass, type Tools } from '@renderweld
 import {
   breakLines,
   captionColor,
+  codePointLabel,
   fontFamilies,
   checkCaptions,
   cueTokens,
@@ -552,6 +553,42 @@ export interface CaptionManifest {
   approved: boolean;
   tracks: CaptionTrackManifest[];
   burnArgs?: string[];
+  /** Burned characters libass could draw in no font (#303, `text.missing_glyph`), per cue. Omitted: nothing burned. */
+  missingGlyphs?: CaptionMissingGlyphs[];
+}
+
+/** One burned cue with characters no font has: libass drew its font's .notdef glyph (tofu) for them. */
+export interface CaptionMissingGlyphs {
+  language: string | null;
+  /** The cue in the manifest (`captions.cues.2`, `captions.tracks.he.cues.0`, as validate_project names it), or how it was built (`captions cue 3, built from voice`). */
+  path: string;
+  text: string;
+  codePoints: number[];
+  /** The font libass asked for: family, weight, italic (`Inter, 700, 0`). */
+  font: string;
+  startSeconds: number;
+  endSeconds: number;
+}
+
+/** The burned cues that hold the characters libass reported missing (each cue once, with its own characters). */
+export function captionMissingGlyphs(
+  track: Pick<CaptionTrackManifest, 'language' | 'primary' | 'source' | 'cues'>,
+  lines: (c: CaptionCue) => string[],
+  missing: ReadonlyArray<{ codePoint: number; font: string }>,
+  /** Each cue's index among the manifest's cues of its language (ResolvedCaptionTrack.captionIndex). */
+  index: readonly number[] = []
+): CaptionMissingGlyphs[] {
+  if (!missing.length) return [];
+  const font = [...new Set(missing.map((m) => m.font))].join('; ');
+  const out: CaptionMissingGlyphs[] = [];
+  track.cues.forEach((c, i) => {
+    const text = lines(c).join(' ');
+    const cps = [...new Set(missing.map((m) => m.codePoint))].filter((cp) => text.includes(String.fromCodePoint(cp))).sort((a, b) => a - b);
+    if (!cps.length) return;
+    const path = track.source === 'cues' ? `${track.primary ? 'captions.cues' : `captions.tracks.${track.language}.cues`}.${index[i] ?? i}` : `captions cue ${i + 1}, built from ${track.source}`;
+    out.push({ language: track.language, path, text: text.slice(0, 80), codePoints: cps, font, startSeconds: c.start, endSeconds: c.end });
+  });
+  return out;
 }
 
 export interface CaptionPassInput {
@@ -679,11 +716,14 @@ export async function captionPass(i: CaptionPassInput, finalFile: string): Promi
     if (i.encoding === null) throw new PipelineError('captions:burn', 'captions cannot be burned into an audio-only output; use captions mode "sidecar"');
     const assembled = join(i.workDir, `assembled${extname(finalFile)}`);
     await rename(finalFile, assembled);
-    const { args } = await burnSubtitles({ ffmpeg: i.tools.ffmpeg, input: assembled, assFile, out: finalFile, signal: i.signal, ...(font.files.length ? { fontsDir: 'fonts' } : {}), ...(i.encoding ? { video: i.encoding.video, alpha: i.encoding.alpha } : {}) });
+    const { args, missingGlyphs } = await burnSubtitles({ ffmpeg: i.tools.ffmpeg, input: assembled, assFile, out: finalFile, signal: i.signal, ...(font.files.length ? { fontsDir: 'fonts' } : {}), ...(i.encoding ? { video: i.encoding.video, alpha: i.encoding.alpha } : {}) });
     await rm(assembled, { force: true });
     burn.burned = true;
     manifest.burned = true;
     manifest.burnArgs = args;
+    // Missing glyphs (#303): libass names the characters no font had; the cues that hold them are reported.
+    manifest.missingGlyphs = captionMissingGlyphs(burn, (c) => displayLines(c, style, burn.language), missingGlyphs, r.tracks[tracks.indexOf(burn)]?.captionIndex);
+    if (missingGlyphs.length) i.log(`captions: libass found no font for ${[...new Set(missingGlyphs.map((m) => codePointLabel(m.codePoint)))].join(', ')} (font ${style.fontName}); they show as empty boxes`);
   }
   const issues = tracks.reduce((n, t) => n + t.qa.issues.length, 0);
   if (issues) i.log(`captions: ${issues} quality warning(s); see the render manifest (captions.qa, captions.tracks)`);
