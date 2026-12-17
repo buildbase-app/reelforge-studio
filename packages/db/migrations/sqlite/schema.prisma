@@ -31,6 +31,7 @@ model Workspace {
   apiKeys          ApiKey[]
   jobs             Job[]
   themes           Theme[]
+  brandKits        BrandKit[]
   providerSettings ProviderSetting[]
   settings         Setting[]
   assets           Asset[]
@@ -217,6 +218,41 @@ model Theme {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@id([workspaceId, id])
+}
+
+/// A brand kit (#296): logo, palette, fonts, voice, end card and rules of one brand. Its content lives in
+/// BrandKitVersion (one row per saved version); this row holds the newest version and the lifecycle.
+model BrandKit {
+  workspaceId String
+  id          String
+  /// Newest version; bumped in the same transaction that inserts the BrandKitVersion.
+  version     Int
+  /// Name of the newest version, for list pages without content.
+  name        String
+  /// "active" | "archived" (hidden from lists unless asked; projects that name it still resolve).
+  status      String   @default("active")
+  createdAt   DateTime
+  updatedAt   DateTime
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  versions  BrandKitVersion[]
+
+  @@id([workspaceId, id])
+  /// Keyset pages of list_brand_kits (D-102).
+  @@index([workspaceId, createdAt, id])
+}
+
+model BrandKitVersion {
+  workspaceId String
+  brandKitId  String
+  version     Int
+  /// The kit's content (brandKitContent) as JSON text.
+  content     String
+  createdAt   DateTime
+
+  brandKit BrandKit @relation(fields: [workspaceId, brandKitId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@id([workspaceId, brandKitId, version])
 }
 
 /// Provider settings set through the API (e.g. ELEVENLABS_API_KEY). Values are

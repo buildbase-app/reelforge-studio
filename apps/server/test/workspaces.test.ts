@@ -33,7 +33,7 @@ const keyA: Record<string, string> = {};
 let keyB: string;
 let owner: string;
 /** A's resources; every value is unique text, so finding one in a response to B is a leak. */
-const a = { project: 'alpha-only-reel', theme: 'alpha-only-theme', scene: 'hook', job: '', run: '', asset: '', key: '', keyName: 'alpha-only-extra-key', webhook: '', delivery: '', event: '', renderEvent: '', batch: 'bat_alpha_only' };
+const a = { project: 'alpha-only-reel', theme: 'alpha-only-theme', brandKit: '', brandKitName: 'alpha-only-brand', scene: 'hook', job: '', run: '', asset: '', key: '', keyName: 'alpha-only-extra-key', webhook: '', delivery: '', event: '', renderEvent: '', batch: 'bat_alpha_only' };
 
 async function rest(method: string, path: string, opts: { key?: string; body?: unknown } = {}) {
   const res = await fetch(`${server.url}${path}`, {
@@ -69,6 +69,7 @@ async function snapshotA(opts: { audit?: boolean } = {}) {
     projects,
     versions,
     themes: await r.themes.list(),
+    brandKits: await r.brandKits.page({ limit: 50 }, { includeArchived: true }),
     assets: await r.assets.list(),
     keys: (await r.keys.list()).map(({ lastUsedAt: _l, ...k }) => k),
     jobs: (await r.jobs.list()).map((j) => ({ id: j.id, status: j.status, result: j.result, error: j.error })),
@@ -81,11 +82,11 @@ async function snapshotA(opts: { audit?: boolean } = {}) {
 
 /** Lists whose entries are B's own records of what B asked for (its audit trail names the ids it probed). */
 const OWN_RECORDS = new Set(['list_audit_events']);
-const ALL_A = () => [a.project, a.theme, a.job, a.run, a.asset, a.key, a.webhook, a.delivery, a.event, a.renderEvent].join(' ');
+const ALL_A = () => [a.project, a.theme, a.brandKit, a.brandKitName, a.job, a.run, a.asset, a.key, a.webhook, a.delivery, a.event, a.renderEvent].join(' ');
 
 /** The first of A's resources the text mentions, ignoring those the request named itself (a 404 may echo its id). */
 function leaks(s: string, request = ''): string | null {
-  for (const v of [a.project, a.theme, a.job, a.run, a.asset, a.key, a.keyName, a.webhook, a.delivery, a.event, a.renderEvent]) if (v && s.includes(v) && !request.includes(v)) return v;
+  for (const v of [a.project, a.theme, a.brandKit, a.brandKitName, a.job, a.run, a.asset, a.key, a.keyName, a.webhook, a.delivery, a.event, a.renderEvent]) if (v && s.includes(v) && !request.includes(v)) return v;
   return null;
 }
 
@@ -151,6 +152,9 @@ beforeAll(async () => {
   expect((await rest('POST', '/v1/projects', { ...as, body: { manifest: { ...sample, projectId: a.project } } })).status).toBe(201);
   expect((await rest('PATCH', `/v1/projects/${a.project}`, { ...as, body: { title: 'Alpha v2' } })).status).toBe(200);
   expect((await rest('POST', '/v1/themes', { ...as, body: { id: a.theme, name: 'Alpha theme', tokens: THEME_TOKENS } })).status).toBe(201);
+  const kit = await rest('POST', '/v1/brand-kits', { ...as, body: { name: a.brandKitName, rules: { bannedWords: ['alpha-only-banned'] } } });
+  expect(kit.status).toBe(201);
+  a.brandKit = kit.json.brandKit.id;
   const form = new FormData();
   form.set('file', new Blob([readFileSync(join(dir, 'tone.mp3'))], { type: 'audio/mpeg' }), 'tone.mp3');
   form.set('license', JSON.stringify({ name: 'CC0-1.0', redistributable: true }));
@@ -207,6 +211,7 @@ afterAll(async () => {
 /** A path parameter -> A's resource, by the collection it follows. */
 const A_IDS: Record<string, () => string> = {
   themes: () => a.theme,
+  'brand-kits': () => a.brandKit,
   projects: () => a.project,
   scenes: () => a.scene,
   jobs: () => a.job,
@@ -249,6 +254,7 @@ function bodyFor(method: string, path: string): unknown {
   const base = { projectId: a.project, assetId: a.asset, jobId: a.job, keyId: a.key };
   if (path === '/v1/projects') return { manifest: { ...sample, projectId: 'beta-probe-reel' } };
   if (path === '/v1/themes' || path === '/v1/themes/:id') return { id: 'beta-probe-theme', name: 'B', tokens: THEME_TOKENS };
+  if (path === '/v1/brand-kits' || path === '/v1/brand-kits/:id') return { name: 'beta probe kit' };
   if (path === '/v1/keys') return { name: 'beta-probe-key', scopes: ['read'] };
   if (path === '/v1/webhooks') return { name: 'beta probe', url: `${rxUrl}/beta-probe`, events: ['job.*'] };
   if (path === '/v1/assets') return { url: 'http://127.0.0.1:1/none.png', ...base };
@@ -301,6 +307,7 @@ describe('workspaces: cross-workspace denial (#304)', () => {
     const resourceArgs: Record<string, () => string> = {
       projectId: () => a.project,
       themeId: () => a.theme,
+      brandKitId: () => a.brandKit,
       sceneId: () => a.scene,
       jobId: () => a.job,
       renderId: () => a.run,
@@ -315,7 +322,7 @@ describe('workspaces: cross-workspace denial (#304)', () => {
     /** Tools that take one of several resource arguments: probed once with each. */
     const ONE_OF: Record<string, string[]> = { get_captions: ['projectId', 'renderId'] };
     const filler: Record<string, unknown> = {
-      id: 'beta-probe-theme', name: 'beta probe', tokens: THEME_TOKENS, manifest: { ...sample, projectId: 'beta-probe-reel-mcp' }, patch: { title: 'B' }, scene: { id: 'x', engine: 'html', html: '<p>x</p>', durationSeconds: 1 },
+      id: 'beta-probe-theme', name: 'beta probe', tokens: THEME_TOKENS, brandKit: { name: 'beta probe kit' }, manifest: { ...sample, projectId: 'beta-probe-reel-mcp' }, patch: { title: 'B' }, scene: { id: 'x', engine: 'html', html: '<p>x</p>', durationSeconds: 1 },
       order: ['hook', 'steps'], theme: 'default', audio: {}, content: '1\n00:00:00,000 --> 00:00:01,000\nhi\n', text: 'hi', voiceId: 'v', url: 'http://127.0.0.1:1/none.png',
       dataBase64: Buffer.from('not media').toString('base64'), etag: 'stale-etag', values: {}, settings: {}, params: { text: 'hi', voiceId: 'v' }, scopes: ['read'], events: ['job.*'], providerId: 'elevenlabs', planId: 'plan_000000000000000000000000',
     };

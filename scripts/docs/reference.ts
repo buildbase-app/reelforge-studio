@@ -48,6 +48,11 @@ export const TOOL_GROUPS: Array<{ title: string; intro: string; tools: string[] 
     tools: ['list_themes', 'get_theme', 'create_theme', 'update_theme', 'delete_theme', 'set_theme'],
   },
   {
+    title: 'Brand kits',
+    intro: 'A brand as one versioned resource per workspace: logos, palette, fonts, voice, end card, watermark and machine-readable rules. Reading needs read; changing needs admin.',
+    tools: ['list_brand_kits', 'get_brand_kit', 'create_brand_kit', 'update_brand_kit', 'archive_brand_kit', 'restore_brand_kit'],
+  },
+  {
     title: 'Assets and audio',
     intro: 'Music, voice, sound effects, images and fonts, with licence metadata, and the source documents and data files a reel was made from.',
     tools: ['add_asset_from_url', 'upload_asset', 'list_assets', 'get_asset', 'delete_asset', 'set_audio'],

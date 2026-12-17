@@ -1,4 +1,4 @@
-import type { Project, Theme } from '@renderweld/project-schema';
+import type { BrandKitContent, BrandKitStatus, Project, Theme } from '@renderweld/project-schema';
 import {
   conflict,
   expiredUpdate,
@@ -66,6 +66,9 @@ const TX = { maxWait: 10_000, timeout: 30_000 };
  * descending order. Written as `createdAt <= t AND (createdAt < t OR id < i)`
  * so every database can range-scan the (workspaceId, ..., createdAt, id) index.
  */
+function toBrandKit(r: { id: string; version: number; name: string; status: string; createdAt: Date; updatedAt: Date }) {
+  return { id: r.id, version: r.version, name: r.name, status: r.status as BrandKitStatus, createdAt: iso(r.createdAt), updatedAt: iso(r.updatedAt) };
+}
 function keyset(req: PageRequest) {
   const a = req.after;
   if (!a) return {};
@@ -1245,6 +1248,52 @@ export function createPrismaRepositories(prisma: PrismaClient, workspaceId: stri
         });
         if (tail) rows.reverse();
         return rows.map((r) => `${iso(r.at)} ${r.message}`);
+      },
+    },
+
+    brandKits: {
+      async page(req, filter = {}) {
+        const rows = await prisma.brandKit.findMany({
+          where: { ...ws, ...(filter.includeArchived ? {} : { status: 'active' }), ...keyset(req) },
+          orderBy: NEWEST,
+          take: req.limit,
+        });
+        return rows.map(toBrandKit);
+      },
+      async get(id) {
+        const r = await prisma.brandKit.findUnique({ where: { workspaceId_id: { workspaceId, id } } });
+        return r ? toBrandKit(r) : null;
+      },
+      async getVersion(id, version) {
+        const v = await prisma.brandKitVersion.findUnique({ where: { workspaceId_brandKitId_version: { workspaceId, brandKitId: id, version } } });
+        return v ? { id, version, content: parse<BrandKitContent>(v.content), createdAt: iso(v.createdAt) } : null;
+      },
+      async create(id, content, at) {
+        const t = new Date(at);
+        try {
+          const [row] = await prisma.$transaction([
+            prisma.brandKit.create({ data: { ...ws, id, version: 1, name: content.name, status: 'active', createdAt: t, updatedAt: t } }),
+            prisma.brandKitVersion.create({ data: { ...ws, brandKitId: id, version: 1, content: json(content), createdAt: t } }),
+          ]);
+          return toBrandKit(row);
+        } catch (e) {
+          if (isUniqueViolation(e)) throw conflict(`brand kit "${id}" already exists`);
+          throw e;
+        }
+      },
+      async addVersion(id, expectedVersion, content, at) {
+        const t = new Date(at);
+        return prisma.$transaction(async (tx: Tx) => {
+          const r = await tx.brandKit.updateMany({ where: { ...ws, id, version: expectedVersion }, data: { version: expectedVersion + 1, name: content.name, updatedAt: t } });
+          if (r.count !== 1) return null;
+          await tx.brandKitVersion.create({ data: { ...ws, brandKitId: id, version: expectedVersion + 1, content: json(content), createdAt: t } });
+          return toBrandKit(await tx.brandKit.findUniqueOrThrow({ where: { workspaceId_id: { workspaceId, id } } }));
+        }, TX);
+      },
+      async setStatus(id, status, at) {
+        const r = await prisma.brandKit.updateMany({ where: { ...ws, id }, data: { status, updatedAt: new Date(at) } });
+        if (r.count !== 1) return null;
+        return toBrandKit(await prisma.brandKit.findUniqueOrThrow({ where: { workspaceId_id: { workspaceId, id } } }));
       },
     },
 

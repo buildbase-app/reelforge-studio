@@ -219,6 +219,67 @@ export const TOOLS: ToolDef[] = [
     run: async ({ idempotencyKey: key, ...a }, { service }) => service.idempotent(key, 'create_theme', a, () => service.createTheme(a)),
   },
   {
+    name: 'list_brand_kits',
+    title: 'List brand kits',
+    description:
+      "Lists this workspace's brand kits (#296): id, name, newest version, status. Ask for the user's brand kit, or pick one here, BEFORE designing a reel for a brand, and name it in the manifest (brandKit: { id }). get_brand_kit has the logos, palette, fonts, voice, end card and rules. Archived kits are left out unless includeArchived is true." +
+      PAGING,
+    scope: 'read',
+    input: { ...pageArgs, includeArchived: z.boolean().optional().describe('Also list archived kits.') },
+    annotations: { readOnlyHint: true },
+    run: async (a, { service }) => service.listBrandKits({ limit: a.limit, cursor: a.cursor, includeArchived: a.includeArchived }),
+  },
+  {
+    name: 'get_brand_kit',
+    title: 'Get a brand kit',
+    description:
+      'Returns one version of a brand kit (default the newest): logos (onLight, onDark: stored image ids, safe space), theme tokens (the palette by role, fontFamily, motion, captionStyle), fonts (stored font ids with licence notes), voice (provider, voiceId, tone, notes), glossary, musicMood, endCard (a closing scene to copy), watermark, and rules (allowedColors, minLogoSize, requireEndCard, bannedWords, maxFontFamilies, minContrast, strict): validate_project checks a project that names the kit against them. Design within them.',
+    scope: 'read',
+    input: { brandKitId: z.string().describe('Brand kit id ("bk_...", list_brand_kits).'), version: z.number().int().positive().optional().describe('An older version; default the newest.') },
+    annotations: { readOnlyHint: true },
+    run: async (a, { service }) => service.getBrandKit(a.brandKitId, a.version),
+  },
+  {
+    name: 'create_brand_kit',
+    title: 'Create a brand kit',
+    description:
+      'Creates a brand kit for this workspace (version 1). Fields: name (required), description, theme (tokens laid over the project theme: colors {background, surface, text, mutedText, accent, accent2} as #rrggbb, fontFamily, headingWeight, radius, spacing, motionSpeed, motion, captionStyle), logos { onLight, onDark: { asset: "ast-...", safeSpace } } (images uploaded with upload_asset WITHOUT projectId), fonts [{ asset, licenseNote }], voice { provider, voiceId, tone: calm|friendly|energetic, notes }, glossary (as the project glossary), musicMood, endCard { template: cta-end-card|outro|logo-reveal, durationSeconds, props }, watermark { logo: auto|on-light|on-dark, corner, size }, rules { allowedColors, minLogoSize, requireEndCard, bannedWords, maxFontFamilies, minContrast, strict }. Returns the kit and warnings (text under the contrast minimum, palette colours outside allowedColors). Needs the admin scope; audit-logged.',
+    scope: 'admin',
+    input: { brandKit: z.record(z.string(), z.unknown()).describe('The kit\'s fields (see the description).'), idempotencyKey },
+    run: async ({ idempotencyKey: key, brandKit }, { service }) => service.idempotent(key, 'create_brand_kit', brandKit, () => service.createBrandKit(brandKit)),
+  },
+  {
+    name: 'update_brand_kit',
+    title: 'Update a brand kit',
+    description:
+      'Saves a new version of a brand kit from a JSON merge patch of the newest version (null removes a field; arrays such as fonts and rules.bannedWords are replaced whole). Older versions stay readable, and a project pinned to one (brandKit: { id, version }) keeps it; projects without a version use the new one. Needs the admin scope; audit-logged.',
+    scope: 'admin',
+    input: {
+      brandKitId: z.string(),
+      patch: z.record(z.string(), z.unknown()).describe('JSON merge patch of the kit\'s fields.'),
+      expectedVersion: z.number().int().positive().optional().describe('The kit version you last read; refused with version_conflict if it changed.'),
+    },
+    run: async (a, { service }) => service.updateBrandKit(a.brandKitId, a.patch, a.expectedVersion),
+  },
+  {
+    name: 'archive_brand_kit',
+    title: 'Archive a brand kit',
+    description: 'Archives a brand kit: list_brand_kits leaves it out, and projects that name it still render with it (validate_project warns). Nothing is deleted; restore_brand_kit undoes it. Needs the admin scope; audit-logged.',
+    scope: 'admin',
+    input: { brandKitId: z.string() },
+    annotations: { idempotentHint: true },
+    run: async (a, { service }) => service.archiveBrandKit(a.brandKitId),
+  },
+  {
+    name: 'restore_brand_kit',
+    title: 'Restore a brand kit',
+    description: 'Restores an archived brand kit to the list. Needs the admin scope; audit-logged.',
+    scope: 'admin',
+    input: { brandKitId: z.string() },
+    annotations: { idempotentHint: true },
+    run: async (a, { service }) => service.restoreBrandKit(a.brandKitId),
+  },
+  {
     name: 'list_projects',
     title: 'List projects',
     description: 'Lists projects on this server with title, version, scene count and duration (no manifests; get_project has the manifest).' + PAGING,

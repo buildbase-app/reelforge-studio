@@ -23,6 +23,7 @@ export const IDEMPOTENCY_KEY_FORMAT = /^[\x21-\x7e]{1,128}$/;
 export const IDEMPOTENT_OPERATIONS = [
   'create_project',
   'create_theme',
+  'create_brand_kit',
   'add_scene',
   'render_project',
   'render_batch',

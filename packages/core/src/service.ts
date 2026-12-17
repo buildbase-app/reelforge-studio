@@ -123,6 +123,7 @@ import { createStorageDriver, type StorageFactory } from './storage/factory';
 import { contentTypeFor, PROJECTS_PREFIX, RENDER_MANIFEST, renderPrefix } from './storage/keys';
 import { StorageManager, renderDeletesAt, workspacePolicy, type CleanupReport, type RetentionPolicy, type WorkspaceRetention } from './storage/manager';
 import { ThemeStore } from './themes';
+import { BrandKitStore } from './brand-kits';
 import { NOOP_TELEMETRY, coreInstruments, withSpan, type Telemetry } from './telemetry';
 import { ClaimRate, DEFAULT_PRIORITY, PRIORITIES, defaultPriority, isPriority, lowerPriority, priorityRank, type JobPriority } from './priority';
 import { WebhookService, jobPayload, renderDedupeKey, renderOutcome, renderSummary, type NotificationProvider } from './webhooks/index';
@@ -442,6 +443,7 @@ export class RenderWeldService {
   readonly cacheDir: string;
   readonly projects: ProjectStore;
   readonly themes: ThemeStore;
+  readonly brandKits: BrandKitStore;
   readonly assets: AssetStore;
   readonly keys: KeyStore;
   readonly jobs: JobRunner;
@@ -532,6 +534,7 @@ export class RenderWeldService {
     });
     this.projects = new ProjectStore(this.repos.projects, this.dataDir);
     this.themes = new ThemeStore(this.repos.themes);
+    this.brandKits = new BrandKitStore(this.repos.brandKits, { asset: (id) => this.assets.get(id) });
     this.assets = new AssetStore(this.repos.assets, this.storage, {
       maxBytes: config.maxUploadBytes ?? DEFAULT_MAX_UPLOAD,
       timeoutMs: config.fetchTimeoutMs ?? 30_000,
@@ -1196,6 +1199,27 @@ export class RenderWeldService {
   }
   deleteTheme(id: string) {
     return this.themes.delete(id);
+  }
+
+  // ---- brand kits (#296) -----------------------------------------------------
+  /** One page of the workspace's brand kits, newest first (D-102); archived ones with includeArchived. */
+  listBrandKits(q: { limit?: unknown; cursor?: unknown; includeArchived?: unknown } = {}) {
+    return this.brandKits.list(q);
+  }
+  getBrandKit(id: string, version?: unknown) {
+    return this.brandKits.get(id, version);
+  }
+  createBrandKit(input: unknown) {
+    return this.brandKits.create(input);
+  }
+  updateBrandKit(id: string, patch: unknown, expectedVersion?: number) {
+    return this.brandKits.update(id, patch, expectedVersion);
+  }
+  archiveBrandKit(id: string) {
+    return this.brandKits.setStatus(id, 'archived');
+  }
+  restoreBrandKit(id: string) {
+    return this.brandKits.setStatus(id, 'active');
   }
 
   // ---- projects -------------------------------------------------------------

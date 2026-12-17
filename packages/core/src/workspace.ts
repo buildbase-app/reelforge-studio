@@ -343,6 +343,7 @@ export function createWorkspaceRouter(opts: WorkspaceRouterOptions): WorkspaceRo
     keys,
     jobs,
     themes: route((r) => r.themes, here, {}),
+    brandKits: route((r) => r.brandKits, here, {}),
     // Instance-level: one set for the install.
     get providerSettings() {
       return instance().providerSettings;
