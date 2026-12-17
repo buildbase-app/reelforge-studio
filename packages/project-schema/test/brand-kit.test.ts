@@ -8,6 +8,7 @@ import {
   logoForBackground,
   mergeTokens,
   parseProject,
+  tagsToSpaces,
   type BrandFile,
   type BrandKit,
   type Project,
@@ -171,5 +172,28 @@ describe('BRANDKIT-RULES the kit rules at their paths (#296)', () => {
     ]);
     const own = resolved({ theme: { base: 'default', tokens: { colors: { text: '#bbbbbb' } } } }, kit({ ...k, rules: { minContrast: 3 } }));
     expect(brandRuleIssues(own, kit({ ...k, rules: { minContrast: 3 } }), tokens(own)).map((i) => i.path)).toEqual(['theme.tokens.colors.text', 'theme.tokens.colors.text']);
+  });
+});
+
+describe('tagsToSpaces (scene HTML for banned words)', () => {
+  it('BKT-1 is what /<[^>]*>/g with a space does, on fixed and seeded random markup', () => {
+    const regex = (h: string) => h.replace(/<[^>]*>/g, ' ');
+    const fixed = ['', 'plain', '<b>x</b>', 'a < b', 'a > b', '<<b>>', '<a href="x">y<', '>>><<<', '<<<<x', 'x<y>z<', '<p>one</p><p>two</p>'];
+    for (const h of fixed) expect(tagsToSpaces(h)).toBe(regex(h));
+    let seed = 7;
+    const next = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+    const alphabet = ['<', '>', 'a', ' ', '/', '"'];
+    for (let n = 0; n < 2000; n++) {
+      const h = Array.from({ length: Math.floor(next() * 24) }, () => alphabet[Math.floor(next() * alphabet.length)]).join('');
+      expect(tagsToSpaces(h), JSON.stringify(h)).toBe(regex(h));
+    }
+  });
+
+  it('BKT-2 a long run of "<" with no ">" (the CodeQL polynomial-regex case) takes linear time', () => {
+    const hostile = '<'.repeat(200_000);
+    const t0 = performance.now();
+    expect(tagsToSpaces(hostile)).toBe(hostile);
+    expect(tagsToSpaces(`${hostile}x>`)).toBe(' ');
+    expect(performance.now() - t0).toBeLessThan(250);
   });
 });

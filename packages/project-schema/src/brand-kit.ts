@@ -337,6 +337,23 @@ export function mergeGlossary(own: Project['glossary'], kit: BrandKitContent['gl
 const HEX = /^#[0-9a-f]{6}$/i;
 const firstFamily = (list: string | undefined) => list?.split(',')[0]?.trim().replace(/^["']|["']$/g, '').toLowerCase() || undefined;
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * Each tag (`<` to the next `>`) of scene HTML as a space, in one linear pass: what `/<[^>]*>/g` does, without its
+ * quadratic time on a long run of `<` with no `>` (scene HTML is caller input). A `<` with no `>` after it stays text.
+ */
+export function tagsToSpaces(html: string): string {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = html.indexOf('<', from);
+    if (open < 0) break;
+    const close = html.indexOf('>', open + 1);
+    if (close < 0) break;
+    out += html.slice(from, open) + ' ';
+    from = close + 1;
+  }
+  return out + html.slice(from);
+}
 
 /** Every string in props with its path, except asset ids. */
 function propStrings(v: unknown, path: string[], out: Array<{ path: string[]; value: string }>) {
@@ -409,7 +426,7 @@ export function brandRuleIssues(p: Project, kit: BrandKit, tokens: ThemeTokens |
     };
     p.scenes.forEach((s, i) => {
       for (const x of propStrings(s.props, [], [])) check(['scenes', i, 'props', ...x.path].join('.'), x.value);
-      if (s.html) check(`scenes.${i}.html`, s.html.replace(/<[^>]*>/g, ' '));
+      if (s.html) check(`scenes.${i}.html`, tagsToSpaces(s.html));
     });
     if (p.captions.enabled) {
       p.captions.cues?.forEach((c, i) => check(`captions.cues.${i}.text`, c.text));
