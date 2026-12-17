@@ -3856,7 +3856,7 @@ corrupted or planted object would ship).
 *Limits:* `render_plan` estimates do not subtract expected hits; clips are shared across projects inside a workspace
 (same key, same pixels); determinism tests turn the cache off so they compare two real renders.
 
-### D-162 --- Source documents and data files are stored, never rendered; charts read a data file by asset id
+### D-163 --- Source documents and data files are stored, never rendered; charts read a data file by asset id
 
 **Status:** DECIDED (reversible), issue #434. Number assigned at merge. Follows D-090 (streamed uploads), #299 (assets
 per project), D-152 (one chart data input) and fills its `dataAsset` gap.\

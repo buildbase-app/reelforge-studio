@@ -83,8 +83,8 @@ export const isPdf = (head: Buffer) => head.subarray(0, 5).toString('latin1') ==
 
 /** Starts like an HTML page (after a byte order mark and white space): a doctype or one of the page-level elements. */
 export function looksLikeHtml(text: string): boolean {
-  const s = text.replace(/^\uFEFF/, '').trimStart().slice(0, 64).toLowerCase();
-  return /^<(!doctype\s+html|html|head|body|script|iframe|meta|title)[\s>/]/.test(s);
+  const s = text.replace(/^\uFEFF/, '').trimStart().slice(0, 64);
+  return /^<(!doctype\s+html|html|head|body|script|iframe|meta|title)[\s>/]/i.test(s);
 }
 
 /** UTF-8 text with no NUL or other control characters than tab, line feed, form feed and carriage return; else null. */

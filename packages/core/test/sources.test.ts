@@ -56,6 +56,7 @@ describe('SOURCES-STORE documents and data files in the asset store (#434)', () 
     await refused(put(store, 'Region,Revenue\nNorth,1\n', 'image/png'));
     await refused(put(store, '<!DOCTYPE html><script>1</script>', 'text/markdown'));
     await refused(put(store, '<html><body>x</body></html>', 'text/csv'));
+    await refused(put(store, '<SCRIPT>alert(1)</SCRIPT>', 'text/plain', 'notes.txt'));
     await refused(put(store, '[{"a":1}]', 'text/csv'));
     await refused(put(store, Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0xff, 0xfe]), 'text/plain', 'a.txt'));
     // A NUL past the first bytes is found when the whole file is read.
