@@ -52,7 +52,7 @@ async function connect(key: string, ui: boolean) {
 const json = (r: any) => JSON.parse(r.content.find((c: any) => c.type === 'text').text);
 /** A tool result with its signed links' signatures and expiry times masked (each call signs afresh), in structuredContent and in the JSON text. */
 const masked = (v: unknown) =>
-  JSON.parse(JSON.stringify(v).replace(/(expires=)\d+/g, '$1N').replace(/(sig=)[\w-]+/g, '$1S').replace(/(\\?"\w*ExpiresAt\\?":\\?")[^"\\]+/g, '$1T'));
+  JSON.parse(JSON.stringify(v).replace(/(expires=)\d+/g, '$1N').replace(/(sig=)[\w-]+/g, '$1S').replace(/(\\?"\w*ExpiresAt\\?":\s*\\?")[^"\\]+/g, '$1T'));
 
 let renderId: string;
 beforeAll(async () => {
