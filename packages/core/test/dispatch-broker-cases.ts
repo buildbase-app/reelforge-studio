@@ -222,7 +222,8 @@ export function brokerCases(name: string, repos: () => Promise<OutboxRepos>): vo
         expect(w.status().dispatch!.fallbackClaims).toBeGreaterThanOrEqual(1);
         await b.reconnect();
         await until(async () => (await r.outbox.count()) === 0, 'relay delivered the kept row', 30_000);
-        expect(relay.status()).toMatchObject({ failing: false });
+        // The relay sets `failing: false` just after the delete commits, so the count can reach 0 first (#974).
+        await until(() => relay.status().failing === false, 'relay reports publishing works again');
         await until(() => w.status().dispatch!.listening === true, 'listener back', 30_000);
         await until(async () => (await b.backlog()) === 0, 'late message acknowledged as a no-op', 30_000);
         expect(ran).toEqual([job.id]);
