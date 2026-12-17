@@ -3758,7 +3758,7 @@
       "get": {
         "operationId": "list_renders",
         "summary": "List renders of a project",
-        "description": "Lists finished renders and previews of a project, newest first, with output URLs, size, fps, frames and duration.\n\nScope: `read`. MCP tool: `list_renders`.",
+        "description": "Lists finished renders and previews of a project (also those kept after missing a quality gate), with output URLs, size, fps, frames and duration. Returns one page, newest first: at most `limit` items (default 50, max 200) and `nextCursor`. When nextCursor is not null there are more: call again with the same arguments plus `cursor: nextCursor` until it is null. Without a cursor you get the first (newest) page only, not everything.\n\nScope: `read`. MCP tool: `list_renders`.",
         "tags": [
           "projects"
         ],
@@ -3771,6 +3771,27 @@
               "type": "string"
             },
             "description": "Project id (the manifest's projectId)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "Page size: 1 to 200, default 50."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "description": "nextCursor from the previous page of this list (same filters), unchanged. Omit for the first page."
           }
         ],
         "responses": {
@@ -3796,6 +3817,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -6966,9 +6990,32 @@
       "get": {
         "operationId": "list_keys",
         "summary": "List API keys (admin)",
-        "description": "Lists API keys: id, name, scopes, prefix, status (active, expired, revoked), created, last used, expiry, limits, quotas, IP allowlist and, after a rotation, until when the old secret works. Never returns secrets. Needs the admin scope.\n\nScope: `admin`. MCP tool: `list_keys`.",
+        "description": "Lists API keys: id, name, scopes, prefix, status (active, expired, revoked), created, last used, expiry, limits, quotas, IP allowlist and, after a rotation, until when the old secret works. Never returns secrets. Needs the admin scope. Returns one page, newest first: at most `limit` items (default 50, max 200) and `nextCursor`. When nextCursor is not null there are more: call again with the same arguments plus `cursor: nextCursor` until it is null. Without a cursor you get the first (newest) page only, not everything.\n\nScope: `admin`. MCP tool: `list_keys`.",
         "tags": [
           "keys"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "Page size: 1 to 200, default 50."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "description": "nextCursor from the previous page of this list (same filters), unchanged. Omit for the first page."
+          }
         ],
         "responses": {
           "200": {
@@ -6993,6 +7040,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
