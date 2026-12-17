@@ -10,9 +10,12 @@ import { announceClaim, newOutboxId, type ReadySignal } from './dispatch';
 import {
   DEFAULT_WORKSPACE_ID,
   runIdOf,
+  batchIdOf,
   type ApiKeyPatch,
   type ApiKeyRecord,
   type AssetRecord,
+  type BatchRecord,
+  type JobStatus,
   type AuditEntry,
   type AuditFilter,
   type ChildSettlement,
@@ -237,11 +240,45 @@ export function createMemoryRepositories(workspaceId = DEFAULT_WORKSPACE_ID, opt
   let licence: LicenceStateRecord | null = null;
   const matchingJobs = (filter: JobFilter) =>
     [...jobs.values()]
-      .filter((j) => (!filter.projectId || j.projectId === filter.projectId) && (!filter.parentId || j.parentId === filter.parentId) && (!filter.status || j.status === filter.status) && (!filter.type || j.type === filter.type))
+      .filter((j) => (!filter.batchId || batchIdOf(j) === filter.batchId) && (!filter.projectId || j.projectId === filter.projectId) && (!filter.parentId || j.parentId === filter.parentId) && (!filter.status || j.status === filter.status) && (!filter.type || j.type === filter.type))
       .sort(byNewest);
 
+  const batches = new Map<string, BatchRecord>();
   return {
     workspaceId,
+    batches: {
+      async insert(b) {
+        if (batches.has(b.id)) throw new Error(`batch ${b.id} exists`);
+        batches.set(b.id, clone(b));
+      },
+      async get(id) {
+        const b = batches.get(id);
+        return b ? clone(b) : null;
+      },
+      async page(filter, req) {
+        return pageOf([...batches.values()].filter((b) => !filter.projectId || b.projectId === filter.projectId).sort(byNewest), req).map(clone);
+      },
+      async setJobs(id, jobIds) {
+        const b = batches.get(id);
+        if (b) b.jobIds = [...jobIds];
+      },
+      async requestCancel(id, at) {
+        const b = batches.get(id);
+        if (!b || b.status !== 'running') return false;
+        b.cancelRequestedAt ??= at;
+        return true;
+      },
+      async finish(id, status, at) {
+        const b = batches.get(id);
+        if (!b || b.status !== 'running') return false;
+        b.status = status;
+        b.finishedAt = at;
+        return true;
+      },
+      async delete(id) {
+        batches.delete(id);
+      },
+    },
     workspaces: opts.workspaces ?? createMemoryWorkspaceRepository(),
     webhooks: createMemoryWebhookRepository(),
     dispatchOutbox: {
@@ -531,6 +568,11 @@ export function createMemoryRepositories(workspaceId = DEFAULT_WORKSPACE_ID, opt
       },
       async listUnfinished() {
         return [...jobs.values()].filter((j) => j.status === 'queued' || j.status === 'running').map(clone);
+      },
+      async countByBatch(batchId) {
+        const out: Partial<Record<JobStatus, number>> = {};
+        for (const j of matchingJobs({ batchId })) out[j.status] = (out[j.status] ?? 0) + 1;
+        return out;
       },
       async countByApiKey(apiKeyId, since, types) {
         return [...jobs.values()].filter((j) => j.apiKeyId === apiKeyId && j.createdAt >= since && types.includes(j.type)).length;

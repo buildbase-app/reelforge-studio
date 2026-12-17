@@ -66,6 +66,7 @@ model Workspace {
   rateLimitWindows RateLimitWindow[]
   dispatchOutbox   DispatchOutbox[]
   instanceLeases   InstanceLease[]
+  batches          Batch[]
 }
 
 /// A project; its manifests live in ProjectVersion (one row per saved version).
@@ -182,6 +183,8 @@ model Job {
   runId             String?   @@ID@@
   /// Claim class (D-103): 0 interactive, 1 standard, 2 batch. The claim orders by it, then fairness, then age.
   priority          Int       @default(1)
+  /// Render jobs of a render_batch (#308; params.batchId): the batch's counts are one grouped read.
+  batchId           String?   @@ID@@
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   events    JobEvent[]
@@ -203,6 +206,7 @@ model Job {
   @@index([status, leaseExpiresAt])
   @@index([parentId])
   @@index([workspaceId, runId])
+  @@index([workspaceId, batchId, status])
 }
 
 /// Status changes and log lines of a job, in order (id is monotonic).
@@ -527,4 +531,33 @@ model InstanceLease {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@id([workspaceId, name])
+}
+
+/// A render_batch (#308, D-166): one render job per row of values, all of one project version. Its rows' jobs carry
+/// batchId; the batch finishes once (finish is a compare-and-set from "running"), which sends batch.completed.
+model Batch {
+  workspaceId       String    @@ID@@
+  id                String    @@ID@@
+  projectId         String    @@ID@@
+  projectVersion    Int
+  /// running | completed | cancelled
+  status            String    @@ID@@
+  rowCount          Int
+  /// The job of each row, by row index (JSON array).
+  jobIds            String    @@LONGTEXT@@
+  /// Where the rows came from (JSON).
+  source            String    @@TEXT@@
+  /// What every row's render was started with (JSON).
+  options           String    @@TEXT@@
+  apiKeyId          String?   @@ID@@
+  createdAt         DateTime
+  cancelRequestedAt DateTime?
+  finishedAt        DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, id])
+  /// Keyset pages of list_batches, all and per project (D-102).
+  @@index([workspaceId, createdAt, id])
+  @@index([workspaceId, projectId, createdAt, id])
 }

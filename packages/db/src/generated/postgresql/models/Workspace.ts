@@ -231,6 +231,7 @@ export type WorkspaceWhereInput = {
   rateLimitWindows?: Prisma.RateLimitWindowListRelationFilter
   dispatchOutbox?: Prisma.DispatchOutboxListRelationFilter
   instanceLeases?: Prisma.InstanceLeaseListRelationFilter
+  batches?: Prisma.BatchListRelationFilter
 }
 
 export type WorkspaceOrderByWithRelationInput = {
@@ -259,6 +260,7 @@ export type WorkspaceOrderByWithRelationInput = {
   rateLimitWindows?: Prisma.RateLimitWindowOrderByRelationAggregateInput
   dispatchOutbox?: Prisma.DispatchOutboxOrderByRelationAggregateInput
   instanceLeases?: Prisma.InstanceLeaseOrderByRelationAggregateInput
+  batches?: Prisma.BatchOrderByRelationAggregateInput
 }
 
 export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
@@ -290,6 +292,7 @@ export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
   rateLimitWindows?: Prisma.RateLimitWindowListRelationFilter
   dispatchOutbox?: Prisma.DispatchOutboxListRelationFilter
   instanceLeases?: Prisma.InstanceLeaseListRelationFilter
+  batches?: Prisma.BatchListRelationFilter
 }, "id">
 
 export type WorkspaceOrderByWithAggregationInput = {
@@ -348,6 +351,7 @@ export type WorkspaceCreateInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateInput = {
@@ -376,6 +380,7 @@ export type WorkspaceUncheckedCreateInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUpdateInput = {
@@ -404,6 +409,7 @@ export type WorkspaceUpdateInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateInput = {
@@ -432,6 +438,7 @@ export type WorkspaceUncheckedUpdateInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateManyInput = {
@@ -751,6 +758,20 @@ export type WorkspaceUpdateOneRequiredWithoutInstanceLeasesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutInstanceLeasesInput, Prisma.WorkspaceUpdateWithoutInstanceLeasesInput>, Prisma.WorkspaceUncheckedUpdateWithoutInstanceLeasesInput>
 }
 
+export type WorkspaceCreateNestedOneWithoutBatchesInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutBatchesInput, Prisma.WorkspaceUncheckedCreateWithoutBatchesInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutBatchesInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+}
+
+export type WorkspaceUpdateOneRequiredWithoutBatchesNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutBatchesInput, Prisma.WorkspaceUncheckedCreateWithoutBatchesInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutBatchesInput
+  upsert?: Prisma.WorkspaceUpsertWithoutBatchesInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutBatchesInput, Prisma.WorkspaceUpdateWithoutBatchesInput>, Prisma.WorkspaceUncheckedUpdateWithoutBatchesInput>
+}
+
 export type WorkspaceCreateWithoutProjectsInput = {
   id: string
   name: string
@@ -776,6 +797,7 @@ export type WorkspaceCreateWithoutProjectsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutProjectsInput = {
@@ -803,6 +825,7 @@ export type WorkspaceUncheckedCreateWithoutProjectsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutProjectsInput = {
@@ -846,6 +869,7 @@ export type WorkspaceUpdateWithoutProjectsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutProjectsInput = {
@@ -873,6 +897,7 @@ export type WorkspaceUncheckedUpdateWithoutProjectsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutApiKeysInput = {
@@ -900,6 +925,7 @@ export type WorkspaceCreateWithoutApiKeysInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutApiKeysInput = {
@@ -927,6 +953,7 @@ export type WorkspaceUncheckedCreateWithoutApiKeysInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutApiKeysInput = {
@@ -970,6 +997,7 @@ export type WorkspaceUpdateWithoutApiKeysInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutApiKeysInput = {
@@ -997,6 +1025,7 @@ export type WorkspaceUncheckedUpdateWithoutApiKeysInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutJobsInput = {
@@ -1024,6 +1053,7 @@ export type WorkspaceCreateWithoutJobsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutJobsInput = {
@@ -1051,6 +1081,7 @@ export type WorkspaceUncheckedCreateWithoutJobsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutJobsInput = {
@@ -1094,6 +1125,7 @@ export type WorkspaceUpdateWithoutJobsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutJobsInput = {
@@ -1121,6 +1153,7 @@ export type WorkspaceUncheckedUpdateWithoutJobsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutThemesInput = {
@@ -1148,6 +1181,7 @@ export type WorkspaceCreateWithoutThemesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutThemesInput = {
@@ -1175,6 +1209,7 @@ export type WorkspaceUncheckedCreateWithoutThemesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutThemesInput = {
@@ -1218,6 +1253,7 @@ export type WorkspaceUpdateWithoutThemesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutThemesInput = {
@@ -1245,6 +1281,7 @@ export type WorkspaceUncheckedUpdateWithoutThemesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutProviderSettingsInput = {
@@ -1272,6 +1309,7 @@ export type WorkspaceCreateWithoutProviderSettingsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutProviderSettingsInput = {
@@ -1299,6 +1337,7 @@ export type WorkspaceUncheckedCreateWithoutProviderSettingsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutProviderSettingsInput = {
@@ -1342,6 +1381,7 @@ export type WorkspaceUpdateWithoutProviderSettingsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutProviderSettingsInput = {
@@ -1369,6 +1409,7 @@ export type WorkspaceUncheckedUpdateWithoutProviderSettingsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutSettingsInput = {
@@ -1396,6 +1437,7 @@ export type WorkspaceCreateWithoutSettingsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutSettingsInput = {
@@ -1423,6 +1465,7 @@ export type WorkspaceUncheckedCreateWithoutSettingsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutSettingsInput = {
@@ -1466,6 +1509,7 @@ export type WorkspaceUpdateWithoutSettingsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutSettingsInput = {
@@ -1493,6 +1537,7 @@ export type WorkspaceUncheckedUpdateWithoutSettingsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutAssetsInput = {
@@ -1520,6 +1565,7 @@ export type WorkspaceCreateWithoutAssetsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutAssetsInput = {
@@ -1547,6 +1593,7 @@ export type WorkspaceUncheckedCreateWithoutAssetsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutAssetsInput = {
@@ -1590,6 +1637,7 @@ export type WorkspaceUpdateWithoutAssetsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutAssetsInput = {
@@ -1617,6 +1665,7 @@ export type WorkspaceUncheckedUpdateWithoutAssetsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutAuditLogsInput = {
@@ -1644,6 +1693,7 @@ export type WorkspaceCreateWithoutAuditLogsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutAuditLogsInput = {
@@ -1671,6 +1721,7 @@ export type WorkspaceUncheckedCreateWithoutAuditLogsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutAuditLogsInput = {
@@ -1714,6 +1765,7 @@ export type WorkspaceUpdateWithoutAuditLogsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutAuditLogsInput = {
@@ -1741,6 +1793,7 @@ export type WorkspaceUncheckedUpdateWithoutAuditLogsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutIdempotencyKeysInput = {
@@ -1768,6 +1821,7 @@ export type WorkspaceCreateWithoutIdempotencyKeysInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutIdempotencyKeysInput = {
@@ -1795,6 +1849,7 @@ export type WorkspaceUncheckedCreateWithoutIdempotencyKeysInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutIdempotencyKeysInput = {
@@ -1838,6 +1893,7 @@ export type WorkspaceUpdateWithoutIdempotencyKeysInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutIdempotencyKeysInput = {
@@ -1865,6 +1921,7 @@ export type WorkspaceUncheckedUpdateWithoutIdempotencyKeysInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutRateLimitWindowsInput = {
@@ -1892,6 +1949,7 @@ export type WorkspaceCreateWithoutRateLimitWindowsInput = {
   webhookAttempts?: Prisma.WebhookAttemptCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutRateLimitWindowsInput = {
@@ -1919,6 +1977,7 @@ export type WorkspaceUncheckedCreateWithoutRateLimitWindowsInput = {
   webhookAttempts?: Prisma.WebhookAttemptUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutRateLimitWindowsInput = {
@@ -1962,6 +2021,7 @@ export type WorkspaceUpdateWithoutRateLimitWindowsInput = {
   webhookAttempts?: Prisma.WebhookAttemptUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutRateLimitWindowsInput = {
@@ -1989,6 +2049,7 @@ export type WorkspaceUncheckedUpdateWithoutRateLimitWindowsInput = {
   webhookAttempts?: Prisma.WebhookAttemptUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutLicenceStatesInput = {
@@ -2016,6 +2077,7 @@ export type WorkspaceCreateWithoutLicenceStatesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutLicenceStatesInput = {
@@ -2043,6 +2105,7 @@ export type WorkspaceUncheckedCreateWithoutLicenceStatesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutLicenceStatesInput = {
@@ -2086,6 +2149,7 @@ export type WorkspaceUpdateWithoutLicenceStatesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutLicenceStatesInput = {
@@ -2113,6 +2177,7 @@ export type WorkspaceUncheckedUpdateWithoutLicenceStatesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutWebhookEndpointsInput = {
@@ -2140,6 +2205,7 @@ export type WorkspaceCreateWithoutWebhookEndpointsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutWebhookEndpointsInput = {
@@ -2167,6 +2233,7 @@ export type WorkspaceUncheckedCreateWithoutWebhookEndpointsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutWebhookEndpointsInput = {
@@ -2210,6 +2277,7 @@ export type WorkspaceUpdateWithoutWebhookEndpointsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutWebhookEndpointsInput = {
@@ -2237,6 +2305,7 @@ export type WorkspaceUncheckedUpdateWithoutWebhookEndpointsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutWebhookDeliveriesInput = {
@@ -2264,6 +2333,7 @@ export type WorkspaceCreateWithoutWebhookDeliveriesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutWebhookDeliveriesInput = {
@@ -2291,6 +2361,7 @@ export type WorkspaceUncheckedCreateWithoutWebhookDeliveriesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutWebhookDeliveriesInput = {
@@ -2334,6 +2405,7 @@ export type WorkspaceUpdateWithoutWebhookDeliveriesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutWebhookDeliveriesInput = {
@@ -2361,6 +2433,7 @@ export type WorkspaceUncheckedUpdateWithoutWebhookDeliveriesInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutWebhookAttemptsInput = {
@@ -2388,6 +2461,7 @@ export type WorkspaceCreateWithoutWebhookAttemptsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutWebhookAttemptsInput = {
@@ -2415,6 +2489,7 @@ export type WorkspaceUncheckedCreateWithoutWebhookAttemptsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutWebhookAttemptsInput = {
@@ -2458,6 +2533,7 @@ export type WorkspaceUpdateWithoutWebhookAttemptsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutWebhookAttemptsInput = {
@@ -2485,6 +2561,7 @@ export type WorkspaceUncheckedUpdateWithoutWebhookAttemptsInput = {
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutDispatchOutboxInput = {
@@ -2512,6 +2589,7 @@ export type WorkspaceCreateWithoutDispatchOutboxInput = {
   webhookAttempts?: Prisma.WebhookAttemptCreateNestedManyWithoutWorkspaceInput
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutDispatchOutboxInput = {
@@ -2539,6 +2617,7 @@ export type WorkspaceUncheckedCreateWithoutDispatchOutboxInput = {
   webhookAttempts?: Prisma.WebhookAttemptUncheckedCreateNestedManyWithoutWorkspaceInput
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutDispatchOutboxInput = {
@@ -2582,6 +2661,7 @@ export type WorkspaceUpdateWithoutDispatchOutboxInput = {
   webhookAttempts?: Prisma.WebhookAttemptUpdateManyWithoutWorkspaceNestedInput
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutDispatchOutboxInput = {
@@ -2609,6 +2689,7 @@ export type WorkspaceUncheckedUpdateWithoutDispatchOutboxInput = {
   webhookAttempts?: Prisma.WebhookAttemptUncheckedUpdateManyWithoutWorkspaceNestedInput
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceCreateWithoutInstanceLeasesInput = {
@@ -2636,6 +2717,7 @@ export type WorkspaceCreateWithoutInstanceLeasesInput = {
   webhookAttempts?: Prisma.WebhookAttemptCreateNestedManyWithoutWorkspaceInput
   rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceUncheckedCreateWithoutInstanceLeasesInput = {
@@ -2663,6 +2745,7 @@ export type WorkspaceUncheckedCreateWithoutInstanceLeasesInput = {
   webhookAttempts?: Prisma.WebhookAttemptUncheckedCreateNestedManyWithoutWorkspaceInput
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutWorkspaceInput
 }
 
 export type WorkspaceCreateOrConnectWithoutInstanceLeasesInput = {
@@ -2706,6 +2789,7 @@ export type WorkspaceUpdateWithoutInstanceLeasesInput = {
   webhookAttempts?: Prisma.WebhookAttemptUpdateManyWithoutWorkspaceNestedInput
   rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUpdateManyWithoutWorkspaceNestedInput
 }
 
 export type WorkspaceUncheckedUpdateWithoutInstanceLeasesInput = {
@@ -2733,6 +2817,135 @@ export type WorkspaceUncheckedUpdateWithoutInstanceLeasesInput = {
   webhookAttempts?: Prisma.WebhookAttemptUncheckedUpdateManyWithoutWorkspaceNestedInput
   rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
   dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutWorkspaceNestedInput
+}
+
+export type WorkspaceCreateWithoutBatchesInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  status?: string
+  updatedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  deletedAt?: Date | string | null
+  purgeAfter?: Date | string | null
+  limits?: string | null
+  projects?: Prisma.ProjectCreateNestedManyWithoutWorkspaceInput
+  apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutWorkspaceInput
+  jobs?: Prisma.JobCreateNestedManyWithoutWorkspaceInput
+  themes?: Prisma.ThemeCreateNestedManyWithoutWorkspaceInput
+  providerSettings?: Prisma.ProviderSettingCreateNestedManyWithoutWorkspaceInput
+  settings?: Prisma.SettingCreateNestedManyWithoutWorkspaceInput
+  assets?: Prisma.AssetCreateNestedManyWithoutWorkspaceInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutWorkspaceInput
+  licenceStates?: Prisma.LicenceStateCreateNestedManyWithoutWorkspaceInput
+  idempotencyKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutWorkspaceInput
+  webhookEndpoints?: Prisma.WebhookEndpointCreateNestedManyWithoutWorkspaceInput
+  webhookDeliveries?: Prisma.WebhookDeliveryCreateNestedManyWithoutWorkspaceInput
+  webhookAttempts?: Prisma.WebhookAttemptCreateNestedManyWithoutWorkspaceInput
+  rateLimitWindows?: Prisma.RateLimitWindowCreateNestedManyWithoutWorkspaceInput
+  dispatchOutbox?: Prisma.DispatchOutboxCreateNestedManyWithoutWorkspaceInput
+  instanceLeases?: Prisma.InstanceLeaseCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceUncheckedCreateWithoutBatchesInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  status?: string
+  updatedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  deletedAt?: Date | string | null
+  purgeAfter?: Date | string | null
+  limits?: string | null
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutWorkspaceInput
+  apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutWorkspaceInput
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutWorkspaceInput
+  themes?: Prisma.ThemeUncheckedCreateNestedManyWithoutWorkspaceInput
+  providerSettings?: Prisma.ProviderSettingUncheckedCreateNestedManyWithoutWorkspaceInput
+  settings?: Prisma.SettingUncheckedCreateNestedManyWithoutWorkspaceInput
+  assets?: Prisma.AssetUncheckedCreateNestedManyWithoutWorkspaceInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutWorkspaceInput
+  licenceStates?: Prisma.LicenceStateUncheckedCreateNestedManyWithoutWorkspaceInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutWorkspaceInput
+  webhookEndpoints?: Prisma.WebhookEndpointUncheckedCreateNestedManyWithoutWorkspaceInput
+  webhookDeliveries?: Prisma.WebhookDeliveryUncheckedCreateNestedManyWithoutWorkspaceInput
+  webhookAttempts?: Prisma.WebhookAttemptUncheckedCreateNestedManyWithoutWorkspaceInput
+  rateLimitWindows?: Prisma.RateLimitWindowUncheckedCreateNestedManyWithoutWorkspaceInput
+  dispatchOutbox?: Prisma.DispatchOutboxUncheckedCreateNestedManyWithoutWorkspaceInput
+  instanceLeases?: Prisma.InstanceLeaseUncheckedCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceCreateOrConnectWithoutBatchesInput = {
+  where: Prisma.WorkspaceWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutBatchesInput, Prisma.WorkspaceUncheckedCreateWithoutBatchesInput>
+}
+
+export type WorkspaceUpsertWithoutBatchesInput = {
+  update: Prisma.XOR<Prisma.WorkspaceUpdateWithoutBatchesInput, Prisma.WorkspaceUncheckedUpdateWithoutBatchesInput>
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutBatchesInput, Prisma.WorkspaceUncheckedCreateWithoutBatchesInput>
+  where?: Prisma.WorkspaceWhereInput
+}
+
+export type WorkspaceUpdateToOneWithWhereWithoutBatchesInput = {
+  where?: Prisma.WorkspaceWhereInput
+  data: Prisma.XOR<Prisma.WorkspaceUpdateWithoutBatchesInput, Prisma.WorkspaceUncheckedUpdateWithoutBatchesInput>
+}
+
+export type WorkspaceUpdateWithoutBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  purgeAfter?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  limits?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projects?: Prisma.ProjectUpdateManyWithoutWorkspaceNestedInput
+  apiKeys?: Prisma.ApiKeyUpdateManyWithoutWorkspaceNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutWorkspaceNestedInput
+  themes?: Prisma.ThemeUpdateManyWithoutWorkspaceNestedInput
+  providerSettings?: Prisma.ProviderSettingUpdateManyWithoutWorkspaceNestedInput
+  settings?: Prisma.SettingUpdateManyWithoutWorkspaceNestedInput
+  assets?: Prisma.AssetUpdateManyWithoutWorkspaceNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutWorkspaceNestedInput
+  licenceStates?: Prisma.LicenceStateUpdateManyWithoutWorkspaceNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUpdateManyWithoutWorkspaceNestedInput
+  webhookEndpoints?: Prisma.WebhookEndpointUpdateManyWithoutWorkspaceNestedInput
+  webhookDeliveries?: Prisma.WebhookDeliveryUpdateManyWithoutWorkspaceNestedInput
+  webhookAttempts?: Prisma.WebhookAttemptUpdateManyWithoutWorkspaceNestedInput
+  rateLimitWindows?: Prisma.RateLimitWindowUpdateManyWithoutWorkspaceNestedInput
+  dispatchOutbox?: Prisma.DispatchOutboxUpdateManyWithoutWorkspaceNestedInput
+  instanceLeases?: Prisma.InstanceLeaseUpdateManyWithoutWorkspaceNestedInput
+}
+
+export type WorkspaceUncheckedUpdateWithoutBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  purgeAfter?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  limits?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutWorkspaceNestedInput
+  apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutWorkspaceNestedInput
+  themes?: Prisma.ThemeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  providerSettings?: Prisma.ProviderSettingUncheckedUpdateManyWithoutWorkspaceNestedInput
+  settings?: Prisma.SettingUncheckedUpdateManyWithoutWorkspaceNestedInput
+  assets?: Prisma.AssetUncheckedUpdateManyWithoutWorkspaceNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutWorkspaceNestedInput
+  licenceStates?: Prisma.LicenceStateUncheckedUpdateManyWithoutWorkspaceNestedInput
+  idempotencyKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutWorkspaceNestedInput
+  webhookEndpoints?: Prisma.WebhookEndpointUncheckedUpdateManyWithoutWorkspaceNestedInput
+  webhookDeliveries?: Prisma.WebhookDeliveryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  webhookAttempts?: Prisma.WebhookAttemptUncheckedUpdateManyWithoutWorkspaceNestedInput
+  rateLimitWindows?: Prisma.RateLimitWindowUncheckedUpdateManyWithoutWorkspaceNestedInput
+  dispatchOutbox?: Prisma.DispatchOutboxUncheckedUpdateManyWithoutWorkspaceNestedInput
+  instanceLeases?: Prisma.InstanceLeaseUncheckedUpdateManyWithoutWorkspaceNestedInput
 }
 
 
@@ -2757,6 +2970,7 @@ export type WorkspaceCountOutputType = {
   rateLimitWindows: number
   dispatchOutbox: number
   instanceLeases: number
+  batches: number
 }
 
 export type WorkspaceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2776,6 +2990,7 @@ export type WorkspaceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensi
   rateLimitWindows?: boolean | WorkspaceCountOutputTypeCountRateLimitWindowsArgs
   dispatchOutbox?: boolean | WorkspaceCountOutputTypeCountDispatchOutboxArgs
   instanceLeases?: boolean | WorkspaceCountOutputTypeCountInstanceLeasesArgs
+  batches?: boolean | WorkspaceCountOutputTypeCountBatchesArgs
 }
 
 /**
@@ -2900,6 +3115,13 @@ export type WorkspaceCountOutputTypeCountInstanceLeasesArgs<ExtArgs extends runt
   where?: Prisma.InstanceLeaseWhereInput
 }
 
+/**
+ * WorkspaceCountOutputType without action
+ */
+export type WorkspaceCountOutputTypeCountBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BatchWhereInput
+}
+
 
 export type WorkspaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2927,6 +3149,7 @@ export type WorkspaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   rateLimitWindows?: boolean | Prisma.Workspace$rateLimitWindowsArgs<ExtArgs>
   dispatchOutbox?: boolean | Prisma.Workspace$dispatchOutboxArgs<ExtArgs>
   instanceLeases?: boolean | Prisma.Workspace$instanceLeasesArgs<ExtArgs>
+  batches?: boolean | Prisma.Workspace$batchesArgs<ExtArgs>
   _count?: boolean | Prisma.WorkspaceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["workspace"]>
 
@@ -2984,6 +3207,7 @@ export type WorkspaceInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   rateLimitWindows?: boolean | Prisma.Workspace$rateLimitWindowsArgs<ExtArgs>
   dispatchOutbox?: boolean | Prisma.Workspace$dispatchOutboxArgs<ExtArgs>
   instanceLeases?: boolean | Prisma.Workspace$instanceLeasesArgs<ExtArgs>
+  batches?: boolean | Prisma.Workspace$batchesArgs<ExtArgs>
   _count?: boolean | Prisma.WorkspaceCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type WorkspaceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -3008,6 +3232,7 @@ export type $WorkspacePayload<ExtArgs extends runtime.Types.Extensions.InternalA
     rateLimitWindows: Prisma.$RateLimitWindowPayload<ExtArgs>[]
     dispatchOutbox: Prisma.$DispatchOutboxPayload<ExtArgs>[]
     instanceLeases: Prisma.$InstanceLeasePayload<ExtArgs>[]
+    batches: Prisma.$BatchPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3439,6 +3664,7 @@ export interface Prisma__WorkspaceClient<T, Null = never, ExtArgs extends runtim
   rateLimitWindows<T extends Prisma.Workspace$rateLimitWindowsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$rateLimitWindowsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RateLimitWindowPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   dispatchOutbox<T extends Prisma.Workspace$dispatchOutboxArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$dispatchOutboxArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DispatchOutboxPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   instanceLeases<T extends Prisma.Workspace$instanceLeasesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$instanceLeasesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InstanceLeasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  batches<T extends Prisma.Workspace$batchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$batchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4251,6 +4477,30 @@ export type Workspace$instanceLeasesArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.InstanceLeaseScalarFieldEnum | Prisma.InstanceLeaseScalarFieldEnum[]
+}
+
+/**
+ * Workspace.batches
+ */
+export type Workspace$batchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Batch
+   */
+  select?: Prisma.BatchSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Batch
+   */
+  omit?: Prisma.BatchOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BatchInclude<ExtArgs> | null
+  where?: Prisma.BatchWhereInput
+  orderBy?: Prisma.BatchOrderByWithRelationInput | Prisma.BatchOrderByWithRelationInput[]
+  cursor?: Prisma.BatchWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BatchScalarFieldEnum | Prisma.BatchScalarFieldEnum[]
 }
 
 /**

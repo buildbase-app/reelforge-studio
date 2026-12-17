@@ -73,6 +73,7 @@
     "docs/public/manifest/audio.md",
     "docs/public/manifest/fonts.md",
     "docs/public/manifest/variables.md",
+    "docs/public/manifest/batches.md",
     "docs/public/cookbook/prompts.md",
     {
       "file": "docs/PRIVACY.md",

@@ -591,6 +591,71 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
+    name: 'render_batch',
+    title: 'Render a template once per row',
+    description:
+      'Renders a template (a project with variables) once per row of values: one render job per row, all of one project version, grouped as a batch. Give the rows one way: rows (an array of values objects, e.g. [{ name: "Ada" }, { name: "Grace" }]), dataAsset (a stored CSV, TSV or JSON data file whose columns name the variables; an empty cell takes the default) or url (an https data file, imported like upload_asset with url: private addresses refused, the same size limits). Every row is checked before anything is queued (problems at rows.N.<variable>, rows count from 0). At most render.batch.maxRows rows (default 100), and the rows must fit the queue limits: a batch is queued whole or refused, never half. Rows are queued at priority "batch" by default. Scenes that are the same in every row are rendered once and reused (the scene clip cache). A project with variants renders one of them: pass variant. Returns { batch, links }; follow it with get_batch (counts by outcome; batch.status turns completed when every row finished), then get_batch_outputs for the download links. The batch.completed webhook says when it is done.' +
+      QUEUE_REFUSALS,
+    scope: 'render',
+    input: {
+      projectId,
+      rows: z.array(z.record(z.string(), z.unknown())).max(1000).optional().describe('One values object per render (variable name -> value); a left-out variable takes its default.'),
+      dataAsset: z.string().max(64).optional().describe('A stored data file (ast-..., from upload_asset): CSV, TSV or JSON; each column names a variable, each row is one render.'),
+      url: z.string().max(2048).optional().describe('An https URL of a CSV, TSV or JSON data file: imported into the asset store first (as upload_asset with url), then read like dataAsset.'),
+      variant: z.string().optional().describe('The output variant every row renders (required when the manifest has variants).'),
+      backend: z.string().optional().describe('Render backend id; default from the manifest ("local").'),
+      priority: priorityArg('render', 'batch'),
+      captions: z.enum(['off', 'burned', 'sidecar', 'both']).optional().describe('Captions for every row, overriding the manifest\'s captions.mode (as render_project).'),
+      audio: renderAudioOptions.optional().describe('Audio for every row, overriding the manifest (as render_project).'),
+      qa: renderQaOptions.optional().describe('Quality gates for every row (as render_project).'),
+      cache: z.boolean().optional().describe('Scene clip cache (default true): scenes the same as in an earlier row or render are reused. false renders every scene of every row.'),
+      idempotencyKey,
+    },
+    run: async (a, { service }) => {
+      const keys = ['rows', 'dataAsset', 'url', 'variant', 'backend', 'priority', 'captions', 'audio', 'qa', 'cache'] as const;
+      const opts = Object.fromEntries(keys.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
+      return service.idempotent(a.idempotencyKey, 'render_batch', { projectId: a.projectId, ...opts }, () => service.renderBatch(a.projectId, opts));
+    },
+  },
+  {
+    name: 'get_batch',
+    title: 'Get a render batch',
+    description:
+      'A render_batch: status (running, completed when every row finished, cancelled after cancel_batch), counts of its rows by job status (queued, running, succeeded, failed, cancelled), progress (0 to 1), and one page of its rows in row order: row, jobId, status, renderId (succeeded) or error. Pass limit (1 to 200, default 50) and cursor: nextCursor for the next rows. For download links, call get_batch_outputs.',
+    scope: 'read',
+    input: { batchId: z.string().max(191), limit: z.number().int().min(1).max(200).optional().describe('Rows per page: 1 to 200, default 50.'), cursor: z.string().max(16).optional().describe('nextCursor of the previous page, unchanged.') },
+    annotations: { readOnlyHint: true },
+    run: async (a, { service }) => service.getBatch(a.batchId, { limit: a.limit, cursor: a.cursor }),
+  },
+  {
+    name: 'list_batches',
+    title: 'List render batches',
+    description: 'Lists the render batches of this workspace (each with status, counts and progress), optionally of one project.' + PAGING,
+    scope: 'read',
+    input: { projectId: projectId.optional(), ...pageArgs },
+    annotations: { readOnlyHint: true },
+    run: async (a, { service }) => service.listBatches({ projectId: a.projectId }, { limit: a.limit, cursor: a.cursor }),
+  },
+  {
+    name: 'cancel_batch',
+    title: 'Cancel a render batch',
+    description: 'Cancels every row of a render batch that is still queued or running; finished rows keep their renders. The batch ends as cancelled once the running rows stop (batch.completed with status cancelled).',
+    scope: 'render',
+    input: { batchId: z.string().max(191) },
+    annotations: { destructiveHint: true, idempotentHint: true },
+    run: async (a, { service }) => service.cancelBatch(a.batchId),
+  },
+  {
+    name: 'get_batch_outputs',
+    title: 'Get the outputs of a render batch',
+    description:
+      'The outputs of a render batch, one page of rows in row order: each succeeded row with its renderId, format, duration, outputUrl (needs Authorization: Bearer) and downloadUrl (a signed link that works without a key until downloadUrlExpiresAt, about 1 hour; give these to the user or to curl); other rows with their status. A list of links, not a zip: fetch the files one by one. Pass limit (1 to 200, default 50) and cursor: nextCursor for the next rows.',
+    scope: 'read',
+    input: { batchId: z.string().max(191), limit: z.number().int().min(1).max(200).optional().describe('Rows per page: 1 to 200, default 50.'), cursor: z.string().max(16).optional().describe('nextCursor of the previous page, unchanged.') },
+    annotations: { readOnlyHint: true },
+    run: async (a, { service }) => service.batchOutputs(a.batchId, { limit: a.limit, cursor: a.cursor }),
+  },
+  {
     name: 'get_job',
     title: 'Get job status',
     description:
@@ -1207,7 +1272,7 @@ export const TOOLS: ToolDef[] = [
     name: 'create_webhook',
     title: 'Create a webhook or notification channel (admin)',
     description:
-      'Sends server events to an endpoint so automations (n8n, Zapier, Make, your backend) or people react without polling. type "webhook" (default): an HTTPS POST of {id, type, timestamp, data} signed per Standard Webhooks (webhook-id, webhook-timestamp, webhook-signature "v1,<base64 HMAC-SHA256>"); the signing secret (whsec_...) is returned ONCE: give it to the user to verify signatures. type "slack" / "discord" / "teams": the channel\'s incoming webhook URL. type "email": email { provider: smtp|resend|postmark|ses|sendgrid, to: [addresses] } (the provider is set up with update_config, notifications.email.*). events: event types or patterns: job.queued, job.started, job.progress, job.succeeded, job.failed, job.cancelled, render.ready, render.failed, render.cancelled, render.timeout, render.qa_failed, render.blocked (one terminal render.* event per render job), licence.state_changed, key.created, key.revoked, config.changed, audit.entry, "job.*", "render.*", or "*" (all but job.progress and audit.entry). Deliveries are retried with exponential backoff for up to 24 h (10 s timeout per attempt), then marked dead. Private and http:// URLs are refused unless the operator allowed them at start-up. Needs the admin scope.',
+      'Sends server events to an endpoint so automations (n8n, Zapier, Make, your backend) or people react without polling. type "webhook" (default): an HTTPS POST of {id, type, timestamp, data} signed per Standard Webhooks (webhook-id, webhook-timestamp, webhook-signature "v1,<base64 HMAC-SHA256>"); the signing secret (whsec_...) is returned ONCE: give it to the user to verify signatures. type "slack" / "discord" / "teams": the channel\'s incoming webhook URL. type "email": email { provider: smtp|resend|postmark|ses|sendgrid, to: [addresses] } (the provider is set up with update_config, notifications.email.*). events: event types or patterns: job.queued, job.started, job.progress, job.succeeded, job.failed, job.cancelled, render.ready, render.failed, render.cancelled, render.timeout, render.qa_failed, render.blocked (one terminal render.* event per render job), batch.completed (every row of a render_batch finished), licence.state_changed, key.created, key.revoked, config.changed, audit.entry, "job.*", "render.*", or "*" (all but job.progress and audit.entry). Deliveries are retried with exponential backoff for up to 24 h (10 s timeout per attempt), then marked dead. Private and http:// URLs are refused unless the operator allowed them at start-up. Needs the admin scope.',
     scope: 'admin',
     input: {
       name: z.string().describe('A label, e.g. "n8n render pipeline".'),

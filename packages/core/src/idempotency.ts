@@ -25,6 +25,7 @@ export const IDEMPOTENT_OPERATIONS = [
   'create_theme',
   'add_scene',
   'render_project',
+  'render_batch',
   'preview_scene',
   'retry_job',
   'run_provider',

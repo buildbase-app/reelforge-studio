@@ -154,3 +154,9 @@ export type DispatchOutbox = Prisma.DispatchOutboxModel
  * over once `expiresAt` passes.
  */
 export type InstanceLease = Prisma.InstanceLeaseModel
+/**
+ * Model Batch
+ * A render_batch (#308, D-166): one render job per row of values, all of one project version. Its rows' jobs carry
+ * batchId; the batch finishes once (finish is a compare-and-set from "running"), which sends batch.completed.
+ */
+export type Batch = Prisma.BatchModel

@@ -27,6 +27,9 @@ import {
   type Repositories,
   projectStats,
   runIdOf,
+  batchIdOf,
+  type BatchRecord,
+  type JobStatus,
   type Scope,
   type StoredProject,
   AGED_RANK,
@@ -252,6 +255,7 @@ export function createPrismaRepositories(prisma: PrismaClient, workspaceId: stri
     parentId: j.parentId ?? null,
     pendingChildren: j.pendingChildren ?? null,
     runId: runIdOf(j),
+    batchId: batchIdOf(j),
     // Only when set: a record without it never resets a stored class (new rows default to standard).
     ...(j.priority ? { priority: priorityRank(j.priority) } : {}),
   });
@@ -554,8 +558,37 @@ export function createPrismaRepositories(prisma: PrismaClient, workspaceId: stri
   const jobWhere = (filter: JobFilter) => ({
     ...(filter.projectId ? { projectId: filter.projectId } : {}),
     ...(filter.parentId ? { parentId: filter.parentId } : {}),
+    ...(filter.batchId ? { batchId: filter.batchId, type: 'render' } : {}),
     ...(filter.status ? { status: filter.status } : {}),
     ...(filter.type ? { type: filter.type } : {}),
+  });
+  const toBatch = (r: {
+    id: string;
+    projectId: string;
+    projectVersion: number;
+    status: string;
+    rowCount: number;
+    jobIds: string;
+    source: string;
+    options: string;
+    apiKeyId: string | null;
+    createdAt: Date;
+    cancelRequestedAt: Date | null;
+    finishedAt: Date | null;
+  }): BatchRecord => ({
+    id: r.id,
+    workspaceId,
+    projectId: r.projectId,
+    projectVersion: r.projectVersion,
+    status: r.status as BatchRecord['status'],
+    rows: r.rowCount,
+    jobIds: parse<string[]>(r.jobIds),
+    source: parse<Record<string, unknown>>(r.source),
+    options: parse<Record<string, unknown>>(r.options),
+    ...(r.apiKeyId !== null ? { apiKeyId: r.apiKeyId } : {}),
+    createdAt: iso(r.createdAt),
+    ...(r.cancelRequestedAt ? { cancelRequestedAt: iso(r.cancelRequestedAt) } : {}),
+    ...(r.finishedAt ? { finishedAt: iso(r.finishedAt) } : {}),
   });
   const latest = { versions: { orderBy: { version: 'desc' as const }, take: 1, select: { manifest: true } } };
 
@@ -1149,6 +1182,11 @@ export function createPrismaRepositories(prisma: PrismaClient, workspaceId: stri
       async listUnfinished() {
         return (await prisma.job.findMany({ where: { ...ws, status: { in: ['queued', 'running'] } } })).map(toJob);
       },
+      async countByBatch(batchId) {
+        // Index (workspaceId, batchId, status), migration 0016.
+        const rows = await prisma.job.groupBy({ by: ['status'], where: { ...ws, batchId, type: 'render' }, _count: { _all: true } });
+        return Object.fromEntries(rows.map((r) => [r.status, r._count._all])) as Partial<Record<JobStatus, number>>;
+      },
       async countByApiKey(apiKeyId, since, types) {
         return prisma.job.count({ where: { ...ws, apiKeyId, createdAt: { gte: new Date(since) }, type: { in: types } } });
       },
@@ -1337,6 +1375,55 @@ export function createPrismaRepositories(prisma: PrismaClient, workspaceId: stri
       },
       async delete(id) {
         return (await prisma.asset.deleteMany({ where: { ...ws, id } })).count > 0;
+      },
+    },
+
+    batches: {
+      async insert(b) {
+        await prisma.batch.create({
+          data: {
+            ...ws,
+            id: b.id,
+            projectId: b.projectId,
+            projectVersion: b.projectVersion,
+            status: b.status,
+            rowCount: b.rows,
+            jobIds: json(b.jobIds),
+            source: json(b.source),
+            options: json(b.options),
+            apiKeyId: b.apiKeyId ?? null,
+            createdAt: new Date(b.createdAt),
+            cancelRequestedAt: b.cancelRequestedAt ? new Date(b.cancelRequestedAt) : null,
+            finishedAt: b.finishedAt ? new Date(b.finishedAt) : null,
+          },
+        });
+      },
+      async get(id) {
+        const r = await prisma.batch.findFirst({ where: { ...ws, id } });
+        return r ? toBatch(r) : null;
+      },
+      async page(filter, req) {
+        const rows = await replica.batch.findMany({
+          where: { ...ws, ...(filter.projectId ? { projectId: filter.projectId } : {}), ...keyset(req) },
+          orderBy: NEWEST,
+          take: req.limit,
+        });
+        return rows.map(toBatch);
+      },
+      async setJobs(id, jobIds) {
+        await prisma.batch.updateMany({ where: { ...ws, id }, data: { jobIds: json(jobIds) } });
+      },
+      async requestCancel(id, at) {
+        const n = (await prisma.batch.updateMany({ where: { ...ws, id, status: 'running', cancelRequestedAt: null }, data: { cancelRequestedAt: new Date(at) } })).count;
+        if (n === 1) return true;
+        return (await prisma.batch.count({ where: { ...ws, id, status: 'running' } })) === 1;
+      },
+      async finish(id, status, at) {
+        // A compare-and-set from running: one caller changes the row, so batch.completed is sent once.
+        return (await prisma.batch.updateMany({ where: { ...ws, id, status: 'running' }, data: { status, finishedAt: new Date(at) } })).count === 1;
+      },
+      async delete(id) {
+        await prisma.batch.deleteMany({ where: { ...ws, id } });
       },
     },
 

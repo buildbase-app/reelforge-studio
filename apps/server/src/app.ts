@@ -749,6 +749,18 @@ export function createApp(deps: AppDeps) {
     return c.json(await service.idempotent(idemKey(c), 'render_project', { projectId, ...opts }, () => service.renderProject(projectId, { ...opts, approvalToken: b.approvalToken, planId: b.planId })), 202);
   });
   v1.get('/projects/:id/renders', need('read'), async (c) => c.json({ renders: await service.listRenders(c.req.param('id')) }));
+  // render_batch (#308): one render of a template per row.
+  v1.post('/projects/:id/batches', need('render'), json, async (c) => {
+    const b = await body(c);
+    const projectId = c.req.param('id');
+    const keys = ['rows', 'dataAsset', 'url', 'variant', 'priority', 'captions', 'audio', 'qa', 'cache'] as const;
+    const opts = { ...(typeof b.backend === 'string' ? { backend: b.backend } : {}), ...Object.fromEntries(keys.filter((k) => b[k] !== undefined).map((k) => [k, b[k]])) };
+    return c.json(await service.idempotent(idemKey(c), 'render_batch', { projectId, ...opts }, () => service.renderBatch(projectId, opts)), 202);
+  });
+  v1.get('/batches', need('read'), async (c) => c.json(await service.listBatches({ projectId: c.req.query('projectId') }, page(c))));
+  v1.get('/batches/:id', need('read'), async (c) => c.json(await service.getBatch(c.req.param('id'), page(c))));
+  v1.post('/batches/:id/cancel', need('render'), async (c) => c.json(await service.cancelBatch(c.req.param('id'))));
+  v1.get('/batches/:id/outputs', need('read'), async (c) => c.json(await service.batchOutputs(c.req.param('id'), page(c))));
 
   v1.get('/jobs', need('read'), async (c) =>
     c.json(await service.listJobs({ projectId: c.req.query('projectId'), parentId: c.req.query('parentId'), status: c.req.query('status'), type: c.req.query('type') }, page(c)))

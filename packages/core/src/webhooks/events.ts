@@ -16,6 +16,7 @@ export const EVENT_TYPES = [
   'render.timeout',
   'render.qa_failed',
   'render.blocked',
+  'batch.completed',
   'licence.state_changed',
   'key.created',
   'key.revoked',
@@ -38,6 +39,7 @@ export const EVENT_DESCRIPTIONS: Record<EventType, string> = {
   'render.timeout': 'a render or preview ran longer than render.timeoutSeconds and was stopped (terminal)',
   'render.qa_failed': 'a render or preview missed a quality check set to fail (terminal; render.qa.video, render.audio.loudnessQa, render.audio.sfxMaskingQa or render_project qa); its files are kept for inspection',
   'render.blocked': 'a render was refused before it ran: the licence does not allow renders (moderation later); terminal',
+  'batch.completed': 'every row of a render_batch finished (#308): its status (completed, or cancelled after cancel_batch) and the rows by outcome; once per batch, next to each row\'s own render.* events',
   'licence.state_changed': 'the licence status changed (valid, grace, invalid, unlicensed)',
   'key.created': 'an API key was created (never the secret)',
   'key.revoked': 'an API key was revoked',
@@ -145,6 +147,8 @@ export function eventTitle(e: EventEnvelope): string {
       return `${PRODUCT_NAME}: ${d.kind ?? 'render'} ${d.jobId ?? ''} of project ${d.projectId ?? '?'} was cancelled`;
     case 'render.blocked':
       return `${PRODUCT_NAME}: ${d.kind ?? 'render'} of project ${d.projectId ?? '?'} was refused: ${d.error?.code ?? 'blocked'}`;
+    case 'batch.completed':
+      return `${PRODUCT_NAME}: batch ${d.batch?.id ?? ''} of project ${d.batch?.projectId ?? '?'} ${d.batch?.status ?? 'completed'}: ${d.batch?.counts?.succeeded ?? 0} of ${d.batch?.rows ?? '?'} rows rendered`;
     case 'licence.state_changed':
       return `${PRODUCT_NAME}: licence ${d.previous?.status ?? '?'} -> ${d.status}${d.renderAllowed === false ? ' (renders are refused)' : ''}`;
     case 'key.created':

@@ -322,6 +322,10 @@ code,
 .panel > h2 {
   margin-bottom: 16px;
 }
+/* render_batch progress above the jobs table (#308) */
+.batches {
+  margin-bottom: 24px;
+}
 .notice {
   margin: 0 0 16px;
   padding: 12px 16px;

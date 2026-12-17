@@ -53,15 +53,67 @@ function projectLink(job: Job): HTMLElement | string {
   return pid ? h('a', { href: `#/library/${pid}`, class: 'mono' }, pid) : '–';
 }
 
+/** A render_batch (#308) as list_batches gives it. */
+interface Batch {
+  id: string;
+  projectId: string;
+  status: 'running' | 'completed' | 'cancelled';
+  rows: number;
+  counts: { queued: number; running: number; succeeded: number; failed: number; cancelled: number };
+  progress: number;
+  createdAt: string;
+}
+
+/** The newest batches with their progress; nothing at all while there are none. */
+function batchesSection(batches: Batch[], now: number): HTMLElement | string {
+  if (!batches.length) return '';
+  const progress = (b: Batch) => {
+    const p = h('progress', { max: 100, 'aria-label': `Progress of ${b.id}`, class: b.status === 'running' ? null : 'settled' });
+    p.value = Math.round(b.progress * 100);
+    const done = b.counts.succeeded + b.counts.failed + b.counts.cancelled;
+    const extra = [b.counts.failed ? `${b.counts.failed} failed` : '', b.counts.cancelled ? `${b.counts.cancelled} cancelled` : ''].filter(Boolean).join(', ');
+    return [h('div', { class: 'progress-cell' }, p, h('span', { class: 'num' }, percent(b.progress))), h('span', { class: 'sub' }, `${done} of ${b.rows} rows${extra ? ` · ${extra}` : ''}`)];
+  };
+  return h(
+    'section',
+    { class: 'panel batches', 'aria-labelledby': 'batches-h' },
+    h('h2', { id: 'batches-h' }, 'Batches'),
+    tableWrap(
+      'Batches',
+      h(
+        'table',
+        { class: 'table jobs' },
+        h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Batch'), h('th', { scope: 'col' }, 'Status'), h('th', { scope: 'col', class: 'col-progress' }, 'Progress'), h('th', { scope: 'col', class: 'wide num' }, 'Created'))),
+        h(
+          'tbody',
+          null,
+          batches.map((b) =>
+            h(
+              'tr',
+              { 'data-batch': b.id },
+              h('td', null, h('span', { class: 'mono' }, b.id), h('span', { class: 'sub' }, h('a', { href: `#/library/${b.projectId}`, class: 'mono' }, b.projectId))),
+              h('td', null, status(b.status === 'completed' ? 'succeeded' : b.status, b.status === 'completed' ? 'Completed' : undefined)),
+              h('td', { class: 'col-progress' }, progress(b)),
+              h('td', { class: 'wide num' }, ago(b.createdAt, now))
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
 /** #/jobs: the newest jobs, refreshed every few seconds. Units of a fanned-out render show under their render. */
 export const jobsView: View = (ctx, main) => {
   const updated = h('span', { class: 'meta' }, 'Loading');
   const counts = h('dl', { class: 'stats' });
   const body = h('div');
+  const batchesBox = h('div');
   fill(
     main,
     h('div', { class: 'page-head' }, h('h1', { tabindex: '-1' }, 'Jobs'), updated),
     h('section', { 'aria-label': 'Jobs by status' }, counts),
+    batchesBox,
     body
   );
 
@@ -118,7 +170,12 @@ export const jobsView: View = (ctx, main) => {
   let shownError = false;
   return poll(async () => {
     try {
-      const page = await ctx.api.get<{ jobs: Job[] }>(`/v1/jobs?limit=${PAGE}`);
+      const [page, batches] = await Promise.all([
+        ctx.api.get<{ jobs: Job[] }>(`/v1/jobs?limit=${PAGE}`),
+        // render_batch (#308): the five newest; a server without batches leaves the section out.
+        ctx.api.get<{ batches: Batch[] }>('/v1/batches?limit=5').catch(() => ({ batches: [] as Batch[] })),
+      ]);
+      fill(batchesBox, batchesSection(batches.batches, Date.now()));
       render(page.jobs);
       fill(updated, `Updated ${clock(new Date())}, every ${POLL_MS / 1000} s`);
       shownError = false;
