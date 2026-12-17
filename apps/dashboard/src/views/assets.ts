@@ -8,7 +8,7 @@ export interface AssetRow {
   id: string;
   bytes: number;
   contentType: string;
-  mediaType: 'audio' | 'image' | 'video' | 'font';
+  mediaType: 'audio' | 'image' | 'video' | 'font' | 'document' | 'data';
   createdAt: string;
   source: string;
   originalName?: string;
@@ -26,7 +26,7 @@ export function assetSource(source: string): string {
   }
 }
 
-const TYPE: Record<AssetRow['mediaType'], string> = { image: 'Image', video: 'Video', audio: 'Audio', font: 'Font' };
+const TYPE: Record<AssetRow['mediaType'], string> = { image: 'Image', video: 'Video', audio: 'Audio', font: 'Font', document: 'Document', data: 'Data' };
 
 /**
  * #/assets: every stored asset of the workspace (#292), newest first, in keyset pages: its name and id, type,

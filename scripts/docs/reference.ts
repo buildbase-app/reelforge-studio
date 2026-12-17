@@ -48,8 +48,8 @@ export const TOOL_GROUPS: Array<{ title: string; intro: string; tools: string[] 
   },
   {
     title: 'Assets and audio',
-    intro: 'Music, voice, sound effects, images and fonts, with licence metadata.',
-    tools: ['add_asset_from_url', 'upload_asset', 'list_assets', 'get_asset', 'set_audio'],
+    intro: 'Music, voice, sound effects, images and fonts, with licence metadata, and the source documents and data files a reel was made from.',
+    tools: ['add_asset_from_url', 'upload_asset', 'list_assets', 'get_asset', 'delete_asset', 'set_audio'],
   },
   {
     title: 'Captions',

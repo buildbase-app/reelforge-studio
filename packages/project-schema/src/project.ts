@@ -28,7 +28,7 @@ import {
 import { themeId, themeTokensPatch } from './themes';
 import { MAX_CAPTION_LANGUAGES, captionWord, isLanguageTag, projectCaptions, sameLanguage, type CaptionCue } from './captions';
 import { audioBusGains, audioToggles, loudnessPreset, musicDucking, musicSfxDucking } from './audio';
-import { assetRefsInMarkup } from './assetRefs';
+import { ASSET_MEDIA_TYPES, assetRefsInMarkup } from './assetRefs';
 import { transitionIn, transitionIssues } from './transitions';
 import { briefDirectionShape } from './direction';
 
@@ -84,7 +84,7 @@ export const asset = z
   .object({
     id,
     uri: assetUri,
-    mediaType: z.enum(['audio', 'image', 'video', 'font']),
+    mediaType: z.enum(ASSET_MEDIA_TYPES),
     /** sha256 of the file, hex. Filled in by the asset store. */
     sha256: z
       .string()
@@ -96,6 +96,25 @@ export const asset = z
     source: z.string().max(2048).optional(),
     /** Missing license metadata is allowed but produces a warning (FR-052). */
     license: assetLicense.optional(),
+  })
+  .strict();
+
+/** Documents and data files (#434): kept with the project, never drawn by an engine. */
+export const isSourceMedia = (t: string) => t === 'document' || t === 'data';
+const SOURCE_NOT_SHOWN = (id: string, t: string) =>
+  `asset "${id}" is a ${t} file: sources are kept with the project (list it in \`sources\`), never shown in a scene${t === 'data' ? '; a chart reads it with `dataAsset`' : ''}`;
+
+/** Most sources one project lists. */
+export const MAX_PROJECT_SOURCES = 50;
+
+/**
+ * A source the reel was made from (#434): a PDF, notes, a spreadsheet of numbers, kept next to the project as an
+ * entry of its assets (usually a `document` or `data` asset) with an optional note on what was taken from it.
+ */
+export const projectSource = z
+  .object({
+    asset: id.describe("Id of an entry in this manifest's assets, usually a document (PDF, Markdown, text, HTML) or data file (CSV, TSV, JSON)"),
+    note: z.string().max(500).optional().describe('What the source is or what was taken from it, e.g. "Q3 report, figures on page 4"'),
   })
   .strict();
 
@@ -267,6 +286,8 @@ const projectShape = z
     /** Exact spellings for captions and speech-to-text, pronunciations for the voice (#486, docs/CAPTIONS.md#glossary). */
     glossary: projectGlossary.optional(),
     assets: z.array(asset).default([]),
+    /** What the reel was made from (#434): documents and data files in `assets`, each with an optional note. */
+    sources: z.array(projectSource).max(MAX_PROJECT_SOURCES).optional(),
     scenes: z.array(scene).min(1).max(MAX_SCENES),
   })
   .strict();
@@ -291,6 +312,13 @@ function checkProject(p: Shape, ctx: z.RefinementCtx, catalog: TemplateCatalog) 
   p.assets.forEach((a, i) => {
     if (assetById.has(a.id)) add(['assets', i, 'id'], `duplicate asset id "${a.id}"`);
     assetById.set(a.id, a);
+  });
+
+  const sourceIds = new Set<string>();
+  p.sources?.forEach((src, i) => {
+    if (!assetById.has(src.asset)) add(['sources', i, 'asset'], `unknown asset id "${src.asset}"; add the file to the manifest's assets first (upload_asset with projectId)`);
+    else if (sourceIds.has(src.asset)) add(['sources', i, 'asset'], `asset "${src.asset}" is listed twice`);
+    sourceIds.add(src.asset);
   });
 
   const checkAudioRef = (path: (string | number)[], ref: string | undefined) => {
@@ -345,7 +373,9 @@ function checkProject(p: Shape, ctx: z.RefinementCtx, catalog: TemplateCatalog) 
     previousFrames = frames;
 
     s.assets.forEach((ref, j) => {
-      if (!assetById.has(ref)) add(['scenes', i, 'assets', j], `unknown asset id "${ref}"`);
+      const a = assetById.get(ref);
+      if (!a) add(['scenes', i, 'assets', j], `unknown asset id "${ref}"`);
+      else if (isSourceMedia(a.mediaType)) add(['scenes', i, 'assets', j], SOURCE_NOT_SHOWN(ref, a.mediaType));
     });
 
     if (!catalog.engines.includes(s.engine)) {
@@ -367,6 +397,7 @@ function checkProject(p: Shape, ctx: z.RefinementCtx, catalog: TemplateCatalog) 
       const a = assetById.get(ref.asset);
       if (!a) add(['scenes', i, ref.where], `unknown asset id "${ref.asset}" in asset:${ref.asset}; add it to the manifest's assets first`);
       else if (a.mediaType === 'audio') add(['scenes', i, ref.where], `asset "${ref.asset}" is audio; sound goes in audio.music, audio.voice or audio.sfx, not in scene markup`);
+      else if (isSourceMedia(a.mediaType)) add(['scenes', i, ref.where], SOURCE_NOT_SHOWN(ref.asset, a.mediaType));
     }
     if (utf8Bytes(s.html) + utf8Bytes(s.css) > MAX_SOURCE_BYTES) {
       add(['scenes', i, 'html'], `html + css is larger than ${MAX_SOURCE_BYTES} bytes`);

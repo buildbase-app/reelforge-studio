@@ -82,7 +82,12 @@ export const logoRef = z
 export type MediaRef = z.infer<typeof mediaRef>;
 export type LogoRef = z.infer<typeof logoRef>;
 
-export type AssetMediaType = 'audio' | 'image' | 'video' | 'font';
+/**
+ * What an asset is. `document` (PDF, Markdown, plain text, HTML kept as text) and `data` (CSV, TSV, JSON) are the
+ * sources a reel was made from (#434): stored and returned as they are, never drawn, played or run by an engine.
+ */
+export const ASSET_MEDIA_TYPES = ['audio', 'image', 'video', 'font', 'document', 'data'] as const;
+export type AssetMediaType = (typeof ASSET_MEDIA_TYPES)[number];
 
 /** One asset a template's props place, for validation and for the renderer. */
 export interface PropAssetRef {

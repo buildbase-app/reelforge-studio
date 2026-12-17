@@ -58,6 +58,9 @@ videos look generic. Ask, or write the default down and mark it assumed.
   `platform`.
 - Asset licences go in `upload_asset` / `add_asset_from_url` (`license`);
   `validate_project` warns about assets without one.
+- Store what the reel is made from: upload the user's PDF, notes, post or
+  spreadsheet (`upload_asset` with `projectId`) and list it in the manifest's
+  `sources` (`[{ "asset", "note" }]`), so the inputs stay with the reel.
 - Captions: `update_captions { mode }`; voice: `generate_voice` needs the
   user's agreement to the cost (`acknowledgeCost: true`).
 

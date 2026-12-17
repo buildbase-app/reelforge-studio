@@ -552,6 +552,8 @@ export interface AssetRepository {
   /** One keyset page, (createdAt, id) descending, strictly after `req.after`, at most `req.limit` (D-102). */
   page(req: PageRequest): Promise<AssetRecord[]>;
   update(id: string, patch: Partial<Pick<StoredAsset, 'durationSeconds' | 'metadata' | 'license'>>): Promise<AssetRecord | null>;
+  /** Delete the row (delete_asset, #434). Returns false if it did not exist. */
+  delete(id: string): Promise<boolean>;
 }
 
 // ---- audit log --------------------------------------------------------------

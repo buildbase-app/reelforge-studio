@@ -636,6 +636,9 @@ export function createMemoryRepositories(workspaceId = DEFAULT_WORKSPACE_ID, opt
         assets.set(id, next);
         return clone(next);
       },
+      async delete(id) {
+        return assets.delete(id);
+      },
     },
     audit: {
       async write(entry) {

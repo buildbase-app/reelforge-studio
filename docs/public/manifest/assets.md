@@ -1,6 +1,6 @@
 ---
 title: "Images, video and audio in scenes"
-description: "How RenderWeld scenes use uploaded assets on every engine: asset ids in template props and asset:<id> in html, fit modes, frame-accurate video, SVG sanitising, the built-in Lucide icons, the audio bed, limits and which project may use which asset."
+description: "How RenderWeld scenes use uploaded assets on every engine: asset ids in template props and asset:<id> in html, fit modes, frame-accurate video, SVG sanitising, the built-in Lucide icons, source documents and data files, the audio bed, limits and which project may use which asset."
 folder: "manifest"
 slug: "assets"
 order: 4
@@ -44,6 +44,8 @@ from the file name:
 | video | MP4, MOV, WebM |
 | audio | MP3, WAV, AAC, M4A, OGG, FLAC |
 | font | TTF, OTF, WOFF, WOFF2 (validated on upload; the theme uses them by family name, see [Fonts](/docs/manifest/fonts)) |
+| document | PDF, Markdown, plain text, HTML (kept as text). Sources, never shown in a scene: see [Sources](#sources-documents-and-data-files) |
+| data | CSV, TSV, JSON (parsed on upload). Sources, and the numbers of a chart: see [Sources](#sources-documents-and-data-files) |
 
 ## 2. Use it in a scene
 
@@ -212,6 +214,58 @@ Operators can turn the built-in set off with `assets.builtins: false`
 `list_assets` with `kind: "icon"` lists nothing, and a manifest that names an
 icon is refused until the icon is removed.
 
+## Sources: documents and data files
+
+A reel is often made from something: a PDF report, a blog post, notes, a
+spreadsheet of numbers. Store it next to the project, so the inputs stay with
+the reel that was built from them. Upload it like any other asset, then list it
+in the manifest's `sources` with an optional note:
+
+```json
+{ "tool": "upload_asset", "projectId": "q3", "assetId": "report", "filename": "q3-report.pdf", "dataBase64": "..." }
+{ "tool": "upload_asset", "projectId": "q3", "assetId": "sales", "filename": "sales.csv", "dataBase64": "..." }
+```
+
+```json
+"sources": [
+  { "asset": "report", "note": "Q3 report; the figures on page 4" },
+  { "asset": "sales" }
+]
+```
+
+- **Two media types.** `document`: PDF, Markdown, plain text, and an HTML page
+  saved as a file. `data`: CSV, TSV and JSON tables. They are stored and
+  returned byte for byte, and never drawn, played or run: no engine loads
+  them, HTML is kept as text, and a scene that lists one (`scene.assets`,
+  `asset:<id>`) fails validation.
+- **Type checked from the bytes.** A PDF must start with `%PDF-`; text must be
+  UTF-8 without control characters; the file name's extension (`.md`, `.txt`,
+  `.html`, `.csv`, `.tsv`, `.json`) or content type says which text format it
+  is, and a file whose bytes are something else is refused with
+  `415 unsupported_media_type` (an image sent as `text/csv`, an HTML page sent
+  as Markdown, JSON sent as CSV). Without a name or type, JSON is recognised
+  and other text is stored as plain text.
+- **Data files are parsed on upload**, with strict limits: rows
+  (`assets.dataMaxRows`, default 10 000), 64 columns, 1 000 characters a cell,
+  JSON nested at most 8 levels. A malformed file is refused with
+  `422 invalid_data_file` and the line (`line 7: 3 fields; the header has 4`).
+  CSV and TSV: the first line names the columns; RFC 4180 quoting. JSON:
+  `{ "columns": [...], "rows": [[...]] }`, an array of objects (one per row),
+  or an array of arrays with the column names first. `get_asset` shows the
+  rows and each column's name and kind in `metadata.data`.
+- **Spreadsheet formulas stay text.** A cell such as `=HYPERLINK(...)` or
+  `=SUM(A1:A9)` is stored as written and read as text; nothing evaluates it.
+- **Read them back.** `GET /v1/assets/{id}/file` downloads the file as an
+  attachment (`X-Content-Type-Options: nosniff`, a sandboxing
+  `Content-Security-Policy`); an HTML document is sent as `text/plain`, so a
+  browser shows its markup instead of running it. Over MCP, `get_asset` with
+  `includeText: true` returns the text of a text document or data file (up to
+  1 MB).
+- **Delete** with `delete_asset` or `DELETE /v1/assets/{id}` (write scope).
+  While a project's manifest lists the asset, the delete is refused with
+  `409 asset_in_use` and the projects' ids; remove it from their `assets` and
+  `sources` first. Renders already made keep their output.
+
 ## 3. Sound: the audio bed
 
 Audio assets are mixed by the media pipeline, not drawn by an engine. Put
@@ -289,6 +343,8 @@ HyperFrames keeps the `<video>` element.
 | What | Limit |
 | --- | --- |
 | Upload size | `limits.maxUploadBytes` (see `get_capabilities`) |
+| Document | `assets.documentMaxBytes`, default 25 MB |
+| Data file | `assets.dataMaxBytes` (default 5 MB), `assets.dataMaxRows` (default 10 000), 64 columns, 1 000 characters a cell, JSON 8 levels deep (`get_capabilities` `limits.sources`) |
 | SVG | 2 MB, 50 000 nodes |
 | Image | 16384 px a side, 100 MP |
 | Video | 8192 px a side, 3 hours |

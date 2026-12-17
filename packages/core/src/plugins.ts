@@ -1,6 +1,7 @@
 import type { Readable } from 'node:stream';
 import type { Tools } from '@renderweld/media-pipeline';
 import type {
+  AssetMediaType,
   CaptionMode,
   ClipTextCheck,
   RenderAudioOptions,
@@ -57,7 +58,8 @@ export interface TemplateInfo {
 export interface ResolvedAsset {
   id: string;
   file: string;
-  mediaType: 'audio' | 'image' | 'video' | 'font';
+  /** Documents and data files (#434) are never handed to an engine. */
+  mediaType: Exclude<AssetMediaType, 'document' | 'data'>;
   contentType?: string;
   /** SHA-256 of the file's bytes when the asset store recorded it (the scene clip cache hashes the file otherwise). */
   sha256?: string;
@@ -202,7 +204,7 @@ export interface StoredAsset {
   sha256: string;
   bytes: number;
   contentType: string;
-  mediaType: 'audio' | 'image' | 'video' | 'font';
+  mediaType: AssetMediaType;
   createdAt: string;
   /** "upload", a provider id, or the original URL. */
   source: string;

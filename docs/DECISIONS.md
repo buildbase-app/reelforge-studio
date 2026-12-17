@@ -3855,3 +3855,41 @@ instead); one global LRU across workspaces (cross-tenant eviction); keying asset
 corrupted or planted object would ship).
 *Limits:* `render_plan` estimates do not subtract expected hits; clips are shared across projects inside a workspace
 (same key, same pixels); determinism tests turn the cache off so they compare two real renders.
+
+### D-162 --- Source documents and data files are stored, never rendered; charts read a data file by asset id
+
+**Status:** DECIDED (reversible), issue #434. Number assigned at merge. Follows D-090 (streamed uploads), #299 (assets
+per project), D-152 (one chart data input) and fills its `dataAsset` gap.\
+**Decision:** two asset media types join `audio`, `image`, `video` and `font`: `document` (PDF, Markdown, plain text,
+an HTML page saved as a file) and `data` (CSV, TSV, JSON). They take the same upload paths (multipart, base64 over MCP,
+URL import) and are **never rendered or run**: `resolveAssets` hands no document or data file to an engine, a scene
+that lists one (`scene.assets`, `asset:<id>`) fails validation, HTML is stored as text, and the file route sends them
+as attachments with `nosniff` and the sandboxing CSP, an HTML document as `text/plain`. **The type comes from the bytes
+and must agree with what the client says:** a PDF starts with `%PDF-`; the text formats must be UTF-8 without control
+characters; the extension (which wins over a generic or `text/plain` content type) or the content type names the text
+format; bytes of another kind are `415` (an image sent as CSV, a PDF sent as Markdown, an HTML page as Markdown, JSON
+as CSV); with no hint, JSON is recognised and other text is plain text. PDFs are not parsed (no text extraction: the
+agent reads its sources; an in-process PDF parser is attack surface for no feature the issue asks for). **Data files
+are parsed on upload** with one bounded pass (`parseDataFile` in project-schema): `assets.dataMaxBytes` (5 MB, checked
+before reading), `assets.dataMaxRows` (10 000, parsing stops at the first row past it), 64 columns, 1 000 characters a
+cell, JSON nested at most 8 levels (a scan without parsing, so a nesting bomb is refused before `JSON.parse`), strict
+RFC 4180 (ragged rows, open quotes, text after a closing quote, duplicate or empty column names refused with the line,
+`422 invalid_data_file`). Cells keep D-152's types; a formula such as `=SUM(A1:A9)` stays text and nothing evaluates
+it. `metadata.data` keeps the row count and each column's name and kind for `get_asset`. Documents have their own size
+limit (`assets.documentMaxBytes`, 25 MB). The three limits are runtime settings (file < env < API/MCP). **Projects list
+their sources** under `sources: [{ asset, note? }]` (manifest asset ids, as every other manifest reference names
+assets, rather than the issue's `assetId`); list and get are `list_assets { projectId }`, `get_project` and
+`get_asset` (with `includeText` over MCP; `fileUrl` for REST). **`delete_asset` / `DELETE /v1/assets/:id`** (write
+scope) deletes a stored asset of any type, row first, then file; it is refused with `409 asset_in_use` while a
+project's current manifest lists it. **Charts read a data file by asset id** (bar, line, pie, stat grid, table):
+`dataAsset: { asset, columns?, rename?, rows? }` in place of `data` (exactly one of the two); the template's mapping
+props then name the file's columns (after `rename`). The table is read from the project's own stored asset (same
+workspace, same-project rule of #299), cached by content hash, and checked with the template's own schema, issues at
+`scenes.N.props.dataAsset...`; a render resolves it into `data` before anything else sees the scene, so the stored
+render manifest, previews, fan-out units and the clip cache key all see the numbers themselves.
+*Why:* the inputs a reel was built from stay next to it; an agent stores real data once and points charts at it
+instead of retyping numbers.
+*Rejected:* sniffing text formats from content alone (CSV and plain text are indistinguishable); trusting the declared
+type alone; parsing data at render time only (a malformed file would be found late); a PDF text extractor.
+*Not built:* batch rows from a stored CSV (#308 is not built: there are no batch renders from rows yet); the credits
+file (#430); resumable uploads (#364); asset retention beyond the explicit delete (#312).

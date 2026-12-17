@@ -99,7 +99,9 @@ describe('AssetStore', () => {
   });
 
   it('rejects unsupported types, empty and oversized files', async () => {
-    await expect(store().put({ data: Buffer.from('<html>'), source: 'upload' })).rejects.toMatchObject({ code: 'unsupported_media_type' });
+    await expect(store().put({ data: Buffer.from([0x00, 0x13, 0x37, 0xfe, 0xff, 0x00]), source: 'upload' })).rejects.toMatchObject({ code: 'unsupported_media_type' });
+    // An HTML page is kept as a document (#434), never as anything an engine loads.
+    expect(await store().put({ data: Buffer.from('<html>'), source: 'upload' })).toMatchObject({ mediaType: 'document', contentType: 'text/html' });
     await expect(store().put({ data: Buffer.alloc(0), source: 'upload' })).rejects.toMatchObject({ code: 'bad_request' });
     await expect(store().put({ data: Buffer.alloc(70 * 1024, 0xff), source: 'upload' })).rejects.toMatchObject({ code: 'too_large' });
   });
@@ -113,7 +115,8 @@ describe('AssetStore', () => {
     expect(a.id).toBe((await store().put({ data: mp3, source: 'upload' })).id);
     await expect(store().fromUrl(`${base}/loop`)).rejects.toMatchObject({ code: 'fetch_failed' });
     await expect(store().fromUrl(`${base}/missing`)).rejects.toMatchObject({ code: 'fetch_failed' });
-    await expect(store().fromUrl(`${base}/page`)).rejects.toMatchObject({ code: 'unsupported_media_type' });
+    // A web page saved as a source (#434): an HTML document, stored as text.
+    expect(await store().fromUrl(`${base}/page`)).toMatchObject({ mediaType: 'document', contentType: 'text/html', source: `${base}/page` });
   });
 
   it('stops downloads over the size limit', async () => {

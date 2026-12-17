@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, existsSync } from 'node:fs';
-import { mkdir, readdir, realpath, rm, stat } from 'node:fs/promises';
+import { mkdir, open as openFile, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { join, resolve, sep } from 'node:path';
 import { MAX_ZIP_ENTRIES, assHasAlpha, encodersOf, missingEncoders, probeMedia, resolveTools, setEncoderSettings, setFormatSettings, toolPaths, toolVersionAsync, type Tools } from '@renderweld/media-pipeline';
@@ -60,6 +60,7 @@ import {
   TEMPLATE_JOBS,
   MOTION_WARNING_PREFIX,
   motionWarnings,
+  DATA_FILE_LIMITS,
 } from '@renderweld/project-schema';
 import { BUNDLED_FONTS } from './fonts';
 import { CONTACT_SHEET_FILE, FRAMES_DEFAULT_WIDTH, FRAMES_MAX_WIDTH, FRAMES_MIN_WIDTH, framesCacheDir, framesImageWithinBudget, planFrames, sceneSpans, type ContactSheetManifest, type FramesRequest, type PlannedTile } from './frames';
@@ -885,6 +886,11 @@ export class RenderWeldService {
     const use = (key: string) => (keys === null ? resolved.settings.get(key)?.source === 'runtime' : keys.includes(key));
     if (use('limits.renderConcurrency') && resolved.config.server.workerConcurrency === undefined) this.jobs.setConcurrency(resolved.config.limits.renderConcurrency);
     if (use('limits.maxUploadBytes')) this.assets.limits.maxBytes = resolved.config.limits.maxUploadBytes;
+    // Documents and data files (#434): from every source at start, and each change at once.
+    if (keys === null || keys.some((k) => k === 'assets.documentMaxBytes' || k === 'assets.dataMaxBytes' || k === 'assets.dataMaxRows')) {
+      const { documentMaxBytes, dataMaxBytes, dataMaxRows } = resolved.config.assets;
+      this.assets.limits.sources = { documentMaxBytes, dataMaxBytes, dataMaxRows };
+    }
     if (keys?.includes('limits.maxRunningJobsPerKey')) this.jobs.wake();
     // Output format quality (#302): process-wide in the media pipeline, from every source at start and on each change.
     if (keys === null || keys.some((k) => k.startsWith('render.formats.'))) {
@@ -1065,6 +1071,8 @@ export class RenderWeldService {
       supportedFps: SUPPORTED_FPS.filter((f) => fpsValue(f) <= l.maxRenderFps),
       defaultOutput: DEFAULT_OUTPUT,
       maxUploadBytes: this.assets.limits.maxBytes,
+      /** Source documents and data files (#434): their own size limits, and the data file's rows, columns, cell length and JSON depth. */
+      sources: { documentMaxBytes: this.settings.current.config.assets.documentMaxBytes, dataMaxBytes: this.settings.current.config.assets.dataMaxBytes, dataMaxRows: this.settings.current.config.assets.dataMaxRows, ...DATA_FILE_LIMITS },
       maxHtmlBytes: MAX_SOURCE_BYTES,
       renderConcurrency: this.jobs.concurrency,
       sceneTimeoutSeconds: this.settings.current.config.render.sceneTimeoutSeconds,
@@ -2533,6 +2541,8 @@ export class RenderWeldService {
   async resolveAssets(project: Project, projectId: string): Promise<Map<string, ResolvedAsset>> {
     const map = new Map<string, ResolvedAsset>();
     for (const a of project.assets) {
+      // Documents and data files (#434) are never handed to an engine; a chart's dataAsset is read as a table instead.
+      if (a.mediaType === 'document' || a.mediaType === 'data') continue;
       let file: string;
       let sha256: string | undefined;
       if (a.uri.startsWith('asset://')) {
@@ -3134,6 +3144,48 @@ export class RenderWeldService {
 
   getAsset(id: string) {
     return this.assets.get(id);
+  }
+
+  /**
+   * The text of a stored text document or data file (#434: Markdown, plain text, HTML, CSV, TSV, JSON), exactly as
+   * uploaded, up to `maxBytes` (cut at a character boundary, `truncated: true`). For get_asset over MCP, where an
+   * agent reads its sources back; a PDF or media file has no text here (download it from /v1/assets/:id/file).
+   */
+  async assetText(id: string, maxBytes = 1024 * 1024): Promise<{ text: string; truncated: boolean; bytes: number }> {
+    const a = await this.assets.get(id);
+    if ((a.mediaType !== 'document' && a.mediaType !== 'data') || a.contentType === 'application/pdf') {
+      throw badRequest(`asset ${a.id} is ${a.contentType}: only text documents and data files have text; download it from /v1/assets/${a.id}/file`);
+    }
+    const fh = await openFile(await this.assets.file(a.id), 'r');
+    try {
+      // A few bytes past the limit, to see whether the cut falls inside a UTF-8 sequence.
+      const buf = Buffer.alloc(Math.min(a.bytes, maxBytes + 4));
+      const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
+      let end = bytesRead;
+      if (bytesRead > maxBytes) {
+        end = maxBytes;
+        while (end > 0 && (buf[end]! & 0xc0) === 0x80) end--;
+      }
+      return { text: buf.subarray(0, end).toString('utf8'), truncated: end < a.bytes, bytes: a.bytes };
+    } finally {
+      await fh.close();
+    }
+  }
+
+  /**
+   * Delete a stored asset and its file (#434: sources and data files; any other type alike). Refused with
+   * `409 asset_in_use` while a project's current manifest lists it: remove it from those projects first. Renders
+   * already made keep their output; an older project version that names it no longer renders.
+   */
+  async deleteAsset(id: string): Promise<{ deleted: string; mediaType: StoredAsset['mediaType']; bytes: number }> {
+    const a = await this.assets.get(id);
+    const uri = `asset://${a.id}`;
+    const users = (await this.repos.projects.list()).filter((p) => p.manifest.assets.some((x) => x.uri === uri)).map((p) => p.meta.id);
+    if (users.length) {
+      throw new ApiError('asset_in_use', 409, `asset ${a.id} is in the assets of project${users.length > 1 ? 's' : ''} ${users.slice(0, 10).join(', ')}${users.length > 10 ? ` and ${users.length - 10} more` : ''}: remove it from their manifests first (update_project)`, { projects: users.slice(0, 100) });
+    }
+    const gone = await this.assets.delete(a.id);
+    return { deleted: gone.id, mediaType: gone.mediaType, bytes: gone.bytes };
   }
 
   /**

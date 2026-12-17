@@ -117,6 +117,9 @@ logging:
 | Key | Env | Type | Default | Scope | Secret | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `assets.builtins` | `RENDERWELD_ASSETS_BUILTINS` | boolean | `true` | runtime |  | Offer the read-only built-in assets that ship in the image (#441): the Lucide icon set (ISC; `list_assets` with `kind: "icon"`, templates' `icon` prop). Off: `list_assets kind=icon` lists none and a manifest that names an icon is refused, so agents use only your own uploads. Applies at once; projects that already name icons fail validation until they drop them. |
+| `assets.documentMaxBytes` | `RENDERWELD_ASSETS_DOCUMENT_MAX_BYTES` | integer | `26214400` | runtime |  | Largest source document (#434: PDF, Markdown, plain text, HTML kept as text), in bytes, refused with `413 too_large` before it is read; `limits.maxUploadBytes` still caps every upload. Documents are stored and returned as they are, never rendered or run. |
+| `assets.dataMaxBytes` | `RENDERWELD_ASSETS_DATA_MAX_BYTES` | integer | `5242880` | runtime |  | Largest data file (#434: CSV, TSV, JSON), in bytes, refused with `413 too_large` before it is parsed. Data files are parsed on upload (64 columns, 1,000 characters a cell, JSON nested 8 levels at most) and refused with `422 invalid_data_file` when malformed. |
+| `assets.dataMaxRows` | `RENDERWELD_ASSETS_DATA_MAX_ROWS` | integer | `10000` | runtime |  | Most rows in a data file (#434), the header not counted; parsing stops at the first row past it (`422 invalid_data_file`). A chart reads at most 24 of them (`dataAsset.rows`). |
 
 ## storage
 
