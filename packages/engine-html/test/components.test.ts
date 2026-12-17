@@ -1,15 +1,15 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 import { checkExpectation, frameStats, probe, resolveTools } from '@renderweld/media-pipeline';
 import { builtinIcons } from '@renderweld/core';
-import { COMPONENT_TEMPLATES, FIT_TEXT_SCRIPT, blendHex, builtinTheme, frameLayout, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
+import { COMPONENT_TEMPLATES, FIT_TEXT_SCRIPT, TEMPLATES, blendHex, builtinTheme, dataTable, dataTableFromCsv, frameLayout, parseProject, pieChartProps, type OutputSettings, type RenderScene } from '@renderweld/project-schema';
 import { chromium } from 'playwright-core';
-import { HTML_COMPONENTS, buildDocument, htmlEngine, niceTicks, odometer, renderHtmlScene, sceneSource, type DigitColumn } from '../src/index';
-import { EXAMPLE_IMAGES, writeExampleImages } from '../../media-pipeline/test/media-fixtures';
+import { HTML_COMPONENTS, buildDocument, htmlEngine, niceTicks, odometer, pieSlices, renderHtmlScene, sceneSource, type DigitColumn } from '../src/index';
+import { EXAMPLE_CSV, EXAMPLE_IMAGES, writeExampleImages } from '../../media-pipeline/test/media-fixtures';
 
 /**
  * The motion component templates (#382) on the html engine: builders (no
@@ -70,6 +70,9 @@ describe('builders', () => {
       HTML_COMPONENTS['title-over-media']!({ headline: bad, subline: bad, media: { asset: 'pic' } }, ctx),
       HTML_COMPONENTS.ticker!({ label: '<img src=x>', items: [bad, bad] }, ctx),
       HTML_COMPONENTS.outro!({ name: bad, handle: bad, link: bad }, ctx),
+      HTML_COMPONENTS['pie-chart']!({ title: bad, source: bad, data: { columns: [bad, 'v'], rows: [[bad, 1], ['b', 2]] }, show: 'both', format: { prefix: '<b>' } }, ctx),
+      HTML_COMPONENTS.table!({ title: bad, source: bad, data: { columns: ['k', 'v'], rows: [['<img src=x>', 1], ['<i>', 2]] }, formats: { v: { suffix: '<b>' } } }, ctx),
+      HTML_COMPONENTS.compare!({ title: bad, left: bad, right: '<img src=x>', rows: [{ left: bad, right: bad }] }, ctx),
     ];
     for (const d of doms) {
       expect(d.html).not.toMatch(/<img|<b>|<i>/);
@@ -376,6 +379,105 @@ describe('title-over-media, ticker, outro', () => {
   });
 });
 
+describe('pie-chart, table, compare (#437)', () => {
+  const wide = { ...ctx, width: 1920, height: 1080 };
+  const portrait = { ...ctx, width: 1080, height: 1350 };
+  const accents = (d: { html: string; css: string }) => (d.html + d.css).match(/var\(--rf-accent\)/g)?.length ?? 0;
+  const delays = (html: string, name: string) => [...html.matchAll(new RegExp(`${name} [\\d.]+s \\S+ ([\\d.]+)s both`, 'g'))].map((m) => Number(m[1]));
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => [`R${i + 1}`, [5, 40, 30, 22, 12, 9, 3, 2, 1, 1][i]!]);
+
+  it('pie-chart: slices in data order, drawn one after another clockwise from the top; shares from the data add up to 100', () => {
+    const d = HTML_COMPONENTS['pie-chart']!({ data: { columns: ['k', 'v'], rows: [['a', 1], ['b', 1], ['c', 1]] } }, wide);
+    // Thirds: 33.333 % each, rotated to start at -90 deg, -90 + 120, -90 + 240.
+    expect([...d.html.matchAll(/stroke-dasharray="([\d.]+) 100" transform="rotate\(([-\d.]+) 50 50\)"/g)].map((m) => [m[1], m[2]])).toEqual([['33.333', '-90.00'], ['33.333', '30.00'], ['33.333', '150.00']]);
+    const draws = delays(d.html, 'rfc-pc-draw');
+    expect(draws).toHaveLength(3);
+    expect(draws).toEqual([...draws].sort((a, b) => a - b));
+    expect(new Set(draws).size).toBe(3);
+    // Largest remainder: 34 % for the first third, 33 % for the others.
+    expect([...d.html.matchAll(/rfc-pc-fig">([^<]+)</g)].map((m) => m[1])).toEqual(['34%', '33%', '33%']);
+    // One slice leads in the accent (its mark and its key); the others take neutral steps.
+    expect(accents(d)).toBe(2);
+    expect(d.html.match(/class="rfc-pc-lead"/g)).toHaveLength(1);
+    expect(d.html).toContain('color-mix(in srgb,var(--rf-text) 66%,var(--rf-bg))');
+    expect(d.html).toContain('color-mix(in srgb,var(--rf-text) 22%,var(--rf-bg))');
+    // A tiny slice gets one decimal instead of reading 0 %; locale percent signs.
+    const tiny = HTML_COMPONENTS['pie-chart']!({ data: { columns: ['k', 'v'], rows: [['a', 999], ['b', 1]] }, format: { locale: 'de-DE' } }, wide).html;
+    expect([...tiny.matchAll(/rfc-pc-fig">([^<]+)</g)].map((m) => m[1])).toEqual(['99,9\u00a0%', '0,1\u00a0%']);
+  });
+
+  it('pie-chart: past 7 rows the 6 largest stay (the lead among them) and the rest are summed into one last "other" slice', () => {
+    const p = { data: { columns: ['k', 'v'], rows: rows(10) }, highlight: 'R9', other: 'The rest' };
+    const slices = pieSlices(pieChartProps.parse(p));
+    expect(slices.map((s) => s.name)).toEqual(['R2', 'R3', 'R4', 'R5', 'R6', 'R9', 'The rest']);
+    expect(slices.at(-1)).toMatchObject({ value: 5 + 3 + 2 + 1, other: true });
+    expect(slices.find((s) => s.lead)?.name).toBe('R9');
+    expect(pieSlices(pieChartProps.parse({ data: { columns: ['k', 'v'], rows: rows(7) } })).map((s) => s.name)).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7']);
+  });
+
+  it('pie-chart: a ring shows the lead share in its hole; the legend sits beside the pie, or under it in a tall safe area', () => {
+    const p = { data: { columns: ['k', 'v'], rows: rows(5) }, donut: true, show: 'value' as const, format: { suffix: ' h' } };
+    const d = HTML_COMPONENTS['pie-chart']!(p, wide);
+    expect(d.html).toMatch(/r="40"[^>]*stroke-width="20"/);
+    expect(d.html).toMatch(/rfc-pc-centre"[^>]*>5 h</);
+    expect(HTML_COMPONENTS['pie-chart']!({ ...p, donut: false }, wide).html).not.toContain('rfc-pc-centre');
+    expect(d.html).toContain('rfc-pc-across');
+    // 9:16 with app overlays leaves an about square safe area: still beside. 4:5 and 9:16 without overlays stack.
+    expect(HTML_COMPONENTS['pie-chart']!(p, ctx).html).toContain('rfc-pc-across');
+    expect(HTML_COMPONENTS['pie-chart']!(p, portrait).html).toContain('rfc-pc-down');
+    expect(HTML_COMPONENTS['pie-chart']!(p, { ...ctx, platform: 'web' }).html).toContain('rfc-pc-legend rfc-pc-two');
+  });
+
+  it('table: number columns right-aligned with their format, text as written, a dash for a missing value; rows in order after the rule', () => {
+    const t = COMPONENT_TEMPLATES.table.examples[0];
+    const d = HTML_COMPONENTS.table!(t, wide);
+    const cells = [...d.html.matchAll(/class="rfc-tb-c([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[2], m[1]!.includes('rfc-tb-num')]);
+    expect(cells.slice(0, 4)).toEqual([['North', false], ['1,240', true], ['$48,200', true], ['12.5%', true]]);
+    expect(cells.at(-1)).toEqual(['–', true]);
+    expect(d.html).toMatch(/class="rfc-tb-h rfc-tb-num[^"]*"[^>]*>Orders</);
+    const rise = delays(d.html, 'rfc-rise');
+    const firstOfRow = rise.filter((_, i) => i % 4 === 0);
+    expect(firstOfRow).toEqual([...firstOfRow].sort((a, b) => a - b));
+    expect(new Set(firstOfRow).size).toBe(4);
+    expect(Math.min(...rise)).toBeGreaterThan(delays(d.html, 'rfc-grow-x')[0]!);
+    // The highlighted row is the only one on the band; the header rule is the only accent.
+    expect(d.html.match(/rfc-tb-lead/g)).toHaveLength(4);
+    expect(accents(d)).toBe(1);
+    // `show` picks and orders the columns.
+    const picked = HTML_COMPONENTS.table!({ ...t, show: ['Revenue', 'Region'], highlight: undefined }, wide).html;
+    expect([...picked.matchAll(/rfc-tb-h[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['Revenue', 'Region']);
+  });
+
+  it('table: the type narrows only as far as the widest row needs, never below what the schema allows', () => {
+    const font = (p: object, c: typeof ctx) => Number(/\.rfc-tb-fit\{[^}]*font-size:([\d.]+)px/.exec(HTML_COMPONENTS.table!(p, c).css)![1]);
+    const small = { data: { columns: ['a', 'b'], rows: [['x', 1]] } };
+    expect(font(small, wide)).toBeCloseTo(frameLayout(1920, 1080).unit * 4.6, 1);
+    // At the 44-character limit on 9:16 the type is still more than 2.4 units.
+    const limit = { data: { columns: ['Neighbourhood', 'b', 'c', 'd', 'e'], rows: [['Harbour and old town', 31500, 40200, 12.5, 1]] }, formats: { d: { decimals: 1, suffix: '%' } } };
+    expect(font(limit, ctx)).toBeGreaterThan(frameLayout(1080, 1920).unit * 2.4);
+  });
+
+  it('compare: pairs share rows side by side and stack in a tall safe area; the leading side has the accent rule and full-colour points', () => {
+    const p = { left: 'Myth', right: 'Fact', rows: [{ left: 'a', right: 'b' }, { left: 'c', right: 'd' }] };
+    const d = HTML_COMPONENTS.compare!(p, wide);
+    expect(d.html).toContain('rfc-cp-across');
+    // Across: labels first, then a, b, c, d (each pair on its row, left before right).
+    expect([...d.html.matchAll(/rfc-cp-point[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['a', 'b', 'c', 'd']);
+    const at = delays(d.html, 'rfc-rise');
+    expect(at.slice(2)).toEqual([...at.slice(2)].sort((x, y) => x - y));
+    expect(Math.min(...at.slice(2))).toBeGreaterThan(at[0]!);
+    expect(HTML_COMPONENTS.compare!(p, ctx).html).toContain('rfc-cp-across');
+    const down = HTML_COMPONENTS.compare!(p, { ...ctx, platform: 'web' }).html;
+    expect(down).toContain('rfc-cp-down');
+    expect([...down.matchAll(/rfc-cp-point[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['a', 'c', 'b', 'd']);
+    // Emphasis right (the default): one accent rule, the left points muted; none: both rules.
+    expect(accents(d)).toBe(1);
+    expect(d.html.match(/rfc-cp-s0 rfc-cp-quiet/g)).toHaveLength(2);
+    expect(accents(HTML_COMPONENTS.compare!({ ...p, emphasis: 'none' }, wide))).toBe(2);
+    expect(HTML_COMPONENTS.compare!({ ...p, emphasis: 'none' }, wide).html).not.toContain('rfc-cp-quiet');
+  });
+});
+
 describe('odometer (big-number)', () => {
   it('one column per digit of the formatted value; grouping and decimal signs stay still', () => {
     const cells = odometer({ value: 48210, from: 0, decimals: 0 });
@@ -548,6 +650,42 @@ describe.skipIf(!hasBrowser)('golden-frame repeat check: two renders give the sa
       const differ = a!.flatMap((h, i) => (h === b![i] ? [] : [i]));
       expect(differ, `${id}: frames that differ between two renders`).toEqual([]);
     }, 180_000);
+  }
+});
+
+describe.skipIf(!hasBrowser)('one CSV file renders as a bar chart, a pie chart and a table without changing the data (#437)', () => {
+  const tools = hasBrowser ? resolveTools() : (null as never);
+  const output: OutputSettings = { width: 270, height: 480, fps: 30, format: 'mp4' };
+  // Parsed once and frozen: every template gets the very same object, and none may change it.
+  const freeze = <T>(o: T): T => (Object.values(o as object).forEach((v) => typeof v === 'object' && v !== null && freeze(v)), Object.freeze(o));
+  const data = freeze(dataTable.parse(dataTableFromCsv(readFileSync(EXAMPLE_CSV, 'utf8'))));
+  const before = JSON.stringify(data);
+
+  it('the CSV file is the data table: the header names the columns, numbers stay numbers, a quoted comma stays in its cell', () => {
+    expect(data.columns).toEqual(['Region', 'Orders', 'Revenue']);
+    expect(data.rows[0]).toEqual(['Harbour, old town', 1240, 48200]);
+    expect(data.rows).toHaveLength(5);
+  });
+
+  for (const template of ['bar-chart', 'pie-chart', 'table'] as const) {
+    it(`${template}: validates as a scene and renders from { data } alone, the columns picked by the default mapping`, async () => {
+      const props = { data, source: 'Example data' };
+      const def = TEMPLATES[template];
+      const r = parseProject({ schemaVersion: '0.2', projectId: 'csv', title: 'CSV', output: { width: 1080, height: 1920, fps: 30, format: 'mp4' }, scenes: [{ id: 's', engine: 'html', template, durationFrames: def.minSeconds * 30, props }] });
+      expect(r.ok ? [] : r.issues).toEqual([]);
+      const frames = 90;
+      const scene: RenderScene = { id: `csv-${template}`, engine: 'html', template, durationFrames: frames, props };
+      const out = join(dir, `csv-${template}.mp4`);
+      const res = await renderHtmlScene({ scene, output, theme, out, ffmpeg: tools.ffmpeg, tools, textCheck: true });
+      expect(res.frames).toBe(frames);
+      const settled = await frameStats(tools.ffmpeg, out, 70);
+      expect(settled.yMax - settled.yMin, 'settled frame shows the chart').toBeGreaterThan(60);
+      expect((res.text?.runs ?? []).filter((x) => x.endFrame - x.startFrame >= 30)).toEqual([]);
+      // Every region of the file reached the scene.
+      const html = HTML_COMPONENTS[template]!(props, ctx).html;
+      for (const row of data.rows) expect(html).toContain(`>${row[0]}<`);
+      expect(JSON.stringify(data)).toBe(before);
+    }, 120_000);
   }
 });
 

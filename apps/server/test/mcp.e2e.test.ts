@@ -147,7 +147,7 @@ describe.skipIf(!hasBrowser)('agent journey over MCP against a real server proce
     const themes = (await ok(agent, 'list_themes', {})).data.themes.map((t: any) => t.id);
     expect(themes).toEqual(expect.arrayContaining(['default', 'midnight']));
     const templates = (await ok(agent, 'list_templates', {})).data.templates.map((t: any) => t.id);
-    expect(templates).toEqual(['kinetic-title', 'remotion-layout', 'animated-explainer', 'motion-canvas-layout', 'html-title', 'html-layout', 'lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row', 'feature-card', 'callout', 'logo-reveal', 'title-over-media', 'ticker', 'outro', 'hyperframes-layout', 'hyperframes-title']);
+    expect(templates).toEqual(['kinetic-title', 'remotion-layout', 'animated-explainer', 'motion-canvas-layout', 'html-title', 'html-layout', 'lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row', 'feature-card', 'callout', 'logo-reveal', 'title-over-media', 'ticker', 'outro', 'pie-chart', 'table', 'compare', 'hyperframes-layout', 'hyperframes-title']);
 
     expect((await ok(agent, 'create_project', { manifest: sample })).data.migratedFrom).toBe('0.1');
     await ok(agent, 'set_theme', { projectId: 'sample-reel', theme: 'midnight' });

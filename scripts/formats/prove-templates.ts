@@ -10,6 +10,12 @@
  * Needs RENDERWELD_CHROMIUM_PATH and FFmpeg.
  *
  *   pnpm formats:prove-templates [--out docs/proofs/templates] [--only big-number]
+ *   pnpm formats:prove-templates --same-data
+ *
+ * `--same-data` writes same-data.jpg instead: the example CSV file
+ * (packages/media-pipeline/test/example-data.csv) with the very same props as
+ * a bar chart, a pie chart and a table (one row each), settled, at 16:9, 1:1
+ * and 9:16 (#437).
  *
  * Clips go to a temporary directory; only the sheets and the report are kept.
  */
@@ -19,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { COMPONENT_TEMPLATES, frameLayout, themeTokens } from '@renderweld/project-schema';
-import { FORMATS, FORMAT_4K, SAMPLES, THEME, checkOverflow, engines, renderSample, type Format, type OverflowReport, type Rendered, type Sample } from '../../apps/server/test/formats/matrix';
+import { CSV_DATA, FORMATS, FORMAT_4K, SAMPLES, THEME, checkOverflow, engines, renderSample, type Format, type OverflowReport, type Rendered, type Sample } from '../../apps/server/test/formats/matrix';
 
 const run = promisify(execFile);
 const args = process.argv.slice(2);
@@ -72,7 +78,22 @@ async function sheet(rows: Array<{ file: string; width: number }>, out: string):
 
 const plugins = engines();
 const results: Array<{ template: string; format: string; theme: string; width: number; height: number; seconds: number; renderMillis: number } & OverflowReport> = [];
-const templates = Object.keys(COMPONENT_TEMPLATES).filter((id) => !only || id === only);
+const sameData = args.includes('--same-data');
+const templates = sameData ? [] : Object.keys(COMPONENT_TEMPLATES).filter((id) => !only || id === only);
+
+/** One settled frame of a clip at ROW_HEIGHT, with the content safe area outlined; returns its width. */
+async function still(r: Rendered, settled: number, out: string): Promise<number> {
+  const { width, height } = r.output;
+  const w = Math.round((ROW_HEIGHT * width) / height / 2) * 2;
+  const k = w / width;
+  const l = frameLayout(width, height);
+  const n = Math.min(r.frames - 1, Math.round(r.frames * settled));
+  const guide = `drawbox=x=${Math.round(l.box.x * k)}:y=${Math.round(l.box.y * k)}:w=${Math.round(l.box.width * k)}:h=${Math.round(l.box.height * k)}:color=0x9aa0a6@0.5:t=1`;
+  // prettier-ignore
+  await run('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-i', r.file, '-vf', `select='eq(n\\,${n})',scale=${w}:${ROW_HEIGHT}:flags=lanczos,${guide},pad=${w + GAP}:${ROW_HEIGHT + GAP * 2}:${GAP}:${GAP}:color=${SHEET_BG}`,
+    '-fps_mode', 'passthrough', '-frames:v', '1', '-update', '1', out]);
+  return w + GAP;
+}
 
 try {
   for (const id of templates) {
@@ -99,7 +120,31 @@ try {
     }
     await sheet(rows, join(outDir, `${id}.jpg`));
   }
-  if (!only) {
+  if (sameData) {
+    // The same props for all three: the CSV table and nothing else that differs.
+    const props = { title: 'Orders by area, from one CSV file', data: CSV_DATA, source: 'Example data' };
+    const rows: Array<{ file: string; width: number }> = [];
+    for (const template of ['bar-chart', 'pie-chart', 'table']) {
+      const sample: Sample = { template, engine: 'html', seconds: 4, settled: 0.85, props };
+      const files: string[] = [];
+      let width = 0;
+      for (const f of [FORMATS[0]!, FORMATS[1]!, FORMATS[3]!]) {
+        const r = await renderSample(plugins.html!, sample, f, work, cacheDir);
+        const check = await checkOverflow(r, sample);
+        results.push({ template, format: f.id, theme: 'midnight', width: f.width, height: f.height, seconds: sample.seconds, renderMillis: 0, ...check });
+        console.log(`${check.ok ? 'ok  ' : 'FAIL'} same data ${template} ${f.id}${check.problems.length ? ': ' + check.problems.join('; ') : ''}`);
+        const file = join(work, `same-${template}-${f.id}.png`);
+        width += await still(r, sample.settled, file);
+        files.push(file);
+        rmSync(r.file, { force: true });
+      }
+      const file = join(work, `same-${template}.png`);
+      await run('ffmpeg', ['-hide_banner', '-v', 'error', '-y', ...files.flatMap((f) => ['-i', f]), '-filter_complex', `hstack=inputs=${files.length}`, '-frames:v', '1', '-update', '1', file]);
+      rows.push({ file, width });
+    }
+    await sheet(rows, join(outDir, 'same-data.jpg'));
+  }
+  if (!only && !sameData) {
     writeFileSync(
       join(outDir, 'report.json'),
       JSON.stringify({ generatedAt: new Date().toISOString(), command: 'pnpm formats:prove-templates', templates, results }, null, 2) + '\n'

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { builtinMediaRefs, mediaRef, templateMediaProps, type PropAssetRef } from './assetRefs';
 import { hexColor, slugId } from './common';
 import { iconName, type PropIconRef } from './icons';
-import { checkMapping, columnIndex, dataTable, isNumericColumn, numberFormatProps } from './data-input';
+import { checkMapping, columnIndex, dataTable, formatValue, isNumericColumn, numberFormatProps } from './data-input';
 import { numberLocale } from './number-format';
 import type { TemplateDefinition, ThemeTokenName } from './templates';
 
@@ -144,6 +144,108 @@ export const statGridProps = z
     if (p.context !== undefined) refs.push({ prop: 'context', index: p.data.columns.indexOf(p.context), name: p.context });
     checkMapping(p.data, refs, ctx);
   });
+
+/** A pie draws at most this many slices; more rows keep the largest and sum the rest into one "other" slice. */
+export const PIE_MAX_SLICES = 7;
+
+export const pieChartProps = z
+  .object({
+    ...chartData,
+    label: col('Column of slice names (default: the first column)'),
+    value: col('Column of slice values, each zero or more (default: the first number column after the label)'),
+    donut: z.boolean().default(false).meta(field('style', 'A ring instead of a full pie, with the lead slice\'s share in the middle')),
+    show: z.enum(['percent', 'value', 'both']).default('percent').meta(field('content', 'What the legend prints beside each name: the share (percent of the total, computed from the data, adding up to 100), the value with `format`, or both')),
+    highlight: z.string().max(60).optional().meta(field('content', 'The lead slice, in the accent colour (its label; default the first row); the others take neutral steps')),
+    other: z.string().min(1).max(24).default('Other').meta(field('content', `Name of the slice that sums the smallest rows when there are more than ${PIE_MAX_SLICES}`, { maxChars: 16 })),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.data.rows.length < 2) ctx.addIssue({ code: 'custom', path: ['data', 'rows'], message: 'a pie needs at least 2 rows (slices)' });
+    const l = columnIndex(p.data, p.label);
+    const v = columnIndex(p.data, p.value, (i) => i !== l && isNumericColumn(p.data, i));
+    checkMapping(p.data, [{ prop: 'label', index: l, name: p.label }, { prop: 'value', index: v, name: p.value, numeric: true }], ctx);
+    if (l < 0 || v < 0 || !isNumericColumn(p.data, v)) return;
+    p.data.rows.forEach((r, i) => {
+      const c = r[v];
+      if (typeof c !== 'number' || c < 0) ctx.addIssue({ code: 'custom', path: ['data', 'rows', i, v], message: `row ${i + 1}: a slice needs a value of zero or more (got ${c === null ? 'none' : c})` });
+    });
+    if (p.data.rows.every((r) => r[v] === 0)) ctx.addIssue({ code: 'custom', path: ['data', 'rows'], message: 'every value is zero: a pie needs a total above zero' });
+    if (p.highlight !== undefined && !p.data.rows.some((r) => (r[l] === null ? '' : String(r[l])) === p.highlight)) ctx.addIssue({ code: 'custom', path: ['highlight'], message: `no row labelled "${p.highlight}" in column "${p.data.columns[l]}"` });
+  });
+
+/** A table shows at most this many rows and columns, and the longest cells of its columns add up to at most TABLE_MAX_CHARS characters, so it stays readable on a 9:16 frame. */
+export const TABLE_MAX_ROWS = 8;
+export const TABLE_MAX_COLUMNS = 5;
+export const TABLE_MAX_CHARS = 44;
+
+export const tableProps = z
+  .object({
+    ...chartData,
+    // Shorter than a chart's title: with 8 rows and a source, a longer one leaves too little height on 9:16.
+    title: z.string().max(60).optional().meta(field('content', 'What the table shows, as a sentence', { maxChars: 40, example: 'Orders by region, first quarter' })),
+    show: z.array(z.string().min(1).max(40)).min(2).max(TABLE_MAX_COLUMNS).optional().meta(field('content', `The columns to show, in order (2-${TABLE_MAX_COLUMNS}; default: every column, when there are ${TABLE_MAX_COLUMNS} or fewer)`)),
+    formats: z.record(z.string().min(1).max(40), numberFormatProps).optional().meta(field('style', 'A number format for one column by its name, in place of `format`, e.g. { "Revenue": { "prefix": "$" } }')),
+    highlight: z.string().max(60).optional().meta(field('content', 'The row to mark (the text of its first shown cell): it sits on a surface band')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    const t = p.data;
+    if (t.rows.length > TABLE_MAX_ROWS) ctx.addIssue({ code: 'custom', path: ['data', 'rows'], message: `a table shows up to ${TABLE_MAX_ROWS} rows; this data has ${t.rows.length}: split it over two scenes, or show it as a chart` });
+    if (p.show === undefined && t.columns.length > TABLE_MAX_COLUMNS) ctx.addIssue({ code: 'custom', path: ['show'], message: `the data has ${t.columns.length} columns; a table shows up to ${TABLE_MAX_COLUMNS}: name them in \`show\`` });
+    (p.show ?? []).forEach((name, i) => {
+      if (!t.columns.includes(name)) ctx.addIssue({ code: 'custom', path: ['show', i], message: `\`show\`: no column "${name}" in data.columns` });
+    });
+    for (const name of Object.keys(p.formats ?? {})) if (!t.columns.includes(name)) ctx.addIssue({ code: 'custom', path: ['formats', name], message: `\`formats\`: no column "${name}" in data.columns` });
+    const cols = tableColumns(p);
+    if (!cols.length) return;
+    // Width: each column is as wide as its longest cell or the longest word of its header (headers wrap at spaces).
+    const widths = cols.map((c) => ({ name: t.columns[c.index]!, chars: Math.max(...t.columns[c.index]!.split(' ').map((w) => [...w].length), ...t.rows.map((r) => [...tableCell(r[c.index], c.format)].length)) }));
+    const total = widths.reduce((a, w) => a + w.chars, 0);
+    if (total > TABLE_MAX_CHARS) {
+      const list = widths.map((w) => `${w.name} ${w.chars}`).join(', ');
+      ctx.addIssue({ code: 'custom', path: ['data'], message: `the table is ${total} characters wide (the longest cell of each shown column: ${list}); up to ${TABLE_MAX_CHARS} stay readable on a 9:16 frame: shorten the longest cells or show fewer columns` });
+    }
+    if (p.highlight !== undefined && !t.rows.some((r) => tableCell(r[cols[0]!.index], cols[0]!.format) === p.highlight)) ctx.addIssue({ code: 'custom', path: ['highlight'], message: `no row whose first shown cell is "${p.highlight}"` });
+  });
+
+/** The shown columns of a table: index in `data`, number format, and whether they hold numbers (right-aligned). */
+export function tableColumns(p: { data: z.infer<typeof dataTable>; show?: string[] | undefined; format: z.infer<typeof numberFormatProps>; formats?: Record<string, z.infer<typeof numberFormatProps>> | undefined }): Array<{ index: number; numeric: boolean; format: z.infer<typeof numberFormatProps> }> {
+  const names = p.show ?? p.data.columns.slice(0, TABLE_MAX_COLUMNS);
+  return names.flatMap((n) => {
+    const index = p.data.columns.indexOf(n);
+    return index < 0 ? [] : [{ index, numeric: isNumericColumn(p.data, index), format: p.formats?.[n] ?? p.format }];
+  });
+}
+
+/** A table cell as printed: a number with its column's format, text as written, a dash for a missing value. */
+export const tableCell = (c: string | number | null | undefined, f: z.infer<typeof numberFormatProps>) => (c === null || c === undefined ? '–' : typeof c === 'number' ? formatValue(c, f) : c);
+
+export const compareProps = z
+  .object({
+    title: z.string().max(60).optional().meta(field('content', 'Heading above the comparison', { maxChars: 40, example: 'Renting or buying a bike for the summer' })),
+    left: z.string().min(1).max(32).meta(field('content', 'Label of the left column (the top block on tall frames), e.g. Myth, Question, Pros, This plan', { maxChars: 20, example: 'Renting' })),
+    right: z.string().min(1).max(32).meta(field('content', 'Label of the right column (the lower block on tall frames), e.g. Fact, Answer, Cons, That plan', { maxChars: 20, example: 'Buying' })),
+    rows: z
+      .array(
+        z
+          .object({
+            left: z.string().min(1).max(72).meta(field('content', 'The left point of this pair', { maxChars: 48, example: 'Pay by the week' })),
+            right: z.string().min(1).max(72).meta(field('content', 'The right point of this pair', { maxChars: 48, example: 'Pay once, up front' })),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(5)
+      .meta(field('content', '1-5 pairs of points, revealed in order; on wide frames each pair shares a row')),
+    emphasis: z.enum(['right', 'left', 'none']).default('right').meta(field('style', 'The side that leads: its rule is the accent and its points are in the text colour, the other side is muted (for myth and fact, lead with the fact). none: both sides alike')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
 
 export const checklistProps = z
   .object({
@@ -414,6 +516,9 @@ export type QuoteCardProps = z.infer<typeof quoteCardProps>;
 export type BarChartProps = z.infer<typeof barChartProps>;
 export type LineChartProps = z.infer<typeof lineChartProps>;
 export type StatGridProps = z.infer<typeof statGridProps>;
+export type PieChartProps = z.infer<typeof pieChartProps>;
+export type TableProps = z.infer<typeof tableProps>;
+export type CompareProps = z.infer<typeof compareProps>;
 export type ChecklistProps = z.infer<typeof checklistProps>;
 export type TimelineProps = z.infer<typeof timelineProps>;
 export type SectionDividerProps = z.infer<typeof sectionDividerProps>;
@@ -851,6 +956,94 @@ export const COMPONENT_TEMPLATES = {
     examples: [
       { name: 'The workshop journal', handle: '@workshop.example', link: 'example.org/journal' },
       { name: 'Thanks for watching', handle: 'Amara Okafor', mark: { asset: 'logo', size: 12 } },
+    ],
+  },
+  'pie-chart': {
+    engine: 'html',
+    title: 'Pie chart',
+    jobs: ['data', 'compare'],
+    tags: ['chart', 'pie', 'donut', 'share', 'breakdown'],
+    description:
+      `Parts of a whole from one label column and one number column of \`data\` (2-24 rows, values zero or more): slices drawn one after another clockwise from the top, as a pie or a ring (\`donut\`). The lead slice (\`highlight\`, default the first row) is in the accent and the others in neutral steps; a legend beside the pie (under it when the safe area is taller than wide, as on 4:5) names each slice with its share (percent of the total, adding up to 100), its value or both. More than ${PIE_MAX_SLICES} rows: the ${PIE_MAX_SLICES - 1} largest stay (and the lead), the rest are summed into one slice named \`other\`, drawn last. 3-15 s.` + MEDIA,
+    props: pieChartProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        title: 'What the bakery sold last week',
+        data: { columns: ['Product', 'Items'], rows: [['Bread', 420], ['Pastries', 260], ['Cakes', 150], ['Coffee beans', 90]] },
+        source: 'Example data',
+      },
+      {
+        title: 'Where a workshop week goes',
+        data: { columns: ['Task', 'Hours'], rows: [['Building', 18], ['Finishing', 9], ['Orders and email', 6], ['Cleaning up', 4], ['Deliveries', 3]] },
+        donut: true,
+        show: 'both',
+        format: { decimals: 0, suffix: ' h' },
+        source: 'Example data',
+      },
+    ],
+  },
+  table: {
+    engine: 'html',
+    title: 'Table',
+    jobs: ['data', 'compare'],
+    tags: ['table', 'rows', 'columns', 'figures', 'comparison'],
+    description:
+      `A header row and up to ${TABLE_MAX_ROWS} rows of \`data\` in up to ${TABLE_MAX_COLUMNS} columns (\`show\` picks and orders them). Number columns are right-aligned with tabular figures and print with \`format\` (or a column's own in \`formats\`), text as written, a dash for a missing value. An accent rule draws under the header, then the rows rise in order; \`highlight\` marks one row with a surface band. A table that would not stay readable on a 9:16 frame is refused at validation (more than ${TABLE_MAX_ROWS} rows or ${TABLE_MAX_COLUMNS} columns, or longest cells adding up to more than ${TABLE_MAX_CHARS} characters), never shrunk. 3-15 s.` + MEDIA,
+    props: tableProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        title: 'Orders by region, first quarter',
+        data: { columns: ['Region', 'Orders', 'Revenue', 'Change'], rows: [['North', 1240, 48200, 12.5], ['East', 980, 39100, 4], ['South', 1515, 61800, -2.25], ['West', 760, 27400, null]] },
+        formats: { Revenue: { decimals: 0, prefix: '$' }, Change: { decimals: 1, suffix: '%' } },
+        highlight: 'South',
+        source: 'Example data',
+      },
+      {
+        title: 'Opening hours',
+        data: { columns: ['Branch', 'Weekdays', 'Saturday'], rows: [['Market Street', '7:00-18:00', '8:00-14:00'], ['Station', '6:30-19:00', '7:00-16:00'], ['Old Town', '8:00-17:00', 'Closed']] },
+      },
+    ],
+  },
+  compare: {
+    engine: 'html',
+    title: 'Compare',
+    jobs: ['compare', 'explain'],
+    tags: ['compare', 'versus', 'myth and fact', 'pros and cons', 'two columns'],
+    description:
+      'Two columns under labels you write (myth and fact, question and answer, pros and cons, this and that) with 1-5 pairs of points. The labels and their rules come first, then each pair in order, the left point a beat before the right; side by side each pair shares a row, divided by a hairline (wide, square and 4:5 frames, and 9:16 with app overlays, whose safe area is about square); in a tall safe area (9:16 for `brief.platform` none, web, broadcast or presentation) the left block stacks over the right. `emphasis` picks the side that leads (its rule in the accent, its points in the text colour, the other side muted). Text shrinks to fit. 3-15 s.' + MEDIA,
+    props: compareProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: builtinMediaRefs,
+    examples: [
+      {
+        title: 'Renting or buying a bike for the summer',
+        left: 'Renting',
+        right: 'Buying',
+        rows: [
+          { left: 'Pay by the week', right: 'Pay once, up front' },
+          { left: 'Repairs are included', right: 'Repairs are yours to arrange' },
+          { left: 'Hand it back in the autumn', right: 'Keep it for next year' },
+        ],
+        emphasis: 'none',
+      },
+      {
+        left: 'Instead of',
+        right: 'Try',
+        rows: [
+          { left: 'A long status meeting', right: 'A written update every Friday' },
+          { left: 'Replying to every message at once', right: 'Two set times a day for email' },
+        ],
+      },
     ],
   },
 } as const satisfies Record<string, TemplateDefinition>;

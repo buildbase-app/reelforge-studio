@@ -6,8 +6,9 @@ import { DEFAULT_NUMBER_LOCALE, numberLocale } from './number-format';
  * chart, line chart and stat grid): `data: { columns, rows }` inline, a
  * column mapping per template (which column is the label, which the values),
  * and one number format. One schema and one validator, so an agent learns it
- * once and the same table renders as any chart. A `dataAsset` (a stored CSV or
- * JSON file) joins this when stored data assets exist (#434).
+ * once and the same table renders as any chart or table. A `dataAsset` (a
+ * stored CSV or JSON file) joins this when stored data assets exist (#434);
+ * `dataTableFromCsv` is the CSV half of it.
  */
 
 export const dataCell = z.union([z.number().finite(), z.string().max(60), z.null()]);
@@ -70,4 +71,77 @@ export function checkMapping(t: DataTable, refs: Array<{ prop: string; index: nu
     if (r.index < 0) ctx.addIssue({ code: 'custom', path: [r.prop], message: label });
     else if (r.numeric && !isNumericColumn(t, r.index)) ctx.addIssue({ code: 'custom', path: [r.prop], message: `\`${r.prop}\`: column "${t.columns[r.index]}" must hold numbers (or null)` });
   }
+}
+
+/**
+ * Shares of `values` in percent, rounded to `decimals`, that add up to exactly
+ * 100 (largest remainder: every share is rounded down, then the units left
+ * over go to the largest remainders, the earlier row first on a tie). All
+ * zeros give all zeros.
+ */
+export function percentShares(values: number[], decimals = 0): number[] {
+  const total = values.reduce((a, v) => a + v, 0);
+  if (total <= 0) return values.map(() => 0);
+  const unit = 10 ** decimals;
+  const raw = values.map((v) => (v / total) * 100 * unit);
+  const down = raw.map(Math.floor);
+  let left = 100 * unit - down.reduce((a, v) => a + v, 0);
+  const order = raw.map((r, i) => ({ i, rest: r - down[i]! })).sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (const o of order) {
+    if (left-- <= 0) break;
+    down[o.i]!++;
+  }
+  return down.map((d) => d / unit);
+}
+
+/** A share in percent (0-100) the way `locale` writes percentages (12 %, ١٢٪), with `decimals` fraction digits. */
+export function formatPercent(share: number, decimals = 0, locale = DEFAULT_NUMBER_LOCALE): string {
+  return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(share / 100);
+}
+
+const CSV_NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
+
+/**
+ * A CSV file (RFC 4180: commas, double-quoted fields with "" inside, CRLF or
+ * LF lines, an optional UTF-8 byte order mark) as a `data` table: the first
+ * line names the columns, every other line is a row. A cell that is a plain
+ * number (1200, -3.5, 1e6; no grouping or currency signs) becomes a number, an
+ * empty cell `null`, anything else text; cells are trimmed. Blank lines are
+ * skipped. The result is not validated: parse it with `dataTable`.
+ */
+export function dataTableFromCsv(text: string): { columns: string[]; rows: DataCell[][] } {
+  const lines: string[][] = [];
+  let line: string[] = [];
+  let cell = '';
+  let quoted = false;
+  const src = text.replace(/^\uFEFF/, '');
+  const endCell = () => {
+    line.push(cell);
+    cell = '';
+  };
+  const endLine = () => {
+    endCell();
+    if (line.length > 1 || line[0]!.trim() !== '') lines.push(line);
+    line = [];
+  };
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i]!;
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') (cell += '"'), i++;
+      else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') endCell();
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i++;
+      endLine();
+    } else cell += c;
+  }
+  if (cell !== '' || line.length) endLine();
+  const [head = [], ...body] = lines;
+  const value = (s: string): DataCell => {
+    const t = s.trim();
+    return t === '' ? null : CSV_NUMBER.test(t) ? Number(t) : t;
+  };
+  return { columns: head.map((h) => h.trim()), rows: body.map((r) => r.map(value)) };
 }

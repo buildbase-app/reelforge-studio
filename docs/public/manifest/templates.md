@@ -49,6 +49,9 @@ them `available: false` and names the templates to use instead. [Add the Remotio
 | `title-over-media` | `html` | 2-12 s | title, hook | A headline and an optional subline over a picture or clip (`media`, required): an accent rule draws, the headline rises in at the bottom of the content safe area, and a scrim of the background colour (`scrim`) covers the picture behind the text and fades out above it. The text shrinks to fit. 2-12 s. The example names an image asset `photo`: use the id of your own. Optional `logo`. |
 | `ticker` | `html` | 3-30 s | list, lower-third | A band with an optional fixed label and a line of 2-12 short items that scrolls from right to left at `speed` (pixels per second of scene time at 1080 px, scaled with the frame) and repeats without a gap. The band sits at the bottom, top or middle of the content safe area and grows taller on square and tall frames. Paint no background with `output.alpha` to overlay it on footage. 3-30 s. Optional `media` (a background image or video) and `logo`. |
 | `outro` | `html` | 2-10 s | end-card | A quiet sign-off: an optional logo (`mark`, an image asset), the name, an optional handle and a small link line, centred under a short accent rule, each fading up in turn. No call to action: for one, use cta-end-card. 2-10 s. Optional `media` (a background image or video) and `logo`. |
+| `pie-chart` | `html` | 3-15 s | data, compare | Parts of a whole from one label column and one number column of `data` (2-24 rows, values zero or more): slices drawn one after another clockwise from the top, as a pie or a ring (`donut`). The lead slice (`highlight`, default the first row) is in the accent and the others in neutral steps; a legend beside the pie (under it when the safe area is taller than wide, as on 4:5) names each slice with its share (percent of the total, adding up to 100), its value or both. More than 7 rows: the 6 largest stay (and the lead), the rest are summed into one slice named `other`, drawn last. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `table` | `html` | 3-15 s | data, compare | A header row and up to 8 rows of `data` in up to 5 columns (`show` picks and orders them). Number columns are right-aligned with tabular figures and print with `format` (or a column's own in `formats`), text as written, a dash for a missing value. An accent rule draws under the header, then the rows rise in order; `highlight` marks one row with a surface band. A table that would not stay readable on a 9:16 frame is refused at validation (more than 8 rows or 5 columns, or longest cells adding up to more than 44 characters), never shrunk. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `compare` | `html` | 3-15 s | compare, explain | Two columns under labels you write (myth and fact, question and answer, pros and cons, this and that) with 1-5 pairs of points. The labels and their rules come first, then each pair in order, the left point a beat before the right; side by side each pair shares a row, divided by a hairline (wide, square and 4:5 frames, and 9:16 with app overlays, whose safe area is about square); in a tall safe area (9:16 for `brief.platform` none, web, broadcast or presentation) the left block stacks over the right. `emphasis` picks the side that leads (its rule in the accent, its points in the text colour, the other side muted). Text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 
 Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,
 below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).
@@ -279,6 +282,42 @@ Tags: outro, sign-off, end screen, handle, channel.
 
 ```json
 {"name":"Thanks for watching","handle":"Amara Okafor","mark":{"asset":"logo","size":12}}
+```
+
+### Pie chart (`pie-chart`)
+
+Tags: chart, pie, donut, share, breakdown.
+
+```json
+{"title":"What the bakery sold last week","data":{"columns":["Product","Items"],"rows":[["Bread",420],["Pastries",260],["Cakes",150],["Coffee beans",90]]},"source":"Example data"}
+```
+
+```json
+{"title":"Where a workshop week goes","data":{"columns":["Task","Hours"],"rows":[["Building",18],["Finishing",9],["Orders and email",6],["Cleaning up",4],["Deliveries",3]]},"donut":true,"show":"both","format":{"decimals":0,"suffix":" h"},"source":"Example data"}
+```
+
+### Table (`table`)
+
+Tags: table, rows, columns, figures, comparison.
+
+```json
+{"title":"Orders by region, first quarter","data":{"columns":["Region","Orders","Revenue","Change"],"rows":[["North",1240,48200,12.5],["East",980,39100,4],["South",1515,61800,-2.25],["West",760,27400,null]]},"formats":{"Revenue":{"decimals":0,"prefix":"$"},"Change":{"decimals":1,"suffix":"%"}},"highlight":"South","source":"Example data"}
+```
+
+```json
+{"title":"Opening hours","data":{"columns":["Branch","Weekdays","Saturday"],"rows":[["Market Street","7:00-18:00","8:00-14:00"],["Station","6:30-19:00","7:00-16:00"],["Old Town","8:00-17:00","Closed"]]}}
+```
+
+### Compare (`compare`)
+
+Tags: compare, versus, myth and fact, pros and cons, two columns.
+
+```json
+{"title":"Renting or buying a bike for the summer","left":"Renting","right":"Buying","rows":[{"left":"Pay by the week","right":"Pay once, up front"},{"left":"Repairs are included","right":"Repairs are yours to arrange"},{"left":"Hand it back in the autumn","right":"Keep it for next year"}],"emphasis":"none"}
+```
+
+```json
+{"left":"Instead of","right":"Try","rows":[{"left":"A long status meeting","right":"A written update every Friday"},{"left":"Replying to every message at once","right":"Two set times a day for email"}]}
 ```
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and
