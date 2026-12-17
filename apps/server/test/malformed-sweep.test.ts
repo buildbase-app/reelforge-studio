@@ -298,7 +298,8 @@ describe('malformed-input sweep over the route table and the tool list (#289)', 
       sent += batch.length;
       let answers: Array<{ id: number; result?: { isError?: boolean; content?: Array<{ text?: string }> }; error?: unknown }> = [];
       try {
-        answers = r.status === 200 ? JSON.parse(r.text) : [];
+        // A batch of one comes back as a single message (the SDK unwraps it), so the last, short batch may be an object.
+        answers = r.status === 200 ? [JSON.parse(r.text)].flat() : [];
       } catch {
         answers = [];
       }

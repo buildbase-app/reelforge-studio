@@ -380,6 +380,8 @@ export const TOOLS: ToolDef[] = [
         return { ...first, elicitation: { asked: ids, action: 'failed', reason: `${(e as Error).message}: ask the person yourself` } };
       }
       const answers = reply.action === 'accept' ? answersFromForm(reply.content, asked) : {};
+      // The form's answers bypass the request-body check (#289): the same NUL and depth rule applies to them here.
+      assertSafeJson(answers, 'elicitation answers');
       if (!Object.keys(answers).length) return { ...first, elicitation: { asked: ids, action: reply.action, recorded: [] } };
       // Saved against the version the questions came from, so an edit made meanwhile is not overwritten.
       const next = 'version' in first ? { projectId: first.projectId } : { manifest: 'manifest' in first && first.manifest !== undefined ? first.manifest : a.manifest };

@@ -102,7 +102,7 @@ describe('brief_check with MCP elicitation (#297)', () => {
     expect(asking.forms).toHaveLength(2);
   });
 
-  it('ELI-03 declined or cancelled: the questions come back and nothing is saved', async () => {
+  it('ELI-03 declined, cancelled or refused (a NUL in an answer): nothing is saved', async () => {
     const before = (await server.service.getProject('wide')).meta.version;
     for (const action of ['decline', 'cancel'] as const) {
       const c = await connect(writer, () => ({ action }));
@@ -110,6 +110,9 @@ describe('brief_check with MCP elicitation (#297)', () => {
       expect(r.elicitation).toMatchObject({ action, recorded: [] });
       expect(r.questions.length).toBeGreaterThan(0);
     }
+    // An answer with a NUL character is refused as a request body would be (#289), and nothing is saved.
+    const nul = await connect(writer, () => ({ action: 'accept', content: { cta: 'Book\u0000now' } }));
+    expect(await nul.call('brief_check', { projectId: 'wide' })).toMatchObject({ error: { code: 'bad_request', message: expect.stringContaining('NUL') } });
     expect((await server.service.getProject('wide')).meta.version).toBe(before);
   });
 
