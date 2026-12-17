@@ -155,6 +155,20 @@ export interface ClipResult {
    * screenshots, D-153), so the scene clip cache must not keep it. Omitted: as the engine's cacheIdentity says.
    */
   cacheable?: boolean;
+  /**
+   * Holds by design (#972): stretches of the scene, in seconds from its start, where its built-in template has
+   * finished moving and nothing animates until its exit or its end (the settled card a viewer reads). Only for an
+   * engine's own templates, never for agent-written source, and only after the template moved at the start. The
+   * picture checks do not report a still inside one unless it started within the first fifth of the way from the
+   * scene's start to the hold (HOLD_ENTRANCE_SHARE: a stuck render). Omitted: the engine cannot tell.
+   */
+  holds?: SceneHold[];
+}
+
+/** A still the template means (ClipResult.holds), in seconds from the scene's start. */
+export interface SceneHold {
+  start: number;
+  end: number;
 }
 
 export interface Availability {

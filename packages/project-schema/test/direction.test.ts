@@ -3,6 +3,10 @@ import {
   BUILTIN_THEMES,
   STYLE_FAMILIES,
   STYLE_WORDS,
+  TONES,
+  TONE_NAMES,
+  themeTokensPatch,
+  toneIssues,
   lensFieldOfView,
   parseProject,
   projectJsonSchema,
@@ -134,5 +138,47 @@ describe('style words', () => {
     expect(themeSetsMotion({ motionSpeed: 1, motion: { spring: { dampingRatio: 1, frequency: 2 } } })).toBe(true);
     expect(themeSetsMotion({ motionSpeed: 1, motion: {} })).toBe(false);
     expect(themeSetsMotion(undefined)).toBe(false);
+  });
+});
+
+describe('brief.tone (#972)', () => {
+  it('DIR-30 takes one of three tones; another word is refused with the tones and their numbers', () => {
+    expect(TONE_NAMES).toEqual(['calm', 'friendly', 'energetic']);
+    expect(issues(manifest({ tone: 'energetic' }))).toEqual([]);
+    const [bad] = issues(manifest({ tone: 'calm and trustworthy' }));
+    expect(bad!.path).toBe('brief.tone');
+    expect(bad!.message).toContain('brief.tone is one of calm, friendly, energetic');
+    expect(bad!.message).toContain('energetic: theme motionSpeed 1.5, motion.ease "out-expo"');
+    expect(bad!.message).toContain('brief.style');
+    expect(JSON.stringify(projectJsonSchema())).toContain('The tone, one of calm, friendly, energetic');
+  });
+
+  it('DIR-31 every preset is a valid theme patch and pace: the numbers an agent copies are accepted', () => {
+    for (const t of TONE_NAMES) {
+      const p = TONES[t];
+      expect(themeTokensPatch.safeParse({ motionSpeed: p.motionSpeed, motion: { ease: p.ease, spring: p.spring } }).success, t).toBe(true);
+      expect(issues(manifest({ tone: t, pace: { shotSeconds: p.shotSeconds } })), t).toEqual([]);
+    }
+    // Calm is slower than the templates' own speed, energetic faster, with shorter shots.
+    expect(TONES.calm.motionSpeed).toBeLessThan(1);
+    expect(TONES.energetic.motionSpeed).toBeGreaterThan(TONES.friendly.motionSpeed);
+    expect(TONES.energetic.shotSeconds).toBeLessThan(TONES.friendly.shotSeconds);
+    expect(TONES.friendly.shotSeconds).toBeLessThan(TONES.calm.shotSeconds);
+  });
+
+  it('DIR-32 a tone without its numbers is reported with the preset; a theme speed against it is reported', () => {
+    expect(toneIssues({}, { themeMotion: false, motionSpeed: 1 })).toEqual([]);
+    const [none] = toneIssues({ tone: 'energetic' }, { themeMotion: false, motionSpeed: 1 });
+    expect(none).toEqual({
+      path: 'brief.tone',
+      message: 'tone "energetic" is not backed by the theme\'s motion numbers or brief.pace: set theme motionSpeed 1.5, motion.ease "out-expo", motion.spring { dampingRatio: 0.6, frequency: 3 } and brief.pace.shotSeconds 2 (cuts, or pushes of 0.2 s), or numbers of your own',
+    });
+    expect(toneIssues({ tone: 'calm', pace: { shotSeconds: 5 } }, { themeMotion: false, motionSpeed: 1 })[0]!.message).toMatch(/not backed by the theme's motion numbers: set/);
+    expect(toneIssues({ tone: 'calm', pace: { shotSeconds: 5 } }, { themeMotion: true, motionSpeed: 0.8 })).toEqual([]);
+    // Energetic on a slowed theme (the built-in midnight is 0.9), calm on a sped-up one.
+    expect(toneIssues({ tone: 'energetic', pace: { bpm: 128 } }, { themeMotion: true, motionSpeed: 0.9 })).toEqual([
+      { path: 'brief.tone', message: 'tone "energetic" but the theme\'s motionSpeed is 0.9, which makes motion slower than the templates\' own: the energetic preset is 1.5' },
+    ]);
+    expect(toneIssues({ tone: 'calm', pace: { shotSeconds: 5 } }, { themeMotion: true, motionSpeed: 1.3 })[0]!.message).toContain('faster');
   });
 });

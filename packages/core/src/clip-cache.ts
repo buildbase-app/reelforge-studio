@@ -224,8 +224,8 @@ export interface ClipCacheEntry {
   file: string;
   bytes: number;
   sha256: string;
-  /** The clip as the render manifest records it (no file, position or timing). */
-  clip: Pick<SceneClip, 'sceneId' | 'frames' | 'engine' | 'template' | 'engineVersion' | 'browserVersion' | 'frameRange' | 'text'>;
+  /** The clip as the render manifest records it (no file, position or timing), with its template holds (#972). */
+  clip: Pick<SceneClip, 'sceneId' | 'frames' | 'engine' | 'template' | 'engineVersion' | 'browserVersion' | 'frameRange' | 'text' | 'holds'>;
   /** The render that made it, and how long its engine took. */
   source: { runId: string; projectId: string; renderMillis: number; createdAt: string };
 }

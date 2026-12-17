@@ -28,8 +28,36 @@ export const BEAT_TOLERANCE_FRAMES = 1;
 /** The scenes' average length may differ this much (fraction) from brief.pace.shotSeconds before it is reported. */
 export const SHOT_SECONDS_TOLERANCE = 0.25;
 
+/**
+ * Tone as numbers (#972): `brief.tone` names one of three tones, and each stands for the numbers an agent sets for
+ * it. Studio starting points, not measured rules: the motion numbers move the built-in templates (motionSpeed scales
+ * every entrance, motion.ease is their curve, motion.spring the pop of accents and insets, D-154, D-155) and the pace
+ * number is checked against the scenes (D-158). `validate_project` names a tone whose numbers are not set, and a theme
+ * speed that runs against it.
+ */
+export const TONES = {
+  calm: { motionSpeed: 0.8, ease: 'out-cubic', spring: { dampingRatio: 1, frequency: 1.2 }, shotSeconds: 5, transition: 'crossfades of 0.4-0.6 s' },
+  friendly: { motionSpeed: 1.1, ease: 'out-quint', spring: { dampingRatio: 0.5, frequency: 2 }, shotSeconds: 3.5, transition: 'short crossfades or slides of 0.3 s' },
+  energetic: { motionSpeed: 1.5, ease: 'out-expo', spring: { dampingRatio: 0.6, frequency: 3 }, shotSeconds: 2, transition: 'cuts, or pushes of 0.2 s' },
+} as const satisfies Record<string, { motionSpeed: number; ease: string; spring: { dampingRatio: number; frequency: number }; shotSeconds: number; transition: string }>;
+export type Tone = keyof typeof TONES;
+export const TONE_NAMES = Object.keys(TONES) as [Tone, ...Tone[]];
+
+/** One tone's numbers as the agent writes them. */
+export function toneNumbers(tone: Tone): string {
+  const t = TONES[tone];
+  return `theme motionSpeed ${t.motionSpeed}, motion.ease "${t.ease}", motion.spring { dampingRatio: ${t.spring.dampingRatio}, frequency: ${t.spring.frequency} } and brief.pace.shotSeconds ${t.shotSeconds} (${t.transition})`;
+}
+
+/** The tone vocabulary with the numbers of each, for descriptions and prompts. */
+export const TONE_GUIDE = TONE_NAMES.map((t) => `${t}: ${toneNumbers(t)}`).join('; ');
+
 /** The numeric direction fields of the manifest's `brief`. */
 export const briefDirectionShape = {
+  tone: z
+    .enum(TONE_NAMES, { error: () => `brief.tone is one of ${TONE_NAMES.join(', ')}; each stands for numbers you set: ${TONE_GUIDE}. Other words describing the look go in brief.style` })
+    .optional()
+    .describe(`The tone, one of ${TONE_NAMES.join(', ')}. It stands for numbers you set, as a starting point: ${TONE_GUIDE}. validate_project warns while they are not set (refuses in strict mode).`),
   colorTemperatureK: z
     .number()
     .int()
@@ -115,6 +143,7 @@ export const STYLE_WORD_FIELDS = ['brief.style'] as const;
 
 export interface DirectionBrief {
   style?: string | undefined;
+  tone?: Tone | undefined;
   colorTemperatureK?: number | undefined;
   lensMm?: number | undefined;
   pace?: { bpm?: number | undefined; beatOffsetFrames?: number | undefined; shotSeconds?: number | undefined } | undefined;
@@ -151,6 +180,26 @@ export function styleWordIssues(brief: DirectionBrief | undefined, opts: { theme
       message: `style word "${word}" is not backed by a number: set ${families.map((f) => STYLE_FAMILIES[f].hint).join(', or ')}`,
     });
   }
+  return out;
+}
+
+/**
+ * A tone (#972) whose numbers are not set, or whose theme speed runs against it, at path `brief.tone`: one issue
+ * naming what is missing (the motion numbers, the pace number) with the tone's preset. `motionSpeed` is the
+ * resolved theme's; `themeMotion` whether the theme sets motion as numbers (themeSetsMotion).
+ */
+export function toneIssues(brief: DirectionBrief | undefined, opts: { themeMotion: boolean; motionSpeed: number }): Array<{ path: string; message: string }> {
+  const tone = brief?.tone;
+  if (!tone) return [];
+  const t = TONES[tone];
+  const missing = [
+    ...(opts.themeMotion ? [] : ['the theme\'s motion numbers']),
+    ...(brief.pace?.shotSeconds !== undefined || brief.pace?.bpm !== undefined ? [] : ['brief.pace']),
+  ];
+  const out: Array<{ path: string; message: string }> = [];
+  if (missing.length) out.push({ path: 'brief.tone', message: `tone "${tone}" is not backed by ${missing.join(' or ')}: set ${toneNumbers(tone)}, or numbers of your own` });
+  const against = t.motionSpeed > 1 ? opts.motionSpeed < 1 : t.motionSpeed < 1 ? opts.motionSpeed > 1 : false;
+  if (against) out.push({ path: 'brief.tone', message: `tone "${tone}" but the theme's motionSpeed is ${opts.motionSpeed}, which makes motion ${opts.motionSpeed < 1 ? 'slower' : 'faster'} than the templates' own: the ${tone} preset is ${t.motionSpeed}` });
   return out;
 }
 

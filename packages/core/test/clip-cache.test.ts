@@ -16,7 +16,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILTIN_THEMES, timeline, type Project, type ThemeTokens } from '@renderweld/project-schema';
-import { CLIP_KEY_VERSION, ClipCache, clipKey, fileSha256, sceneAssetHashes, sceneAssetIds, workspaceKeyPrefix, type ClipKeyInput, type ResolvedAsset } from '../src/index';
+import { CLIP_KEY_VERSION, ClipCache, clipKey, fileSha256, sceneAssetHashes, sceneAssetIds, workspaceKeyPrefix, type ClipCacheEntry, type ClipKeyInput, type ResolvedAsset } from '../src/index';
 import { scopeDriver } from '../src/storage/scoped';
 import { memoryStorage, tempDir } from './helpers';
 
@@ -176,6 +176,15 @@ describe('scene clip store (#351)', () => {
     expect(hit && hit !== 'rejected' ? hit.source : null).toMatchObject({ runId: 'run_1', projectId: 'p', renderMillis: 1234 });
     expect(await readFile(out)).toEqual(await readFile(clipFile));
     expect(await cache.usage()).toEqual({ entries: 1, bytes: expect.any(Number) });
+  });
+
+  it('CCS-6 a clip keeps its template holds (#972), so a reused clip does not report its settled card as a freeze', async () => {
+    const mem = memoryStorage();
+    const cache = new ClipCache({ driver: () => mem, settings: () => settings });
+    const clip: ClipCacheEntry['clip'] = { ...info.clip, holds: [{ start: 1.2, end: 5 }] };
+    await cache.put(k('6'), 'default', clipFile, { ...info, clip }, () => undefined);
+    const hit = await cache.get(k('6'), 'default', join(dir, 'hit6.mp4'), () => undefined);
+    expect(hit && hit !== 'rejected' ? hit.clip.holds : null).toEqual([{ start: 1.2, end: 5 }]);
   });
 
   it('CCS-2 a clip whose bytes changed, or an entry naming another key, is refused and deleted', async () => {

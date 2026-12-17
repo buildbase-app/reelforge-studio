@@ -45,11 +45,11 @@ import {
 import { AUDIO_DEFAULTS, audioChecks, audioPass, resolveAudioPlan, verifyAudio, type AudioDefaults } from './audio';
 import { ApiError } from './errors';
 import { captionPass } from './captions';
-import { VIDEO_QA_DEFAULTS, lowMotionOutsideFreezes, outsideHolds, sceneTimes, seekSamples, textCheckOn, textQa, videoQaIssues, type SeekResult, type VideoQaIssue, type VideoQaManifest, type VideoQaSettings } from './videoqa';
+import { VIDEO_QA_DEFAULTS, lowMotionOutsideFreezes, outsideDeclaredHolds, sceneTimes, templateHoldsOnTimeline, seekSamples, textCheckOn, textQa, videoQaIssues, type SeekResult, type VideoQaIssue, type VideoQaManifest, type VideoQaSettings } from './videoqa';
 import { writeJsonAtomic } from './fsutil';
 import { CONTACT_SHEET_DEFAULTS, CONTACT_SHEET_FILE, framesImageWithinBudget, planContactSheet, sceneSpans, type ContactSheetManifest, type ContactSheetSettings } from './frames';
 import { MP4_SPEC, checkFormatOutput, isAudioOnly, packageFormat, planFor } from './output-formats';
-import type { Logger, ResolvedAsset } from './plugins';
+import type { Logger, ResolvedAsset, SceneHold } from './plugins';
 import type { PluginRegistry } from './registry';
 import { NOOP_TELEMETRY, coreInstruments, withSpan, type Telemetry } from './telemetry';
 import { clipEnvironment, clipKey, sceneAssetHashes, type ClipCache } from './clip-cache';
@@ -189,6 +189,8 @@ export interface SceneClip {
   millis: number;
   /** The text overflow samples of this clip (ClipResult.text), when its engine took them. */
   text?: ClipTextCheck;
+  /** The template's holds by design (ClipResult.holds, #972), in seconds from the scene's start. */
+  holds?: SceneHold[];
   /** Rendered or reused from the scene clip cache (#351). */
   cache?: SceneCacheInfo;
   /** Set by renderSceneClip when the engine said this clip is not repeatable (ClipResult.cacheable false); never stored. */
@@ -297,6 +299,7 @@ export async function renderSceneClip(input: SceneRenderInput): Promise<SceneCli
     ...(res.browserVersion ? { browserVersion: res.browserVersion } : {}),
     millis: res.millis,
     ...(input.textCheck && res.text ? { text: res.text } : {}),
+    ...(res.holds?.length ? { holds: res.holds } : {}),
     ...(res.cacheable === false ? { uncacheable: true as const } : {}),
   };
 }
@@ -386,10 +389,10 @@ export async function sceneClip(input: SceneRenderInput, use: ClipCacheUse | und
   }
   const clip = await render({ status: 'rendered', reason, key });
   if (clip.cacheable) {
-    const { text, browserVersion, frameRange } = clip;
+    const { text, browserVersion, frameRange, holds } = clip;
     await use.cache
       .put(key, use.workspaceId, clip.file, {
-        clip: { sceneId: clip.sceneId, frames: clip.frames, engine: clip.engine, template: clip.template, engineVersion: clip.engineVersion, ...(browserVersion ? { browserVersion } : {}), ...(frameRange ? { frameRange } : {}), ...(text ? { text } : {}) },
+        clip: { sceneId: clip.sceneId, frames: clip.frames, engine: clip.engine, template: clip.template, engineVersion: clip.engineVersion, ...(browserVersion ? { browserVersion } : {}), ...(frameRange ? { frameRange } : {}), ...(text ? { text } : {}), ...(holds?.length ? { holds } : {}) },
         runId: input.runId,
         projectId: use.projectId,
         renderMillis: clip.millis,
@@ -697,14 +700,17 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
     // Text overflow (#386): the samples the DOM engines took while rendering, joined into runs on the timeline.
     const text = textCheckOn(qa) ? textQa(clips, fpsValue(output.fps), qa.textSeconds ?? VIDEO_QA_DEFAULTS.textSeconds) : undefined;
     // Deliberate stills (scene qa.hold, #294): measured, but neither frozen nor barely-moving pictures there are issues.
+    // Holds a template reports (#972) count the same way for a still that starts once its entrance has moved.
     const times = sceneTimes(clips, fpsValue(output.fps));
     const holdIds = new Set(project.scenes.filter((s) => s.qa?.hold).map((s) => s.id));
     const holes = times.filter((t) => holdIds.has(t.sceneId));
+    const templateHolds = templateHoldsOnTimeline(clips, times);
+    const declared = [...holes.map((h) => ({ ...h, sceneStart: h.start, kind: 'scene' as const })), ...templateHolds];
     const issues = videoQaIssues(
       {
         ...measured,
-        freezes: outsideHolds(measured.freezes, holes, qa.freezeSeconds),
-        lows: outsideHolds(lows, holes, lowMotionSeconds),
+        freezes: outsideDeclaredHolds(measured.freezes, declared, qa.freezeSeconds),
+        lows: outsideDeclaredHolds(lows, declared, lowMotionSeconds),
         loop: measured.motion?.loop,
         ...(seeks ? { seeks } : {}),
         ...(text ? { texts: text.runs } : {}),
@@ -726,6 +732,7 @@ export async function finishRender(f: FinishRenderInput): Promise<RenderPipeline
       ...(seeks?.length ? { seek: { grid: SEEK_GRID, maxDiff: SEEK_MAX_DIFF, frames: seeks } } : {}),
       ...(text ? { text } : {}),
       ...(holes.length ? { holds: holes.map((h) => h.sceneId) } : {}),
+      ...(templateHolds.length ? { templateHolds: templateHolds.map((h) => ({ sceneId: h.sceneId, startSeconds: h.start, endSeconds: h.end })) } : {}),
       issues,
     };
   }

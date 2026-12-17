@@ -19,6 +19,7 @@ import {
   parseCaptions,
   parseProject,
   styleWordIssues,
+  toneIssues,
   themeSetsMotion,
   projectJsonSchema,
   sceneFrames,
@@ -1297,8 +1298,11 @@ export class RenderWeldService {
     // Style words no number backs (#311, D-158): warnings, or errors in strict mode. A server setting, so a check of
     // validation, not of the schema: a stored project stays loadable and editable when the setting changes.
     const strictStyle = this.settings.current.config.validation.styleWords === 'fail' || r.project.brief?.strictStyle === true;
-    const themeMotion = r.project.brief?.style ? await this.themes.resolve(r.project.theme).then(themeSetsMotion, () => false) : false;
-    const styleWords = styleWordIssues(r.project.brief, { themeMotion }).map(({ path, message }) => ({
+    // A tone (#972) is checked the same way: its numbers set, and the theme's speed not against it.
+    const tokens = r.project.brief?.style || r.project.brief?.tone ? await this.themes.resolve(r.project.theme).catch(() => undefined) : undefined;
+    const themeMotion = themeSetsMotion(tokens);
+    const directionIssues = [...styleWordIssues(r.project.brief, { themeMotion }), ...toneIssues(r.project.brief, { themeMotion, motionSpeed: tokens?.motionSpeed ?? 1 })];
+    const styleWords = directionIssues.map(({ path, message }) => ({
       path,
       message: strictStyle ? `${message} (strict style words: ${r.project.brief?.strictStyle ? 'brief.strictStyle' : 'validation.styleWords "fail"'})` : message,
     }));

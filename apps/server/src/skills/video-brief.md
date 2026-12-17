@@ -53,6 +53,18 @@ videos look generic. Ask, or write the default down and mark it assumed.
   Kelvin and lens are direction for footage you film, pick or generate: the
   renderer applies no grade and has no lens. It checks the pace: a cut off
   the beat grid, or scenes far from `shotSeconds`, is a warning.
+- `brief.tone` is one of three words, each a starting point of numbers you
+  then set (studio presets, not measured rules; change any of them):
+  - `calm`: theme `motionSpeed` 0.8, `motion.ease` "out-cubic",
+    `motion.spring` { dampingRatio 1, frequency 1.2 },
+    `brief.pace.shotSeconds` 5; crossfades of 0.4-0.6 s.
+  - `friendly`: `motionSpeed` 1.1, "out-quint", spring { 0.5, 2 },
+    `shotSeconds` 3.5; short crossfades or slides of 0.3 s.
+  - `energetic`: `motionSpeed` 1.5, "out-expo", spring { 0.6, 3 },
+    `shotSeconds` 2; cuts, or pushes of 0.2 s.
+  `validate_project` warns while a tone has no motion or pace numbers, and
+  when the theme's speed runs against it (energetic on a theme slower than 1).
+  Other tone words ("trustworthy", "welcoming") go in `brief.style`.
 - `brief.platform` changes the safe areas of tall frames (see
   `layout-and-type`). Extra sizes are `variants`; each may set its own
   `platform`.
@@ -69,7 +81,7 @@ videos look generic. Ask, or write the default down and mark it assumed.
 
 ## Signs of a generic, machine-made video
 - A silent default size and length nobody asked for.
-- Tone words with no numbers behind them (`validate_project` lists them); invented statistics.
+- Tone words with no numbers behind them (`validate_project` lists them); an "energetic" reel at the same speed and shot length as a calm one; invented statistics.
 - Default "upbeat" music chosen without the user.
 
 ## Before you render

@@ -18,6 +18,7 @@ import {
   stageSceneAssets,
   videoSelectorsAsImages,
   type EnginePlugin,
+  type SceneHold,
   type ResolvedAsset,
   type StagedSceneAssets,
 } from '@renderweld/core';
@@ -55,6 +56,7 @@ import { chromium, type Browser } from 'playwright-core';
 import { frameDataUrl, layoutSource } from './media';
 import { HTML_COMPONENTS } from './components';
 import { buildDocument, htmlTitle } from './page';
+import { ANIMATION_SPANS_SCRIPT, holdsFromAnimations } from './holds';
 
 export interface HtmlRenderOptions {
   scene: RenderScene;
@@ -98,6 +100,8 @@ export interface HtmlRenderResult {
   text?: ClipTextCheck;
   /** Every frame came from beginFrame and none repeated a stale picture, so another render gives the same clip (D-153). */
   repeatable: boolean;
+  /** A built-in template's holds by design (#972), in seconds from the scene's start (holds.ts). */
+  holds?: SceneHold[];
 }
 
 export function htmlEngineVersion(): string {
@@ -374,6 +378,8 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
     await page.evaluate(FIT_TEXT_SCRIPT);
     const hasVideo = Object.keys(videos).length > 0;
     if (hasVideo) await page.evaluate((v) => void ((window as unknown as { __rfVideos: unknown }).__rfVideos = v), videos);
+    // Holds by design (#972): a built-in template's stills, from its animations; never for agent source or moving video.
+    const holds = scene.html === undefined && !hasVideo && layoutVideos.size === 0 ? holdsFromAnimations((await page.evaluate(ANIMATION_SPANS_SCRIPT)) as Array<[number, number]>, durationSeconds) : [];
 
     const capture = await frameCapture(context, page, { width: output.width, height: output.height, alpha: opts.alpha === true });
     const staleFrames: number[] = [];
@@ -436,7 +442,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
     if (signal.aborted) throw new PipelineError(stage, 'cancelled');
     await encoder.finish();
     const version = browser.version();
-    return { out: opts.out, frames, millis: Date.now() - started, browser: version, blockedRequests: blocked, assetRequests, ...(text ? { text: text.finish() } : {}), repeatable: capture.deterministic === true && staleFrames.length === 0 };
+    return { out: opts.out, frames, millis: Date.now() - started, browser: version, blockedRequests: blocked, assetRequests, ...(text ? { text: text.finish() } : {}), ...(holds.length ? { holds } : {}), repeatable: capture.deterministic === true && staleFrames.length === 0 };
   } catch (e) {
     encoder.kill();
     if (navigation.signal.aborted) throw navigationError();
@@ -513,6 +519,7 @@ export function htmlEngine(opts: { browserExecutable?: string; timeoutMs?: numbe
         millis: res.millis,
         ...(res.text ? { text: res.text } : {}),
         ...(res.repeatable ? {} : { cacheable: false }),
+        ...(res.holds ? { holds: res.holds } : {}),
       };
     },
   };

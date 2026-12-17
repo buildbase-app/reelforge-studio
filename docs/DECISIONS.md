@@ -3856,6 +3856,46 @@ corrupted or planted object would ship).
 *Limits:* `render_plan` estimates do not subtract expected hits; clips are shared across projects inside a workspace
 (same key, same pixels); determinism tests turn the cache off so they compare two real renders.
 
+### D-162 --- Agent reel quality: templates report their holds to the picture checks, tone as three presets of numbers, one number in big-number
+
+**Status:** DECIDED (reversible), issue #972. Number assigned at merge. Follows D-150 (quality gates), D-158
+(direction as numbers) and D-159 (scenes that hold their end); changes none of them.\
+**Decision:** (1) **Holds by design.** An engine may return `ClipResult.holds`: stretches of the scene, in seconds
+from its start, where its built-in template is at rest. The html engine reads them from the page: every animation is
+a CSS animation it seeks, so the stretches no animation covers after the first movement are the template's settled
+card (from the end of its entrance to its exit, or to the end with `holdEnd`); never for agent-written source or a
+scene with moving video. The picture checks (`video.freeze`, `video.motion`) do not report a still inside such a hold,
+as for `qa.hold`, but only when the still starts more than 20 % of the way from the scene's start to the hold
+(`HOLD_ENTRANCE_SHARE`): a still that starts earlier means the entrance never played, a stuck render, and is reported
+whole. The manifest lists them (`videoQa.templateHolds`). Measured on every component template's example at
+640x360: the still starts 43 % to 91 % of the way to the hold (an ease-out entrance falls under freezedetect's noise
+floor before it ends); a scene stuck from its first frame starts at 0 %. (2) **Tone.** `brief.tone` is `calm`,
+`friendly` or `energetic`; each is a studio preset of numbers the agent sets (`TONES`: theme `motionSpeed` 0.8 / 1.1
+/ 1.5, `motion.ease` out-cubic / out-quint / out-expo, `motion.spring`, `brief.pace.shotSeconds` 5 / 3.5 / 2, and a
+transition note). `validate_project` warns at `brief.tone` while the theme sets no motion number or the brief no
+`pace`, and when the theme's `motionSpeed` runs against the tone; strict mode (D-158) makes these errors. Another word
+is refused with the three tones and their numbers. The tool description, server instructions, workflow guide,
+`plan_reel`, `brief_intake`, `review_reel` and the `video-brief` skill say how. (3) **big-number** prefix and suffix
+hold no digits; the message names where a range or a time in two units goes (one unit, label or context, stat-grid,
+checklist, numbered-steps, feature-card, html-title), and so does the catalogue description. (4) **Openers:** the
+server instructions, workflow guide, `plan_reel` and the `html-title` description say to pick the first scene by what
+the brief leads with (big-number, title-over-media, logo-reveal, countdown, poll, section-divider; html-title when
+none fits). Guidance only.
+*Why:* the acceptance run of #382 (#967) reported three freezes on settled cards an agent cannot mark as meant
+without knowing the check; every agent tried `brief.tone`; "energetic" rendered at the speed of "calm"; agents put
+ranges into big-number; every run opened on html-title.
+*Rejected:* a drift or pulse during holds (moves every pixel of text for no reason of the content, and is a way of
+beating the check rather than passing it); excusing every still in a template scene (a stuck render would pass);
+holds declared per template in its definition (each template's timing is computed from its props, scene length and
+theme speed; the page already knows it); free-text `tone` (a fourth word list beside `STYLE_WORDS`); applying the
+tone's numbers automatically (the agent is meant to set and adjust them, and a brand theme would be overridden
+silently); moving content blocks for item 1 of #972: measured on the proof sheets and the acceptance run, every
+centred template's settled content is already in the middle of the content safe area (within 3 %); the empty lower
+band on 9:16 is the social-app zone of the safe area (D-108), and list templates reserve room for items still to come
+so the heading does not move. A test now holds the middle (within 4 %).
+*Not built:* holds from the Remotion, Motion Canvas and HyperFrames engines (they report none, so their stills are
+checked as before); a "single fact" card template; tone words in other languages.
+
 ### D-163 --- Source documents and data files are stored, never rendered; charts read a data file by asset id
 
 **Status:** DECIDED (reversible), issue #434. Number assigned at merge. Follows D-090 (streamed uploads), #299 (assets
