@@ -37,6 +37,8 @@ export interface ComponentContext {
     layer?: (m: MediaRef) => DomMediaLayer | undefined;
     /** The URL of a staged image by asset id (cta-end-card's mark). */
     image?: (asset: string) => string | undefined;
+    /** The pixel size of a staged image by asset id (callout fits its screenshot to it); undefined when it was not staged. */
+    size?: (asset: string) => { width: number; height: number } | undefined;
   };
 }
 

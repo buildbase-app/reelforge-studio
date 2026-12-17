@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { run } from '../src/ffmpeg';
 
 /**
@@ -178,3 +180,46 @@ export function inkRatio(p: Picture, color: readonly number[], rect = { x: 0, y:
 
 /** The tiny test fonts (packages/core/test/fixtures/fonts, made by make-fonts.py): every glyph of "RF Block" is a solid box. */
 export const TEST_FONTS = new URL('../../core/test/fixtures/fonts/', import.meta.url).pathname;
+
+/**
+ * The example images the catalogue examples of the picture templates name (#382): `screenshot`, a plain settings
+ * screen of a made-up app (no text, no brand; the callout example points at its sidebar entry, its fourth tab and
+ * its save button), and `logo`, a flat two-shape mark. SVG, so they are exact at any size and need no tool to make.
+ */
+export const EXAMPLE_IMAGES: Record<string, string> = {
+  screenshot: [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">',
+    '<rect width="1600" height="1000" fill="#f7f7f5"/>',
+    '<rect width="1600" height="64" fill="#ffffff"/><rect y="64" width="1600" height="1" fill="#e4e4e0"/>',
+    '<circle cx="40" cy="32" r="12" fill="#d0d0ca"/><rect x="560" y="18" width="480" height="28" rx="14" fill="#f0f0ed"/><circle cx="1556" cy="32" r="14" fill="#d9d9d4"/>',
+    '<rect y="65" width="288" height="935" fill="#f0f0ec"/><rect x="288" y="65" width="1" height="935" fill="#e4e4e0"/>',
+    '<rect x="16" y="280" width="256" height="40" rx="8" fill="#e2e2dc"/>',
+    ...[150, 200, 250, 300, 350, 400, 450].map((y, i) => {
+      const c = y === 300 ? '#6f6f69' : '#c6c6c0';
+      return `<rect x="40" y="${y - 8}" width="16" height="16" rx="4" fill="${c}"/><rect x="68" y="${y - 5}" width="${[120, 96, 140, 104, 132, 88, 116][i]}" height="10" rx="5" fill="${c}"/>`;
+    }),
+    '<rect x="336" y="108" width="300" height="22" rx="6" fill="#3a3a37"/><rect x="336" y="144" width="460" height="10" rx="5" fill="#b9b9b3"/>',
+    ...[[336, 96], [472, 112], [624, 112], [776, 84], [880, 96], [1016, 100]].map(([x, w]) => `<rect x="${x}" y="215" width="${w}" height="10" rx="5" fill="${x === 880 ? '#3a3a37' : '#a3a39d'}"/>`),
+    '<rect x="336" y="243" width="1216" height="1" fill="#e4e4e0"/><rect x="872" y="240" width="112" height="4" rx="2" fill="#2f6fd0"/>',
+    '<rect x="336.5" y="280.5" width="1215" height="440" rx="12" fill="#ffffff" stroke="#e4e4e0"/>',
+    ...[330, 410, 490, 570, 650].map(
+      (y, i) => `<rect x="376" y="${y - 5}" width="${[160, 128, 176, 144, 120][i]}" height="10" rx="5" fill="#b0b0aa"/>` + (i === 3 ? `<rect x="1456" y="${y - 12}" width="44" height="24" rx="12" fill="#2f6fd0"/><circle cx="1488" cy="${y}" r="9" fill="#ffffff"/>` : `<rect x="760.5" y="${y - 19.5}" width="740" height="39" rx="8" fill="#f5f5f2" stroke="#dcdcd7"/>`)
+    ),
+    '<rect x="1080.5" y="776.5" width="128" height="47" rx="8" fill="#ffffff" stroke="#d4d4cf"/><rect x="1116" y="795" width="56" height="10" rx="5" fill="#8a8a84"/>',
+    '<rect x="1232" y="776" width="160" height="48" rx="8" fill="#2f6fd0"/><rect x="1284" y="795" width="56" height="10" rx="5" fill="#ffffff"/>',
+    '</svg>',
+  ].join(''),
+  logo: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><path d="M160 16a144 144 0 1 0 144 144H160z" fill="#5b8f86"/><rect x="176" y="16" width="128" height="128" rx="28" fill="#9cc2bb"/></svg>',
+};
+
+/** Write EXAMPLE_IMAGES to `dir` as project image assets (id, file, media type), ready for an engine's `assets` map. */
+export function writeExampleImages(dir: string): Map<string, { id: string; file: string; mediaType: 'image' }> {
+  mkdirSync(dir, { recursive: true });
+  return new Map(
+    Object.entries(EXAMPLE_IMAGES).map(([id, svg]) => {
+      const file = join(dir, `${id}.svg`);
+      writeFileSync(file, svg);
+      return [id, { id, file, mediaType: 'image' as const }];
+    })
+  );
+}

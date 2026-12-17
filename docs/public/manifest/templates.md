@@ -43,6 +43,9 @@ them `available: false` and names the templates to use instead. [Add the Remotio
 | `before-after` | `html` | 3-15 s | compare | Two states of one thing, each with a label, a line of text and/or a picture (`media`, an image asset). The before side fills the frame, then an accent divider slides in from the far edge to the middle and reveals the after side. Side by side on wide frames, stacked on square and tall ones. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 | `cta-end-card` | `html` | 2-10 s | end-card | The closing card: an optional logo (`mark`, an image asset), a headline that says what to do next, and the action line (a URL, a handle or a place) with an accent rule drawing under it. Left aligned; the headline shrinks to fit. 2-10 s. Optional `media` (a background image or video) and `logo`. |
 | `icon-row` | `html` | 3-15 s | list, explain | An optional heading and 2-6 items, each a built-in icon (by name; find one with list_assets kind=icon) over a short label. A short accent rule draws first, then the icons rise in one after another, drawn in the text colour with a stroke that follows the theme heading weight, each label a beat after its icon. One row on wide frames (three columns for five or six), two columns on square frames for four or more, a list with each icon beside its label on tall frames; text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `feature-card` | `html` | 3-15 s | explain, demo | One product feature: an optional kicker, the title, an accent rule and 1-3 short points between hairlines, revealed in order. An optional picture (`image`, an image asset) sits beside the text on wide frames and above it on square and tall ones, and opens with a wipe. Text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `callout` | `html` | 3-15 s | demo, explain | A screenshot (`screenshot`, an image asset) drawn whole, as large as the safe area allows, with 1-3 numbered callouts at points given in percent of the image: a ring settles on each point in turn, with its number beside the ring, and the labels are listed in order beside the screenshot (below it on square and tall frames), so no label covers the image. An optional heading above. 3-15 s. The example names an image asset `screenshot`: use the id of your own. Optional `media` (a background image or video) and `logo`. |
+| `logo-reveal` | `html` | 2-8 s | title, end-card | A logo (`mark`, an image asset) centred in the safe area, revealed by a mask that opens from its middle while it settles from a slightly larger scale; an accent rule draws under it and an optional tagline rises in. No spin, glow or particles. 2-8 s. The examples name an image asset `logo`: use the id of your own. Optional `media` (a background image or video) and `logo`. |
 
 Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,
 below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).
@@ -205,6 +208,38 @@ Tags: icons, features, benefits, includes, row.
 
 ```json
 {"items":[{"icon":"wheat","label":"Stone-milled flour"},{"icon":"droplets","label":"Filtered water"},{"icon":"timer","label":"A twelve-hour rise"}]}
+```
+
+### Feature card (`feature-card`)
+
+Tags: feature, product, benefit, card.
+
+```json
+{"kicker":"Scheduling","title":"Book a room from the calendar","points":["See which rooms are free as you pick a time","Repeat a booking every week in one step","Everyone invited gets the room in the invite"]}
+```
+
+```json
+{"title":"Drafts that work offline","points":["Write on the train and sync when you are back online","Edits from two devices are merged, not overwritten"],"image":{"asset":"screenshot"}}
+```
+
+### Callout on a screenshot (`callout`)
+
+Tags: screenshot, annotation, walkthrough, ui, how-to.
+
+```json
+{"title":"Where to find the export settings","screenshot":{"asset":"screenshot"},"callouts":[{"x":9,"y":30,"label":"Open Settings in the sidebar"},{"x":58,"y":22,"label":"Choose the Export tab"},{"x":82,"y":80,"label":"Save to apply the change"}]}
+```
+
+### Logo reveal (`logo-reveal`)
+
+Tags: logo, brand, intro, outro, reveal.
+
+```json
+{"mark":{"asset":"logo"},"tagline":"Furniture made to be repaired"}
+```
+
+```json
+{"mark":{"asset":"logo","size":40}}
 ```
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and

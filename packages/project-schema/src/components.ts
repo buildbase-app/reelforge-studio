@@ -264,6 +264,97 @@ function ctaMediaRefs(props: unknown): PropAssetRef[] {
   return [...(typeof a === 'string' ? [{ path: ['mark', 'asset'], asset: a, mediaTypes: ['image'] as const }] : []), ...builtinMediaRefs(props)];
 }
 
+/** A picture a template places in its own layout (D-156): an image asset, drawn whole or cropped, never dimmed. */
+const placedPicture = z
+  .object({
+    asset: slugId.describe("Id of an image in the manifest's assets (PNG, JPEG, WebP, GIF or SVG)"),
+    fit: z.enum(['cover', 'contain']).default('cover').describe('cover: fill the box and crop; contain: show the whole picture inside the box'),
+    focus: z
+      .object({ x: z.number().min(0).max(100).default(50), y: z.number().min(0).max(100).default(50) })
+      .strict()
+      .optional()
+      .describe('Point kept in view when cropping, in percent of the picture (default the centre)'),
+  })
+  .strict();
+
+export const featureCardProps = z
+  .object({
+    kicker: z.string().max(40).optional().meta(field('content', 'A short line above the title, e.g. the product area', { maxChars: 24, example: 'Scheduling' })),
+    title: z.string().min(1).max(60).meta(field('content', 'The feature, as a short statement', { maxChars: 40, example: 'Book a room from the calendar' })),
+    points: z
+      .array(z.string().min(1).max(72).meta(field('content', 'One point, as a short line', { maxChars: 44, example: 'See which rooms are free as you pick a time' })))
+      .min(1)
+      .max(3)
+      .meta(field('content', '1-3 short points under the title, revealed in order')),
+    image: placedPicture.optional().meta(field('content', 'A picture of the feature beside the text (above it on tall frames): an image asset, its fit and focus')),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+
+/** Two callout points closer than this (percent of the screenshot) would put one marker over the other. */
+const CALLOUT_SPACING = 12;
+
+export const calloutProps = z
+  .object({
+    title: z.string().max(60).optional().meta(field('content', 'Heading above the screenshot', { maxChars: 40, example: 'Where to find the export settings' })),
+    screenshot: z
+      .object({ asset: slugId.describe("Id of an image in the manifest's assets (PNG, JPEG, WebP, GIF or SVG)") })
+      .strict()
+      .meta(field('content', 'The screenshot: an image asset, drawn whole (never cropped) and as large as the safe area allows')),
+    callouts: z
+      .array(
+        z
+          .object({
+            x: z.number().min(0).max(100).meta(field('layout', 'Where the callout points across the screenshot, in percent of its width (0 is the left edge)', { example: 58 })),
+            y: z.number().min(0).max(100).meta(field('layout', 'Where the callout points down the screenshot, in percent of its height (0 is the top edge)', { example: 22 })),
+            label: z.string().min(1).max(48).meta(field('content', 'What is at that point, as a short line', { maxChars: 32, example: 'Choose the Export tab' })),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(3)
+      .meta(field('content', `1-3 numbered points on the screenshot, at least ${CALLOUT_SPACING} percent apart; each gets a ring and a number, and its label is listed beside the screenshot`)),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    p.callouts.forEach((a, i) => {
+      for (let j = 0; j < i; j++) {
+        const b = p.callouts[j]!;
+        if (Math.hypot(a.x - b.x, a.y - b.y) < CALLOUT_SPACING) ctx.addIssue({ code: 'custom', path: ['callouts', i], message: `callouts ${j + 1} and ${i + 1} are closer than ${CALLOUT_SPACING} percent of the screenshot; their markers would overlap` });
+      }
+    });
+  });
+
+export const logoRevealProps = z
+  .object({
+    mark: z
+      .object({
+        asset: slugId.describe("Id of an image in the manifest's assets (an SVG or a PNG with transparency reads best)"),
+        size: z.number().min(10).max(60).default(30).describe('Height of the logo in layout units (1 % of the shorter side); a wide logo is narrowed to the safe area'),
+      })
+      .strict()
+      .meta(field('content', 'The logo, drawn whole and centred (unlike `logo`, which sits in a corner)')),
+    tagline: z.string().max(60).optional().meta(field('content', 'A line under the logo', { maxChars: 40, example: 'Furniture made to be repaired' })),
+    ...colourOverrides,
+    ...templateMediaProps,
+  })
+  .strict();
+
+/** Asset references of the images a template places under the props `keys` (each `{ asset }`), then the scene's own media and logo. */
+const placedImageRefs =
+  (...keys: string[]) =>
+  (props: unknown): PropAssetRef[] => {
+    const p = (props ?? {}) as Record<string, { asset?: unknown } | undefined>;
+    const own = keys.flatMap((k) => {
+      const a = p[k]?.asset;
+      return typeof a === 'string' ? [{ path: [k, 'asset'], asset: a, mediaTypes: ['image'] as const }] : [];
+    });
+    return [...own, ...builtinMediaRefs(props)];
+  };
+
 export type LowerThirdProps = z.infer<typeof lowerThirdProps>;
 export type NumberedStepsProps = z.infer<typeof numberedStepsProps>;
 export type BigNumberProps = z.infer<typeof bigNumberProps>;
@@ -277,6 +368,9 @@ export type SectionDividerProps = z.infer<typeof sectionDividerProps>;
 export type CountdownProps = z.infer<typeof countdownProps>;
 export type BeforeAfterProps = z.infer<typeof beforeAfterProps>;
 export type CtaEndCardProps = z.infer<typeof ctaEndCardProps>;
+export type FeatureCardProps = z.infer<typeof featureCardProps>;
+export type CalloutProps = z.infer<typeof calloutProps>;
+export type LogoRevealProps = z.infer<typeof logoRevealProps>;
 
 export const iconRowProps = z
   .object({
@@ -597,5 +691,60 @@ export const COMPONENT_TEMPLATES = {
       },
       { items: [{ icon: 'wheat', label: 'Stone-milled flour' }, { icon: 'droplets', label: 'Filtered water' }, { icon: 'timer', label: 'A twelve-hour rise' }] },
     ],
+  },
+  'feature-card': {
+    engine: 'html',
+    title: 'Feature card',
+    jobs: ['explain', 'demo'],
+    tags: ['feature', 'product', 'benefit', 'card'],
+    description:
+      'One product feature: an optional kicker, the title, an accent rule and 1-3 short points between hairlines, revealed in order. An optional picture (`image`, an image asset) sits beside the text on wide frames and above it on square and tall ones, and opens with a wipe. Text shrinks to fit. 3-15 s.' + MEDIA,
+    props: featureCardProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: placedImageRefs('image'),
+    examples: [
+      { kicker: 'Scheduling', title: 'Book a room from the calendar', points: ['See which rooms are free as you pick a time', 'Repeat a booking every week in one step', 'Everyone invited gets the room in the invite'] },
+      { title: 'Drafts that work offline', points: ['Write on the train and sync when you are back online', 'Edits from two devices are merged, not overwritten'], image: { asset: 'screenshot' } },
+    ],
+  },
+  callout: {
+    engine: 'html',
+    title: 'Callout on a screenshot',
+    jobs: ['demo', 'explain'],
+    tags: ['screenshot', 'annotation', 'walkthrough', 'ui', 'how-to'],
+    description:
+      'A screenshot (`screenshot`, an image asset) drawn whole, as large as the safe area allows, with 1-3 numbered callouts at points given in percent of the image: a ring settles on each point in turn, with its number beside the ring, and the labels are listed in order beside the screenshot (below it on square and tall frames), so no label covers the image. An optional heading above. 3-15 s. The example names an image asset `screenshot`: use the id of your own.' + MEDIA,
+    props: calloutProps,
+    minSeconds: 3,
+    maxSeconds: 15,
+    themeTokens: TOKENS,
+    mediaAssets: placedImageRefs('screenshot'),
+    examples: [
+      {
+        title: 'Where to find the export settings',
+        screenshot: { asset: 'screenshot' },
+        callouts: [
+          { x: 9, y: 30, label: 'Open Settings in the sidebar' },
+          { x: 58, y: 22, label: 'Choose the Export tab' },
+          { x: 82, y: 80, label: 'Save to apply the change' },
+        ],
+      },
+    ],
+  },
+  'logo-reveal': {
+    engine: 'html',
+    title: 'Logo reveal',
+    jobs: ['title', 'end-card'],
+    tags: ['logo', 'brand', 'intro', 'outro', 'reveal'],
+    description:
+      'A logo (`mark`, an image asset) centred in the safe area, revealed by a mask that opens from its middle while it settles from a slightly larger scale; an accent rule draws under it and an optional tagline rises in. No spin, glow or particles. 2-8 s. The examples name an image asset `logo`: use the id of your own.' + MEDIA,
+    props: logoRevealProps,
+    minSeconds: 2,
+    maxSeconds: 8,
+    themeTokens: TOKENS,
+    mediaAssets: placedImageRefs('mark'),
+    examples: [{ mark: { asset: 'logo' }, tagline: 'Furniture made to be repaired' }, { mark: { asset: 'logo', size: 40 } }],
   },
 } as const satisfies Record<string, TemplateDefinition>;

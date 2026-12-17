@@ -16,6 +16,7 @@ import { motionCanvasEngine } from '@renderweld/engine-motion-canvas';
 import { remotionEngine } from '@renderweld/engine-remotion';
 import { resolveTools } from '@renderweld/media-pipeline';
 import { builtinTheme, frameLayout, type OutputSettings, type RenderScene, type ThemeTokens } from '@renderweld/project-schema';
+import { writeExampleImages } from '../../../../packages/media-pipeline/test/media-fixtures';
 
 const run = promisify(execFile);
 
@@ -255,6 +256,41 @@ export const SAMPLES: Sample[] = [
       ],
     },
   },
+  // Templates that place pictures name the example images (EXAMPLE_IMAGES: `screenshot`, `logo`).
+  {
+    template: 'feature-card',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: {
+      kicker: 'Workshop bookings',
+      title: 'Reserve a bench and the tools that go with it',
+      points: ['See which benches are free for the whole afternoon', 'Add the router table or the bandsaw in the same booking', 'A reminder goes out the evening before you come in'],
+      image: { asset: 'screenshot' },
+    },
+  },
+  {
+    template: 'callout',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.9,
+    props: {
+      title: 'Where to change how exports are saved',
+      screenshot: { asset: 'screenshot' },
+      callouts: [
+        { x: 9, y: 30, label: 'Open Settings from the sidebar on the left' },
+        { x: 58, y: 22, label: 'Choose the Export tab at the top' },
+        { x: 82, y: 80, label: 'Save to apply it to every new export' },
+      ],
+    },
+  },
+  {
+    template: 'logo-reveal',
+    engine: 'html',
+    seconds: 3,
+    settled: 0.8,
+    props: { mark: { asset: 'logo', size: 36 }, tagline: 'Hand-cut joinery, made to be repaired for decades' },
+  },
 ];
 
 export const THEME: ThemeTokens = builtinTheme('midnight')!.tokens;
@@ -285,7 +321,7 @@ export async function renderSample(engine: EnginePlugin, sample: Sample, f: Form
     workDir,
     cacheDir,
     tools,
-    assets: new Map(),
+    assets: writeExampleImages(join(dir, 'example-images')),
     signal: new AbortController().signal,
     progress: () => undefined,
     log: () => undefined,
