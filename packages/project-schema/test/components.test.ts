@@ -12,6 +12,10 @@ import {
   pieChartProps,
   tableProps,
   compareProps,
+  chatProps,
+  deviceFrameProps,
+  pollProps,
+  pollWinner,
   formatValue,
   lineChartProps,
   statGridProps,
@@ -58,7 +62,7 @@ describe('motion component templates (#382)', () => {
   const ids = Object.keys(COMPONENT_TEMPLATES);
 
   it('are in the built-in catalogue on the html engine', () => {
-    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row', 'feature-card', 'callout', 'logo-reveal', 'title-over-media', 'ticker', 'outro', 'pie-chart', 'table', 'compare']);
+    expect(ids).toEqual(['lower-third', 'numbered-steps', 'big-number', 'quote-card', 'bar-chart', 'line-chart', 'stat-grid', 'checklist', 'timeline', 'section-divider', 'countdown', 'before-after', 'cta-end-card', 'icon-row', 'feature-card', 'callout', 'logo-reveal', 'title-over-media', 'ticker', 'outro', 'pie-chart', 'table', 'compare', 'device-frame', 'chat', 'poll']);
     for (const id of ids) expect(TEMPLATES[id as keyof typeof TEMPLATES].engine).toBe('html');
   });
 
@@ -334,5 +338,65 @@ describe('the shared chart data input (#437)', () => {
     const schema = templatePropsJsonSchema(TEMPLATES['bar-chart']) as { properties: Record<string, Record<string, unknown>> };
     expect(schema.properties.data).toMatchObject({ role: 'content', type: 'object' });
     expect(schema.properties.format).toMatchObject({ role: 'style' });
+  });
+});
+
+describe('device-frame, chat and poll (#437)', () => {
+  const msg = (side: 'left' | 'right', text = 'Hello there') => ({ side, text });
+  const why = (r: { error?: { issues: Array<{ path: PropertyKey[]; message: string }> } }) => r.error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+
+  it('device-frame: a generic device around an image or video, with a camera move; landscape and address only where they fit', () => {
+    const p = deviceFrameProps.parse({ device: 'phone', screen: { asset: 'shot' } });
+    expect(p.screen).toEqual({ asset: 'shot', fit: 'cover', motion: 'none' });
+    expect(p.landscape).toBe(false);
+    expect(deviceFrameProps.safeParse({ device: 'watch', screen: { asset: 'shot' } }).success).toBe(false);
+    // The screen is never dimmed, and blur-fill has no room on a screen.
+    expect(deviceFrameProps.safeParse({ device: 'phone', screen: { asset: 'shot', dim: 0.4 } }).success).toBe(false);
+    expect(deviceFrameProps.safeParse({ device: 'phone', screen: { asset: 'shot', fit: 'blur-fill' } }).success).toBe(false);
+    expect(deviceFrameProps.safeParse({ device: 'phone', screen: { asset: 'shot', motion: 'spin' } }).success).toBe(false);
+    expect(why(deviceFrameProps.safeParse({ device: 'laptop', landscape: true, screen: { asset: 'shot' } }))).toEqual(['landscape: a laptop is always landscape: `landscape` is for a phone or a tablet']);
+    expect(why(deviceFrameProps.safeParse({ device: 'phone', address: 'example.org', screen: { asset: 'shot' } }))).toEqual(['address: only a browser window has an address bar']);
+    expect(deviceFrameProps.safeParse({ device: 'browser', address: 'x'.repeat(49), screen: { asset: 'shot' } }).success).toBe(false);
+  });
+
+  it('device-frame: the screen takes an image or a video asset, with its in-point', () => {
+    const assets = [
+      { id: 'pic', uri: 'project://pic.png', mediaType: 'image' },
+      { id: 'clip', uri: 'project://clip.mp4', mediaType: 'video' },
+      { id: 'song', uri: 'project://song.mp3', mediaType: 'audio' },
+    ];
+    const issues = (props: Record<string, unknown>) => {
+      const r = parseProject({ ...projectWith('device-frame', props), assets });
+      return r.ok ? [] : r.issues.map((i) => `${i.path}: ${i.message}`);
+    };
+    expect(issues({ device: 'phone', screen: { asset: 'pic' } })).toEqual([]);
+    expect(issues({ device: 'tablet', screen: { asset: 'clip', start: 2 } })).toEqual([]);
+    expect(issues({ device: 'tablet', screen: { asset: 'song' } }).join()).toMatch(/screen\.asset.*is audio/);
+    expect(TEMPLATES['device-frame'].mediaAssets({ device: 'phone', screen: { asset: 'clip', start: 2 } })).toEqual([{ path: ['screen', 'asset'], asset: 'clip', mediaTypes: ['image', 'video'], start: 2 }]);
+  });
+
+  it('chat: 2-8 messages on two sides, and a chat too long to read on 9:16 is refused with a message that says what to do', () => {
+    expect(chatProps.parse({ messages: [msg('left'), msg('right')] }).typing).toBe(false);
+    expect(chatProps.safeParse({ messages: [msg('left')] }).success).toBe(false);
+    expect(chatProps.safeParse({ messages: Array(9).fill(msg('left')) }).success).toBe(false);
+    expect(chatProps.safeParse({ messages: [msg('left'), msg('middle' as 'left')] }).success).toBe(false);
+    expect(chatProps.safeParse({ messages: [msg('left'), msg('right', 'x'.repeat(141))] }).success).toBe(false);
+    expect(chatProps.safeParse({ messages: [msg('left'), msg('right')], names: { left: 'x'.repeat(25) } }).success).toBe(false);
+    const long = Array.from({ length: 4 }, (_, i) => msg(i % 2 ? 'right' : 'left', 'x'.repeat(106)));
+    expect(why(chatProps.safeParse({ messages: long }))).toEqual(['messages: the messages are 424 characters in all; up to 420 stay readable on a 9:16 frame: shorten them or split the chat over two scenes']);
+    expect(chatProps.safeParse({ messages: long.map((m) => ({ ...m, text: m.text.slice(1) })) }).success).toBe(true);
+  });
+
+  it('poll: 2-5 answers with votes of zero or more, at least one vote; the winner is the one most-voted answer, none on a tie', () => {
+    const opt = (votes: number) => ({ label: 'An answer', votes });
+    expect(pollProps.parse({ question: 'Q?', options: [opt(1), opt(2)] }).winner).toBe(true);
+    expect(pollProps.safeParse({ question: 'Q?', options: [opt(1)] }).success).toBe(false);
+    expect(pollProps.safeParse({ question: 'Q?', options: Array(6).fill(opt(1)) }).success).toBe(false);
+    expect(pollProps.safeParse({ question: 'Q?', options: [opt(1), opt(-1)] }).success).toBe(false);
+    expect(why(pollProps.safeParse({ question: 'Q?', options: [opt(0), opt(0)] }))).toEqual(['options: every answer has 0 votes: a poll needs at least one vote to show results']);
+    expect(pollProps.safeParse({ question: 'x'.repeat(101), options: [opt(1), opt(2)] }).success).toBe(false);
+    expect(pollWinner([412, 268, 197])).toBe(0);
+    expect(pollWinner([10, 30, 30])).toBe(-1);
+    expect(pollWinner([0, 0, 5])).toBe(2);
   });
 });

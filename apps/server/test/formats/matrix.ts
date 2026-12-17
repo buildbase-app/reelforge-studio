@@ -348,6 +348,44 @@ export const SAMPLES: Sample[] = [
       emphasis: 'none',
     },
   },
+  {
+    template: 'device-frame',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.85,
+    props: { device: 'phone', screen: { asset: 'backdrop', motion: 'zoom-in' }, title: 'A week of joinery classes, booked from your phone', caption: 'Pick a bench, a day and a teacher in under a minute' },
+  },
+  {
+    template: 'chat',
+    engine: 'html',
+    seconds: 8,
+    settled: 0.95,
+    props: {
+      messages: [
+        { side: 'left', text: 'Are there still benches free on Saturday?' },
+        { side: 'right', text: 'Two left in the morning class, none in the afternoon.' },
+        { side: 'left', text: 'Morning works. Do I need my own chisels?' },
+        { side: 'right', text: 'No, the workshop lends a set to everyone.' },
+      ],
+      names: { left: 'Jo', right: 'Workshop' },
+    },
+  },
+  {
+    template: 'poll',
+    engine: 'html',
+    seconds: 4,
+    settled: 0.9,
+    props: {
+      question: 'Which joint would you like to learn first at the weekend workshop?',
+      options: [
+        { label: 'Dovetail', votes: 128 },
+        { label: 'Mortise and tenon', votes: 97 },
+        { label: 'Finger joint', votes: 41 },
+        { label: 'Half lap', votes: 34 },
+      ],
+      note: 'Example data: 300 votes',
+    },
+  },
 ];
 
 /** The `backdrop` image: hills and a low sun in tones within 40 of the theme background, so the overflow check does not read it as ink. */

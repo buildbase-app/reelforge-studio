@@ -52,6 +52,9 @@ them `available: false` and names the templates to use instead. [Add the Remotio
 | `pie-chart` | `html` | 3-15 s | data, compare | Parts of a whole from one label column and one number column of `data` (2-24 rows, values zero or more): slices drawn one after another clockwise from the top, as a pie or a ring (`donut`). The lead slice (`highlight`, default the first row) is in the accent and the others in neutral steps; a legend beside the pie (under it when the safe area is taller than wide, as on 4:5) names each slice with its share (percent of the total, adding up to 100), its value or both. More than 7 rows: the 6 largest stay (and the lead), the rest are summed into one slice named `other`, drawn last. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 | `table` | `html` | 3-15 s | data, compare | A header row and up to 8 rows of `data` in up to 5 columns (`show` picks and orders them). Number columns are right-aligned with tabular figures and print with `format` (or a column's own in `formats`), text as written, a dash for a missing value. An accent rule draws under the header, then the rows rise in order; `highlight` marks one row with a surface band. A table that would not stay readable on a 9:16 frame is refused at validation (more than 8 rows or 5 columns, or longest cells adding up to more than 44 characters), never shrunk. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 | `compare` | `html` | 3-15 s | compare, explain | Two columns under labels you write (myth and fact, question and answer, pros and cons, this and that) with 1-5 pairs of points. The labels and their rules come first, then each pair in order, the left point a beat before the right; side by side each pair shares a row, divided by a hairline (wide, square and 4:5 frames, and 9:16 with app overlays, whose safe area is about square); in a tall safe area (9:16 for `brief.platform` none, web, broadcast or presentation) the left block stacks over the right. `emphasis` picks the side that leads (its rule in the accent, its points in the text colour, the other side muted). Text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
+| `device-frame` | `html` | 3-15 s | demo, explain | An image or clip (`screen`) on the screen of a generic device: a phone, a tablet, a laptop or a browser window (plain shapes: no brand outline, notch, buttons or logo). The device is drawn as large as the safe area allows and rises in; the screen can hold still or carry a slow, even zoom or pan from the first frame until the exit (`screen.motion`). An optional heading and caption sit beside the device, or above it when that leaves the device larger, under a short accent rule. 3-15 s. The examples name image assets `photo` and `screenshot`: use the ids of your own. Optional `media` (a background image or video) and `logo`. |
+| `chat` | `html` | 3-30 s | explain, quote, hook | A conversation of 2-8 messages (420 characters in all at most) in plain bubbles on two sides, revealed one by one: each message is held for a reading time that grows with its length, so give the scene about half a second per message plus 1 s for every 15 characters, and 0.8 s for each typing pause (a shorter scene speeds the whole chat up). Right is the person the story follows, in an accent tint; left is the other person, on the surface tone. Optional `names` over the first message of each turn, and optional `typing` dots before each left message. No platform look. 3-30 s. Optional `media` (a background image or video) and `logo`. |
+| `poll` | `html` | 3-15 s | data, hook, compare | A question and 2-5 answers, each with a result bar: the answers rise in order, then the bars grow to their share of the votes and the percentages appear. Shares are whole percents that add up to exactly 100 (largest remainder). With `winner` the answer with the most votes is the one accent (no answer is marked when two or more tie for the most); the others are neutral. An optional small `note` under the results. Text shrinks to fit. 3-15 s. Optional `media` (a background image or video) and `logo`. |
 
 Props fields of the templates with examples carry a `role` (content, style, timing or layout) and, for text, `maxChars`: the length that reads well,
 below the hard `maxLength`. Numbers are written in the `locale` a template takes (digits and grouping, e.g. `de-DE`).
@@ -318,6 +321,46 @@ Tags: compare, versus, myth and fact, pros and cons, two columns.
 
 ```json
 {"left":"Instead of","right":"Try","rows":[{"left":"A long status meeting","right":"A written update every Friday"},{"left":"Replying to every message at once","right":"Two set times a day for email"}]}
+```
+
+### Device frame (`device-frame`)
+
+Tags: device, phone, laptop, browser, mockup, screen.
+
+```json
+{"device":"phone","screen":{"asset":"photo","motion":"pan-left"},"title":"One photo from every day of the walk","caption":"Shared from the trail, five days in a row"}
+```
+
+```json
+{"device":"browser","screen":{"asset":"screenshot"},"address":"example.org/settings","title":"Every setting on one page"}
+```
+
+```json
+{"device":"laptop","screen":{"asset":"screenshot","motion":"zoom-in","focus":{"x":75,"y":45}},"caption":"The export settings, a step closer"}
+```
+
+### Chat (`chat`)
+
+Tags: chat, messages, conversation, dialogue, texts.
+
+```json
+{"messages":[{"side":"left","text":"Is the repair cafe still on for Saturday?"},{"side":"right","text":"Yes, from ten until one at the library."},{"side":"left","text":"Can I bring a lamp that flickers?"},{"side":"right","text":"Bring it along. Someone will take a look."}],"names":{"left":"Sam","right":"Ana"},"typing":true}
+```
+
+```json
+{"messages":[{"side":"right","text":"My order came without the shelf brackets."},{"side":"left","text":"Sorry about that. A set goes in the post today."},{"side":"right","text":"Thank you, that helps."}]}
+```
+
+### Poll (`poll`)
+
+Tags: poll, vote, survey, results, question.
+
+```json
+{"question":"Which day suits the repair cafe best?","options":[{"label":"Saturday morning","votes":412},{"label":"Saturday afternoon","votes":268},{"label":"Sunday morning","votes":197},{"label":"A weekday evening","votes":147}],"note":"Example data: 1,024 votes"}
+```
+
+```json
+{"question":"Would you join an evening class?","options":[{"label":"Yes","votes":58},{"label":"Maybe","votes":27},{"label":"No","votes":15}],"note":"Example data, in percent"}
 ```
 
 Scenes with agent-written HTML (`html` or `hyperframes` engine, no `template`) can last 3 frames to 60 seconds and

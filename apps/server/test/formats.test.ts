@@ -444,6 +444,50 @@ const COMPONENT_STRESS: Array<{ template: string; seconds: number; settled: numb
       rows: Array.from({ length: 5 }, (_, i) => ({ left: 'A point that runs to the seventy-two character limit, so that it wraps x', right: i === 1 ? 'Short' : 'A point that runs to the seventy-two character limit, so that it wraps x' })),
     },
   },
+  ...(['phone', 'tablet', 'laptop', 'browser'] as const).map((device) => ({
+    template: 'device-frame',
+    seconds: 4,
+    settled: 0.9,
+    selectors: ['.rfc-df-text', '.rfc-df-title', '.rfc-df-caption', '.rfc-df-device', '.rfc-df-address'],
+    props: {
+      device,
+      landscape: device === 'tablet',
+      screen: { asset: device === 'phone' ? 'banner' : 'phone', motion: 'pan-up' },
+      title: 'Internationalisation-and-localisation: sixty characters long',
+      caption: 'A caption at the one hundred and twenty character limit of the schema, so that it wraps over two or three lines here, ok',
+      ...(device === 'browser' ? { address: 'example.org/a-path-at-the-forty-eight-char-limit' } : {}),
+    },
+  })),
+  {
+    template: 'device-frame',
+    seconds: 3,
+    settled: 0.9,
+    selectors: ['.rfc-df-device'],
+    props: { device: 'phone', landscape: true, screen: { asset: 'tall' } },
+  },
+  {
+    template: 'chat',
+    seconds: 30,
+    settled: 0.97,
+    selectors: ['.rfc-ct', '.rfc-ct-bubble', '.rfc-ct-name'],
+    props: {
+      messages: Array.from({ length: 8 }, (_, i) => ({ side: i % 3 ? 'right' : 'left', text: (i === 2 ? 'Pneumonoultramicroscopicsilicovolcanoconiosis ' : '') + 'A message that runs on to fill the whole budget of the chat'.slice(0, i === 2 ? 6 : 52) })),
+      names: { left: 'A name at twenty-four ch', right: 'Pneumonoultramicroscopic' },
+      typing: true,
+    },
+  },
+  {
+    template: 'poll',
+    seconds: 4,
+    settled: 0.9,
+    selectors: ['.rfc-pl', '.rfc-pl-q', '.rfc-pl-label', '.rfc-pl-pct', '.rfc-pl-track', '.rfc-pl-note'],
+    props: {
+      question: 'Internationalisation-and-localisation: a question at the one hundred character limit of the schema',
+      options: Array.from({ length: 5 }, (_, i) => ({ label: i === 1 ? 'Pneumonoultramicroscopicsilicovolcanoconiosis ok' : 'An answer that runs to the forty-eight char limi', votes: [0.001, 3, 3, 1e9, 2][i]! })),
+      note: 'A note at the eighty character limit of the schema: who voted, when, and how ok',
+      locale: 'de-DE',
+    },
+  },
 ];
 
 /** Pictures the image templates place, as the html renderer hands them to a builder: the example images, and plain boxes of awkward shapes. */
@@ -454,6 +498,7 @@ const PICTURES: Record<string, string> = {
   ),
 };
 const pictureMedia = {
+  layer: (m: { asset: string; fit: 'cover' | 'contain' | 'blur-fill'; dim: number }) => (PICTURES[m.asset] ? { url: pictureMedia.image(m.asset)!, fit: m.fit, dim: m.dim, tag: 'img' as const } : undefined),
   image: (id: string) => (PICTURES[id] ? `data:image/svg+xml;base64,${Buffer.from(PICTURES[id]).toString('base64')}` : undefined),
   size: (id: string) => {
     const m = PICTURES[id] && /width="(\d+)" height="(\d+)"/.exec(PICTURES[id]);
