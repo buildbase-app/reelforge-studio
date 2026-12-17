@@ -69,7 +69,7 @@ export function phraseTokens(s: string): string[] {
     .filter(Boolean);
 }
 
-const phraseKey = (s: string) => phraseTokens(s).join(' ');
+export const phraseKey = (s: string) => phraseTokens(s).join(' ');
 
 // ---- speech-to-text ---------------------------------------------------------
 

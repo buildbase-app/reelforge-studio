@@ -1,6 +1,6 @@
 ---
 title: "Brand kits"
-description: "Keep a brand in one versioned resource: logos for light and dark backgrounds, the palette by role, fonts with licence notes, voice and tone, music direction, an end card, a watermark and rules that can be checked. Create, read, update, archive and restore kits over REST and MCP, one set per workspace."
+description: "Keep a brand in one versioned resource: logos for light and dark backgrounds, the palette by role, fonts with licence notes, voice and tone, music direction, an end card, a watermark and rules that can be checked. Create, read, update, archive and restore kits over REST and MCP, one set per workspace; use one in a project with brandKit, and validate_project checks its rules."
 folder: "manifest"
 slug: "brand-kits"
 order: 8
@@ -83,6 +83,68 @@ handlers and remote references are removed.
 The answer is the kit (`id` such as `bk_m3x1abc2de34f5`, `version: 1`,
 `status: "active"`) and its `warnings`. Over REST, send the same fields as the
 body of `POST /v1/brand-kits`.
+
+## Use a kit in a project
+
+Name the kit in the manifest:
+
+```json
+{ "brandKit": { "id": "bk_m3x1abc2de34f5" } }
+```
+
+Add `"version": 2` to hold a project to one version. Without `version`, the
+project uses the kit's newest version each time it is validated or rendered.
+A render records the version it used: the job's `params.brandKitVersion` and
+`brandKit` in the render's `render-manifest.json`. A retry (`retry_job`)
+uses the same version.
+
+What the kit brings:
+
+| Kit field | What happens in the project |
+| --- | --- |
+| `theme` | The base of the project's theme. A theme name in the project (`"midnight"`) stays the base theme, with the kit's tokens on top. Tokens set in the project's own `theme.tokens` win over the kit's, one token at a time. |
+| `logos` | Assets the scenes can use by id: `brand-logo` (the logo for the theme's background: the dark-background logo on a dark background, and the other one when the kit has only one), `brand-logo-on-light` and `brand-logo-on-dark`. Use them in a template's `logo` or `mark` prop, or as `asset:brand-logo` in an html scene. |
+| `fonts` | Assets `brand-font-1`, `brand-font-2` and so on, loaded like any uploaded font. |
+| `watermark` | The logo in the chosen corner and size on every built-in template scene that takes a `logo` prop and has none of its own. A scene's own `logo` wins. |
+| `voice` | A voice track (`audio.voice`) without `provider` or `voiceId` takes the kit's. Pass the same values to `generate_voice`. |
+| `glossary` | Added to the project's glossary. A project term with the same words wins. Captions, speech-to-text and text-to-speech use the merged list. |
+| `endCard`, `musicMood` | Direction for the agent: add the end card as the last scene. The studio adds no scene and picks no music itself. |
+
+The ids `brand-logo`, `brand-logo-on-light`, `brand-logo-on-dark` and
+`brand-font-N` are kept for the kit. A project asset with one of these ids is
+refused while the project names a kit. A scene that uses a kit logo the kit
+does not have is an error at that prop's path.
+
+### Rules
+
+`validate_project` checks the project against the kit's `rules` and reports
+each problem with its path:
+
+| Rule | Reported at |
+| --- | --- |
+| `allowedColors` | A theme colour (`theme.tokens.colors.accent`, or `brandKit` when the colour comes from the kit itself), a caption colour, or a colour in a scene prop (`scenes.0.props.accent`). |
+| `minLogoSize` | A `logo` or `mark` prop smaller than the minimum (`scenes.2.props.logo.size`). |
+| `requireEndCard` | The last scene's `template` when it is not `cta-end-card`, `outro` or `logo-reveal`. |
+| `bannedWords` | On-screen text: template props, the text of html scenes and caption cues. Whole words, in any letter case. |
+| `maxFontFamilies` | `captions.style.fontFamily` (or `theme` when captions set no family) when the theme and the captions use more families than allowed. |
+| `minContrast` | `text` and `mutedText` against `background` and `surface`; 4.5:1 when the kit sets no minimum. |
+
+They are warnings by default, and the project still renders. They become
+errors that stop the render when the kit sets `rules.strict: true` or the
+server setting `validation.brandRules` is `fail` (environment variable
+`RENDERWELD_VALIDATION_BRAND_RULES`; see [configuration](../../CONFIG.md)).
+
+A kit that does not exist in this workspace, or a version that does not
+exist, is an error at `brandKit.id` or `brandKit.version`. An archived kit
+still applies, with a warning.
+
+### Renders and the clip cache
+
+The kit is applied before the render, so its theme, logos and watermark are
+part of each scene's clip key like any other manifest content. A new kit
+version that changes what a scene shows renders that scene again. A change
+that does not reach the pixels, such as `musicMood`, reuses the clips. A
+project pinned to an older version keeps its clips.
 
 ## Read, update, archive
 

@@ -18,7 +18,8 @@ videos look generic. Ask, or write the default down and mark it assumed.
    goal (one sentence: "after watching, <who> will <do what>"), audience and
    language, where it is posted (platform, organic or paid), size or sizes,
    length, tone (three adjectives, each turned into something measurable such
-   as pace or colour), brand (logo, colours, fonts), the one call to action,
+   as pace or colour), brand (which brand kit, when the workspace has any:
+   `list_brand_kits`; otherwise logo, colours, fonts), the one call to action,
    captions (burned, sidecar file, both, which languages), voice (human or
    synthetic, accent, pace), music (licence source) and anything that must
    appear word for word.

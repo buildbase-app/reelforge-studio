@@ -82,6 +82,8 @@ export interface RenderJobParams {
   values?: VariableValues;
   /** render_project `cache: false` (#351): render every scene instead of reusing clips from the scene clip cache. */
   cache?: false;
+  /** The brand kit version the project rendered with (#296), pinned when the job was queued. */
+  brandKitVersion?: number;
   /**
    * Set when the render fans out: the scenes split into chunks, by timeline
    * index, each with its chunks' frame ranges (first, last, inclusive). Scenes
@@ -141,7 +143,7 @@ export interface FanOutDeps {
   /** Local storage: where a project's renders live. */
   rendersDir(projectId: string): string;
   /** The project version as rendered: with `variant`, at that variant's size (withVariant). */
-  project(projectId: string, version: number, variant?: string, values?: VariableValues): Promise<Project>;
+  project(projectId: string, version: number, variant?: string, values?: VariableValues, brandKitVersion?: number): Promise<Project>;
   theme(project: Project): Promise<ThemeTokens>;
   assets(project: Project, projectId: string): Promise<Map<string, ResolvedAsset>>;
   /** The server's render.audio.* settings when the join runs. */
@@ -206,6 +208,7 @@ export function unitSpecs(p: RenderJobParams, project: Project, chunks: Record<s
         runId: p.runId,
         ...(p.variant ? { variant: p.variant } : {}),
         ...(p.cache === false ? { cache: false as const } : {}),
+        ...(p.brandKitVersion !== undefined ? { brandKitVersion: p.brandKitVersion } : {}),
         index,
         count: scenes.length,
         sceneId: s.id,
@@ -238,7 +241,7 @@ const sameRange = (a?: readonly [number, number], b?: readonly [number, number])
 /** `render_unit`: render one scene (or one chunk of it) and upload its clip, then its manifest, to the run's temporary prefix. */
 export async function renderUnit(deps: FanOutDeps, ctx: JobContext): Promise<Record<string, unknown>> {
   const p = ctx.job.params as unknown as UnitJobParams;
-  const project = await deps.project(p.projectId, p.version, p.variant, p.values);
+  const project = await deps.project(p.projectId, p.version, p.variant, p.values, p.brandKitVersion);
   const scene = timeline(project)[p.index];
   const matches =
     scene?.id === p.sceneId &&
@@ -335,7 +338,7 @@ export interface JoinResult extends RenderPipelineResult {
 export async function joinUnits(deps: FanOutDeps, ctx: JobContext): Promise<JoinResult> {
   const p = ctx.job.params as unknown as RenderJobParams;
   const pid = p.projectId;
-  const project = await deps.project(pid, p.version, p.variant, p.values);
+  const project = await deps.project(pid, p.version, p.variant, p.values, p.brandKitVersion);
   const scenes = timeline(project);
   const output = project.output;
   const local = deps.storage.isLocal;

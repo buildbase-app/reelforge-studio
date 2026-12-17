@@ -79,7 +79,8 @@ videos look generic. Ask, or write the default down and mark it assumed.
    goal (one sentence: "after watching, <who> will <do what>"), audience and
    language, where it is posted (platform, organic or paid), size or sizes,
    length, tone (three adjectives, each turned into something measurable such
-   as pace or colour), brand (logo, colours, fonts), the one call to action,
+   as pace or colour), brand (which brand kit, when the workspace has any:
+   `list_brand_kits`; otherwise logo, colours, fonts), the one call to action,
    captions (burned, sidecar file, both, which languages), voice (human or
    synthetic, accent, pace), music (licence source) and anything that must
    appear word for word.
@@ -830,7 +831,18 @@ a render.
     font that should come from the brand. Version the kit.
 
 ### In RenderWeld
-- A theme is the brand kit in the renderer: `create_theme` with
+- Look for a stored brand kit before designing: `list_brand_kits`, then
+  `get_brand_kit`. If the workspace has kits and the user did not name one,
+  ask which. Set `brandKit: { id }` in the manifest (add `version` to pin
+  one); the kit's theme becomes the base theme, its logos are the assets
+  `brand-logo` (picked for the background), `brand-logo-on-light` and
+  `brand-logo-on-dark`, its fonts `brand-font-1`..., and its voice, glossary
+  and watermark apply. `validate_project` warns, with the path, about every
+  colour outside `rules.allowedColors`, a logo under `rules.minLogoSize`, a
+  missing end card and banned words; the kit's `rules.strict` (or the server
+  setting `validation.brandRules: fail`) makes them errors. An admin key
+  creates and versions kits (`create_brand_kit`, `update_brand_kit`).
+- Without a kit, a theme carries the brand in the renderer: `create_theme` with
   `colors` (background, surface, text, mutedText, accent, accent2),
   `fontFamily`, `headingWeight`, `motionSpeed`, `motion` (ease, exitEase,
   spring) and caption style; apply it with `set_theme`. Templates and html
@@ -850,6 +862,8 @@ a render.
 - Stock footage of people high-fiving.
 
 ### Before you render
+- [ ] The brand kit is set (`brandKit`) and `validate_project` shows no
+      brand rule warnings.
 - [ ] Logo clear space and size checked; same position in every scene.
 - [ ] Only theme colours used; contrast checked.
 - [ ] Motion and sound consistent with the rest of the series.

@@ -32,6 +32,7 @@ import { ASSET_MEDIA_TYPES, assetRefsInMarkup } from './assetRefs';
 import { transitionIn, transitionIssues } from './transitions';
 import { briefDirectionShape } from './direction';
 import { condition, projectVariables } from './variables';
+import { brandAssetIds, projectBrandKit } from './brand-kit';
 
 /**
  * Manifest v0.2: the agent-facing contract (docs/AGENT_PLATFORM.md §5).
@@ -277,6 +278,8 @@ const projectShape = z
     title: z.string().min(1).max(120),
     brief: brief.optional(),
     theme: projectTheme.default('default'),
+    /** The workspace's brand kit (#296, brand-kit.ts): theme tokens, logos, fonts, voice and rules. */
+    brandKit: projectBrandKit.optional(),
     output,
     /**
      * Optional extra formats (#287): render_project renders one video per
@@ -320,6 +323,11 @@ function checkProject(p: Shape, ctx: z.RefinementCtx, catalog: TemplateCatalog) 
     if (assetById.has(a.id)) add(['assets', i, 'id'], `duplicate asset id "${a.id}"`);
     assetById.set(a.id, a);
   });
+  // A project that names a brand kit may use the kit's assets (brand-logo, brand-font-1, ...) without listing them;
+  // the server adds them from the kit, and reports a logo or font the kit does not have (#296).
+  if (p.brandKit) {
+    for (const [id, mediaType] of brandAssetIds()) if (!assetById.has(id)) assetById.set(id, { id, uri: 'asset://ast-0000000000000000', mediaType });
+  }
 
   const sourceIds = new Set<string>();
   p.sources?.forEach((src, i) => {

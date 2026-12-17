@@ -42,6 +42,12 @@ import {
   type CaptionMode,
   type CaptionStyle,
   builtinTheme,
+  applyBrandKit,
+  brandKitTheme,
+  brandRuleIssues,
+  mergeGlossary,
+  type BrandFile,
+  type BrandKit,
   ALPHA_CODECS,
   FORMAT_CODECS,
   OUTPUT_FILES,
@@ -437,6 +443,15 @@ export interface UploadOptions {
  */
 /** How long deleting a project waits for its cancelled renders to stop before removing its files (#419). */
 const DELETE_WAIT_MS = 15_000;
+
+/** A manifest with its brand kit applied (#296), and what applying it found. */
+interface BrandResolution {
+  project: Project;
+  kit?: BrandKit;
+  tokens?: ThemeTokens | null;
+  issues: ValidationIssue[];
+  warnings: ValidationWarning[];
+}
 
 export class RenderWeldService {
   readonly dataDir: string;
@@ -1222,6 +1237,41 @@ export class RenderWeldService {
     return this.brandKits.setStatus(id, 'active');
   }
 
+  /**
+   * A project that names a brand kit (#296) as it renders: the kit (`pin`, else the project's version, else the
+   * newest), the theme with its tokens and those tokens resolved, its logos and fonts as manifest assets (the content
+   * hashes from the store), the watermark, voice and glossary. A kit or file that cannot be found is an issue.
+   */
+  private async withBrandKit(p: Project, pin?: number): Promise<BrandResolution> {
+    if (!p.brandKit) return { project: p, issues: [], warnings: [] };
+    const version = pin ?? p.brandKit.version;
+    let kit: BrandKit;
+    try {
+      kit = await this.brandKits.get(p.brandKit.id, version);
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 404) throw e;
+      const missingVersion = e.message.startsWith('brand kit version');
+      return { project: p, issues: [{ path: missingVersion ? 'brandKit.version' : 'brandKit.id', message: `${e.message}; list_brand_kits lists this workspace's kits` }], warnings: [] };
+    }
+    const files = new Map<string, BrandFile>();
+    for (const id of [kit.logos?.onLight?.asset, kit.logos?.onDark?.asset, ...(kit.fonts ?? []).map((f) => f.asset)]) {
+      if (!id || files.has(id)) continue;
+      const a = await this.assets.get(id).catch(() => null);
+      if (a) files.set(id, { sha256: a.sha256, contentType: a.contentType, bytes: a.bytes, ...(a.license ? { license: a.license } : {}) });
+    }
+    const tokens = await this.themes.resolve(brandKitTheme(p.theme, kit)).catch(() => null);
+    const r = applyBrandKit(p, kit, { files, ...(tokens ? { background: tokens.colors.background } : {}), catalog: this.catalog() });
+    const warnings = kit.status === 'archived' ? [{ path: 'brandKit', message: `brand kit "${kit.name}" is archived; it still applies (restore_brand_kit, or pick another kit with list_brand_kits)` }] : [];
+    return { project: r.project, kit, tokens, issues: r.issues, warnings };
+  }
+
+  /** The glossary speech-to-text and the voice use: the project's, then its brand kit's (#296). */
+  private async glossaryOf(manifest: Project): Promise<Project['glossary']> {
+    if (!manifest.brandKit) return manifest.glossary;
+    const kit = await this.brandKits.get(manifest.brandKit.id, manifest.brandKit.version).catch(() => null);
+    return kit ? mergeGlossary(manifest.glossary, kit.glossary) : manifest.glossary;
+  }
+
   // ---- projects -------------------------------------------------------------
 
   private catalogs?: { base: TemplateCatalog; on: TemplateCatalog; off: TemplateCatalog };
@@ -1340,7 +1390,7 @@ export class RenderWeldService {
    * Validate an arbitrary manifest without storing it. A template (#308) is resolved with `values` (defaults for the
    * rest) and the resolved manifest is checked; every problem is reported at the template's path.
    */
-  async validateManifest(input: unknown, projectId: string | null = null, opts: { values?: unknown } = {}): Promise<ValidationReport> {
+  async validateManifest(input: unknown, projectId: string | null = null, opts: { values?: unknown; brandKitVersion?: number } = {}): Promise<ValidationReport> {
     const base = { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, ...(opts.values !== undefined ? { values: opts.values } : {}) };
     let parsed = parseProject(input, base);
     // A theme made with create_theme can group the cues (#397); the schema only knows the built-in themes.
@@ -1349,7 +1399,9 @@ export class RenderWeldService {
       if (themeCaptionStyle) parsed = parseProject(input, { ...base, themeCaptionStyle });
     }
     if (!parsed.ok) return { ok: false, errors: parsed.issues, warnings: [], migratedFrom: null };
-    const report = await this.validateParsed({ ...parsed, project: parsed.concrete }, projectId, parsed.mapPath !== undefined);
+    // A brand kit (#296): the manifest as it renders, with the kit's theme, assets and rules.
+    const brand = await this.withBrandKit(parsed.concrete, opts.brandKitVersion);
+    const report = await this.validateParsed({ ...parsed, project: brand.project }, projectId, parsed.mapPath !== undefined, brand);
     if (!parsed.mapPath) return report;
     // Problems of the resolved manifest at the template's paths, naming their variable.
     const map = parsed.mapPath;
@@ -1361,9 +1413,23 @@ export class RenderWeldService {
     return { ...report, errors: report.errors.map(at), warnings: report.warnings.map(at) };
   }
 
-  private async validateParsed(r: { project: Project; warnings: ValidationWarning[]; migratedFrom: string | null }, projectId: string | null, template: boolean): Promise<ValidationReport> {
+  private async validateParsed(
+    r: { project: Project; warnings: ValidationWarning[]; migratedFrom: string | null },
+    projectId: string | null,
+    template: boolean,
+    brand: BrandResolution = { project: r.project, issues: [], warnings: [] }
+  ): Promise<ValidationReport> {
     const deep = await this.deepChecks(r.project, projectId, { assetTypes: template });
-    const errors = deep.errors;
+    const errors = [...brand.issues, ...deep.errors];
+    // The kit's rules (#296): warnings, or errors when the kit says strict or validation.brandRules is "fail".
+    const strictBrand = brand.kit ? this.settings.current.config.validation.brandRules === 'fail' || brand.kit.rules?.strict === true : false;
+    const brandRules = brand.kit
+      ? brandRuleIssues(r.project, brand.kit, brand.tokens ?? null).map(({ path, message }) => ({
+          path,
+          message: strictBrand ? `${message} (strict brand rules: ${brand.kit!.rules?.strict ? 'the kit\'s rules.strict' : 'validation.brandRules "fail"'})` : message,
+        }))
+      : [];
+    if (strictBrand) errors.push(...brandRules);
     // Style words no number backs (#311, D-158): warnings, or errors in strict mode. A server setting, so a check of
     // validation, not of the schema: a stored project stays loadable and editable when the setting changes.
     const strictStyle = this.settings.current.config.validation.styleWords === 'fail' || r.project.brief?.strictStyle === true;
@@ -1392,7 +1458,7 @@ export class RenderWeldService {
     return {
       ok: errors.length === 0,
       errors,
-      warnings: [...r.warnings, ...deep.warnings, ...(strictStyle ? [] : styleWords)],
+      warnings: [...r.warnings, ...brand.warnings, ...deep.warnings, ...(strictStyle ? [] : styleWords), ...(strictBrand ? [] : brandRules)],
       migratedFrom: r.migratedFrom,
       summary: {
         scenes: r.project.scenes.length,
@@ -1608,9 +1674,9 @@ export class RenderWeldService {
    * effect against the music and voice under it, as the render will (#930);
    * startRender leaves it out, since the render measures them anyway.
    */
-  async validateProject(id: string, opts: { measureAudio?: boolean; values?: unknown } = {}): Promise<ValidationReport> {
+  async validateProject(id: string, opts: { measureAudio?: boolean; values?: unknown; brandKitVersion?: number } = {}): Promise<ValidationReport> {
     const { manifest } = await this.projects.get(id);
-    let report = await this.validateManifest(manifest, id, { values: opts.values });
+    let report = await this.validateManifest(manifest, id, { values: opts.values, ...(opts.brandKitVersion !== undefined ? { brandKitVersion: opts.brandKitVersion } : {}) });
     if (!report.ok || !this.rendersHere) return report;
     const parsed = parseProject(manifest, { catalog: this.catalog(), captionsDefaultMode: this.settings.current.config.captions.defaultMode, ...(opts.values !== undefined ? { values: opts.values } : {}) });
     if (!parsed.ok) return report;
@@ -2062,7 +2128,8 @@ export class RenderWeldService {
     const hash = createHash('sha256');
     await pipeline(createReadStream(file), hash);
     // The glossary's terms as the prompt (#486): a different glossary is a different transcription.
-    const prompt = glossaryPrompt(manifest.glossary);
+    const glossary = await this.glossaryOf(manifest);
+    const prompt = glossaryPrompt(glossary);
     const key = createHash('sha256').update(JSON.stringify([plugin.id, hash.digest('hex'), s.model, s.computeType, s.device, language, prompt ?? ''])).digest('hex');
     const cacheFile = join(this.cacheDir, 'stt', `${key}.json`);
     type Cached = { language: string | null; words: Array<{ text: string; start: number; end: number }>; durationSeconds?: number; engine: Record<string, string> };
@@ -2082,7 +2149,7 @@ export class RenderWeldService {
       }
     }
     // Exact spellings from the glossary (#486): every term in any letter case and each listed alternative.
-    const glossed = applyGlossaryToTranscript(voiceWords(result.words), manifest.glossary);
+    const glossed = applyGlossaryToTranscript(voiceWords(result.words), glossary);
     const words = glossed.words;
     const detected = result.language && isLanguageTag(result.language) ? result.language : null;
     let manualCues = 0;
@@ -2468,10 +2535,14 @@ export class RenderWeldService {
    * a stored data file (dataAsset, #434) with that file's table in `data`, so everything after this (the render
    * manifest, fan-out units, the clip cache key) sees the numbers themselves.
    */
-  private async projectAsRendered(projectId: string, version: number, variant?: string, values?: VariableValues): Promise<Project> {
+  private async projectAsRendered(projectId: string, version: number, variant?: string, values?: VariableValues, brandKitVersion?: number): Promise<Project> {
     // A template (#308) with the values the job was queued with (checked then; checked again here).
-    const stored = this.concrete(await this.projects.getVersion(projectId, version), values).project;
-    const { project, issues } = await this.resolveDataAssets(stored, projectId);
+    const concrete = this.concrete(await this.projects.getVersion(projectId, version), values).project;
+    // The brand kit (#296) at the version the job was queued with: its theme, logos and fonts are in the manifest from
+    // here on, so the render manifest, fan-out units and the clip cache key see them.
+    const brand = await this.withBrandKit(concrete, brandKitVersion);
+    if (brand.issues.length) throw invalidManifest(brand.issues, "the project's brand kit cannot be applied (see details.issues)");
+    const { project, issues } = await this.resolveDataAssets(brand.project, projectId);
     if (issues.length) throw invalidManifest(issues, "a chart's data asset cannot be read");
     return variant ? withVariant(project, variant) : project;
   }
@@ -2626,7 +2697,9 @@ export class RenderWeldService {
     this.refuseUnsupportedOutput(stored, variant ?? null);
     const violations = renderLimitViolations(manifest, this.settings.current.config.limits, { sceneIds, scale });
     if (violations.length) await this.refuseRenderLimits(violations, id);
-    const report = await this.validateProject(id, { measureAudio: false, ...(extra.values !== undefined ? { values: extra.values } : {}) });
+    // The brand kit's version (#296) is pinned on the job, so every unit and a retry render with the kit as validated now.
+    const brandKitVersion = stored.brandKit ? (stored.brandKit.version ?? (await this.brandKits.get(stored.brandKit.id).then((k) => k.version, () => undefined))) : undefined;
+    const report = await this.validateProject(id, { measureAudio: false, ...(extra.values !== undefined ? { values: extra.values } : {}), ...(brandKitVersion !== undefined ? { brandKitVersion } : {}) });
     const backendId = backendOverride ?? manifest.render.backend;
     const backend = this.registry.backend(backendId);
     if (!backend.configured()) {
@@ -2664,6 +2737,7 @@ export class RenderWeldService {
           ...(batchId ? { batchId } : {}),
           ...(batchRow !== undefined ? { batchRow } : {}),
           ...(values && extra.values !== undefined ? { values } : {}),
+          ...(brandKitVersion !== undefined ? { brandKitVersion } : {}),
           ...(audio ? { audio } : {}),
           ...(qa ? { qa } : {}),
           ...(cache === false ? { cache: false } : {}),
@@ -2821,7 +2895,7 @@ export class RenderWeldService {
       serverVersion: this.serverVersion,
       telemetry: this.telemetry,
       rendersDir: (pid) => this.projects.rendersDir(pid),
-      project: (pid, version, variant, values) => this.projectAsRendered(pid, version, variant, values),
+      project: (pid, version, variant, values, brandKitVersion) => this.projectAsRendered(pid, version, variant, values, brandKitVersion),
       theme: (project) => this.themes.resolve(project.theme),
       assets: (project, pid) => this.resolveAssets(project, pid),
       audioDefaults: () => this.settings.current.config.render.audio,
@@ -2910,7 +2984,7 @@ export class RenderWeldService {
       this.renderIndex.set(this.rk(p.runId), p.projectId);
       return { ...(await this.getRender(p.runId)) };
     }
-    const project = await this.projectAsRendered(p.projectId, p.version, p.variant, p.values);
+    const project = await this.projectAsRendered(p.projectId, p.version, p.variant, p.values, p.brandKitVersion);
     // The engines must run on this worker (#197): an api instance queued the render without checking its own browser.
     // Checked before fan-out, so the units of a fanned-out render (on workers of the same image) need no check of their own.
     if (p.backend === 'local') {
@@ -3800,7 +3874,7 @@ export class RenderWeldService {
         issues: parsed.error.issues.map((i) => ({ path: i.path.map(String).join('.'), message: i.message })),
       });
     }
-    const glossary = opts.projectId ? (await this.projects.get(opts.projectId)).manifest.glossary : undefined;
+    const glossary = opts.projectId ? await this.glossaryOf((await this.projects.get(opts.projectId)).manifest) : undefined;
     // TTS reads each glossary term's `spoken` form (#486); the captions and the stored text keep the term.
     const text = provider.kind === 'tts' ? (parsed.data as { text?: unknown }).text : undefined;
     const spoken = typeof text === 'string' && glossary?.length ? spokenText(text, glossary) : null;

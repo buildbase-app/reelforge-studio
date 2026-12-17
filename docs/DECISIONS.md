@@ -4143,5 +4143,25 @@ every project's pixels silently); user-chosen kit ids (themes have them; a gener
 agency's clients); a type scale token (no template reads one, so it would change nothing; left for when templates
 take a scale); brand assets copied into a kit's own storage (the asset store is already content-addressed and
 workspace-scoped; a kit names files, so versions share bytes).
-*Not built in part 1:* projects naming a kit, the rules in `validate_project` and the dashboard panel (next parts of
-#296).
+**Decision (part 2, projects):** a manifest names a kit with `brandKit: { id, version? }`. The service applies the
+kit to the stored manifest whenever it validates or renders it (`applyBrandKit`), and never writes the result back:
+the kit's theme tokens go under the project's theme (a theme name stays the base; the project's own tokens win one by
+one); its logos and fonts become assets with fixed ids (`brand-logo`, picked for the theme's background by luminance,
+`brand-logo-on-light`, `brand-logo-on-dark`, `brand-font-N`), which a project may not use for its own assets; the
+watermark fills the `logo` prop of built-in template scenes that have none; a voice track without provider or voice
+id takes the kit's; the kit's glossary joins the project's, project terms first. A render pins the version at
+enqueue (`params.brandKitVersion`, the project's pin or the newest) and every unit, join and retry uses that
+version, so a kit saved mid-render cannot mix versions in one video. Because the kit is applied before the clip key
+is computed (D-161), kit content that reaches pixels changes the key and nothing else does. The rules
+(`brandRuleIssues`) are reported by `validate_project` with paths. They are warnings unless the kit sets
+`rules.strict` or the new runtime setting `validation.brandRules` is `fail` (the same pair as D-158's
+`validation.styleWords` and `brief.strictStyle`); then they are errors and the render is refused. A missing kit or
+version is always an error (`brandKit.id`, `brandKit.version`); an archived kit applies with a warning.
+*Why (part 2):* applying at read time keeps one source of truth: a kit fix reaches every unpinned project without
+rewriting manifests, and a pin keeps a delivered video reproducible. Fixed asset ids let templates and html scenes
+point at "the logo" without knowing the kit's file ids.
+*Rejected (part 2):* copying the kit into the manifest on save (a kit update would not reach projects, and the
+manifest would grow by the whole kit); errors by default (a kit added to an existing workspace would block every
+render of every project at once).
+*Not built:* the dashboard panel (part 3 of #296); the end card is direction only (the studio adds no scene); the
+font-family rule counts the theme and caption families, not the font files.
