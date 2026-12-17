@@ -60,13 +60,22 @@ export const numberedStepsProps = z
   })
   .strict();
 
+/**
+ * big-number shows one number (#972): its prefix and suffix are a sign or a unit, never digits. Agents put ranges
+ * ("25" with the suffix "-30 s") and times in two units ("3" with "min 40 s") into it; the counter then rolls the first
+ * number under text that already holds the rest. The message names where such a value belongs.
+ */
+const NO_DIGITS = /^[^0-9]*$/;
+const affixMessage = (which: string) =>
+  `the ${which} holds no digits: big-number counts to one number. A range ("25-30 s"), a second number or a time in two units ("3 min 40 s") is text: count it in one unit (value 220, suffix " s"), put the rest in label or context, or use a template for text or several facts (stat-grid, checklist, numbered-steps, feature-card, html-title)`;
+
 export const bigNumberProps = z
   .object({
     value: z.number().finite().min(-1e12).max(1e12).meta(field('content', 'The number the counter lands on', { example: 48210 })),
     from: z.number().finite().min(-1e12).max(1e12).default(0).meta(field('content', 'Where the counter starts (default 0)')),
     decimals: z.number().int().min(0).max(3).default(0).meta(field('content', 'Fraction digits shown')),
-    prefix: z.string().max(4).optional().meta(field('content', 'Before the number, e.g. a currency sign', { example: '$' })),
-    suffix: z.string().max(8).optional().meta(field('content', 'After the number, e.g. % or a unit', { example: '%' })),
+    prefix: z.string().max(4).regex(NO_DIGITS, affixMessage('prefix')).optional().meta(field('content', 'Before the number, e.g. a currency sign; no digits', { example: '$' })),
+    suffix: z.string().max(8).regex(NO_DIGITS, affixMessage('suffix')).optional().meta(field('content', 'After the number, e.g. % or a unit; no digits (not a range or a second number)', { example: '%' })),
     label: z.string().min(1).max(80).meta(field('content', 'What the number counts', { maxChars: 48, example: 'Orders shipped in October' })),
     context: z.string().max(80).optional().meta(field('content', 'A comparison that gives the number meaning', { maxChars: 40, example: '+12% vs September' })),
     locale: numberLocale.optional().meta(field('style', 'BCP 47 tag for digit grouping and digits (default en-US)', { example: 'de-DE' })),
@@ -717,7 +726,7 @@ export const COMPONENT_TEMPLATES = {
     jobs: ['data', 'hook'],
     tags: ['counter', 'odometer', 'stat', 'kpi', 'number'],
     description:
-      'One figure that counts up from `from` to `value` with rolling digits (an odometer), with a prefix or suffix, a label and an optional comparison. Digits and grouping follow `locale`. The figure shrinks to fit. 1.5-10 s.' + MEDIA,
+      'One figure that counts up from `from` to `value` with rolling digits (an odometer), with a prefix or suffix, a label and an optional comparison. Digits and grouping follow `locale`. The figure shrinks to fit. For a single number only: a range (25-30 s), a time in two units (3 min 40 s) or a step of a list is not one; use stat-grid for several figures, checklist or numbered-steps for steps, feature-card or html-title for a fact in words. 1.5-10 s.' + MEDIA,
     props: bigNumberProps,
     minSeconds: 1.5,
     maxSeconds: 10,

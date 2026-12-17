@@ -25,7 +25,9 @@ export function fakeEngine(
   /** impure: claims frame ranges but paints a range from its own start, as a scene with state kept between frames does. */
   /** sceneColor: paint the scene's `props.background` (a hex colour) instead of the theme's, so scenes can be told apart. */
   /** cacheable: declare a cacheIdentity, so the scene clip cache keeps its clips (#351). */
-  opts: { delayPerFrameMs?: number; fail?: boolean; frameRanges?: boolean; alpha?: boolean; impure?: boolean; sceneColor?: boolean; cacheable?: boolean } = {}
+  /** entranceFrames: the picture brightens a step a frame for this many frames, then holds (a template entrance and its settled card). */
+  /** holds: reported in ClipResult.holds for every scene, as a template's holds by design (#972). */
+  opts: { delayPerFrameMs?: number; fail?: boolean; frameRanges?: boolean; alpha?: boolean; impure?: boolean; sceneColor?: boolean; cacheable?: boolean; entranceFrames?: number; holds?: Array<{ start: number; end: number }> } = {}
 ): EnginePlugin & { renders: RenderScene[]; ranges: Array<readonly [number, number] | null> } {
   const renders: RenderScene[] = [];
   const ranges: Array<readonly [number, number] | null> = [];
@@ -59,7 +61,9 @@ export function fakeEngine(
       const size = `size=${ctx.output.width}x${ctx.output.height}:rate=${ctx.output.fps}`;
       const source = opts.frameRanges
         ? `nullsrc=${size},format=yuv420p,geq=lum='16+mod(N+${opts.impure ? 0 : first}\\,40)*5':cb=128:cr=128`
-        : `color=c=${(opts.sceneColor && typeof scene.props.background === 'string' ? scene.props.background : ctx.theme.colors.background).replace('#', '0x')}:${size}`;
+        : opts.entranceFrames
+          ? `nullsrc=${size},format=yuv420p,geq=lum='120+2*min(N\\,${opts.entranceFrames})':cb=128:cr=128`
+          : `color=c=${(opts.sceneColor && typeof scene.props.background === 'string' ? scene.props.background : ctx.theme.colors.background).replace('#', '0x')}:${size}`;
       if (ctx.alpha) {
         if (!opts.alpha) throw new Error('fake engine without alpha was asked for it');
         // Transparent background with an opaque box in the theme's accent (ProRes 4444, as the real engines write).
@@ -78,7 +82,7 @@ export function fakeEngine(
         'fake-render',
         { signal: ctx.signal }
       );
-      return { file: ctx.out, frames, engineVersion: '0.0.0-test', millis: Date.now() - started };
+      return { file: ctx.out, frames, engineVersion: '0.0.0-test', millis: Date.now() - started, ...(opts.holds ? { holds: opts.holds } : {}) };
     },
   };
 }

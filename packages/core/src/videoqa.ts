@@ -105,6 +105,8 @@ export interface VideoQaManifest {
   text?: TextQaManifest;
   /** Scenes marked `qa.hold` (#294): their stills are measured (`freezes`, `motion.lows`) but not reported as issues. */
   holds?: string[];
+  /** Holds the templates reported (#972), on the output's timeline: a still inside one is not reported once the entrance moved. */
+  templateHolds?: Array<{ sceneId: string; startSeconds: number; endSeconds: number }>;
   issues: VideoQaIssue[];
 }
 
@@ -195,6 +197,63 @@ export function outsideHolds<T extends { startSeconds: number; endSeconds: numbe
     for (const [a, b] of pieces) if (b - a >= minSeconds - 1e-6) out.push({ ...item, startSeconds: r3(a), endSeconds: r3(b), durationSeconds: r3(b - a) });
   }
   return out;
+}
+
+/**
+ * How much of a template's entrance must have played before a still that runs into its hold counts as the hold (#972):
+ * a still that starts in the first fifth of the way from the scene's start to the hold (or before the scene) means the
+ * entrance did not play, a stuck render, and is reported whole. Studio default, measured on every component template's
+ * example at 640x360 (docs/QA.md): an ease-out entrance changes the picture below the freeze check's noise floor over
+ * its last part, so the still starts at 43 % to 91 % of the way to the hold, never earlier; a stuck scene starts at 0 %.
+ */
+export const HOLD_ENTRANCE_SHARE = 0.2;
+
+/** A still that is not reported: a whole scene marked `qa.hold` (`scene`), or a hold its template reported (`template`). */
+export interface DeclaredHold {
+  sceneId: string;
+  /** Where the scene starts on the output's timeline, in seconds. */
+  sceneStart: number;
+  start: number;
+  end: number;
+  kind: 'scene' | 'template';
+}
+
+/** The templates' holds (SceneClip.holds, in scene seconds) on the output's timeline, once per scene. */
+export function templateHoldsOnTimeline(
+  clips: ReadonlyArray<{ sceneId: string; holds?: ReadonlyArray<{ start: number; end: number }> }>,
+  times: ReadonlyArray<{ sceneId: string; start: number; end: number }>
+): DeclaredHold[] {
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  const seen = new Set<string>();
+  const out: DeclaredHold[] = [];
+  for (const c of clips) {
+    const t = times.find((x) => x.sceneId === c.sceneId);
+    if (!t || !c.holds?.length || seen.has(c.sceneId)) continue;
+    seen.add(c.sceneId);
+    for (const h of c.holds) {
+      const start = Math.max(t.start, t.start + h.start);
+      const end = Math.min(t.end, t.start + h.end);
+      if (end > start) out.push({ sceneId: c.sceneId, sceneStart: t.start, start: r3(start), end: r3(end), kind: 'template' });
+    }
+  }
+  return out;
+}
+
+/**
+ * What is left of each stretch outside the declared holds, kept when still at least `minSeconds` long. A scene marked
+ * `qa.hold` always counts. A template's hold counts for a stretch only when the stretch starts after
+ * HOLD_ENTRANCE_SHARE of the way from the scene's start to the hold: the picture moved at first, so the still is the
+ * template holding its card, not a render that stuck (that one is reported whole, hold or not).
+ */
+export function outsideDeclaredHolds<T extends { startSeconds: number; endSeconds: number; durationSeconds: number }>(items: T[], holds: ReadonlyArray<DeclaredHold>, minSeconds: number): T[] {
+  if (!holds.length) return items;
+  return items.flatMap((item) =>
+    outsideHolds(
+      [item],
+      holds.filter((h) => h.kind === 'scene' || item.startSeconds >= h.sceneStart + HOLD_ENTRANCE_SHARE * (h.start - h.sceneStart) - 1e-6),
+      minSeconds
+    )
+  );
 }
 
 /** Where each scene sits in the output, in seconds (a preview of some scenes starts at its first clip). */

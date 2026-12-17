@@ -103,6 +103,24 @@ describe('motion component templates (#382)', () => {
     expect(timelineProps.safeParse({ steps, current: 3 }).error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`)).toEqual(['current: current is 3, but there are 2 steps']);
   });
 
+  it('big-number shows one number: a range or a time in two units in the prefix or suffix is refused with where it belongs (#972)', () => {
+    // What agents wrote in the acceptance run of #382: "25" with the suffix "-30 s", and "3" with "min 40s".
+    for (const [prop, text] of [['suffix', '-30 s'], ['suffix', 'min 40s'], ['prefix', '1-']] as const) {
+      const r = parseProject(projectWith('big-number', { value: 25, [prop]: text, label: 'Shot time' }));
+      expect(r.ok, `${prop} ${text}`).toBe(false);
+      if (!r.ok) {
+        const issue = r.issues.find((i) => i.path.endsWith(prop))!;
+        expect(issue.message).toContain(`the ${prop} holds no digits`);
+        expect(issue.message).toMatch(/stat-grid.*checklist.*numbered-steps.*feature-card.*html-title/);
+      }
+    }
+    // A sign or a unit is fine, in any script; superscripts are not digits.
+    for (const props of [{ prefix: 'US$', suffix: ' tonnes' }, { suffix: '%' }, { suffix: ' m²' }, { prefix: '€', suffix: ' Mio.' }, { suffix: ' s' }]) {
+      expect(bigNumberProps.safeParse({ value: 220, label: 'x', ...props }).success, JSON.stringify(props)).toBe(true);
+    }
+    expect(COMPONENT_TEMPLATES['big-number'].description).toContain('a range (25-30 s), a time in two units (3 min 40 s)');
+  });
+
   it('countdown, before-after and cta-end-card: strict props, pane defaults, and pictures only from image assets', () => {
     expect(countdownProps.safeParse({ from: 0 }).success).toBe(false);
     expect(countdownProps.safeParse({ from: 61 }).success).toBe(false);

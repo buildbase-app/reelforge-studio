@@ -493,7 +493,12 @@ and in `get_render_output` / `GET /v1/renders/:id`:
   low-motion stretches and, with `output.loop`, the loop seam), `seek` (each
   frame checked, with its scene, its difference or the error that stopped it)
   and one issue per stretch. `holds` lists the scenes marked `qa: { hold: true }`:
-  their stretches are measured but not reported. Each issue names the scenes it overlaps and what to change. A
+  their stretches are measured but not reported. `templateHolds` lists, in
+  seconds of the video, where a built-in html template holds its settled card
+  by design (from the end of its entrance to its exit, or to the scene's end):
+  a still there is not reported either, unless it began in the first fifth of
+  the way from the scene's start to the hold, which means the entrance never
+  played (a stuck render, reported whole). Each issue names the scenes it overlaps and what to change. A
   black opening also says that platforms will show a black thumbnail.
 - `qaFailure` (only on a render that missed a check set to `fail`): `failures`,
   each with its `gate` (`video`, `loudness` or `sfxMasking`), `rule` and
@@ -503,7 +508,7 @@ and in `get_render_output` / `GET /v1/renders/:id`:
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `render.qa.video` | `warn` | `warn` records the issues; `fail` fails the render with them (job error `qa_failed`) and keeps its files for inspection; `off` skips the pass. One render overrides it with `render_project`'s `qa: { video }` ([quality policy](../../QA.md#quality-policy)) |
-| `render.qa.freezeSeconds` | `3` | A picture that doesn't change for this long is reported (0.5 to 3600). For one deliberate still (a slide, a held end card), mark its scene `qa: { hold: true }` instead |
+| `render.qa.freezeSeconds` | `3` | A picture that doesn't change for this long is reported (0.5 to 3600). For one deliberate still (a slide, a held end card), mark its scene `qa: { hold: true }` instead; a built-in template's own settled hold is not reported (`templateHolds`) |
 | `render.qa.blackSeconds` | `0.5` | Black lasting this long is reported (0.1 to 3600); a fade through black is shorter |
 | `render.qa.lowMotionSeconds` | `3` | A picture that barely moves for this long is reported (0 turns the report off; motion is still measured). Not inside a scene marked `qa: { hold: true }` |
 | `render.qa.seekFrames` | `2` | Frames of each render rendered again on their own and compared with the video (0 to 20; 0 turns the seek check off) |

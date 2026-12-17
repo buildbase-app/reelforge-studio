@@ -521,6 +521,15 @@ describe.skipIf(!hasBrowser)('motion component templates at real sizes: text ins
   }
 });
 
+/**
+ * Vertical placement (#972): a template whose job does not anchor it to an edge sits in the middle of the content
+ * safe area, so the content does not jump from scene to scene. Anchored by their job: the lower third and the title
+ * over media sit low, the ticker where `position` puts it; the engines' own title and explainer, and the layouts,
+ * place their own panes.
+ */
+const ANCHORED = new Set(['lower-third', 'title-over-media', 'ticker', 'kinetic-title', 'animated-explainer']);
+const BALANCE_TOLERANCE = 0.04;
+
 describe.skipIf(!hasBrowser)('every built-in template renders inside the safe area at every format (#287)', () => {
   const plugins = hasBrowser ? engines() : {};
   for (const sample of SAMPLES) {
@@ -532,6 +541,11 @@ describe.skipIf(!hasBrowser)('every built-in template renders inside the safe ar
         expect(checkExpectation(info, { width: f.width, height: f.height, fps: 30, frames: r.frames, audio: false }).filter((p) => !p.startsWith('pixel format'))).toEqual([]);
         const check = await checkOverflow(r, sample);
         expect(check.problems, JSON.stringify(check)).toEqual([]);
+        if (!ANCHORED.has(sample.template) && check.ink) {
+          const l = frameLayout(f.width, f.height);
+          const off = ((check.ink.y0 + check.ink.y1) / 2 - (l.box.y + l.box.height / 2)) / l.box.height;
+          expect(Math.abs(off), `the settled content sits ${(off * 100).toFixed(1)} % of the safe area's height off its middle`).toBeLessThanOrEqual(BALANCE_TOLERANCE);
+        }
         rmSync(r.file, { force: true });
       }, 180_000);
     }

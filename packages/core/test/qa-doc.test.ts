@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BLACK_DETECT, FLASH_RULES, FREEZE_NOISE_DB, MOTION_GRID, SEAM_MIN, SEAM_RATIO, SEEK_GRID, SEEK_MAX_DIFF, SILENCE_DETECT } from '@renderweld/media-pipeline';
 import { CAPTION_RULES, DUCKING_DEFAULTS, LOUDNESS_TARGETS, MOTION_LIMITS, SAFE_AREA_SPEC, parseProject, resolveCaptions } from '@renderweld/project-schema';
-import { SETTINGS_BY_KEY, captionSafeArea } from '../src/index';
+import { HOLD_ENTRANCE_SHARE, SETTINGS_BY_KEY, captionSafeArea } from '../src/index';
 
 /**
  * docs/QA.md (#313) states every check's threshold and its source. These tests hold the page to the code: a number
@@ -69,6 +69,7 @@ describe('docs/QA.md matches the code', () => {
 
   it('QAD-04 picture: the settings\' defaults, FFmpeg\'s levels, the flash rules and the motion, loop and seek limits', () => {
     expect(row('video.freeze')).toContain(`unchanged for ${setting('render.qa.freezeSeconds')} s or more; noise tolerance ${FREEZE_NOISE_DB} dB`);
+    expect(row('video.freeze')).toContain(`more than ${HOLD_ENTRANCE_SHARE * 100} % of the way from the scene's start to the hold`);
     expect(row('video.black')).toContain(`black for ${setting('render.qa.blackSeconds')} s or more; a pixel at or under ${pct(BLACK_DETECT.pixelLuma)} luma is black, a picture when ${pct(BLACK_DETECT.pictureShare)} of it is`);
     const f = row('video.flash');
     expect(f).toContain(`more than ${FLASH_RULES.maxTransitionsPerSecond} transitions (three flashes) in any one second`);
