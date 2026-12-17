@@ -199,6 +199,17 @@ schemas unless you give each deployment its own user with privileges on its own
 schema only, which is the stronger setup. MySQL deployments are separated by
 database name.
 
+## Malformed input
+
+Every JSON body and every MCP tool's arguments are refused with `400 bad_request` when nested deeper than 64 levels
+(`apps/server/src/input.ts`; the deepest manifest in the examples is 6), before any handler walks them. The NUL
+character (U+0000) is refused the same way in any string or key of a body or of tool arguments, and in a REST path or
+query (raw or `%00`): PostgreSQL text cannot hold it, so a NUL id failed in the database (a 500), and since Prisma folds
+concurrent lookups into one query, it also failed the other calls of an MCP batch. Numeric query
+parameters the routes read themselves (`?version=`, `?tail=`) must be integers from 1 to 2 147 483 647. An unexpected
+error is `500 internal` on REST (the `X-Request-Id` header names it) and an `internal` tool error on MCP (its message
+names the request id), never with the error's own text, which goes to the server log only.
+
 ## Licence enforcement: what is and is not protected
 
 RenderWeld is self-hosted and source-available, so it cannot fully stop its own
@@ -266,6 +277,10 @@ Unit and integration tests are named `SECT-xx` (`security` in the test name):
 | LIMT-01..07 | `packages/core/test/limits.test.ts` | render limits named and checked before a job exists (previews by what they render); job caps per key and in total; the per-key running cap of the in-process queue; provider calls per key and per day (cache hits free); streamed uploads and URL imports stop at the byte cap, leave no file |
 | LIMS-01..07 | `apps/server/test/limits.test.ts` | the same codes and details over REST and MCP, 10 concurrent starts against a cap of 3 (exactly 2 more succeed, 8 get `429 too_many_jobs`; idempotent re-submits never count twice), `Retry-After`, `get_capabilities` limits, streamed multipart with fields after the file, a chunked upload answered `413` while the client is still sending, the rejection metric |
 | LIMS-08..09 | `apps/server/test/body-limit.test.ts` | a JSON body of twice `limits.maxJsonBytes` with a declared length, sent 100 times with Node `fetch` on REST and on `/mcp`: at least 99 read `413 too_large`, not a reset connection (the refused body is read and discarded, up to 4 MiB or 2 s, then the answer closes the connection; #404) |
+| AUTHZ-01..03 | `apps/server/test/authz-sweep.test.ts` | every REST route and MCP tool, walked from the route table and the tool list: no key is `401`, a key without the route's scope is `403`, before the input is read |
+| SWEEP-01..04 | `apps/server/test/malformed-sweep.test.ts` | every REST route and MCP tool (route table, OpenAPI query and body fields, tool arguments) gets malformed input: bad path ids (traversal, NUL, broken percent-encoding, pollution keys, huge numbers), bad query values and paging cursors, invalid JSON, non-object bodies, wrong content types, every field with wrong types, control characters, huge strings, `__proto__` keys and 20 000-level nesting. Each answer is below 500, in the error envelope, with no stack trace, file path or runtime error text; a tool answers with a tool error, never a protocol error; afterwards the server answers and no prototype is polluted. SWEEP-04 keeps the bugs it found fixed (#289) |
+| FUZZ-PS-01..09, FUZZ-CORE-01..08 | `packages/project-schema/test/fuzz.test.ts`, `packages/core/test/fuzz.test.ts` | fast-check properties with a fixed seed (`FC_SEED`, `FC_RUNS` to search further): `parseProject` never throws on any JSON or on a sample manifest with any one value replaced, and an accepted manifest round-trips; the brief's direction numbers; `isSafeRelativePath` and storage keys never accept a path that escapes; SRT and WebVTT parse or throw `CaptionParseError` only, and round-trip; paging cursors are a page or `400`, round-trip, and are bound to their list; the JSON merge patch follows RFC 7396 and never touches a prototype; the SSRF guard refuses a private IPv4 address in any URL spelling (decimal, hex, octal, IPv4-mapped IPv6) |
+| MATRIX-01..02 | `apps/server/test/scope-matrix.test.ts` | the scope matrix's side-effect and rate-limit columns (docs/public/api/endpoints.md, OpenAPI `x-renderweld-side-effects` / `x-renderweld-rate-limit`) are derived for every route and hold: with a key's render quota used up, exactly the render-quota tools answer `quota_exceeded` |
 | SQL-01..03, PGB-04..07 | `packages/db/test/raw-sql-schema.test.ts`, `packages/db/test/schema-isolation.pgbouncer.test.ts` | raw SQL names its schema (a source scan, the recorded statements on PostgreSQL); two schemas through one PgBouncer pool never touch each other's rows; the start-up pooler warning (docs/providers/queue-and-scaling.md) |
 | LIM-01..06 | `packages/db/test/limits.contract.test.ts` | the counters on memory, SQLite, PostgreSQL and MySQL under concurrency (docs/providers/queue-and-scaling.md) |
 | PRI-01..09, PRIS-01..05, PRS-01..03 | `packages/db/test/priority.contract.test.ts`, `packages/core/test/priority.test.ts`, `apps/server/test/priority.test.ts` | priorities in the claim order on every database, escalation refused for keys without `maxPriority`, admission refusals with `Retry-After` and details, bounded labels of the queue-wait metric (docs/providers/queue-and-scaling.md) |

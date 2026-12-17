@@ -9,7 +9,7 @@ import { TEMPLATES, templateDurationLabel, type TemplateId } from './templates';
 export const V01_SCHEMA_VERSION = '0.1' as const;
 const V01_ENGINES = ['remotion', 'motion-canvas'] as const;
 
-import { MAX_PROJECT_SECONDS, MAX_SCENES, assetLicense, framesToSeconds, output, safeRelativePath } from './common';
+import { MAX_PROJECT_SECONDS, MAX_SCENES, SUPPORTED_FPS, assetLicense, framesToSeconds, output, safeRelativePath, type FrameRate } from './common';
 
 const id = z
   .string()
@@ -71,6 +71,9 @@ const projectShape = z
   .strict();
 
 export const projectV01 = projectShape.superRefine((p, ctx) => {
+  // A frame rate output.fps refused (reported there) reaches this check as the raw value: the timing checks below
+  // need a real rate, so they wait until it is fixed. Before, framesToSeconds threw and parseProject threw with it (#289).
+  const fps = SUPPORTED_FPS.includes(p.output.fps as FrameRate) ? p.output.fps : null;
   const assetIds = new Set<string>();
   p.assets.forEach((a, i) => {
     if (assetIds.has(a.id)) {
@@ -151,8 +154,8 @@ export const projectV01 = projectShape.superRefine((p, ctx) => {
       });
       return;
     }
-    const seconds = framesToSeconds(s.durationFrames, p.output.fps);
-    if (seconds < template.minSeconds || seconds > template.maxSeconds) {
+    const seconds = fps === null ? null : framesToSeconds(s.durationFrames, fps);
+    if (seconds !== null && (seconds < template.minSeconds || seconds > template.maxSeconds)) {
       ctx.addIssue({
         code: 'custom',
         path: ['scenes', i, 'durationFrames'],
@@ -171,7 +174,7 @@ export const projectV01 = projectShape.superRefine((p, ctx) => {
     }
   });
 
-  const totalSeconds = framesToSeconds(cursor, p.output.fps);
+  const totalSeconds = fps === null ? 0 : framesToSeconds(cursor, fps);
   if (totalSeconds > MAX_PROJECT_SECONDS) {
     ctx.addIssue({
       code: 'custom',

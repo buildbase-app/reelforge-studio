@@ -7,6 +7,7 @@ import { auditAction, auditTarget } from './audit';
 import { CUE_KINDS, SCHEMA_VERSION, captionCue, captionStylePatch, languageTag, renderAudioOptions, renderQaOptions, TEMPLATE_JOBS, TONE_GUIDE, TONE_NAMES, templateDurationLabel, toneNumbers } from '@renderweld/project-schema';
 import { z } from 'zod';
 import type { ServerConfig } from './config';
+import { assertSafeJson } from './input';
 import { resourceMetadataUrl } from './oauth';
 import { findSkill, skillMarkdown, skillNames, skillsFor, skillsIndex, skillSummary } from './skills/index';
 import { UI_EXTENSION, UI_MIME, VIEW_META, VIEWS, appsAvailable, newUiSessionId, servedViewHtml, uiNegotiation, viewData, viewHtml, viewOfTool, viewResourceMeta, viewUri } from './mcpApps';
@@ -1755,6 +1756,7 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
           let failure: { code: string; message: string } | undefined;
           try {
             if (!hasScope(auth, t.scope)) throw new ApiError('forbidden', 403, `this API key lacks the "${t.scope}" scope needed by ${t.name}`);
+            assertSafeJson(args, 'arguments');
             result = await t.run(args ?? {}, ctx);
             const extra = t.extra ? await t.extra(result, args ?? {}, ctx).catch(() => []) : [];
             // MCP Apps: the view's data (signed links), outside the model's context; a failure leaves the answer as it is.
@@ -1766,7 +1768,9 @@ function buildServer(service: RenderWeldService, auth: AuthContext, config: Serv
             };
           } catch (e) {
             if (e instanceof ApiError) error = e;
-            const err = e instanceof ApiError ? e.toJSON() : { code: 'internal', message: e instanceof Error ? e.message : String(e) };
+            // Anything but an ApiError is a bug: its text (a stack overflow, a database driver message, a file path) goes
+            // to the server log only, as on REST; the caller gets the request id to quote (#289).
+            const err = e instanceof ApiError ? e.toJSON() : { code: 'internal', message: `internal server error (request ${call.requestId})` };
             failure = { code: err.code, message: err.message };
             if (!(e instanceof ApiError)) console.error(`[renderweld] tool ${t.name} failed`, e);
             return { isError: true, content: [{ type: 'text', text: JSON.stringify({ error: err }, null, 2) }] };

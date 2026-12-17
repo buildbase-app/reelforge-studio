@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { BUILT_IN_SKILLS, buildOpenApi, REST_ROUTES, SERVER_VERSION, TOOLS, TOOL_ALIASES, UI_EXTENSION, VIEWS, viewOfTool, viewUri } from '@renderweld/server';
+import { BUILT_IN_SKILLS, buildOpenApi, rateLimitBuckets, REST_ROUTES, SERVER_VERSION, sideEffects, successStatus, TOOLS, TOOL_ALIASES, UI_EXTENSION, VIEWS, viewOfTool, viewUri } from '@renderweld/server';
 import { TEMPLATES, templateDurationLabel, type TemplateDefinition } from '@renderweld/project-schema';
 import { remotionEngine } from '@renderweld/engine-remotion';
 
@@ -270,7 +270,7 @@ export function renderEndpointsDoc(): string {
   const out: string[] = [
     frontMatter({
       title: 'REST endpoint reference',
-      description: `Every REST /v1 route of RenderWeld with its scope and the MCP tool that does the same.`,
+      description: `Every REST /v1 route of RenderWeld with its scope, side effects, rate limits and the MCP tool that does the same.`,
       folder: 'api',
       slug: 'endpoints',
       order: 2,
@@ -291,10 +291,21 @@ export function renderEndpointsDoc(): string {
     'The same routes as an OpenAPI 3.1 document: `GET /v1/openapi.json` (no key needed), generated from this table. What may',
     'change and how deprecated routes are announced: [API versioning and deprecation](/docs/api/versioning).',
     '',
-    '| Method | Path | Scope | MCP tool | Notes |',
-    '| --- | --- | --- | --- | --- |',
+    'Side effects: `reads only`, or what the call does: `creates`, `changes state`, `queues work` (answered',
+    '202, the work runs as a job or delivery), `destructive` (deletes, revokes or stops something), `outbound network` (it',
+    'calls a service outside the server), and `audit entry` (every call of a route whose scope is not `read` is in the audit',
+    'log, reads and calls refused after authentication included). Rate limits: every request first counts against its',
+    'client address (`limits.preAuthPerMinute`), then against its `key` (the key\'s `rateLimitPerMinute`, else',
+    '`limits.rateLimitPerMinute`) and its `workspace` (the workspace\'s budget, when the instance owner set one).',
+    '`render quota`: each call also counts against the key\'s and the workspace\'s renders per day and month. Both columns',
+    'are derived from the route table and the tool annotations, and are in the OpenAPI document as',
+    '`x-renderweld-side-effects` and `x-renderweld-rate-limit`.',
+    '',
+    '| Method | Path | Scope | Side effects | Rate limits | MCP tool | Notes |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
     ...REST_ROUTES.map(
-      (r) => `| \`${r.method}\` | \`${r.display ?? r.path}\` | \`${r.scope}\` | \`${r.tool}\` | ${r.note ? cell(r.note) : ''} |`
+      (r) =>
+        `| \`${r.method}\` | \`${r.display ?? r.path}\` | \`${r.scope}\` | ${sideEffects(r, successStatus).join(', ')} | ${rateLimitBuckets(r).join(', ')} | \`${r.tool}\` | ${r.note ? cell(r.note) : ''} |`
     ),
     '',
     '## Outside /v1',

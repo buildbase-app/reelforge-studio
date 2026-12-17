@@ -1,6 +1,6 @@
 ---
 title: "REST endpoint reference"
-description: "Every REST /v1 route of RenderWeld with its scope and the MCP tool that does the same."
+description: "Every REST /v1 route of RenderWeld with its scope, side effects, rate limits and the MCP tool that does the same."
 folder: "api"
 slug: "endpoints"
 order: 2
@@ -22,113 +22,123 @@ with their own sizes.
 The same routes as an OpenAPI 3.1 document: `GET /v1/openapi.json` (no key needed), generated from this table. What may
 change and how deprecated routes are announced: [API versioning and deprecation](/docs/api/versioning).
 
-| Method | Path | Scope | MCP tool | Notes |
-| --- | --- | --- | --- | --- |
-| `GET` | `/v1/capabilities` | `read` | `get_capabilities` |  |
-| `GET` | `/v1/me` | `read` | `get_me` |  |
-| `GET` | `/v1/schema/project` | `read` | `get_project_schema` |  |
-| `GET` | `/v1/templates` | `read` | `list_templates` | Filters: ?engine=, ?template=big-number,checklist (ids) and ?job=data. |
-| `GET` | `/v1/skills` | `read` | `get_skill` | The list; MCP: get_skill without name. |
-| `GET` | `/v1/skills/:name` | `read` | `get_skill` | REST answers with the Markdown (text/markdown); MCP: get_skill { name } returns it in JSON. |
-| `GET` | `/v1/themes` | `read` | `list_themes` |  |
-| `POST` | `/v1/themes` | `write` | `create_theme` |  |
-| `GET` | `/v1/themes/:id` | `read` | `get_theme` |  |
-| `PUT` | `/v1/themes/:id` | `write` | `update_theme` |  |
-| `DELETE` | `/v1/themes/:id` | `write` | `delete_theme` |  |
-| `GET` | `/v1/brand-kits` | `read` | `list_brand_kits` | Query ?includeArchived=true lists archived kits too. |
-| `POST` | `/v1/brand-kits` | `admin` | `create_brand_kit` |  |
-| `GET` | `/v1/brand-kits/:id` | `read` | `get_brand_kit` | Query ?version=N for an older version. |
-| `PATCH` | `/v1/brand-kits/:id` | `admin` | `update_brand_kit` | The body is a JSON merge patch; expectedVersion as If-Match or ?expectedVersion=. |
-| `POST` | `/v1/brand-kits/:id/archive` | `admin` | `archive_brand_kit` |  |
-| `POST` | `/v1/brand-kits/:id/restore` | `admin` | `restore_brand_kit` |  |
-| `GET` | `/v1/projects` | `read` | `list_projects` |  |
-| `POST` | `/v1/projects` | `write` | `create_project` |  |
-| `GET` | `/v1/projects/:id` | `read` | `get_project` |  |
-| `PATCH` | `/v1/projects/:id` | `write` | `update_project` |  |
-| `DELETE` | `/v1/projects/:id` | `write` | `delete_project` |  |
-| `GET` | `/v1/projects/:id/versions` | `read` | `list_project_versions` |  |
-| `POST` | `/v1/projects/:id/validate` | `read` | `validate_project` | A template takes { values } in the body. |
-| `POST` | `/v1/projects/:id/resolve` | `read` | `resolve_project` |  |
-| `POST` | `/v1/projects/:id/scenes` | `write` | `add_scene` |  |
-| `POST` | `/v1/projects/:id/scenes:reorder` | `write` | `reorder_scenes` |  |
-| `PATCH` | `/v1/projects/:id/scenes/:sceneId` | `write` | `update_scene` |  |
-| `DELETE` | `/v1/projects/:id/scenes/:sceneId` | `write` | `remove_scene` |  |
-| `PUT` | `/v1/projects/:id/theme` | `write` | `set_theme` |  |
-| `PATCH` | `/v1/projects/:id/audio` | `write` | `set_audio` |  |
-| `POST` | `/v1/projects/:id/captions/import` | `write` | `import_captions` |  |
-| `GET` | `/v1/projects/:id/captions` | `read` | `get_captions` |  |
-| `PATCH` | `/v1/projects/:id/captions` | `write` | `update_captions` | REST takes the etag in the body or as If-Match; expectedVersion in the body or query. |
-| `POST` | `/v1/projects/:id/captions/transcribe` | `render` | `transcribe_captions` |  |
-| `POST` | `/v1/projects/:id/preview` | `render` | `preview_scene` |  |
-| `POST` | `/v1/projects/:id/render-plan` | `read` | `plan_render` |  |
-| `POST` | `/v1/projects/:id/render-plan/approve` | `approve` | `approve_render_plan` |  |
-| `POST` | `/v1/projects/:id/renders` | `render` | `render_project` |  |
-| `GET` | `/v1/projects/:id/renders` | `read` | `list_renders` |  |
-| `POST` | `/v1/projects/:id/batches` | `render` | `render_batch` | One render of a template per row: { rows } \| { dataAsset } \| { url } (url stores the file: also needs write). |
-| `GET` | `/v1/batches` | `read` | `list_batches` | Filter: ?projectId=. |
-| `GET` | `/v1/batches/:id` | `read` | `get_batch` |  |
-| `POST` | `/v1/batches/:id/cancel` | `render` | `cancel_batch` |  |
-| `GET` | `/v1/batches/:id/outputs` | `read` | `get_batch_outputs` |  |
-| `GET` | `/v1/jobs` | `read` | `list_jobs` | Filters: ?projectId= and ?parentId= (the units and the join of a fanned-out render). |
-| `GET` | `/v1/jobs/:id` | `read` | `get_job` |  |
-| `POST` | `/v1/jobs/:id/cancel` | `render` | `cancel_job` |  |
-| `POST` | `/v1/jobs/:id/retry` | `render` | `retry_job` |  |
-| `GET` | `/v1/jobs/:id/logs` | `read` | `get_job_logs` |  |
-| `GET` | `/v1/jobs/:id/events` | `read` | `get_job` | SSE stream in REST; MCP clients call get_job with waitSeconds (long-poll). |
-| `GET` | `/v1/renders/:id` | `read` | `get_render_output` |  |
-| `GET` | `/v1/renders/:id/captions` | `read` | `get_captions` | MCP: get_captions with renderId. |
-| `GET` | `/v1/renders/:id/frames` | `read` | `get_frames` | Query: at=1.5,3 (seconds), frames=0,45, scenes=hook:mid,steps:end, every=2.5, width, layout, overlay. JSON with base64 images; format=jpeg returns the sheet itself. MCP returns the images as image content. |
-| `DELETE` | `/v1/renders/:id` | `write` | `delete_render` |  |
-| `GET` | `/v1/renders/:id/output` | `read` | `get_render_output` | REST streams the file; the MCP tool returns its download URL (same Bearer key) plus a poster image, because MCP results are not meant for large binaries. |
-| `GET` | `/v1/assets` | `read` | `list_assets` |  |
-| `GET` | `/v1/assets/:id` | `read` | `get_asset` |  |
-| `GET` | `/v1/assets/:id/file` | `read` | `get_asset` | The file itself (Range supported), e.g. for previews; MCP get_asset returns its metadata. |
-| `DELETE` | `/v1/assets/:id` | `write` | `delete_asset` |  |
-| `POST` | `/v1/assets` | `write` | `upload_asset` | Multipart upload in REST; base64 (a few MB) in MCP. JSON {url} maps to add_asset_from_url. |
-| `GET` | `/v1/providers` | `read` | `list_providers` |  |
-| `PUT` | `/v1/providers/:id/config` | `owner` | `configure_provider` |  |
-| `PUT` | `/v1/providers/:id/workspace-config` | `admin` | `configure_workspace_provider` |  |
-| `POST` | `/v1/providers/:id/run` | `render` | `run_provider` | generate_voice is a TTS shortcut. |
-| `GET` | `/v1/config` | `owner` | `get_config` |  |
-| `PATCH` | `/v1/config` | `owner` | `update_config` |  |
-| `GET` | `/v1/licence` | `read` | `get_licence` |  |
-| `POST` | `/v1/licence` | `owner` | `activate_licence` |  |
-| `DELETE` | `/v1/licence` | `owner` | `deactivate_licence` |  |
-| `GET` | `/v1/analytics/summary` | `read` | `get_analytics_summary` | Query ?from=&to= (ISO time or UTC date; at most 90 days) and ?bucket=day\|hour (hour: at most 7 days). |
-| `GET` | `/v1/storage` | `owner` | `get_storage` |  |
-| `POST` | `/v1/storage/cleanup` | `owner` | `run_storage_cleanup` |  |
-| `POST` | `/v1/storage/orphans` | `owner` | `run_orphan_sweep` | Dry run unless the body says { "dryRun": false }. |
-| `GET` | `/v1/legal-holds` | `admin` | `list_legal_holds` |  |
-| `PUT` | `/v1/legal-holds/:type/:id` | `admin` | `set_legal_hold` | :type is project, render or asset; body { reason }. |
-| `DELETE` | `/v1/legal-holds/:type/:id` | `admin` | `clear_legal_hold` |  |
-| `GET` | `/v1/clip-cache` | `read` | `get_clip_cache` |  |
-| `POST` | `/v1/clip-cache/purge` | `admin` | `purge_clip_cache` |  |
-| `GET` | `/v1/keys` | `admin` | `list_keys` |  |
-| `POST` | `/v1/keys` | `admin` | `create_key` |  |
-| `GET` | `/v1/keys/:id` | `admin` | `get_key` |  |
-| `PATCH` | `/v1/keys/:id` | `admin` | `update_key` |  |
-| `POST` | `/v1/keys/:id/rotate` | `admin` | `rotate_key` |  |
-| `POST` | `/v1/keys/:id/revoke` | `admin` | `revoke_key` |  |
-| `DELETE` | `/v1/keys/:id` | `admin` | `delete_key` |  |
-| `GET` | `/v1/workspace` | `read` | `get_workspace` |  |
-| `PATCH` | `/v1/workspace/retention` | `admin` | `set_workspace_retention` | The key's own workspace; tighter only. |
-| `GET` | `/v1/workspaces` | `owner` | `list_workspaces` |  |
-| `POST` | `/v1/workspaces` | `owner` | `create_workspace` |  |
-| `PATCH` | `/v1/workspaces/:id` | `owner` | `update_workspace` |  |
-| `DELETE` | `/v1/workspaces/:id` | `owner` | `delete_workspace` |  |
-| `POST` | `/v1/workspaces/:id/restore` | `owner` | `restore_workspace` |  |
-| `GET` | `/v1/webhooks` | `admin` | `list_webhooks` |  |
-| `POST` | `/v1/webhooks` | `admin` | `create_webhook` |  |
-| `GET` | `/v1/webhooks/:id` | `admin` | `get_webhook` |  |
-| `PATCH` | `/v1/webhooks/:id` | `admin` | `update_webhook` |  |
-| `DELETE` | `/v1/webhooks/:id` | `admin` | `delete_webhook` |  |
-| `POST` | `/v1/webhooks/:id/test` | `admin` | `test_webhook` |  |
-| `GET` | `/v1/webhooks/:id/deliveries` | `admin` | `list_webhook_deliveries` |  |
-| `POST` | `/v1/webhooks/:id/deliveries/:deliveryId/replay` | `admin` | `replay_webhook_delivery` |  |
-| `POST` | `/v1/webhooks/:id/resend` | `admin` | `resend_webhook` |  |
-| `POST` | `/v1/webhooks/:id/rotate-secret` | `admin` | `rotate_webhook_secret` |  |
-| `GET` | `/v1/webhooks/:id/log` | `read` | `get_webhook_log` | The delivery log without payloads or targets (status, attempts, latency); list_webhook_deliveries (admin) has the payloads. |
-| `GET` | `/v1/audit` | `admin` | `list_audit_events` | REST ?format=jsonl\|csv streams an export (up to 100 000 entries); the MCP tool returns up to 10 000 in one result. Owner keys: ?workspaceId=<id>\|* (json pages). |
+Side effects: `reads only`, or what the call does: `creates`, `changes state`, `queues work` (answered
+202, the work runs as a job or delivery), `destructive` (deletes, revokes or stops something), `outbound network` (it
+calls a service outside the server), and `audit entry` (every call of a route whose scope is not `read` is in the audit
+log, reads and calls refused after authentication included). Rate limits: every request first counts against its
+client address (`limits.preAuthPerMinute`), then against its `key` (the key's `rateLimitPerMinute`, else
+`limits.rateLimitPerMinute`) and its `workspace` (the workspace's budget, when the instance owner set one).
+`render quota`: each call also counts against the key's and the workspace's renders per day and month. Both columns
+are derived from the route table and the tool annotations, and are in the OpenAPI document as
+`x-renderweld-side-effects` and `x-renderweld-rate-limit`.
+
+| Method | Path | Scope | Side effects | Rate limits | MCP tool | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `GET` | `/v1/capabilities` | `read` | reads only | key, workspace | `get_capabilities` |  |
+| `GET` | `/v1/me` | `read` | reads only | key, workspace | `get_me` |  |
+| `GET` | `/v1/schema/project` | `read` | reads only | key, workspace | `get_project_schema` |  |
+| `GET` | `/v1/templates` | `read` | reads only | key, workspace | `list_templates` | Filters: ?engine=, ?template=big-number,checklist (ids) and ?job=data. |
+| `GET` | `/v1/skills` | `read` | reads only | key, workspace | `get_skill` | The list; MCP: get_skill without name. |
+| `GET` | `/v1/skills/:name` | `read` | reads only | key, workspace | `get_skill` | REST answers with the Markdown (text/markdown); MCP: get_skill { name } returns it in JSON. |
+| `GET` | `/v1/themes` | `read` | reads only | key, workspace | `list_themes` |  |
+| `POST` | `/v1/themes` | `write` | creates, audit entry | key, workspace | `create_theme` |  |
+| `GET` | `/v1/themes/:id` | `read` | reads only | key, workspace | `get_theme` |  |
+| `PUT` | `/v1/themes/:id` | `write` | changes state, audit entry | key, workspace | `update_theme` |  |
+| `DELETE` | `/v1/themes/:id` | `write` | destructive, audit entry | key, workspace | `delete_theme` |  |
+| `GET` | `/v1/brand-kits` | `read` | reads only | key, workspace | `list_brand_kits` | Query ?includeArchived=true lists archived kits too. |
+| `POST` | `/v1/brand-kits` | `admin` | creates, audit entry | key, workspace | `create_brand_kit` |  |
+| `GET` | `/v1/brand-kits/:id` | `read` | reads only | key, workspace | `get_brand_kit` | Query ?version=N for an older version. |
+| `PATCH` | `/v1/brand-kits/:id` | `admin` | changes state, audit entry | key, workspace | `update_brand_kit` | The body is a JSON merge patch; expectedVersion as If-Match or ?expectedVersion=. |
+| `POST` | `/v1/brand-kits/:id/archive` | `admin` | changes state, audit entry | key, workspace | `archive_brand_kit` |  |
+| `POST` | `/v1/brand-kits/:id/restore` | `admin` | changes state, audit entry | key, workspace | `restore_brand_kit` |  |
+| `GET` | `/v1/projects` | `read` | reads only | key, workspace | `list_projects` |  |
+| `POST` | `/v1/projects` | `write` | creates, audit entry | key, workspace | `create_project` |  |
+| `GET` | `/v1/projects/:id` | `read` | reads only | key, workspace | `get_project` |  |
+| `PATCH` | `/v1/projects/:id` | `write` | changes state, audit entry | key, workspace | `update_project` |  |
+| `DELETE` | `/v1/projects/:id` | `write` | destructive, audit entry | key, workspace | `delete_project` |  |
+| `GET` | `/v1/projects/:id/versions` | `read` | reads only | key, workspace | `list_project_versions` |  |
+| `POST` | `/v1/projects/:id/validate` | `read` | reads only | key, workspace | `validate_project` | A template takes { values } in the body. |
+| `POST` | `/v1/projects/:id/resolve` | `read` | reads only | key, workspace | `resolve_project` |  |
+| `POST` | `/v1/projects/:id/scenes` | `write` | creates, audit entry | key, workspace | `add_scene` |  |
+| `POST` | `/v1/projects/:id/scenes:reorder` | `write` | changes state, audit entry | key, workspace | `reorder_scenes` |  |
+| `PATCH` | `/v1/projects/:id/scenes/:sceneId` | `write` | changes state, audit entry | key, workspace | `update_scene` |  |
+| `DELETE` | `/v1/projects/:id/scenes/:sceneId` | `write` | destructive, audit entry | key, workspace | `remove_scene` |  |
+| `PUT` | `/v1/projects/:id/theme` | `write` | changes state, audit entry | key, workspace | `set_theme` |  |
+| `PATCH` | `/v1/projects/:id/audio` | `write` | changes state, audit entry | key, workspace | `set_audio` |  |
+| `POST` | `/v1/projects/:id/captions/import` | `write` | changes state, audit entry | key, workspace | `import_captions` |  |
+| `GET` | `/v1/projects/:id/captions` | `read` | reads only | key, workspace | `get_captions` |  |
+| `PATCH` | `/v1/projects/:id/captions` | `write` | changes state, audit entry | key, workspace | `update_captions` | REST takes the etag in the body or as If-Match; expectedVersion in the body or query. |
+| `POST` | `/v1/projects/:id/captions/transcribe` | `render` | changes state, audit entry | key, workspace | `transcribe_captions` |  |
+| `POST` | `/v1/projects/:id/preview` | `render` | queues work, audit entry | key, workspace, render quota | `preview_scene` |  |
+| `POST` | `/v1/projects/:id/render-plan` | `read` | reads only | key, workspace | `plan_render` |  |
+| `POST` | `/v1/projects/:id/render-plan/approve` | `approve` | changes state, audit entry | key, workspace | `approve_render_plan` |  |
+| `POST` | `/v1/projects/:id/renders` | `render` | queues work, audit entry | key, workspace, render quota | `render_project` |  |
+| `GET` | `/v1/projects/:id/renders` | `read` | reads only | key, workspace | `list_renders` |  |
+| `POST` | `/v1/projects/:id/batches` | `render` | queues work, audit entry | key, workspace, render quota | `render_batch` | One render of a template per row: { rows } \| { dataAsset } \| { url } (url stores the file: also needs write). |
+| `GET` | `/v1/batches` | `read` | reads only | key, workspace | `list_batches` | Filter: ?projectId=. |
+| `GET` | `/v1/batches/:id` | `read` | reads only | key, workspace | `get_batch` |  |
+| `POST` | `/v1/batches/:id/cancel` | `render` | destructive, audit entry | key, workspace | `cancel_batch` |  |
+| `GET` | `/v1/batches/:id/outputs` | `read` | reads only | key, workspace | `get_batch_outputs` |  |
+| `GET` | `/v1/jobs` | `read` | reads only | key, workspace | `list_jobs` | Filters: ?projectId= and ?parentId= (the units and the join of a fanned-out render). |
+| `GET` | `/v1/jobs/:id` | `read` | reads only | key, workspace | `get_job` |  |
+| `POST` | `/v1/jobs/:id/cancel` | `render` | destructive, audit entry | key, workspace | `cancel_job` |  |
+| `POST` | `/v1/jobs/:id/retry` | `render` | queues work, audit entry | key, workspace, render quota | `retry_job` |  |
+| `GET` | `/v1/jobs/:id/logs` | `read` | reads only | key, workspace | `get_job_logs` |  |
+| `GET` | `/v1/jobs/:id/events` | `read` | reads only | key, workspace | `get_job` | SSE stream in REST; MCP clients call get_job with waitSeconds (long-poll). |
+| `GET` | `/v1/renders/:id` | `read` | reads only | key, workspace | `get_render_output` |  |
+| `GET` | `/v1/renders/:id/captions` | `read` | reads only | key, workspace | `get_captions` | MCP: get_captions with renderId. |
+| `GET` | `/v1/renders/:id/frames` | `read` | reads only | key, workspace | `get_frames` | Query: at=1.5,3 (seconds), frames=0,45, scenes=hook:mid,steps:end, every=2.5, width, layout, overlay. JSON with base64 images; format=jpeg returns the sheet itself. MCP returns the images as image content. |
+| `DELETE` | `/v1/renders/:id` | `write` | destructive, audit entry | key, workspace | `delete_render` |  |
+| `GET` | `/v1/renders/:id/output` | `read` | reads only | key, workspace, client address only, with a signed link | `get_render_output` | REST streams the file; the MCP tool returns its download URL (same Bearer key) plus a poster image, because MCP results are not meant for large binaries. |
+| `GET` | `/v1/assets` | `read` | reads only | key, workspace | `list_assets` |  |
+| `GET` | `/v1/assets/:id` | `read` | reads only | key, workspace | `get_asset` |  |
+| `GET` | `/v1/assets/:id/file` | `read` | reads only | key, workspace | `get_asset` | The file itself (Range supported), e.g. for previews; MCP get_asset returns its metadata. |
+| `DELETE` | `/v1/assets/:id` | `write` | destructive, audit entry | key, workspace | `delete_asset` |  |
+| `POST` | `/v1/assets` | `write` | creates, audit entry | key, workspace | `upload_asset` | Multipart upload in REST; base64 (a few MB) in MCP. JSON {url} maps to add_asset_from_url. |
+| `GET` | `/v1/providers` | `read` | reads only | key, workspace | `list_providers` |  |
+| `PUT` | `/v1/providers/:id/config` | `owner` | changes state, audit entry | key, workspace | `configure_provider` |  |
+| `PUT` | `/v1/providers/:id/workspace-config` | `admin` | changes state, audit entry | key, workspace | `configure_workspace_provider` |  |
+| `POST` | `/v1/providers/:id/run` | `render` | creates, outbound network, audit entry | key, workspace | `run_provider` | generate_voice is a TTS shortcut. |
+| `GET` | `/v1/config` | `owner` | reads only, audit entry | key, workspace | `get_config` |  |
+| `PATCH` | `/v1/config` | `owner` | changes state, audit entry | key, workspace | `update_config` |  |
+| `GET` | `/v1/licence` | `read` | reads only | key, workspace | `get_licence` |  |
+| `POST` | `/v1/licence` | `owner` | changes state, outbound network, audit entry | key, workspace | `activate_licence` |  |
+| `DELETE` | `/v1/licence` | `owner` | destructive, outbound network, audit entry | key, workspace | `deactivate_licence` |  |
+| `GET` | `/v1/analytics/summary` | `read` | reads only | key, workspace | `get_analytics_summary` | Query ?from=&to= (ISO time or UTC date; at most 90 days) and ?bucket=day\|hour (hour: at most 7 days). |
+| `GET` | `/v1/storage` | `owner` | reads only, audit entry | key, workspace | `get_storage` |  |
+| `POST` | `/v1/storage/cleanup` | `owner` | destructive, audit entry | key, workspace | `run_storage_cleanup` |  |
+| `POST` | `/v1/storage/orphans` | `owner` | destructive, audit entry | key, workspace | `run_orphan_sweep` | Dry run unless the body says { "dryRun": false }. |
+| `GET` | `/v1/legal-holds` | `admin` | reads only, audit entry | key, workspace | `list_legal_holds` |  |
+| `PUT` | `/v1/legal-holds/:type/:id` | `admin` | changes state, audit entry | key, workspace | `set_legal_hold` | :type is project, render or asset; body { reason }. |
+| `DELETE` | `/v1/legal-holds/:type/:id` | `admin` | destructive, audit entry | key, workspace | `clear_legal_hold` |  |
+| `GET` | `/v1/clip-cache` | `read` | reads only | key, workspace | `get_clip_cache` |  |
+| `POST` | `/v1/clip-cache/purge` | `admin` | destructive, audit entry | key, workspace | `purge_clip_cache` |  |
+| `GET` | `/v1/keys` | `admin` | reads only, audit entry | key, workspace | `list_keys` |  |
+| `POST` | `/v1/keys` | `admin` | creates, audit entry | key, workspace | `create_key` |  |
+| `GET` | `/v1/keys/:id` | `admin` | reads only, audit entry | key, workspace | `get_key` |  |
+| `PATCH` | `/v1/keys/:id` | `admin` | changes state, audit entry | key, workspace | `update_key` |  |
+| `POST` | `/v1/keys/:id/rotate` | `admin` | changes state, audit entry | key, workspace | `rotate_key` |  |
+| `POST` | `/v1/keys/:id/revoke` | `admin` | destructive, audit entry | key, workspace | `revoke_key` |  |
+| `DELETE` | `/v1/keys/:id` | `admin` | destructive, audit entry | key, workspace | `delete_key` |  |
+| `GET` | `/v1/workspace` | `read` | reads only | key, workspace | `get_workspace` |  |
+| `PATCH` | `/v1/workspace/retention` | `admin` | destructive, audit entry | key, workspace | `set_workspace_retention` | The key's own workspace; tighter only. |
+| `GET` | `/v1/workspaces` | `owner` | reads only, audit entry | key, workspace | `list_workspaces` |  |
+| `POST` | `/v1/workspaces` | `owner` | creates, audit entry | key, workspace | `create_workspace` |  |
+| `PATCH` | `/v1/workspaces/:id` | `owner` | changes state, audit entry | key, workspace | `update_workspace` |  |
+| `DELETE` | `/v1/workspaces/:id` | `owner` | destructive, audit entry | key, workspace | `delete_workspace` |  |
+| `POST` | `/v1/workspaces/:id/restore` | `owner` | changes state, audit entry | key, workspace | `restore_workspace` |  |
+| `GET` | `/v1/webhooks` | `admin` | reads only, audit entry | key, workspace | `list_webhooks` |  |
+| `POST` | `/v1/webhooks` | `admin` | creates, audit entry | key, workspace | `create_webhook` |  |
+| `GET` | `/v1/webhooks/:id` | `admin` | reads only, audit entry | key, workspace | `get_webhook` |  |
+| `PATCH` | `/v1/webhooks/:id` | `admin` | changes state, audit entry | key, workspace | `update_webhook` |  |
+| `DELETE` | `/v1/webhooks/:id` | `admin` | destructive, audit entry | key, workspace | `delete_webhook` |  |
+| `POST` | `/v1/webhooks/:id/test` | `admin` | queues work, outbound network, audit entry | key, workspace | `test_webhook` |  |
+| `GET` | `/v1/webhooks/:id/deliveries` | `admin` | reads only, audit entry | key, workspace | `list_webhook_deliveries` |  |
+| `POST` | `/v1/webhooks/:id/deliveries/:deliveryId/replay` | `admin` | queues work, outbound network, audit entry | key, workspace | `replay_webhook_delivery` |  |
+| `POST` | `/v1/webhooks/:id/resend` | `admin` | queues work, outbound network, audit entry | key, workspace | `resend_webhook` |  |
+| `POST` | `/v1/webhooks/:id/rotate-secret` | `admin` | changes state, audit entry | key, workspace | `rotate_webhook_secret` |  |
+| `GET` | `/v1/webhooks/:id/log` | `read` | reads only | key, workspace | `get_webhook_log` | The delivery log without payloads or targets (status, attempts, latency); list_webhook_deliveries (admin) has the payloads. |
+| `GET` | `/v1/audit` | `admin` | reads only, audit entry | key, workspace | `list_audit_events` | REST ?format=jsonl\|csv streams an export (up to 100 000 entries); the MCP tool returns up to 10 000 in one result. Owner keys: ?workspaceId=<id>\|* (json pages). |
 
 ## Outside /v1
 

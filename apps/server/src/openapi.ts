@@ -17,6 +17,7 @@
 import { z } from 'zod';
 import { REST_ROUTES, type RouteEntry } from './routes';
 import { TOOLS } from './mcp';
+import { rateLimitBuckets, sideEffects } from './matrix';
 
 type Json = Record<string, unknown>;
 type Shape = Record<string, z.ZodType>;
@@ -330,6 +331,9 @@ function operation(r: RouteEntry, tool: (typeof TOOLS)[number], ids: Set<string>
     ...(deprecated ? { deprecated: true, 'x-renderweld-sunset': deprecated.sunset ?? null } : {}),
     'x-renderweld-scope': r.scope,
     'x-renderweld-mcp-tool': tool.name,
+    // The scope matrix (#289, matrix.ts): what the call changes and the rate-limit buckets and quotas it counts against.
+    'x-renderweld-side-effects': sideEffects(r, successStatus),
+    'x-renderweld-rate-limit': rateLimitBuckets(r),
   };
 }
 
