@@ -723,6 +723,8 @@ export function hyperframesEngine(opts: { browserExecutable?: string; timeoutMs?
     browserSandbox: () => chromiumSandbox(),
     // Transparent backgrounds (#302): HyperFrames captures with alpha for its MOV output.
     capabilities: () => ({ frameRanges: false, output: { alpha: true } }),
+    // Scene clip cache (#351): HyperFrames and its browser decide the pixels (the same clip run to run, D-153).
+    cacheIdentity: () => `hyperframes ${hyperframesVersion()}; ${browserVersion(browser()) ?? 'unknown browser'}`,
     availability() {
       const b = browser();
       if (!b || !existsSync(b)) return { ok: false, reason: 'no browser: set RENDERWELD_CHROMIUM_PATH to a Chrome Headless Shell binary' };

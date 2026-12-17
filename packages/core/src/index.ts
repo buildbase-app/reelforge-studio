@@ -20,6 +20,7 @@ export * from './keyStrength';
 export * from './audit';
 export * from './idempotency';
 export * from './render';
+export * from './clip-cache';
 export * from './output-formats';
 export * from './captions';
 export * from './caption-layout';

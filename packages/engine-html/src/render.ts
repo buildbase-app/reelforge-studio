@@ -96,6 +96,8 @@ export interface HtmlRenderResult {
   assetRequests: string[];
   /** With `textCheck`: what the text samples found. */
   text?: ClipTextCheck;
+  /** Every frame came from beginFrame and none repeated a stale picture, so another render gives the same clip (D-153). */
+  repeatable: boolean;
 }
 
 export function htmlEngineVersion(): string {
@@ -434,7 +436,7 @@ export async function renderHtmlScene(opts: HtmlRenderOptions): Promise<HtmlRend
     if (signal.aborted) throw new PipelineError(stage, 'cancelled');
     await encoder.finish();
     const version = browser.version();
-    return { out: opts.out, frames, millis: Date.now() - started, browser: version, blockedRequests: blocked, assetRequests, ...(text ? { text: text.finish() } : {}) };
+    return { out: opts.out, frames, millis: Date.now() - started, browser: version, blockedRequests: blocked, assetRequests, ...(text ? { text: text.finish() } : {}), repeatable: capture.deterministic === true && staleFrames.length === 0 };
   } catch (e) {
     encoder.kill();
     if (navigation.signal.aborted) throw navigationError();
@@ -473,6 +475,8 @@ export function htmlEngine(opts: { browserExecutable?: string; timeoutMs?: numbe
     browserSandbox: () => chromiumSandbox(),
     // Transparent backgrounds (#302): screenshots keep alpha when the page paints no background.
     capabilities: () => ({ frameRanges: false, output: { alpha: true } }),
+    // Scene clip cache (#351): the engine and its browser decide the pixels; a clip made from screenshots is not kept.
+    cacheIdentity: () => `${htmlEngineVersion()}; ${browserVersion(opts.browserExecutable ?? process.env.RENDERWELD_CHROMIUM_PATH) ?? 'unknown browser'}`,
     availability() {
       try {
         resolveHtmlBrowser(opts.browserExecutable);
@@ -508,6 +512,7 @@ export function htmlEngine(opts: { browserExecutable?: string; timeoutMs?: numbe
         browserVersion: browserVersion(opts.browserExecutable ?? process.env.RENDERWELD_CHROMIUM_PATH) ?? res.browser,
         millis: res.millis,
         ...(res.text ? { text: res.text } : {}),
+        ...(res.repeatable ? {} : { cacheable: false }),
       };
     },
   };

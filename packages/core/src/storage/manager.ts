@@ -13,6 +13,7 @@ import { currentWorkspaceId, runInWorkspace, workspaceKeyPrefix } from '../works
 import { ASSETS_PREFIX, RENDER_MANIFEST, checkKey, checkPrefix, mapLimit, renderPrefix } from './keys';
 import { scopeDriver } from './scoped';
 import { RenderStore, type StoredRun } from './renders';
+import { ClipCache, CLIP_CACHE_DEFAULTS } from '../clip-cache';
 
 export type RetentionPolicy = Pick<Config['storage']['retention'], 'renderDays' | 'keepLastRendersPerProject' | 'tempHours' | 'cacheDays'>;
 
@@ -29,6 +30,8 @@ export interface CleanupReport {
   staging: Array<{ path: string; bytes: number }>;
   /** Local copies of remote files unused for cacheDays. */
   cache: { files: number; bytes: number };
+  /** Scene clip cache entries removed (#351): unused for render.clipCache.maxAgeDays, over maxBytes, or never finished. */
+  clipCache: { entries: number; bytes: number };
   totals: { renders: number; objects: number; bytes: number };
   errors: string[];
 }
@@ -80,6 +83,8 @@ async function duFiles(dir: string, olderThan?: number): Promise<Array<{ path: s
  */
 export class StorageManager {
   readonly renders: RenderStore;
+  /** The scene clip cache (#351), in the caller's workspace (the scoped driver). */
+  readonly clipCache: ClipCache;
   /** Local copies of remote objects (engines and FFmpeg need files). */
   readonly cacheRoot: string;
   /** Where renders for remote storage are produced before the commit. */
@@ -92,6 +97,7 @@ export class StorageManager {
 
   constructor(private readonly opts: StorageManagerOptions) {
     this.renders = new RenderStore(() => this.driver);
+    this.clipCache = new ClipCache({ driver: () => this.driver, settings: () => opts.settings.config.render.clipCache ?? CLIP_CACHE_DEFAULTS, now: () => this.now() });
     this.cacheRoot = join(opts.cacheDir, 'storage');
     this.stagingRoot = join(opts.cacheDir, 'render-staging');
   }
@@ -223,7 +229,7 @@ export class StorageManager {
   }
 
   async usage() {
-    const per = await this.eachWorkspace(async () => ({ runs: await this.renders.listAllRuns(), assets: await this.driver.list(ASSETS_PREFIX) }));
+    const per = await this.eachWorkspace(async () => ({ runs: await this.renders.listAllRuns(), assets: await this.driver.list(ASSETS_PREFIX), clips: await this.clipCache.usage() }));
     const runs = per.flatMap((p) => p.value.runs);
     const assets = per.flatMap((p) => p.value.assets);
     const complete = runs.filter((r) => r.complete);
@@ -235,6 +241,7 @@ export class StorageManager {
       assets: { objects: assets.length, bytes: sum(assets) },
       renders: { count: complete.length, objects: complete.reduce((n, r) => n + r.objects, 0), bytes: sum(complete) },
       temp: { objects: temp.reduce((n, r) => n + r.objects, 0), bytes: sum(temp) },
+      clipCache: { entries: per.reduce((n, p) => n + p.value.clips.entries, 0), bytes: per.reduce((n, p) => n + p.value.clips.bytes, 0) },
       localCache: { files: cache.length, bytes: sum(cache) },
       localStaging: { files: staging.length, bytes: sum(staging) },
       totalBytes: sum(assets) + sum(runs),
@@ -330,6 +337,7 @@ export class StorageManager {
       temp: [],
       staging: [],
       cache: { files: 0, bytes: 0 },
+      clipCache: { entries: 0, bytes: 0 },
       totals: { renders: 0, objects: 0, bytes: 0 },
       errors: [],
     };
@@ -341,6 +349,14 @@ export class StorageManager {
       for (const id of own) active.add(id);
       const wsPolicy = workspacePolicy(policy, await this.opts.workspaceRetention?.(ws));
       await this.cleanupRenders(report, dryRun, wsPolicy, own, await this.renders.listAllRuns(), startedMs, tempBefore, ws === DEFAULT_WORKSPACE_ID ? {} : { workspaceId: ws });
+      // The workspace's scene clip cache (#351): its age and size limits.
+      try {
+        const swept = await this.clipCache.sweep({ dryRun });
+        report.clipCache.entries += swept.removed.length;
+        report.clipCache.bytes += swept.removed.reduce((n, r) => n + r.bytes, 0);
+      } catch (e) {
+        report.errors.push(`clip cache${ws === DEFAULT_WORKSPACE_ID ? '' : ` of workspace ${ws}`}: ${(e as Error).message}`);
+      }
     });
     return this.finishCleanup(report, dryRun, policy, active, startedMs, tempBefore);
   }
@@ -468,8 +484,8 @@ export class StorageManager {
     try {
       const r = await this.cleanup({ dryRun: false });
       this.lastSweep = { at: r.startedAt, deletedObjects: r.totals.objects, freedBytes: r.totals.bytes + r.cache.bytes };
-      if (r.totals.objects || r.staging.length || r.cache.files) {
-        this.opts.log?.('info', `storage sweep: removed ${r.totals.renders} render(s), ${r.temp.length} unfinished upload(s), ${r.staging.length} staging dir(s), ${r.cache.files} cached file(s)`);
+      if (r.totals.objects || r.staging.length || r.cache.files || r.clipCache.entries) {
+        this.opts.log?.('info', `storage sweep: removed ${r.totals.renders} render(s), ${r.temp.length} unfinished upload(s), ${r.staging.length} staging dir(s), ${r.cache.files} cached file(s), ${r.clipCache.entries} scene clip(s)`);
         await this.opts.onSweep?.(r);
       }
       for (const e of r.errors) this.opts.log?.('warn', `storage sweep: ${e}`);
