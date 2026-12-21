@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@hono/node-server": "2.1.11",
-    "@modelcontextprotocol/ext-apps": "1.7.5",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@renderweld/core": "workspace:*",
     "@renderweld/db": "workspace:*",
