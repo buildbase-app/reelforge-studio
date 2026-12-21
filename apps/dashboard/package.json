@@ -19,9 +19,9 @@
     "screenshots:brand-kits": "tsx scripts/screenshots-brand-kits.ts"
   },
   "devDependencies": {
-    "@hono/node-server": "2.1.11",
+    "@hono/node-server": "2.1.13",
     "@modelcontextprotocol/ext-apps": "1.7.5",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@renderweld/core": "workspace:*",
     "@renderweld/db": "workspace:*",
     "@renderweld/engine-html": "workspace:*",
@@ -31,8 +31,8 @@
     "@types/node": "^22.20.8",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
-    "playwright": "1.66.0",
-    "tsx": "^4.19.2",
+    "playwright": "1.66.1",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.2",
     "vitest": "^5.1.2"
   }

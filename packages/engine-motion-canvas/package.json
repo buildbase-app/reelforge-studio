@@ -16,12 +16,12 @@
     "@renderweld/core": "workspace:*",
     "@renderweld/media-pipeline": "workspace:*",
     "@renderweld/project-schema": "workspace:*",
-    "playwright-core": "^1.66.0"
+    "playwright-core": "^1.66.1"
   },
   "devDependencies": {
     "@motion-canvas/2d": "3.17.2",
     "@motion-canvas/ui": "3.17.2",
     "@motion-canvas/vite-plugin": "3.17.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   }
 }
