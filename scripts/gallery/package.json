@@ -10,12 +10,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@renderweld/engine-html": "workspace:*",
     "@renderweld/engine-hyperframes": "workspace:*",
     "@renderweld/media-pipeline": "workspace:*",
     "@renderweld/project-schema": "workspace:*",
-    "playwright-core": "^1.66.0",
+    "playwright-core": "^1.66.1",
     "zod": "^4.1.0"
   }
 }
